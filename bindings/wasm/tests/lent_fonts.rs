@@ -47,13 +47,8 @@ fn drawn_now(family: &str, text: &str) -> Vec<u8> {
 
 /// The boxes the design stores for its layers.
 fn boxes(doc: &DesignDocument) -> Vec<Value> {
-    fn walk(layer: &Value, found: &mut Vec<Value>) {
-        found.push(json!([layer["name"], layer["x"], layer["y"], layer["width"], layer["height"]]));
-        layer["children"].as_array().into_iter().flatten().for_each(|child| walk(child, found));
-    }
-    let mut found = Vec::new();
-    doc.inspect().unwrap()["tree"].as_array().unwrap().iter().for_each(|layer| walk(layer, &mut found));
-    found
+    let held = &doc.session().ds().unwrap().doc;
+    held.nodes().filter(|n| !n.is_page()).map(|n| json!([n.name, n.width, n.height, n.transform.as_coeffs()])).collect()
 }
 
 fn fonts(doc: &mut DesignDocument, params: Value) -> Vec<Value> {
