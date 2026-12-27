@@ -204,6 +204,13 @@ impl Link {
             floor: 0,
         }
     }
+
+    /// The state the last save gave reached the file.
+    pub(crate) fn given_is_saved(&mut self) {
+        if let Some(kdm) = self.kdm.as_ref() {
+            self.saved.state.saved(kdm.kdm_state());
+        }
+    }
 }
 
 /// A clone holds no KDM state (a KDM state has one owner): it makes a fresh one.

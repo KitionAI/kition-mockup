@@ -5,6 +5,7 @@
 
 use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_kit::dispatch::{Role, in_published_form};
 use kition_kit::kdm::Origin;
 use kition_kit::testing::check_host_steps;
 use serde_json::{Value, json};
@@ -73,7 +74,9 @@ fn a_hosts_change_is_in_no_undo_history() {
     let (person, agents, before) = (steps(&doc, "person"), steps(&doc, "agent"), layers(&doc));
     let version = doc.version().unwrap();
 
-    let made = doc.execute_as("node.add", square(200), &host).unwrap()["id"].clone();
+    // A host's step comes through the tools, in the form they list.
+    let by_host = |doc: &mut DesignDocument, params: Value| in_published_form(Role::System, || doc.execute_as("node.add", params, &host)).unwrap();
+    let made = by_host(&mut doc, square(200))["id"].clone();
     assert_eq!(layers(&doc), before + 1, "the host's change is made");
     assert!(doc.version().unwrap() != version, "and goes to the others in the design");
     assert_eq!(steps(&doc, "person"), person, "no step in the person's history");
@@ -88,7 +91,7 @@ fn a_hosts_change_is_in_no_undo_history() {
     assert!(held(&doc, &made), "and keeps the host's change");
 
     // A host's change keeps what the person can do again.
-    doc.execute_as("node.add", square(300), &host).unwrap();
+    by_host(&mut doc, square(300));
     assert_eq!(steps(&doc, "person").1, 1);
     assert!(doc.redo().unwrap().0);
     assert_eq!(layers(&doc), before + 2);

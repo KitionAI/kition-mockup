@@ -76,7 +76,7 @@ fn text_is_set_in_the_fonts_the_host_lends() {
     let opened = DesignDocument::open("Fonts.kdesign", &file).unwrap();
     assert!(named.iter().all(|font| opened.font_families().contains(font)), "{:?}", opened.font_families());
     // The editor lists the styles of the selected text's family: all of them are asked for.
-    doc.execute("selection.set", json!({ "ids": [heavy] })).unwrap();
+    doc.execute("select.set", json!({ "ids": [heavy] })).unwrap();
     assert!(doc.font_families().contains(&FontUse::family("Test Sans")));
 
     // The fonts a command measures its text with, before it runs.

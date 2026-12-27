@@ -249,6 +249,8 @@ impl DocState {
     /// The committed document is `written` now, the same one called `name`: an open edit goes on
     /// over it, called the same.
     pub(crate) fn committed_as(&mut self, written: Arc<Document>, name: String) {
+        // What the KDM state held is in the file; the new name is written there next.
+        self.link.given_is_saved();
         if self.edit_open() {
             Arc::make_mut(self.document_itself_mut()).name = name;
         } else {
