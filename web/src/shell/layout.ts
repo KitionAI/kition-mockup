@@ -5,6 +5,11 @@ export const LEFT_RANGE = [200, 480] as const
 export const RIGHT_RANGE = [240, 480] as const
 export const CANVAS_MIN = 160
 
+/** A notice's distance from the editor's bottom: 8 px above the one-line toolbar. */
+export const NOTICE_OFFSET = 96
+/** The space between the toolbar and a notice above it, when it wraps in a narrow canvas. */
+export const NOTICE_GAP = 8
+
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max))
 
 /**

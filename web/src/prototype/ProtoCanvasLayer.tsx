@@ -12,7 +12,7 @@ import { useDesignKit, useQuery } from '../kit/hooks'
 import type { Rect } from '../kit/types'
 import { topLevelFrame, useTree } from './data'
 import { openEditor, useProtoState } from './store'
-import { usePressLayer } from '../canvas/input/order'
+import { onControl, usePressLayer } from '../canvas/input/order'
 import { edgePan } from '../canvas/input/pointer'
 import './prototype.css'
 
@@ -112,7 +112,7 @@ export function ProtoCanvasLayer({ view }: { view: KitCanvasView }) {
   // closes the editor and goes on to the next layer.
   usePressLayer('prototype', (event) => {
     if (event.target instanceof Element && event.target.closest('.design-proto-handle')) return 'own'
-    const hit = hitAt(event.clientX, event.clientY)
+    const hit = onControl(event.target) ? null : hitAt(event.clientX, event.clientY)
     if (!hit) {
       openEditor(null)
       return undefined

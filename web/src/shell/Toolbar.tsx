@@ -3,10 +3,10 @@
  * Resources and Actions, and the mode switcher (Draw, Design, Prototype, Inspect); or, instead of
  * it, the view-only, vector edit and shape builder pills.
  */
-import { useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { isMac } from '@kition/sdk/editor'
 import { BlocksIcon, BrushIcon, ChevronDownIcon, CodeXmlIcon, PaletteIcon, ShapeBuilderIcon, ShapeBuilderMinusIcon, WorkflowIcon, ZapIcon, type IconComponent } from '@kition/tessera/icons/react'
-import { Button, IconButton, ContextMenu, Segmented } from '@kition/tessera/ui'
+import { Button, IconButton, ContextMenu, Segmented, toast } from '@kition/tessera/ui'
 import { tipped } from '../ui/controls'
 import { useDesignKit, useQuery, useTools } from '../kit/hooks'
 import { regionProps } from '../kit/regions'
@@ -15,17 +15,20 @@ import type { RightTab } from '../kit/types'
 import { menuRows } from '../ui/menuRows'
 import { prettyShortcut, tip } from '../ui/shortcuts'
 import { ActionsPalette } from '../menus/ActionsPalette'
+import { NOTICE_GAP, NOTICE_OFFSET } from './layout'
 import { ALL_TOOLS, TOOL_GROUPS, VECTOR_TOOLS, type ToolDef, type ToolGroup } from './tools'
 
 export function Toolbar() {
   const { inspect, t } = useDesignKit()
   const activeTool = useTools((tools) => tools.active)
   const pill = useRef<HTMLDivElement>(null)
+  const shown = inspect.vectorEdit ? 'vector' : activeTool === 'shapeBuilder' ? 'builder' : 'main'
+  usePillLayout(pill, shown)
   let content
   if (inspect.vectorEdit) content = <VectorEditPill tool={inspect.vectorEdit.tool} />
-  else if (activeTool === 'shapeBuilder') content = <ShapeBuilderPill />
+  else if (shown === 'builder') content = <ShapeBuilderPill />
   else content = <MainPill pill={pill} />
-  const main = !inspect.vectorEdit && activeTool !== 'shapeBuilder'
+  const main = shown === 'main'
   return (
     <div className="design-pill-row">
       <div ref={pill} className="design-pill" data-main={main || undefined} style={main ? undefined : { paddingRight: 4 }} {...regionProps('toolbar', t('region.toolbar'))} data-testid="design-toolbar" onPointerDown={(event) => event.stopPropagation()}>
@@ -33,6 +36,39 @@ export function Toolbar() {
       </div>
     </div>
   )
+}
+
+/**
+ * What the pill's place on the screen decides, read again when it or something in it changes its
+ * size: a divider at the edge of a row that wrapped is not drawn (`data-edge`), and notices show
+ * above the pill, however tall it is.
+ */
+function usePillLayout(pill: RefObject<HTMLDivElement | null>, shown: string) {
+  useLayoutEffect(() => {
+    const el = pill.current
+    if (!el) return undefined
+    const middle = (item: Element) => {
+      const box = item.getBoundingClientRect()
+      return box.top + box.height / 2
+    }
+    const read = () => {
+      for (const divider of el.querySelectorAll('.design-pill-divider')) {
+        const row = middle(divider)
+        const between = [divider.previousElementSibling, divider.nextElementSibling].every((item) => item !== null && Math.abs(middle(item) - row) < 4)
+        divider.toggleAttribute('data-edge', !between)
+      }
+      const offset = Math.max(NOTICE_OFFSET, Math.round(window.innerHeight - el.getBoundingClientRect().top) + NOTICE_GAP)
+      if (toast.configuration().offset !== offset) toast.configure({ offset })
+    }
+    const observer = new ResizeObserver(read)
+    observer.observe(el)
+    for (const item of el.children) observer.observe(item)
+    read()
+    return () => {
+      observer.disconnect()
+      toast.configure({ offset: NOTICE_OFFSET })
+    }
+  }, [pill, shown])
 }
 
 function useToolInfo() {
@@ -47,7 +83,7 @@ function useToolInfo() {
   }, [list])
 }
 
-function MainPill({ pill }: { pill: React.RefObject<HTMLDivElement | null> }) {
+function MainPill({ pill }: { pill: RefObject<HTMLDivElement | null> }) {
   const { tools, ui, t } = useDesignKit()
   const info = useToolInfo()
   const [last, setLast] = useState<Record<string, string>>({})

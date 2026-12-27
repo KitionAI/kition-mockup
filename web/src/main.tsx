@@ -5,6 +5,7 @@ import '@kition/sdk/editor/styles.css'
 import './app.css'
 import './menus/commandIcons'
 import { App } from './App'
+import { NOTICE_OFFSET } from './shell/layout'
 import { CATALOGS, loadStrings } from './strings'
 import { engineManifest } from './engine'
 import manifest from '../../kit.json'
@@ -27,8 +28,8 @@ const FONTS = [
 ]
 
 // Notices show one at a time, bottom-centred above the toolbar, clear of the menu bar (the frame's
-// Toaster reads this).
-toast.configure({ placement: 'bottom', offset: 96, single: true, testId: 'design-toast' })
+// Toaster reads this). A toolbar that wraps moves them up (`usePillLayout`).
+toast.configure({ placement: 'bottom', offset: NOTICE_OFFSET, single: true, testId: 'design-toast' })
 const root = createRoot(document.getElementById('root')!)
 
 // Opened outside a host, the page says where it belongs instead of waiting forever.

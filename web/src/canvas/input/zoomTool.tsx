@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { DesignKit } from '../../kit/context'
 import { composingKey } from '../inputMethod'
-import { canvasSurface, followPress, usePressLayer } from './order'
+import { canvasSurface, followPress, onControl, usePressLayer } from './order'
 
 /** Below this many screen pixels each way a zoom drag is a click. */
 export const ZOOM_AREA_MIN_PX = 4
@@ -73,7 +73,7 @@ export function useZoomTool(designKit: DesignKit) {
   }, [])
 
   usePressLayer('zoom', (event) => {
-    if (heldRef.current === null) return undefined
+    if (heldRef.current === null || onControl(event.target)) return undefined
     const surface = canvasSurface()
     if (!surface) return undefined
     const box = surface.getBoundingClientRect()

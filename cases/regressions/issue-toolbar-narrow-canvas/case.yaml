@@ -5,8 +5,11 @@ intent: >-
   Every button of the bottom toolbar can be pressed in a narrow canvas: in Kition's smallest window
   (a 924 px editor) and in the default window with AI Chat open (756 px) the pill kept its one line
   of 554 px, so its first buttons and its mode switcher were cut off at the canvas's edges or lay
-  under the help button. The pill now wraps there, above the help button, and stays one line where
-  its buttons fit. web/tests/hand/toolbar.mjs hit tests each button at those widths.
+  under the help button. The pill now wraps there, above the help button, with no divider at the
+  edge of a row, and stays one line where its buttons fit; the shorter vector edit and shape builder
+  pills wrap only where theirs do not. A notice shows above the pill, however tall, and a press on a
+  button is the button's, not that of a ruler guide or a prototype connection under it.
+  web/tests/hand/toolbar.mjs presses the buttons at those widths.
 layer: gate
 dimension: function
 source:

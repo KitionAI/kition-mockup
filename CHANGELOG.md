@@ -22,9 +22,8 @@
 - Replace changes the match that is shown, or none. When none is shown yet, or you selected something else since, it shows the first one. It changed one you were not looking at.
 - `edit.replace` with ids on several pages replaces on all of them; it answered success after the first one's page. A change to any other layer of those pages no longer refuses it.
 - A width an agent sets alone leaves an automatic height automatic. One `node.set` is one step to undo, however many layers it names, and changes nothing when one of them is refused.
-- Every button of the bottom toolbar can be pressed in Kition's smallest window and in the default
-  window with AI Chat open: in a narrow canvas the toolbar wraps, above the help button. Move, Frame,
-  Prototype and Inspect among others were cut off or lay under the help button.
+- Every button of the bottom toolbar can be pressed in Kition's smallest window and in the default window with AI Chat open: in a narrow canvas the toolbar wraps, above the help button. Move, Frame, Prototype and Inspect among others were cut off or lay under the help button.
+- A press on a toolbar button is only that button's. A ruler guide or a prototype connection that ran under it was selected, or moved, as well.
 
 ## 0.2.2026122601
 

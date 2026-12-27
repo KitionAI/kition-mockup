@@ -46,6 +46,15 @@ export function canvasSurface(): HTMLCanvasElement | null {
   return document.querySelector<HTMLCanvasElement>(SURFACE)
 }
 
+/**
+ * Whether `target` is in a control that floats over the canvas, the toolbar or the help button. A
+ * press there is the control's: a layer that goes by the press's place, not by its element, leaves
+ * alone what lies under the control.
+ */
+export function onControl(target: EventTarget | null) {
+  return target instanceof Element && target.closest('.design-pill, .design-help') != null
+}
+
 /** Whether a press on `target` is on the canvas: in its cell, or on the comment pins over it. */
 function onCanvas(target: EventTarget | null) {
   return target instanceof Element && target.closest('.design-canvas-cell, .design-comment-layer') != null

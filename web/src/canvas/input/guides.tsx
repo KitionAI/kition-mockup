@@ -15,7 +15,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { KitCanvasView } from '@kition/sdk/editor'
 import type { DesignKit } from '../../kit/context'
 import type { DesignChrome } from '../../kit/types'
-import { canvasSurface, followPress, onSurface, usePressLayer } from './order'
+import { canvasSurface, followPress, onControl, onSurface, usePressLayer } from './order'
 
 /** The rulers' thickness (screen pixels), as `chrome.ts` draws them. */
 export const RULER_PX = 20
@@ -126,7 +126,7 @@ export function useRulerGuides(designKit: DesignKit, chrome: DesignChrome | null
 
   usePressLayer('guides', (event) => {
     const { chrome: c, designKit: kit } = latest.current
-    if (!c?.rulers || kit.readOnly) return undefined
+    if (!c?.rulers || kit.readOnly || onControl(event.target)) return undefined
     const at = where(event.clientX, event.clientY)
     if (!at) return undefined
     const { p, view, box } = at

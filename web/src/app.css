@@ -494,6 +494,8 @@
 
 /* The main pill's width (2.1 §4.1): groups, carets, side buttons, divider and mode switcher. */
 .design-pill[data-main] { width: 554px; }
+/* The vector edit and shape builder pills are as wide as what is in them, clear of the help button. */
+.design-pill:not([data-main]) { width: max-content; max-width: calc(100% - 96px); }
 
 /* Tool buttons are Tessera's IconButton (sm, 32 px); 4 px apart. */
 .design-tool { flex: none; margin-right: 4px; }
@@ -522,6 +524,9 @@
   margin: 0 5px 0 2px;
   background: var(--design-border);
 }
+
+/* At the edge of a row that wrapped a divider divides nothing (`usePillLayout`). */
+.design-pill-divider[data-edge] { visibility: hidden; }
 
 /* The mode switcher: Tessera's Segmented, four 34 × 32 icon cells on the field fill. */
 .kui-segmented.design-modes {
@@ -565,7 +570,6 @@
   margin-right: 12px;
   color: var(--design-text-secondary);
   font: var(--design-regular) var(--kui-font-size-sm)/1 var(--design-font);
-  white-space: nowrap;
 }
 
 /* Done is Tessera's primary Button (xs, 28 px), 56 wide. */
@@ -598,11 +602,12 @@
 .kui-button.design-help:hover:not(:disabled) { background: var(--design-panel); }
 
 /*
- * A canvas where the help button would cover the pill's buttons or its edges would cut them: the pill takes the canvas's
- * width above the help button, its buttons wrap, and a divider is a line of its own.
+ * A canvas where the help button would cover the pill's buttons or its edges would cut them: the
+ * pill takes the canvas's width above the help button and what is in it wraps. The main pill needs
+ * more room for its one line than the vector edit and shape builder pills.
  */
 @container (width < 610px) {
-  .design-pill-row .design-pill {
+  .design-pill[data-main] {
     right: 4px;
     bottom: 56px;
     left: 4px;
@@ -614,9 +619,24 @@
     padding: 4px;
     transform: none;
   }
+}
 
-  .design-pill-row .design-pill-divider { flex-basis: 100%; height: 1px; margin: 0; }
-  .design-pill-row .design-pill-hint { margin: 0; white-space: normal; text-align: center; }
+@container (width < 480px) {
+  .design-pill:not([data-main]) {
+    right: 4px;
+    bottom: 56px;
+    left: 4px;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 4px;
+    width: auto;
+    max-width: none;
+    height: auto;
+    padding: 4px;
+    transform: none;
+  }
+
+  .design-pill-hint { margin: 0; text-align: center; }
 }
 
 /* ------------------------------------------------------------------------------------------ */
