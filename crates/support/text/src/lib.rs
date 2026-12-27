@@ -1,7 +1,7 @@
 //! Kition Design text: fonts, shaping and layout.
 //!
-//! Inter is compiled in, the kit's other fonts are files its host brings ([`package`]), and a native
-//! process can ask for the system's. [`layout`] turns a text node's
+//! Inter is compiled in, the kit's other fonts are files its host brings ([`package`]), the host lends
+//! those installed where it runs ([`lent`]), and a native process can ask for the system's. [`layout`] turns a text node's
 //! [`TextData`](kition_design_doc::TextData) into positioned glyphs, lines and decorations; the renderer
 //! fills [`Glyph::path`]s and the editor uses [`TextLayout::caret`] / [`TextLayout::hit`].
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
@@ -11,6 +11,7 @@ pub mod color;
 pub mod display;
 pub mod fontdb;
 mod layout;
+pub mod lent;
 mod onpath;
 pub mod package;
 
@@ -134,7 +135,7 @@ pub fn auto_size(n: &Node) -> Option<(f64, f64)> {
     if t.path.is_some() {
         return None;
     }
-    match t.auto_resize {
+    let size = match t.auto_resize {
         TextAutoResize::WidthAndHeight => {
             let l = layout_cached(t, None, None);
             Some((l.width.ceil().max(1.0), l.height.max(1.0)))
@@ -144,7 +145,9 @@ pub fn auto_size(n: &Node) -> Option<(f64, f64)> {
             Some((n.width, l.height.max(1.0)))
         }
         TextAutoResize::None | TextAutoResize::Truncate => None,
-    }
+    }?;
+    lent::was_measured(t, size);
+    Some(size)
 }
 
 #[cfg(test)]

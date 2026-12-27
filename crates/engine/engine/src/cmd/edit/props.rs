@@ -348,7 +348,7 @@ fn font_style_warnings(doc: &kition_design_doc::Document, ids: &[NodeId], props:
             if styles.is_empty() || styles.iter().any(|x| norm(x) == norm(style)) {
                 return None;
             }
-            let face = kition_design_text::find_face(&family, style).filter(|f| f.family.eq_ignore_ascii_case(&family))?;
+            let face = kition_design_text::find_face(&family, style).filter(|f| f.is_named(&family))?;
             let w = face.axis("wght").map_or(i32::from(face.weight), |a| a.clamp(f64::from(want_w)).round() as i32);
             if face.instance(style).is_some() || (w == want_w && face.italic == want_i) {
                 return None;

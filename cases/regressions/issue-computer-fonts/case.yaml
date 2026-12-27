@@ -1,0 +1,25 @@
+format: 1
+id: regressions/issue-computer-fonts
+feature: design.text.format
+intent: >-
+  Text is set in the fonts installed where the host runs, which it lends: the design names the
+  families of its text, its styles and its font variables with their weights and slants, and a
+  command the family it sets text in; the font list offers what the host can lend, and a family's
+  styles are those it has. Text drawn before its font came is drawn again in it, and a text that
+  sizes itself is measured again, with no step to undo and nothing to save. A lent font goes before
+  the kit's own of the same name, is found by any name it has, and draws no text that does not name
+  it; a character it lacks is drawn with the kit's. Before, such text was drawn in Inter whatever
+  the computer had.
+layer: gate
+dimension: function
+source:
+  kind: synthetic
+  from: >-
+    bindings/wasm/tests/lent_fonts.rs
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: lent_fonts }
+expected:
+  - { actual: "out:steps", compare: exit, value: 0 }
+since: "2026-12-26"

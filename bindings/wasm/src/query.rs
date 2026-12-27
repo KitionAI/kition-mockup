@@ -378,7 +378,7 @@ fn font(params: &Value) -> Result<Value, String> {
         None => styles.iter().find(|s| s.eq_ignore_ascii_case("Regular")).or(styles.first()).cloned().unwrap_or_else(|| "Regular".into()),
     };
     let face = kition_design_text::find_face(family, &style);
-    let found = kition_design_text::has_family(family) && face.as_ref().is_some_and(|f| f.family.eq_ignore_ascii_case(family));
+    let found = kition_design_text::has_family(family) && face.as_ref().is_some_and(|f| f.is_named(family));
     let (features, axes, instances) = match face.filter(|_| found) {
         Some(face) => (
             json!(face.feature_tags()),

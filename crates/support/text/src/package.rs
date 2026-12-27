@@ -151,7 +151,9 @@ pub fn want_for<'a>(texts: impl IntoIterator<Item = &'a str>) -> Vec<&'static st
     for text in texts {
         if !text.is_ascii() {
             characters.extend(text.chars().filter(|c| !c.is_ascii()));
-        } else if let Some(at) = FONTS.iter().position(|font| font.family.eq_ignore_ascii_case(text)) {
+        } else if let Some(at) = FONTS.iter().position(|font| font.family.eq_ignore_ascii_case(text))
+            && !crate::lent::has(text)
+        {
             needed.insert(at);
         }
     }

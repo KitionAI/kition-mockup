@@ -107,7 +107,7 @@ pub fn text_preview(doc: &DesignDocument, params: &Value) -> Result<Vec<u8>, Str
         };
         let face = kition_design_text::find_face(&family, &font_style).ok_or_else(|| format!("no-preview: no font {family}"))?;
         let text = string("text").unwrap_or_else(|| family.clone());
-        if !face.family.eq_ignore_ascii_case(&family) || !text.chars().all(|c| c.is_whitespace() || face.has_char(c)) {
+        if !face.is_named(&family) || !text.chars().all(|c| c.is_whitespace() || face.has_char(c)) {
             return Err(format!("no-preview: {family} does not draw this text"));
         }
         if face.awaits_file() {

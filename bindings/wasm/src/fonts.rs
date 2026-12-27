@@ -1,15 +1,20 @@
-//! The kit's fonts that are files its host brings (Kition platform E9c,
-//! [`kition_design_text::package`]), to a page and to the headless program: which of them the design's
-//! text needs, asked for before anything is measured with them. A text that sizes itself keeps its
-//! measured box in the file, so a command's text, and a file whose reader measures text, are looked
-//! through first.
+//! The fonts text is set in that the engine has not got, in a page and in the headless program: those
+//! installed where the host runs, which it lends (Kition platform E9b, [`kition_design_text::lent`]), and
+//! the files the kit brings (E9c, [`kition_design_text::package`]). Which of them the design's text needs
+//! is asked for before anything is measured with them. A text that sizes itself keeps its measured box in
+//! the file, so a command's text, and a file whose reader measures text, are looked through first; a box
+//! measured while a lent font was on its way is measured again once it came.
 
 use std::borrow::Cow;
+use std::sync::Arc;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use kition_design_doc::{Document, NodeKind, VariableValue};
-use kition_design_text::package;
-use serde_json::Value;
+use kition_design_text::{lent, package};
+use kition_kit::KitDocument;
+use kition_kit::fonts::FontUse;
+use kition_kit::kdm::Origin;
+use serde_json::{Value, json};
 
 use crate::DesignDocument;
 
@@ -17,7 +22,8 @@ use crate::DesignDocument;
 /// families they name, and the strings its variables hold.
 fn texts(doc: &Document) -> impl Iterator<Item = &str> {
     let layers = doc.nodes().filter_map(|node| if let NodeKind::Text(text) = &node.kind { Some(text) } else { None });
-    let layers = layers.flat_map(|text| {
+    // A text that the fonts the host lent draw needs none of the kit's.
+    let layers = layers.filter(|text| !lent::draws(text)).flat_map(|text| {
         let families = text.runs.iter().map(|run| run.style.font_family.as_str()).chain([text.style.font_family.as_str()]);
         families.chain([text.characters.as_str()])
     });
@@ -33,6 +39,50 @@ fn strings<'a>(value: &'a Value, found: &mut Vec<&'a str>) {
         Value::Object(fields) => fields.values().for_each(|item| strings(item, found)),
         _ => {}
     }
+}
+
+/// The font families a command's parameters name.
+fn families<'a>(params: &'a Value, found: &mut Vec<&'a str>) {
+    match params {
+        Value::Array(items) => items.iter().for_each(|item| families(item, found)),
+        Value::Object(fields) => {
+            found.extend(["fontFamily", "family"].iter().filter_map(|key| fields.get(*key)?.as_str()));
+            fields.values().for_each(|item| families(item, found));
+        }
+        _ => {}
+    }
+}
+
+/// Whether a command sets the weight or the slant of text, whose family may have a face for it that was not
+/// lent yet.
+fn sets_a_style(command: &str, params: &Value) -> bool {
+    fn in_params(params: &Value) -> bool {
+        match params {
+            Value::Array(items) => items.iter().any(in_params),
+            Value::Object(fields) => {
+                let toggles = fields.get("command").and_then(Value::as_str).is_some_and(toggles_a_style);
+                toggles || fields.contains_key("fontStyle") || fields.contains_key("fontWeight") || fields.values().any(in_params)
+            }
+            _ => false,
+        }
+    }
+    toggles_a_style(command) || in_params(params)
+}
+
+fn toggles_a_style(command: &str) -> bool {
+    matches!(command, "format.bold" | "format.italic" | "text.weightUp" | "text.weightDown")
+}
+
+/// Every face of a family: its styles are listed by the names they have.
+fn whole<'a>(families: impl IntoIterator<Item = &'a str>) -> Vec<FontUse> {
+    let mut uses = Vec::new();
+    for family in families.into_iter().filter(|family| lent::may_come(family)) {
+        let font = FontUse::family(family.trim());
+        if !uses.contains(&font) {
+            uses.push(font);
+        }
+    }
+    uses
 }
 
 /// Whether `command` brings in text that its parameters do not show: layers of a library file or of
@@ -100,9 +150,67 @@ impl DesignDocument {
         package::wanted()
     }
 
+    /// The fonts the design names, for the host to lend those it has: each family in the weights and slants
+    /// its text is set in, and every face of the families of the selected text, whose styles the editor lists.
+    pub(crate) fn fonts_named(&self) -> Vec<FontUse> {
+        let Ok(ds) = self.ds() else { return Vec::new() };
+        let of_design = {
+            let (known, uses) = &*self.fonts_named.borrow();
+            known.upgrade().is_some_and(|known| Arc::ptr_eq(&known, &ds.doc)).then(|| uses.clone())
+        };
+        let mut uses = of_design.unwrap_or_else(|| {
+            let named = kition_design_engine::fonts::named(&ds.doc).into_iter();
+            let uses: Vec<FontUse> =
+                named.map(|(font_family, weight, italic)| FontUse { font_family, weight: Some(weight), italic: Some(italic) }).collect();
+            *self.fonts_named.borrow_mut() = (Arc::downgrade(&ds.doc), uses.clone());
+            uses
+        });
+        uses.extend(whole(kition_design_engine::fonts::families_of(&ds.doc, &ds.selection).iter().map(String::as_str)));
+        uses
+    }
+
+    /// The fonts the text of `command` waits for before it runs and measures it: those the host lends, and
+    /// the kit's own that are still to come.
+    pub(crate) fn fonts_for_command(&self, command: &str, params: &Value) -> Vec<FontUse> {
+        let of_kit = Self::want_command_fonts(command, params).into_iter().map(FontUse::family);
+        let mut named = Vec::new();
+        families(params, &mut named);
+        let lent = if command == "text.preview" {
+            // Tried on as the pointer passes over the list.
+            let usual = |font: FontUse| FontUse { weight: Some(400), italic: Some(false), ..font };
+            whole(named).into_iter().map(usual).collect()
+        } else if sets_a_style(command, params)
+            && let Ok(ds) = self.ds()
+        {
+            let of_design = kition_design_engine::fonts::named(&ds.doc);
+            whole(named.into_iter().chain(of_design.iter().map(|(family, ..)| family.as_str())))
+        } else {
+            whole(named)
+        };
+        of_kit.chain(lent).collect()
+    }
+
+    /// Fonts came: the texts whose box was measured in a stand-in while theirs was on its way are measured
+    /// again, as the kit's own change: no step of anyone's undo, and a saved design stays saved.
+    pub(crate) fn measure_again(&mut self) {
+        let ids = self.ds().map(|ds| kition_design_engine::fonts::measured_without(&ds.doc)).unwrap_or_default();
+        if ids.is_empty() {
+            return;
+        }
+        let saved = !self.dirty();
+        let ids: Vec<u64> = ids.into_iter().map(|id| id.0).collect();
+        // Refused in a design that is only read: it is drawn in the font, in the box it has.
+        if self.execute_as("text.refit", json!({ "ids": ids }), &Origin::system("fonts")).is_ok()
+            && saved
+            && let Ok(ds) = self.session.ds_mut()
+        {
+            ds.saved_as_committed();
+        }
+    }
+
     /// Asks for the files the text of `command` needs, before it runs and measures it; answers their
     /// families, so the command waits for them.
-    pub(crate) fn want_command_fonts(command: &str, params: &Value) -> Vec<&'static str> {
+    fn want_command_fonts(command: &str, params: &Value) -> Vec<&'static str> {
         if !package::awaits() {
             return Vec::new();
         }

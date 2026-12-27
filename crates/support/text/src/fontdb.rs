@@ -1,5 +1,5 @@
-//! The font database: Inter, compiled in, the kit's other fonts ([`crate::package`]) and, in a native
-//! process that asks for them, the system's.
+//! The font database: Inter, compiled in, the kit's other fonts ([`crate::package`]), those the host lends
+//! ([`crate::lent`]) and, in a native process that asks for them, the system's.
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -110,6 +110,8 @@ pub struct Face {
     charmap: HashMap<u32, u32>,
     /// A font of the package whose file is still to come, with its place there.
     to_come: Option<(usize, &'static PackagedFont)>,
+    /// Set for a face the host lent ([`crate::lent`]): what it has of the names of its family.
+    lent: Option<&'static kition_fontbook::Face>,
     outlines: Mutex<HashMap<(u32, Coords), Arc<BezPath>>>,
     advances: Mutex<HashMap<(u32, Coords), f64>>,
     /// Colour glyph tables (see [`crate::color`]): bitmap strikes and/or COLR layers.
@@ -206,6 +208,7 @@ impl Face {
             instances,
             charmap,
             to_come: None,
+            lent: None,
             bytes,
             outlines: Mutex::new(HashMap::new()),
             advances: Mutex::new(HashMap::new()),
@@ -244,6 +247,7 @@ impl Face {
             track: Vec::new(),
             charmap: HashMap::new(),
             to_come: Some((at, font)),
+            lent: None,
             outlines: Mutex::default(),
             advances: Mutex::default(),
             bitmap_strikes: false,
@@ -251,6 +255,11 @@ impl Face {
             rasters: Mutex::default(),
             layers: Mutex::default(),
         }
+    }
+
+    /// Whether its family is `family`, in any case; a lent face is also named as in the font's other languages.
+    pub fn is_named(&self, family: &str) -> bool {
+        self.family.eq_ignore_ascii_case(family) || self.lent.is_some_and(|face| face.is_named(family))
     }
 
     /// The place in the package of a face whose file is still to come.
@@ -580,6 +589,10 @@ pub struct FontDb {
     /// Font files added as bytes (hash and length → families), so loading one again adds nothing.
     loaded_bytes: std::collections::HashMap<(u64, usize), Vec<String>>,
     system_scanned: bool,
+    /// The faces the host lent ([`crate::lent`]), beside the others: only text that names them is set in them.
+    lent: Vec<Arc<Face>>,
+    /// How many of the lent faces were taken in, those that could not be read too.
+    lent_seen: usize,
 }
 
 /// What a later walk of the font folders found ([`rescan_system_fonts`]).
@@ -632,13 +645,13 @@ impl FontDb {
         for (at, shipped) in crate::package::PACKAGE.iter().enumerate() {
             db.add(Face::to_come(at, shipped));
         }
+        db.take_lent(&crate::lent::faces());
         db
     }
 
     /// What a process has that no host brings files to: Inter, and in a test the files of the
     /// kition-resources checkout.
     fn own() -> Self {
-        #[allow(unused_mut)]
         let mut db = Self::inter();
         #[cfg(any(test, feature = "testing"))]
         for (font, bytes) in crate::package::checkout() {
@@ -646,6 +659,7 @@ impl FontDb {
                 db.add(face);
             }
         }
+        db.take_lent(&crate::lent::faces());
         db
     }
 
@@ -662,6 +676,21 @@ impl FontDb {
             faces.retain(|i| *i != slot);
             !faces.is_empty()
         });
+    }
+
+    /// The faces the host lent, those this database does not have yet: they draw text that names their family
+    /// and stand in for no other ([`crate::lent`]).
+    pub(crate) fn take_lent(&mut self, faces: &[&'static kition_fontbook::Face]) {
+        for face in faces.iter().copied().skip(self.lent_seen) {
+            let read = Face::from_bytes(FontBytes::Static(face.data()), face.index(), Some(face.family()), None);
+            self.lent.extend(read.map(|read| Arc::new(Face { lent: Some(face), ..read })));
+        }
+        self.lent_seen = self.lent_seen.max(faces.len());
+    }
+
+    /// The faces the host lent of `family`.
+    fn lent_of(&self, family: &str) -> Vec<&Arc<Face>> {
+        self.lent.iter().filter(|face| face.is_named(family)).collect()
     }
 
     pub fn add(&mut self, face: Face) -> Arc<Face> {
@@ -689,32 +718,44 @@ impl FontDb {
     /// only scanned.
     pub fn postscript_face(&self, ps: &str) -> Option<(String, String)> {
         let is = |p: &Option<String>| p.as_deref().is_some_and(|p| p.eq_ignore_ascii_case(ps));
-        if let Some(f) = self.faces.iter().find(|f| is(&f.postscript)) {
+        if let Some(f) = self.lent.iter().chain(&self.faces).find(|f| is(&f.postscript)) {
             return Some((f.family.clone(), f.style.clone()));
         }
         self.pending.values().find_map(|(display, entries)| entries.iter().find(|e| is(&e.postscript)).map(|e| (display.clone(), e.style.clone())))
     }
 
-    /// Family display names, sorted (loaded and known system families).
+    /// Family display names, sorted (loaded and known system families, and those the host lent or can lend).
     pub fn families(&self) -> Vec<String> {
         let mut v: Vec<String> = self.families.values().map(|(d, _)| d.clone()).collect();
+        let lent = self.lent.iter().map(|face| face.family.clone()).chain(crate::lent::lendable());
+        v.extend(lent.filter(|family| !self.families.contains_key(&family.to_lowercase())).collect::<Vec<_>>());
         for (k, (d, _)) in &self.pending {
             if !self.families.contains_key(k) {
                 v.push(d.clone());
             }
         }
         v.sort_by_key(|a| a.to_lowercase());
-        v.dedup();
+        v.dedup_by_key(|a| a.to_lowercase());
         v
+    }
+
+    /// The faces text of `family` is set in: those the host lent, else the loaded ones of its own.
+    fn faces_of(&self, family: &str) -> Vec<&Arc<Face>> {
+        let lent = self.lent_of(family);
+        if lent.is_empty() { self.own_faces_of(family) } else { lent }
+    }
+
+    fn own_faces_of(&self, family: &str) -> Vec<&Arc<Face>> {
+        let own = self.families.get(&self.key(family)).map(|(_, idx)| idx.as_slice());
+        own.unwrap_or_default().iter().filter_map(|i| self.faces.get(*i)).collect()
     }
 
     /// Style names of a family, by weight then italic.
     pub fn styles(&mut self, family: &str) -> Vec<String> {
         self.load_family(family, None);
-        let Some((_, idx)) = self.families.get(&self.key(family)) else { return vec![] };
         // (weight, italic, order in the font, name): named instances keep the font's order.
         let mut v: Vec<(u16, bool, usize, String)> = Vec::new();
-        for f in idx.iter().filter_map(|i| self.faces.get(*i)) {
+        for f in self.faces_of(family) {
             if f.instances.is_empty() {
                 v.push((f.weight, f.italic, 0, f.style.clone()));
                 continue;
@@ -748,7 +789,7 @@ impl FontDb {
 
     pub fn has_family(&self, family: &str) -> bool {
         let k = self.key(family);
-        self.families.contains_key(&k) || self.pending.contains_key(&k)
+        self.families.contains_key(&k) || self.pending.contains_key(&k) || self.lent.iter().any(|face| face.is_named(family))
     }
 
     /// Read a system family's faces from disk; with `only`, just the face nearest that style (the
@@ -797,8 +838,14 @@ impl FontDb {
         }
     }
 
-    /// The best face for `family` + `style` (exact style name, else nearest weight/italic).
+    /// The best face for text of `family` + `style` (exact style name, else nearest weight/italic): one the
+    /// host lent, else one of its own.
     pub fn find(&mut self, family: &str, style: &str) -> Option<Arc<Face>> {
+        nearest(&self.lent_of(family), style).or_else(|| self.find_own(family, style))
+    }
+
+    /// [`find`](Self::find) without the faces the host lent: what stands in for text that names another family.
+    fn find_own(&mut self, family: &str, style: &str) -> Option<Arc<Face>> {
         self.load_family(family, None);
         self.best(family, style)
     }
@@ -815,34 +862,13 @@ impl FontDb {
 
     /// The loaded face of `family` nearest `style`.
     fn best(&self, family: &str, style: &str) -> Option<Arc<Face>> {
-        let (_, idx) = self.families.get(&self.key(family))?;
-        let faces: Vec<&Arc<Face>> = idx.iter().filter_map(|i| self.faces.get(*i)).collect();
-        let want = norm_style(style);
-        if let Some(f) = faces.iter().find(|f| norm_style(&f.style) == want).or_else(|| faces.iter().find(|f| f.instance(style).is_some())) {
-            return Some((*f).clone());
-        }
-        let want_w = i32::from(kition_design_doc::style_weight(style));
-        let want_i = style.to_lowercase().contains("italic");
-        // A variable face covers its whole weight range, and an italic or slant axis can slant it.
-        let cost = |f: &Arc<Face>| {
-            let w = f.axis("wght").map(|a| a.clamp(f64::from(want_w)).round() as i32).unwrap_or(i32::from(f.weight));
-            let slants = f.axis("ital").is_some() || f.axis("slnt").is_some_and(|a| a.min < 0.0);
-            let style_cost = if f.italic == want_i {
-                0
-            } else if want_i && slants {
-                500
-            } else {
-                1000
-            };
-            (w - want_w).abs() + style_cost
-        };
-        faces.into_iter().min_by_key(|f| cost(f)).cloned()
+        nearest(&self.own_faces_of(family), style)
     }
 
     /// The default face (Inter Regular if embedded, else any system sans).
     pub fn default_face(&mut self) -> Option<Arc<Face>> {
         for fam in ["Inter", "Helvetica Neue", "Helvetica", "Arial", "Segoe UI", "Roboto", "DejaVu Sans", "Liberation Sans", "Noto Sans"] {
-            if let Some(f) = self.find(fam, "Regular") {
+            if let Some(f) = self.find_own(fam, "Regular") {
                 return Some(f);
             }
         }
@@ -859,7 +885,7 @@ impl FontDb {
     pub fn fallbacks_for(&mut self, style: &str) -> Vec<Arc<Face>> {
         let mut out = Vec::new();
         for fam in FALLBACK_FAMILIES {
-            if let Some(f) = self.find(fam, style) {
+            if let Some(f) = self.find_own(fam, style) {
                 out.push(f);
             }
         }
@@ -939,6 +965,31 @@ impl FontDb {
             self.pending.entry(k).or_insert((display, entries));
         }
     }
+}
+
+/// The face of `faces`, all of one family, for `style`: the one of that name, else the nearest weight and
+/// slant.
+fn nearest(faces: &[&Arc<Face>], style: &str) -> Option<Arc<Face>> {
+    let want = norm_style(style);
+    if let Some(f) = faces.iter().find(|f| norm_style(&f.style) == want).or_else(|| faces.iter().find(|f| f.instance(style).is_some())) {
+        return Some((*f).clone());
+    }
+    let want_w = i32::from(kition_design_doc::style_weight(style));
+    let want_i = style.to_lowercase().contains("italic");
+    // A variable face covers its whole weight range, and an italic or slant axis can slant it.
+    let cost = |f: &Arc<Face>| {
+        let w = f.axis("wght").map(|a| a.clamp(f64::from(want_w)).round() as i32).unwrap_or(i32::from(f.weight));
+        let slants = f.axis("ital").is_some() || f.axis("slnt").is_some_and(|a| a.min < 0.0);
+        let style_cost = if f.italic == want_i {
+            0
+        } else if want_i && slants {
+            500
+        } else {
+            1000
+        };
+        (w - want_w).abs() + style_cost
+    };
+    faces.iter().copied().min_by_key(|f| cost(f)).cloned()
 }
 
 /// The folders this platform keeps installed and activated fonts in, walked by the font scan.

@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use kition_design_doc::{Document, NodeId, NodeKind, StyleKind, VariableValue, Variables};
+use kition_design_doc::{Document, Node, NodeId, NodeKind, StyleKind, TextAutoResize, TextStyle, VariableValue, Variables};
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;
@@ -62,6 +62,49 @@ pub fn missing(doc: &Document) -> Vec<Missing> {
         }
     }
     used.into_values().filter(|(family, _)| !kition_design_text::has_family(family)).map(|(family, layers)| Missing { family, layers }).collect()
+}
+
+/// A family, and the weight and slant text of it is set in.
+pub type Named = (String, u16, bool);
+
+/// The fonts `doc` names, each once: those of its text layers and their styled ranges, of its text styles and
+/// of the string variables bound to a font family. What a host is asked to lend.
+pub fn named(doc: &Document) -> BTreeSet<Named> {
+    let mut found: BTreeSet<(&str, u16, bool)> = BTreeSet::new();
+    let mut bound = BTreeSet::new();
+    let mut values = |variable: Option<&String>, style: &TextStyle| {
+        let families = variable.map(|id| string_values(&doc.variables, id)).unwrap_or_default();
+        bound.extend(families.into_iter().map(|family| (family, style.weight(), style.italic())));
+    };
+    for node in doc.nodes() {
+        let NodeKind::Text(text) = &node.kind else { continue };
+        for style in std::iter::once(&text.style).chain(text.runs.iter().map(|run| &run.style)) {
+            found.insert((&style.font_family, style.weight(), style.italic()));
+        }
+        values(node.bound.get("fontFamily"), &text.style);
+    }
+    for entry in &doc.styles {
+        if let StyleKind::Text { style } = &entry.kind {
+            found.insert((&style.font_family, style.weight(), style.italic()));
+            values(entry.bound.get("fontFamily"), style);
+        }
+    }
+    bound.extend(found.into_iter().map(|(family, weight, italic)| (family.to_owned(), weight, italic)));
+    bound.retain(|(family, ..)| !family.trim().is_empty());
+    bound
+}
+
+/// The families of the text among the layers `ids` and those in them.
+pub fn families_of(doc: &Document, ids: &[NodeId]) -> BTreeSet<String> {
+    let texts = ids.iter().flat_map(|id| doc.subtree(*id)).filter_map(|id| doc.node(id)?.kind.text());
+    texts.flat_map(|text| std::iter::once(&text.style).chain(text.runs.iter().map(|run| &run.style))).map(|style| style.font_family.clone()).collect()
+}
+
+/// The text layers whose box was measured in a stand-in while a font they name was on its way, and the host
+/// lent fonts since.
+pub fn measured_without(doc: &Document) -> Vec<NodeId> {
+    let sizes_itself = |n: &&Node| matches!(&n.kind, NodeKind::Text(t) if t.path.is_none() && matches!(t.auto_resize, TextAutoResize::WidthAndHeight | TextAutoResize::Height));
+    doc.nodes().filter(sizes_itself).filter(|n| kition_design_text::lent::measured_without(n)).map(|n| n.id).collect()
 }
 
 /// Every string value of variable `id` in any mode, following aliases (each variable once).

@@ -152,6 +152,8 @@ pub struct DesignDocument {
     /// The design's text was looked through for the fonts it needs since it last changed from
     /// outside ([`DesignDocument::fonts_needed`]).
     fonts_looked: std::cell::Cell<bool>,
+    /// The fonts the design names, and the design they were looked up in ([`DesignDocument::fonts_named`]).
+    fonts_named: RefCell<(Weak<kition_design_doc::Document>, Vec<kition_kit::fonts::FontUse>)>,
     /// The last inspected copy-on-write content and its revision, also for hosts without a KDM state.
     inspected_content: RefCell<(Weak<kition_design_doc::Document>, u64)>,
     /// The area the last tool event changed, for its answer's `damage` ([`damage`]).
@@ -253,6 +255,7 @@ impl DesignDocument {
             told_autopan: false,
             removed_edits: 0,
             fonts_looked: std::cell::Cell::new(false),
+            fonts_named: RefCell::default(),
             inspected_content: Default::default(),
             damage: None,
             platform: kition_design_engine::keymap::Platform::Mac,
@@ -764,9 +767,25 @@ impl KitDocument for DesignDocument {
         kition_kit::resources::file_of(kition_kit::resources::FONTS, path).is_some_and(|file| kition_design_text::package::add(file, bytes) > 0)
     }
 
-    /// Only the kit's fonts: a command measures its text, so it waits for them.
+    fn font_families(&self) -> Vec<kition_kit::fonts::FontUse> {
+        self.fonts_named()
+    }
+
+    /// A command measures its text, so it waits for the fonts it is set in.
     fn command_fonts(&self, command: &str, params: &Value) -> Vec<kition_kit::fonts::FontUse> {
-        Self::want_command_fonts(command, params).into_iter().map(kition_kit::fonts::FontUse::family).collect()
+        self.fonts_for_command(command, params)
+    }
+
+    fn add_fonts(files: Vec<kition_kit::fonts::FontFile>) -> usize {
+        kition_design_text::lent::add(files.into_iter().map(|file| (file.bytes, file.indices)).collect())
+    }
+
+    fn set_font_families(families: &[kition_kit::fonts::FontFamilyEntry]) {
+        kition_design_text::lent::set_lendable(families.iter().map(|family| (family.font_family.clone(), family.local_names.clone())));
+    }
+
+    fn resources_came(&mut self) {
+        self.measure_again();
     }
 
     fn export(&self, format: &str, options: &Value) -> Result<Vec<u8>, String> {

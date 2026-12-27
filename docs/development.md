@@ -94,6 +94,8 @@ and takes the fonts from a [kition-resources](https://github.com/KitionAI/kition
 this repository (or the one `KITION_RESOURCES_DIR` names). The headless executable draws with the same
 files: a build puts them in a `resources/` folder beside it (`bindings/headless/build.rs`), and
 without the checkout it warns, puts none there, and draws Chinese, Korean and Arabic as boxes.
+The fonts installed on a computer come from the program that hosts the editor or runs `kition-design`,
+which lends the families a design names (kition-sdk's engine contract, E9b): `pnpm dev` lends none.
 `pnpm dev` serves the editor in the development host (`web/dev.html`);
 [web/README.md](../web/README.md) describes the editor's folders.
 

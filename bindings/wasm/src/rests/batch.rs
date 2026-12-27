@@ -73,6 +73,7 @@ pub(crate) fn scratch(design: &DesignDocument) -> Result<DesignDocument, String>
         told_autopan: design.told_autopan,
         removed_edits: 0,
         fonts_looked: std::cell::Cell::new(false),
+        fonts_named: std::cell::RefCell::default(),
         inspected_content: Default::default(),
         damage: None,
         platform: design.platform,
