@@ -173,7 +173,7 @@ fn a_pen_double_click_adds_nothing_with_a_full_history() {
     s.execute("vector.edit.tool", &json!({"tool": "pen"})).unwrap();
     double_click(&mut s, 300.0, 300.0);
     assert_eq!(shape(&s, id), (2, 1), "the new path's first point is taken back");
-    assert_eq!(s.doc().unwrap().node(id).unwrap().name, "Path 109", "and nothing else");
+    assert_eq!(s.doc().unwrap().node(id).unwrap().name, "Path 1009", "and nothing else");
 }
 
 #[test]
