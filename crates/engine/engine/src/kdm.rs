@@ -59,8 +59,8 @@ pub(crate) struct FileState {
     /// The design a save gave, until its answer, and whether `state` was given it: not one saved before there
     /// was a KDM state, or while a gesture was open.
     given: RefCell<Option<(Arc<Document>, bool)>>,
-    /// The designs of earlier saves without an answer whose published library is another one than the next save's:
-    /// they may still be written over the file, whatever becomes of the later ones, until a save is marked.
+    /// The designs of earlier saves without an answer, one for each published library they gave: they may still be
+    /// written over the file, whatever becomes of the later ones, until a save is marked.
     earlier: RefCell<Vec<Arc<Document>>>,
 }
 
@@ -733,8 +733,11 @@ impl DocState {
             self.link.saved.state.gave(kdm.kdm_state());
         }
         let earlier = self.link.saved.given.replace(Some((encoded.doc.clone(), kdm.is_some())));
-        if let Some((earlier, _)) = earlier.filter(|(earlier, _)| !same_library(earlier, &encoded.doc)) {
-            self.link.saved.earlier.borrow_mut().push(earlier);
+        if let Some((given, _)) = earlier {
+            let mut earlier = self.link.saved.earlier.borrow_mut();
+            if !earlier.iter().any(|one| same_library(one, &given)) {
+                earlier.push(given);
+            }
         }
     }
 

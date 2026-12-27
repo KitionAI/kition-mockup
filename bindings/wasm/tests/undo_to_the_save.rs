@@ -111,6 +111,32 @@ fn a_save_answered_after_the_file_was_read_again_does_not_take_what_came_since_f
     assert!(!doc.dirty());
 }
 
+/// A saved design is saved twice more and the host answers the second alone: what another copy put into the file
+/// meanwhile, a shape or a library, may yet be written over by the first.
+#[test]
+fn a_save_the_host_forgot_stays_in_question_when_the_file_is_read_again() {
+    for library in [false, true] {
+        let mut doc = design();
+        square(&mut doc, 5.0);
+        doc.execute("component.add", json!({})).unwrap();
+        save(&mut doc);
+        let mut theirs = DesignDocument::open("Card.kdesign", &doc.save(None).unwrap()).unwrap();
+        if library {
+            theirs.execute("library.publish", json!({})).unwrap();
+        } else {
+            square(&mut theirs, 45.0);
+        }
+        let fresh = DesignDocument::open("Card.kdesign", &theirs.save(None).unwrap()).unwrap();
+        doc.save(None).unwrap();
+        doc.save_dropped();
+        assert!(!doc.dirty(), "both gave what the file holds");
+        assert!(doc.reconcile_reread(&fresh).unwrap());
+        assert!(doc.dirty(), "library: {library}");
+        save(&mut doc);
+        assert!(!doc.dirty(), "library: {library}");
+    }
+}
+
 /// The published library is in the file and not in the KDM state: an undo back to the rest of the file does not save it.
 #[test]
 fn a_library_published_since_the_save_stays_unsaved() {
