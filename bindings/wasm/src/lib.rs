@@ -506,6 +506,10 @@ impl KitDocument for DesignDocument {
         if !params.is_object() {
             return Err("invalid-params: params must be an object".into());
         }
+        // A comment always has an author: the local person's, when the host names nobody.
+        if command.starts_with("comment.") && !self.session.named_caller() {
+            return self.execute_as(command, params, &kition_design_engine::kdm::local_person());
+        }
         // Some selection commands change paints. A shared host may classify the whole
         // select namespace as navigation. Refuse before a command reaches the KDM state.
         if self.viewer && !(command == "file.properties" && params.get("set").is_none()) {
