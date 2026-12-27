@@ -358,7 +358,8 @@ impl DocState {
     }
 
     /// The document's KDM state is `kdm` now, which holds `document`, the one committed.
-    fn hold(&mut self, kdm: DesignSession, document: Arc<Document>) {
+    fn hold(&mut self, mut kdm: DesignSession, document: Arc<Document>) {
+        kdm.set_undo_limit(crate::doc_state::UNDO_STEPS);
         self.link.saved = FileState::default();
         self.link.saved.took_in(&kdm, Arc::ptr_eq(&document, &self.saved_doc));
         self.link.kdm = Some(kdm);

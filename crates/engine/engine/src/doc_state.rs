@@ -82,6 +82,9 @@ pub struct Preedit {
     pub cursor: usize,
 }
 
+/// How many steps to undo a document keeps of each scope: of the person's, and of the agents'.
+pub(crate) const UNDO_STEPS: usize = 1000;
+
 /// Per-document editing state.
 #[derive(Clone, Debug)]
 pub struct DocState {
@@ -179,7 +182,7 @@ impl DocState {
             doc,
             selection: Vec::new(),
             page,
-            history: History { limit: 1000, ..Default::default() },
+            history: History { limit: 2 * UNDO_STEPS, ..Default::default() },
             path,
             revision: 1,
             view: ViewState::default(),

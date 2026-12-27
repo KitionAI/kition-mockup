@@ -209,6 +209,11 @@ impl DesignSession {
         Ok(crate::same_content(&theirs, &mine))
     }
 
+    /// How many steps of each scope the KDM state keeps to undo ([`KdmState::set_undo_limit`]).
+    pub fn set_undo_limit(&mut self, steps: usize) {
+        self.kdm_state.set_undo_limit(steps);
+    }
+
     /// Undoes this KDM state's last step of `scope` (never an import or a repair), repairs the result
     /// and patches the view. Answers whether there was one.
     pub fn undo_in(&mut self, scope: UndoScope) -> Result<bool> {
