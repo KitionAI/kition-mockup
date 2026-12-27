@@ -390,24 +390,32 @@ pub fn unix_time(text: &str) -> u64 {
 /// the object it is on (the anchor layer's, else the page's), `page` (the page's id, as a string)
 /// and `point` (the pin, in the anchor layer's space, else the page's). The thread's id is its
 /// `key` register, and the anchor layer is the layer `ids` names. A thread on words of a text layer
-/// also holds them as `quote`. Who has read a thread is each person's own (`Comment.read_by`):
+/// also holds them as `quote`, and one whose place is gone the name of that place as `label`
+/// ([`Comment::orphaned`]). Who has read a thread is each person's own (`Comment.read_by`):
 /// never replicated ([`crate::read`] keeps the view's).
 pub fn thread_anchor(c: &Comment, object: &str) -> Value {
     let mut anchor = json!({ "ids": [object], "page": c.page.0.to_string(), "point": { "x": c.x, "y": c.y } });
     if !c.quote.is_empty() {
         anchor["quote"] = json!(c.quote);
     }
+    if let Some(label) = c.orphaned.as_ref().filter(|label| !label.is_empty()) {
+        anchor["label"] = json!(label);
+    }
     anchor
 }
 
 /// A thread's `props`: the anchor layer's id when the KDM state holds no object for it (`layer`: the
 /// object of the anchor layer, if any), so the anchor `ids` names the page and the layer is kept
-/// beside it; else unset.
+/// beside it; and whether the place it was on is gone (`orphaned`). Unset when there is neither.
 pub fn thread_props(c: &Comment, layer: Option<&str>) -> Value {
-    match c.anchor {
-        Some(a) if layer.is_none() => json!({ "node": a.0 }),
-        _ => Value::Null,
+    let mut props = serde_json::Map::new();
+    if let Some(a) = c.anchor.filter(|_| layer.is_none()) {
+        props.insert("node".into(), json!(a.0));
     }
+    if c.orphaned.is_some() {
+        props.insert("orphaned".into(), json!(true));
+    }
+    if props.is_empty() { Value::Null } else { Value::Object(props) }
 }
 
 /// One message's registers (without `body`, a text field).
@@ -459,6 +467,7 @@ pub fn comment_from(
     let point = anchor.get("point");
     let num = |key: &str| point.and_then(|p| p.get(key)).and_then(Value::as_f64).unwrap_or(0.0);
     let page = NodeId(anchor.get("page").and_then(Value::as_str).and_then(|p| p.parse().ok())?);
+    let label = || anchor.get("label").and_then(Value::as_str).unwrap_or_default().to_owned();
     let on = anchor.get("ids").and_then(|ids| ids.get(0)).and_then(Value::as_str).and_then(&layer_of).filter(|l| *l != page);
     Some(Comment {
         id: key,
@@ -467,6 +476,7 @@ pub fn comment_from(
         y: num("y"),
         anchor: props.get("node").and_then(Value::as_u64).map(NodeId).or(on),
         quote: anchor.get("quote").and_then(Value::as_str).unwrap_or_default().to_owned(),
+        orphaned: (props.get("orphaned") == Some(&Value::Bool(true))).then(label),
         first,
         resolved,
         replies: messages,

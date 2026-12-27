@@ -260,8 +260,11 @@
         "props": {
           "kind": "json",
           "optional": true,
-          "members": { "node": { "kind": "integer", "description": "The anchor layer's `key`, when the content holds no object for it." } },
-          "description": "What the shared anchor cannot name: the anchor layer, when `ids` names the page because the layer has no object."
+          "members": {
+            "node": { "kind": "integer", "optional": true, "description": "The anchor layer's `key`, when the content holds no object for it." },
+            "orphaned": { "kind": "boolean", "optional": true, "description": "The layer or the page the thread was on was deleted; the anchor's `label` keeps its name." }
+          },
+          "description": "What the shared anchor cannot say: the anchor layer, when `ids` names the page because the layer has no object, and that the thread's place is gone."
         }
       }
     },

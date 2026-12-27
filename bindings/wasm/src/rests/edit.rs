@@ -929,14 +929,15 @@ fn anchor_page(rest: &Rest<'_>, fallback: Option<NodeId>) -> Option<NodeId> {
 fn comment(rest: &mut Rest<'_>) {
     let doc = rest.doc;
     let thread = rest.params.get("id").and_then(node_id).and_then(|id| doc.comments.iter().find(|c| c.id == id.0));
-    // A reply that `comment` names (its id from comment.list); the first message is the thread.
-    let reply = thread.is_some_and(|c| {
+    // Whether `comment` names one message of several (its id from comment.list): the others stay.
+    let one = thread.is_some_and(|c| {
         let named = match rest.params.get("comment") {
             Some(Value::String(t)) => Some(t.trim().to_owned()),
             Some(Value::Number(n)) => Some(n.to_string()),
             _ => None,
         };
-        named.is_some_and(|named| c.messages().enumerate().skip(1).any(|(i, m)| kition_design_engine::cmd::comment::comment_id(m, i) == named))
+        let held = |named: String| c.messages().enumerate().any(|(i, m)| kition_design_engine::cmd::comment::comment_id(m, i) == named);
+        !c.replies.is_empty() && named.is_some_and(held)
     });
     let (id, page) = (thread.map(|c| c.id), thread.map(|c| c.page));
     let thread_reads = |rest: &mut Rest<'_>, fields: &[&str]| {
@@ -957,7 +958,8 @@ fn comment(rest: &mut Rest<'_>) {
         // The message's text or reactions.
         "comment.edit" | "comment.react" => thread_reads(rest, &["comments"]),
         "comment.resolve" => thread_reads(rest, &["resolved"]),
-        "comment.delete" => thread_reads(rest, if reply { &["comments"] } else { &[] }),
+        // One message; or the thread with all that is in it, so that a reply not read yet is kept.
+        "comment.delete" => thread_reads(rest, if one { &["comments"] } else { &["anchor", "comments", "resolved"] }),
         // To another anchor, on the thread's page unless it names another.
         "comment.move" => {
             thread_reads(rest, &["anchor"]);

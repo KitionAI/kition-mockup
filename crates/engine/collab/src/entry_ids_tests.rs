@@ -22,6 +22,7 @@ fn comment(id: u64, doc: &Document) -> Comment {
         y: 2.0,
         anchor: None,
         quote: String::new(),
+        orphaned: None,
         first: Message::new("A", "hi", 0),
         resolved: false,
         replies: Vec::new(),

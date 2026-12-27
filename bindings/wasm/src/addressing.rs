@@ -75,7 +75,7 @@ fn additional(id: &str) -> &'static [Reference] {
         "proto.flow.add" | "proto.flow.rename" | "proto.flow.remove" | "proto.present" | "proto.preview" => &[("start", NODE, false)],
         "comment.add" | "comment.move" => &[("anchor.page", NODE, false), ("anchor.ids[]", NODE, false)],
         "comment.goto" => &[("ids", &["CommentThread"], false)],
-        "comment.list" => &[("page", NODE, false), ("frame", NODE, false)],
+        "comment.list" => &[("page", NODE, false)],
         "annotation.list" | "devMode.measurements" => &[("page", NODE, false)],
         "devMode.addMeasurement" => &[("from", NODE, false), ("to", NODE, false)],
         "devMode.removeMeasurement" => &[("from", NODE, false)],
@@ -123,6 +123,8 @@ pub(crate) fn declare(command: &mut KitCommand) {
             let types = match command.id.as_str() {
                 // An agent's `comment:…` names one comment, a thread's first or a reply.
                 "comment.edit" | "comment.react" => &["Comment"][..],
+                // One comment, or a thread whole.
+                "comment.delete" => &["CommentThread", "Comment"][..],
                 id if id.starts_with("comment.") => &["CommentThread"][..],
                 _ => NODE,
             };

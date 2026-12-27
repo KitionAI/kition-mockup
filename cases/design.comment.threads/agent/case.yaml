@@ -1,0 +1,27 @@
+format: 1
+id: design.comment.threads/agent
+feature: design.comment.threads
+intent: >-
+  An agent comments with the seven commands every kit has: a thread on a layer, replies, its own
+  words changed, resolved and open again, moved, one message or the whole thread deleted, undone as
+  its own steps; a thread whose layer is gone says so with the name of the place it was on, and is
+  still answered. It writes as itself and never as someone else, changes only its own words, and
+  does what the file's role allows.
+layer: gate
+dimension: collab
+source:
+  kind: synthetic
+  from: >-
+    bindings/headless/tests/comments_ready.rs, crates/engine/engine/src/comments_polish_tests.rs,
+    crates/kdm/kdm-model/src/tests.rs
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design, test: comments_ready }
+  - cargo-test: { package: kition-design-engine, lib: true, filter: "a_thread_whose_place_is_gone_keeps_the_name_it_had" }
+  - cargo-test: { package: kition-design-engine, lib: true, filter: "a_message_is_deleted_alone_the_first_one_too" }
+  - cargo-test: { package: kition-design-engine, lib: true, filter: "an_agent_writes_and_edits_as_itself" }
+  - cargo-test: { package: kition-design-kdm, lib: true, filter: "a_thread_whose_place_is_gone_keeps_its_name" }
+expected:
+  - { actual: "out:steps", compare: exit, value: 0 }
+since: "2026-12-26"

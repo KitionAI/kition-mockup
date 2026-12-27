@@ -900,6 +900,12 @@ impl Session {
         self.origin.clone().unwrap_or_else(local_person)
     }
 
+    /// Whether the host names who the commands run now are for ([`Session::set_origin`]); the
+    /// editor's own calls name nobody here.
+    pub fn named_caller(&self) -> bool {
+        self.origin.is_some()
+    }
+
     /// The undo scope of [`Session::origin`].
     pub fn undo_scope(&self) -> UndoScope {
         scope_of(&self.origin())

@@ -1,20 +1,24 @@
 //! Comments: add, reply, edit, react, resolve, read state, delete, find and reveal comment threads.
 //!
 //! The commands are KitCommon 1.0's (section 3): a message is addressed by `comment`, its id as
-//! `comment.list` gives it (omitted: the thread's first message), and an anchor is `{ids, page,
-//! point}` (CM-C3). `author` is who is acting, the identity the host gives (CM-C5): only a message's
-//! author edits its text. Deleting and moving follow the one permission rule by the person's role
-//! (KitCommon CM-C12, [`Session::comment_role`]): one who may edit deletes any message or thread and
-//! moves any thread; one who may only comment deletes only their own messages, and deletes or moves
-//! a thread only when every message in it is theirs; one who may only view changes nothing
-//! (`read-only`).
+//! `comment.list` gives it (omitted: the thread's first message, and for `comment.delete` the whole
+//! thread), and an anchor is `{ids, page, point}` (CM-C3). `author` is who is acting, the identity
+//! the host gives (CM-C5): only a message's author edits its text. Deleting and moving follow the
+//! one permission rule by the person's role (KitCommon CM-C12, [`Session::comment_role`]): one who
+//! may edit deletes any message or thread and moves any thread; one who may only comment deletes
+//! only their own messages, and deletes or moves a thread only when every message in it is theirs;
+//! one who may only view changes nothing (`read-only`). A message is deleted alone, the first one
+//! too; a thread goes with its last one.
+//!
+//! A thread whose layer or page is deleted stays, its pin where it was on the nearest layer still
+//! there, and keeps the name of the place it was on ([`Comment::orphaned`], CM-C4) until it is moved.
 //!
 //! `comment.add`, `comment.reply` and `comment.edit` take the people the text mentions (`mentions`,
 //! `kdm.CommentMentions`, CM-C13), checked against the text as the SDK checks them; an edit replaces
 //! them. `comment.list` gives them back.
 
 use kition_design_doc::*;
-use kition_design_kdm::kition_kit::comments::{Caller, Role, is_own, mentions_problem};
+use kition_design_kdm::kition_kit::comments::{Caller, Role, THREAD, author_of, is_own, mentions_problem};
 use kition_design_kdm::kition_kit::kdm::comment::CommentMention;
 use serde_json::{Value, json};
 
@@ -183,6 +187,12 @@ pub fn frame_of(doc: &Document, c: &Comment) -> Option<NodeId> {
     })
 }
 
+/// The name of the place a comment is on: its top-level frame's, else its page's.
+fn place_name(doc: &Document, c: &Comment) -> Option<String> {
+    let place = frame_of(doc, c).unwrap_or(c.page);
+    doc.node(place).map(|n| n.name.clone())
+}
+
 fn is_frame_or_section(doc: &Document, id: NodeId) -> bool {
     doc.node(id).is_some_and(|n| n.kind.is_frame_like() || matches!(n.kind, NodeKind::Section { .. }))
 }
@@ -196,26 +206,31 @@ fn top_level_of(doc: &Document, id: NodeId) -> Option<NodeId> {
 }
 
 /// After an edit: pins move to the page their layer moved to (with a parent, too), and a pin whose
-/// layer was deleted stays where it was, pinned to the nearest surviving parent (or to the page).
+/// layer was deleted stays where it was, pinned to the nearest surviving parent (or to the page). A
+/// thread whose layer or page was deleted keeps the name of the place it was on
+/// ([`Comment::orphaned`]).
 pub fn follow_anchors(doc: &mut Document, before: &Document) {
     let mut moves: Vec<(usize, Comment)> = Vec::new();
     for (i, c) in doc.comments.iter().enumerate() {
-        let Some(a) = c.anchor else { continue };
-        let mut next = c.clone();
-        if doc.contains(a) {
-            match doc.page_of(a) {
-                Some(pg) if pg != c.page => next.page = pg,
+        // The name its place had, kept from the first time it goes.
+        let lost = || c.orphaned.clone().or_else(|| place_name(before, c)).or_else(|| Some(String::new()));
+        let next = match c.anchor {
+            Some(a) if doc.contains(a) => match doc.page_of(a) {
+                Some(page) if page != c.page => Comment { page, ..c.clone() },
                 _ => continue,
+            },
+            Some(a) => {
+                if before.node(a).is_none() {
+                    continue;
+                }
+                let pt = before.world_transform(a) * geom::Point::new(c.x, c.y);
+                let anchor = before.ancestors(a).into_iter().find(|p| doc.node(*p).is_some_and(|n| !n.is_page()) && doc.page_of(*p) == Some(c.page));
+                let (x, y) = local(doc, anchor, pt.x, pt.y);
+                Comment { x, y, anchor, orphaned: lost(), ..c.clone() }
             }
-        } else {
-            if before.node(a).is_none() {
-                continue;
-            }
-            let pt = before.world_transform(a) * geom::Point::new(c.x, c.y);
-            let parent = before.ancestors(a).into_iter().find(|p| doc.node(*p).is_some_and(|n| !n.is_page()) && doc.page_of(*p) == Some(c.page));
-            let (x, y) = local(doc, parent, pt.x, pt.y);
-            (next.x, next.y, next.anchor) = (x, y, parent);
-        }
+            None if c.orphaned.is_none() && !doc.contains(c.page) && before.contains(c.page) => Comment { orphaned: lost(), ..c.clone() },
+            None => continue,
+        };
         moves.push((i, next));
     }
     for (i, c) in moves {
@@ -228,8 +243,12 @@ pub fn follow_anchors(doc: &mut Document, before: &Document) {
 fn req_comment(cmd: &str, s: &Session, p: &Value) -> crate::Result<u64> {
     let id = match get(p, "link").and_then(Value::as_str) {
         Some(l) => parse_link(l).ok_or_else(|| bad(cmd, format!("not a comment link: {l}")))?,
-        // Ids made in a live session sit in their creator's id space, far above small indexes.
-        None => id(p, "id").map(|i| i.0).ok_or_else(|| bad(cmd, "`id` must be a comment id"))?,
+        // Ids made in a live session sit in their creator's id space, far above small indexes. A
+        // person may name the thread as an agent reads it, `thread:<n>`.
+        None => {
+            let typed = || get(p, "id").and_then(Value::as_str)?.strip_prefix(THREAD)?.parse().ok();
+            id(p, "id").map(|i| i.0).or_else(typed).ok_or_else(|| bad(cmd, "`id` must be a comment id"))?
+        }
     };
     if s.doc()?.comment(id).is_none() {
         return Err(bad(cmd, format!("no comment {id}")));
@@ -262,10 +281,13 @@ fn person(p: &Value, key: &str) -> String {
     string(p, key).map(|a| a.trim().chars().filter(|c| !c.is_control()).take(MAX_NAME).collect()).unwrap_or_default()
 }
 
-/// Who is acting: the identity the host gives as `author` (KitCommon CM-C5). The kit has no
-/// author of its own: without one the comment has none.
-fn author(p: &Value) -> String {
-    person(p, "author")
+/// Who is acting: the identity the host gives as `author` (KitCommon CM-C5), else the caller the
+/// host names with the command (`kition_kit::comments::author_of`): an agent, which is another
+/// author than the person it acts for, or the person. The kit has no author of its own: a command
+/// whose host names nobody has none.
+fn author(s: &Session, p: &Value) -> String {
+    let given = person(p, "author");
+    if given.is_empty() && s.named_caller() { author_of(&s.origin()) } else { given }
 }
 
 fn text(cmd: &str, p: &Value) -> crate::Result<String> {
@@ -283,8 +305,7 @@ fn text(cmd: &str, p: &Value) -> crate::Result<String> {
 fn new_message(cmd: &str, s: &mut Session, p: &Value, text: String) -> crate::Result<Message> {
     let mentions = mentions(cmd, p, &text)?;
     let caller = Caller::serving(&s.origin(), s.comment_role, s.comment_name.as_deref());
-    let author = Some(author(p)).filter(|a| !a.is_empty() || caller.person).unwrap_or(caller.principal);
-    let mut m = Message::new(author, text, now_secs());
+    let mut m = Message::new(author(s, p), text, now_secs());
     m.name = Some(person(p, "name")).filter(|n| !n.is_empty()).or(caller.name).unwrap_or_default();
     m.mentions = mentions;
     m.id = s.doc_mut()?.new_message_id();
@@ -307,7 +328,13 @@ fn own_thread(cmd: &str, s: &Session, c: &Comment, who: &str, what: &str) -> cra
     }
     match c.messages().find(|m| !mine(s, m, who)) {
         None => Ok(()),
-        Some(m) => Err(bad(cmd, format!("one who may only comment can {what} only when every message in it is theirs; {} wrote one", m.author))),
+        Some(m) => Err(bad(
+            cmd,
+            format!(
+                "one who may only comment can {what} only when every message in it is theirs; {} wrote one, and only its author deletes it",
+                m.author
+            ),
+        )),
     }
 }
 
@@ -345,7 +372,7 @@ fn own(cmd: &str, s: &Session, m: &Message, who: &str, what: &str) -> crate::Res
     if mine(s, m, who) {
         return Ok(());
     }
-    Err(bad(cmd, format!("only {} can {what} (acting as {who:?}; pass `author` to act as someone else)", m.author)))
+    Err(bad(cmd, format!("this message is {}'s, and you are {who:?}: only its author can {what}; comment.reply answers it", m.author)))
 }
 
 /// A page point in `anchor`'s local space (as is without one).
@@ -576,7 +603,7 @@ fn list_params(cmd: &str, s: &Session, p: &Value) -> crate::Result<(Option<NodeI
 /// Open the thread after (`dir` 1) or before (-1) `id` in the list `p` describes.
 fn step_thread(s: &mut Session, p: &Value, cmd: &str, dir: i32) -> crate::Result<Value> {
     let doc = s.doc()?;
-    let who = author(p);
+    let who = author(s, p);
     let (page, filter, sort, text) = list_params(cmd, s, p)?;
     let ids: Vec<u64> = query(doc, &Query { page, frame: id(p, "frame"), filter, sort, text: &text }, &who).iter().map(|c| c.id).collect();
     let at = id(p, "id").and_then(|i| ids.iter().position(|x| *x == i.0));
@@ -645,6 +672,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     y: place.y,
                     anchor: place.node,
                     quote: quote(p),
+                    orphaned: None,
                     first,
                     resolved: false,
                     replies: Vec::new(),
@@ -677,7 +705,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 let t = text("comment.edit", p)?;
                 // The new text's mentions replace the old ones: none when left out.
                 let mentions = mentions("comment.edit", p, &t)?;
-                let who = author(p);
+                let who = author(s, p);
                 let (i, same) = {
                     let c = s.doc()?.comment(id).ok_or_else(|| bad("comment.edit", "no comment"))?;
                     let i = message_index("comment.edit", c, p)?;
@@ -706,7 +734,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 if emoji.is_empty() || emoji.len() > MAX_EMOJI || emoji.chars().any(|c| c.is_whitespace() || c.is_control()) {
                     return Err(bad("comment.react", "`emoji` must be one emoji"));
                 }
-                let who = author(p);
+                let who = author(s, p);
                 let c = s.doc()?.comment(id).ok_or_else(|| bad("comment.react", "no comment"))?;
                 let i = message_index("comment.react", c, p)?;
                 let has = c.message(i).is_some_and(|m| m.reacted(&emoji, &who));
@@ -733,13 +761,14 @@ pub fn specs() -> Vec<CommandSpec> {
             writable("comment.move", s)?;
             let id = req_comment("comment.move", s, p)?;
             let c = s.doc()?.comment(id).ok_or_else(|| bad("comment.move", "no comment"))?;
-            own_thread("comment.move", s, c, &author(p), "move this thread")?;
+            own_thread("comment.move", s, c, &author(s, p), "move this thread")?;
             let doc = s.doc()?;
             let page = doc.comment(id).map(|c| c.page).ok_or_else(|| bad("comment.move", "no comment"))?;
             let place = anchor_place("comment.move", doc, p, page)?.ok_or_else(|| bad("comment.move", "`anchor` is required"))?;
             let quote = get(p, "anchor").and_then(|a| a.get("quote")).is_some().then(|| quote(p));
             if let Some(c) = s.doc_mut()?.comment_mut(id) {
                 (c.page, c.x, c.y, c.anchor) = (place.page, place.x, place.y, place.node);
+                c.orphaned = None;
                 if let Some(quote) = quote {
                     c.quote = quote;
                 }
@@ -749,27 +778,27 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "comment.delete",
             "Delete comment",
-            "{id, comment? (the comment's id, as comment.list gives it: delete that reply; the first one or none: the thread), author?}",
+            "{id, comment? (the comment's id, as comment.list gives it: delete that one, the others stay; none: the thread), author?}",
             true,
             |s, p| {
                 writable("comment.delete", s)?;
                 let id = req_comment("comment.delete", s, p)?;
-                let who = author(p);
+                let who = author(s, p);
                 let c = s.doc()?.comment(id).ok_or_else(|| bad("comment.delete", "no comment"))?;
                 let i = message_index("comment.delete", c, p)?;
-                if i == 0 {
+                // The thread itself, or its last message.
+                let whole = get(p, "comment").is_none_or(Value::is_null) || c.replies.is_empty();
+                if whole {
                     own_thread("comment.delete", s, c, &who, "delete this thread")?;
                 } else if s.comment_role != Role::Edit {
                     let m = c.message(i).ok_or_else(|| bad("comment.delete", "no message"))?;
-                    own("comment.delete", s, m, &who, "delete this reply")?;
+                    own("comment.delete", s, m, &who, "delete this message")?;
                 }
                 let doc = s.doc_mut()?;
-                match i {
-                    0 => doc.comments.retain(|c| c.id != id),
-                    i => {
-                        let c = doc.comment_mut(id).ok_or_else(|| bad("comment.delete", "no comment"))?;
-                        c.replies.remove(i - 1);
-                    }
+                if whole {
+                    doc.comments.retain(|c| c.id != id);
+                } else if let Some(c) = doc.comment_mut(id) {
+                    c.remove_message(i);
                 }
                 ok()
             }
@@ -781,7 +810,7 @@ pub fn specs() -> Vec<CommandSpec> {
             false,
             |s, p| {
                 let read = bool_opt(p, "read")?.unwrap_or(true);
-                let who = author(p);
+                let who = author(s, p);
                 let only = if get(p, "id").is_some() || get(p, "link").is_some() { Some(req_comment("comment.markRead", s, p)?) } else { None };
                 let wants = |c: &Comment| only.is_none_or(|i| c.id == i) && c.is_unread(&who) == read;
                 // The document is left alone when nothing changes (no unsaved changes for nothing).
@@ -809,7 +838,10 @@ pub fn specs() -> Vec<CommandSpec> {
                 if !matches!(how.as_str(), "fit" | "center" | "keep") {
                     return Err(bad("comment.goto", "`view` must be fit, center or keep"));
                 }
-                open(s, id, &how, &author(p))
+                {
+                    let who = author(s, p);
+                    open(s, id, &how, &who)
+                }
             }
         ),
         spec!(
@@ -831,7 +863,7 @@ pub fn specs() -> Vec<CommandSpec> {
             Ok(json!({"link": link(id)}))
         }),
         spec!("comment.people", "People in comments", "{author? (who is asking)}", false, |s, p| {
-            Ok(json!({"people": s.doc()?.comment_people(), "you": author(p)}))
+            Ok(json!({"people": s.doc()?.comment_people(), "you": author(s, p)}))
         }),
         spec!(
             "comment.list",
@@ -841,7 +873,7 @@ pub fn specs() -> Vec<CommandSpec> {
             |s, p| {
                 let doc = s.doc()?;
                 let (page, filter, sort, text) = list_params("comment.list", s, p)?;
-                let who = author(p);
+                let who = author(s, p);
                 let q = Query { page, frame: id(p, "frame"), filter, sort, text: &text };
                 let list: Vec<Value> = query(doc, &q, &who).into_iter().map(|c| comment_json(doc, c, &who)).collect();
                 Ok(json!({"threads": list}))

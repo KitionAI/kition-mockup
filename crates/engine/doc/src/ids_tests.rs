@@ -24,6 +24,7 @@ fn comment(id: u64, page: NodeId) -> Comment {
         y: 0.0,
         anchor: None,
         quote: String::new(),
+        orphaned: None,
         first: Message::new("A", "hi", 0),
         resolved: false,
         replies: Vec::new(),

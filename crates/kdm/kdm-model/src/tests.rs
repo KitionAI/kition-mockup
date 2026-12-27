@@ -286,6 +286,7 @@ fn deleting_a_reply_keeps_the_next_one_by_identity() {
         y: 20.0,
         anchor: None,
         quote: String::new(),
+        orphaned: None,
         first: message(1, "ann", "Look here", 100),
         resolved: false,
         replies: vec![message(2, "bob", "First reply", 200), message(3, "cy", "Second reply", 300)],
@@ -326,6 +327,7 @@ fn a_thread_anchor_holds_only_the_shared_keys() {
             y: 20.0,
             anchor,
             quote: String::new(),
+            orphaned: None,
             first: message(1, "ann", "Look here", 100),
             resolved: false,
             replies: Vec::new(),
@@ -369,6 +371,7 @@ fn a_thread_quote_is_in_its_anchor_and_reads_back() {
             y: 20.0,
             anchor: Some(frame),
             quote: quote.to_owned(),
+            orphaned: None,
             first: message(1, "ann", "Look here", 100),
             resolved: false,
             replies: Vec::new(),
@@ -385,6 +388,37 @@ fn a_thread_quote_is_in_its_anchor_and_reads_back() {
     assert_eq!(quotes, vec![(7, "open at nine"), (8, "")]);
 }
 
+/// A thread whose place is gone says so in its `props`, with the name of the place as the anchor's
+/// `label` (KitCommon CM-C4); both read back, and another thread has neither.
+#[test]
+fn a_thread_whose_place_is_gone_keeps_its_name() {
+    let mut doc = sample();
+    let page = doc.first_page().unwrap();
+    for (id, orphaned) in [(7, Some("Checkout")), (8, None), (9, Some(""))] {
+        doc.comments.push(kition_design_doc::Comment {
+            id,
+            page,
+            x: 10.0,
+            y: 20.0,
+            anchor: None,
+            quote: String::new(),
+            orphaned: orphaned.map(str::to_owned),
+            first: message(1, "ann", "Look here", 100),
+            resolved: false,
+            replies: Vec::new(),
+            read_by: None,
+        });
+    }
+    let doc = Arc::new(doc);
+    let s = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let held = |id: u64, field: &str| s.kdm_state().get(&s.ids().threads.get(&id).unwrap().object, field).unwrap();
+    assert_eq!((held(7, "props"), held(7, "anchor")["label"].clone()), (serde_json::json!({ "orphaned": true }), serde_json::json!("Checkout")));
+    assert!(held(8, "props").is_null() && held(8, "anchor").get("label").is_none());
+    let (back, _) = read_document(s.kdm_state(), s.blobs()).unwrap();
+    let places: Vec<(u64, Option<&str>)> = back.comments.iter().map(|c| (c.id, c.orphaned.as_deref())).collect();
+    assert_eq!(places, vec![(7, Some("Checkout")), (8, None), (9, Some(""))]);
+}
+
 /// Limit closed (F18): two replies by one author within one second keep their own
 /// objects by their message ids. A deletes the first, then B edits the second: the second keeps
 /// B's edit and the first is gone, on both KDM states.
@@ -399,6 +433,7 @@ fn same_second_replies_by_one_author_keep_their_own_objects() {
         y: 20.0,
         anchor: None,
         quote: String::new(),
+        orphaned: None,
         first: message(1, "ann", "Look here", 100),
         resolved: false,
         replies: vec![message(2, "bob", "First reply", 200), message(3, "bob", "Second reply", 200)],

@@ -51,6 +51,78 @@ fn deleting_the_layer_keeps_the_pin_where_it_was() {
 }
 
 #[test]
+fn a_thread_whose_place_is_gone_keeps_the_name_it_had() {
+    let mut s = Session::new();
+    let outer = frame(&mut s, 100.0, 100.0, "Screen");
+    let inner = id_of(&s.execute("node.add", &json!({"kind": "frame", "parent": outer, "x": 20, "y": 20, "width": 50, "height": 50})).unwrap()["id"])
+        .unwrap();
+    let on_layer = add(&mut s, 130.0, 140.0, "Nested", "You");
+    let first = s.page().unwrap();
+    let on_page = add(&mut s, 900.0, 900.0, "Loose", "You");
+    assert_eq!((comment(&s, on_layer).orphaned, comment(&s, on_page).orphaned), (None, None));
+    // The layer goes: the thread is on the frame around it, and says where it was.
+    s.execute("edit.delete", &json!({"ids": [inner]})).unwrap();
+    assert_eq!(comment(&s, on_layer).anchor, Some(outer));
+    assert_eq!(comment(&s, on_layer).orphaned.as_deref(), Some("Screen"));
+    // It keeps that name when the frame goes too.
+    s.execute("edit.delete", &json!({"ids": [outer]})).unwrap();
+    assert_eq!(comment(&s, on_layer).orphaned.as_deref(), Some("Screen"));
+    // Undo brings the place back.
+    assert!(s.undo().unwrap() && s.undo().unwrap());
+    assert_eq!((comment(&s, on_layer).anchor, comment(&s, on_layer).orphaned), (Some(inner), None));
+    // Moved to a place that is there, the thread is on it.
+    s.execute("edit.delete", &json!({"ids": [inner]})).unwrap();
+    s.execute("comment.move", &json!({"id": on_layer, "anchor": {"ids": [], "point": {"x": 0, "y": 0}}})).unwrap();
+    assert_eq!(comment(&s, on_layer).orphaned, None);
+    // A page takes no thread with it either.
+    s.execute("page.add", &json!({})).unwrap();
+    s.execute("page.delete", &json!({"id": first})).unwrap();
+    assert_eq!(comment(&s, on_page).page, first);
+    assert_eq!(comment(&s, on_page).orphaned.as_deref(), Some("Page 1"));
+}
+
+#[test]
+fn a_message_is_deleted_alone_the_first_one_too() {
+    let mut s = Session::new();
+    let c = add(&mut s, 0.0, 0.0, "First", "Ada");
+    let first = comment(&s, c).first.id;
+    let reply =
+        |s: &mut Session, text: &str| s.execute("comment.reply", &json!({"id": c, "body": text, "author": "Sam"})).unwrap()["comment"].clone();
+    let (second, third) = (reply(&mut s, "Second"), reply(&mut s, "Third"));
+    s.execute("comment.delete", &json!({"id": c, "comment": first, "author": "Ada"})).unwrap();
+    let texts = |s: &Session| comment(s, c).messages().map(|m| (m.author.clone(), m.text.clone())).collect::<Vec<_>>();
+    assert_eq!(texts(&s), [("Sam".to_owned(), "Second".to_owned()), ("Sam".to_owned(), "Third".to_owned())]);
+    // Undo puts it back in its place.
+    assert!(s.undo().unwrap());
+    assert_eq!(texts(&s)[0], ("Ada".to_owned(), "First".to_owned()));
+    // One who may only comment deletes their own first message and not another's.
+    s.comment_role = Role::Comment;
+    assert!(s.execute("comment.delete", &json!({"id": c, "comment": first, "author": "Sam"})).unwrap_err().to_string().contains("only its author"));
+    s.execute("comment.delete", &json!({"id": c, "comment": first, "author": "Ada"})).unwrap();
+    s.execute("comment.delete", &json!({"id": c, "comment": second, "author": "Sam"})).unwrap();
+    assert_eq!(texts(&s), [("Sam".to_owned(), "Third".to_owned())]);
+    // The thread goes with its last message. A thread is also named as an agent reads it.
+    s.execute("comment.delete", &json!({"id": format!("thread:{c}"), "comment": third, "author": "Sam"})).unwrap();
+    assert!(s.doc().unwrap().comment(c).is_none());
+}
+
+#[test]
+fn an_agent_writes_and_edits_as_itself() {
+    use kition_design_kdm::kition_kit::kdm::Origin;
+    let mut s = Session::new();
+    let theirs = add(&mut s, 0.0, 0.0, "The person's", "person:local");
+    s.set_origin(Some(Origin::agent("person:local")));
+    let own = s.execute("comment.add", &json!({"anchor": {"point": {"x": 0, "y": 0}}, "body": "The agent's"})).unwrap()["id"].as_u64().unwrap();
+    assert_eq!(comment(&s, own).first.author, "agent:local");
+    s.execute("comment.edit", &json!({"id": own, "body": "Its better words"})).unwrap();
+    assert_eq!(comment(&s, own).first.text, "Its better words");
+    let refused = s.execute("comment.edit", &json!({"id": theirs, "body": "Not what they wrote"})).unwrap_err().to_string();
+    assert!(refused.contains("only its author"), "{refused}");
+    s.execute("comment.react", &json!({"id": theirs, "emoji": "👍"})).unwrap();
+    assert_eq!(comment(&s, theirs).first.reactions[0].users, vec!["agent:local"]);
+}
+
+#[test]
 fn pins_follow_their_layer_to_another_page_and_can_be_moved() {
     let mut s = Session::new();
     let p1 = s.page().unwrap();

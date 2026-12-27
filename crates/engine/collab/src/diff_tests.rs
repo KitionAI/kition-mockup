@@ -132,6 +132,7 @@ fn document_level_data_round_trips() {
         y: 2.0,
         anchor: None,
         quote: String::new(),
+        orphaned: None,
         first: Message {
             id: 0,
             author: "Ada".into(),

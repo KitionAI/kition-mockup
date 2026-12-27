@@ -337,6 +337,24 @@ async fn comment_reply_indexes_hold_the_message_and_order() {
     }
 }
 
+/// Deleting a thread takes its replies with it, so one that was not read yet refuses it.
+#[tokio::test(flavor = "multi_thread")]
+async fn deleting_a_thread_holds_the_replies_in_it() {
+    for necessary in [true, false] {
+        let f = Fixture::new(Guard::Premise);
+        let made = rewrite(&f, |d| {
+            let add = |x: u32| json!({"anchor":{"ids":[],"point":{"x":x,"y":10}},"body":"Thread"});
+            let id = d.execute("comment.add", add(10)).unwrap()["id"].clone();
+            json!([id, d.execute("comment.add", add(200)).unwrap()["id"]])
+        });
+        let basis = f.basis().await;
+        let answered = if necessary { &made[0] } else { &made[1] };
+        f.colleague(&[("comment.reply", json!({"id":answered,"body":"Wait"}))]);
+        outcome(&f, &basis, "comment.delete", json!({"id":format!("thread:{}", made[0])}), necessary).await;
+        f.shutdown().await;
+    }
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn editing_an_annotation_category_is_refused_to_an_agent() {
     for necessary in [true, false] {

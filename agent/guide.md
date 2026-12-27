@@ -87,7 +87,7 @@ design_run {"path": "Card.kdesign", "steps": [
 | Styles | `style.add {kind, name, from}` → `{id}`, `style.apply {ids, style, target?}` |
 | A picture or a video fill | `image.place {path, parent, frame, mode?}` → `{id}` from a workspace file. MP4, MOV and WebM clips up to 64 MiB keep their original bytes. The design's file carries what you placed. The canvas shows the first frame and the prototype loops the picture without sound. |
 | Replace words | `edit.replace {ids, text, replacement, matchCase?, wholeWord?}` → `{count}` |
-| Comments | `comment.list`, `comment.add {anchor, body}` → `{id}`, `comment.reply {id, body}` → `{id}`, `comment.edit {id, body}`, `comment.resolve {id}`, `comment.react {id, emoji}`, `comment.markRead {id}`, `comment.link {id}`, `comment.people` |
+| Comments | `comment.list {page?, resolved?, author?}`, `comment.add {anchor, body}` → `{id}`, `comment.reply {id, body}` → `{id}`, `comment.edit {id, body}`, `comment.resolve {id, resolved?}`, `comment.move {id, anchor}`, `comment.delete {id}`, `comment.react {id, emoji}`, `comment.markRead {id}`, `comment.link {id}`, `comment.people` |
 | Undo | `edit.undo`, `edit.redo`: your own steps |
 | The file's name | `file.properties {set: {name}}` |
 
@@ -109,6 +109,7 @@ design_run {"path": "Card.kdesign", "steps": [
 | `text`, `d` | a text layer's characters; a vector's SVG path data |
 | `opacity` | 0 to 1 |
 | A comment's `anchor` | `{page: "page:…", point: {x, y}}`, or `{ids: ["shape:…"], point: {x, y}}` on a layer; a thread on words of a text layer is on the layer with the words as `quote` (`{ids: ["shape:…"], quote: "…"}`), and `comment.list` gives them back |
+| A comment's `id` | a thread is `thread:…` (`comment.reply`, `comment.resolve`, `comment.move`), one comment of it `comment:…` (`comment.edit`, only your own); `comment.delete` takes either: the comment alone, or the thread whole. A thread whose layer or page was deleted is `orphaned` and stays where it was |
 
 ## What an agent does not do here
 

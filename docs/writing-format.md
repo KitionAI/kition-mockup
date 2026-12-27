@@ -34,14 +34,12 @@ Themes, layouts and every other parameter that takes one of a fixed list of valu
 | `case` | `original`, `upper`, `lower`, `title`, `smallCaps` | `text.style` |
 | `decoration` | `none`, `underline`, `strikethrough` | `text.style` |
 | `edge` | `left`, `center`, `right`, `top`, `middle`, `bottom` | `arrange.align` |
-| `filter` | `all`, `open`, `resolved`, `mine`, `unread` | `comment.list` |
 | `flip` | `horizontal`, `vertical` | `node.transform` |
 | `kind` | `boolean`, `text`, `instanceSwap`, `variant` | `component.addProperty` |
 | `kind` | `rectangle`, `ellipse`, `polygon`, `star`, `line`, `arrow`, `vector`, `text`, `frame`, `section`, `slice` | `node.add` |
 | `kind` | `paint`, `text`, `effect`, `grid` | `style.add` |
 | `mode` | `fill`, `fit`, `crop`, `tile` | `image.place` |
 | `operation` | `union`, `subtract`, `intersect`, `exclude` | `bool.combine` |
-| `sort` | `date`, `page` | `comment.list` |
 | `target` | `fill`, `stroke` | `style.apply` |
 
 ## Defaults
@@ -160,42 +158,40 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `kind` string, required, one of `boolean` | `text` | `instanceSwap` | `variant`
   - `layer` string, A layer inside the component, bound to the property.
   - `name` string, required
-- `comment.add` (writes): Adds a comment thread with a body at its anchor (by default on the first selected layer) and answers its id.
+- `comment.add` (writes): Starts a comment thread at `anchor` with its first comment and answers the thread's id, `{id: "thread:…"}`.
   - `anchor` object, required, Where the thread is: {page: "page:…", point: {x, y}} on a page, or {ids: ["shape:…"], point: {x, y}} on a layer, in px; on words of a text layer, {ids, quote}.
-  - `body` string, required
+  - `body` string, required, The comment's text
   - `mentions` object[], The people `body` mentions, in the order they appear: each one's `person` id (the host's), `name`, and the `@Name` it covers in `body` (`start`, `length`, in UTF-16 code units, inside the body, not overlapping)
-  - `name` string, The author's display name.
-- `comment.reply` (writes): Replies to a comment thread.
-  - `body` string, required
-  - `id` string, required, A thread's id, `thread:…`, as comment.list reads it.
+- `comment.reply` (writes): Adds a comment at the end of the thread `id` and answers its id, `{id: "comment:…"}`.
+  - `body` string, required, The reply's text
+  - `id` string, required, The thread's id, `thread:…` as comment.list gives it
   - `mentions` object[], The people `body` mentions, in the order they appear: each one's `person` id (the host's), `name`, and the `@Name` it covers in `body` (`start`, `length`, in UTF-16 code units, inside the body, not overlapping)
-  - `name` string, The author's display name.
-- `comment.edit` (writes): Edits the first message or a reply of a comment thread.
-  - `body` string, required
-  - `id` string, required, A comment's id, `comment:…` (a thread's first comment or a reply), as comment.list reads it.
+- `comment.edit` (writes): Changes the text of the comment `id` (`comment:…`) and the people it mentions (none when `mentions` is left out); only its author changes it.
+  - `body` string, required, The comment's new text
+  - `id` string, required, The comment's id, `comment:…` as comment.list gives it
   - `mentions` object[], The people `body` mentions, in the order they appear: each one's `person` id (the host's), `name`, and the `@Name` it covers in `body` (`start`, `length`, in UTF-16 code units, inside the body, not overlapping)
-  - `name` string, The author's display name.
 - `comment.react` (writes): Adds, removes or toggles an emoji reaction on a comment or reply.
   - `emoji` string, required
   - `id` string, required, A comment's id, `comment:…` (a thread's first comment or a reply), as comment.list reads it.
   - `on` boolean
-- `comment.resolve` (writes): Resolves a comment thread, or reopens it with resolved false.
-  - `id` string, required, A thread's id, `thread:…`, as comment.list reads it.
-  - `resolved` boolean, false reopens the thread.
+- `comment.resolve` (writes): Marks the thread `id` resolved, or open again with `resolved: false`.
+  - `id` string, required, The thread's id, `thread:…` as comment.list gives it
+  - `resolved` boolean, false opens the thread again (true by default)
+- `comment.move` (writes): Anchors the thread `id` at another place. One who may only comment moves only a thread whose every comment is their own.
+  - `anchor` object, required, Where the thread is: {page: "page:…", point: {x, y}} on a page, or {ids: ["shape:…"], point: {x, y}} on a layer, in px; on words of a text layer, {ids, quote}.
+  - `id` string, required, The thread's id, `thread:…` as comment.list gives it
+- `comment.delete` (writes): Deletes the comment `id` (`comment:…`; deleting a thread's last comment deletes the thread) or the whole thread (`thread:…`). One who may edit the document deletes any; one who may only comment deletes their own comments, and a thread only when its every comment is their own.
+  - `id` string, required, A comment's id (`comment:…`), or a thread's (`thread:…`) to delete it whole
 - `comment.markRead` (reads): Marks a comment thread (or every thread) read or unread.
   - `id` string, A thread's id, `thread:…`; left out: every thread.
   - `read` boolean
 - `comment.link` (reads): Answers a link to a comment thread.
   - `id` string, required, A thread's id, `thread:…`, as comment.list reads it.
 - `comment.people` (reads): Answers the people taking part in the file's comments. No parameters.
-- `comment.list` (reads): Answers the comment threads of the current page or every page, filtered, sorted and searched, with their anchors and comments.
-  - `author` string, Who is asking, for `mine` and `unread`.
-  - `filter` string, one of `all` | `open` | `resolved` | `mine` | `unread`
-  - `frame` string, A top-level frame's id, `shape:…`: only the threads in it.
-  - `page` string, A page's id, `page:…`, or "all" for every page.
-  - `query` string, Only the threads whose comments hold these words.
-  - `resolved` boolean
-  - `sort` string, one of `date` | `page`
+- `comment.list` (reads): Lists the comment threads with their anchors, resolved state and comments (with the people each mentions), oldest first: the `thread:…` and `comment:…` ids the other comment commands take. Changes nothing.
+  - `author` string, Only threads with a comment by this principal
+  - `page` string, A page's id, `page:…`: only the threads on it.
+  - `resolved` boolean, Only resolved threads (true) or only open ones (false)
 - `node.transform` (writes): Moves, turns, scales or mirrors the layers by an amount, about the centre of the box around them all, in that order; a layer's own box is node.set's `frame`.
   - `dx` number
   - `dy` number

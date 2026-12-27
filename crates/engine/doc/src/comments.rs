@@ -111,6 +111,10 @@ pub struct Comment {
     /// (the anchor's `quote`, KitCommon CM-C3); empty: none.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub quote: String,
+    /// The name of the place the thread was on, once that is gone (its layer or its page was
+    /// deleted, KitCommon CM-C4); `None`: its place is there. The pin stays where it was.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub orphaned: Option<String>,
     /// The message that starts the thread (its fields sit on the comment itself in the file).
     #[serde(flatten)]
     pub first: Message,
@@ -155,6 +159,21 @@ impl Comment {
             None => Some(&mut self.first),
             Some(i) => self.replies.get_mut(i),
         }
+    }
+
+    /// Takes the message at thread index `index` out and leaves the others: without its first
+    /// message the thread begins with its first reply. False when there is no such message, or no
+    /// other one to stay.
+    pub fn remove_message(&mut self, index: usize) -> bool {
+        let reply = index.saturating_sub(1);
+        if reply >= self.replies.len() {
+            return false;
+        }
+        let taken = self.replies.remove(reply);
+        if index == 0 {
+            self.first = taken;
+        }
+        true
     }
 
     /// When the thread last had a new message (Unix seconds).

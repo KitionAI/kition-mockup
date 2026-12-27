@@ -104,8 +104,10 @@ device are in its `kind`.
 the page's for a thread on the page itself), its page (`page`, the page's `key` as a string) and
 the pin (`point`, in the anchored layer's space, else the page's). The thread's id in the engine is
 its `key`. When the layer a thread is anchored to has no object in the content, `ids` names the
-page and the thread's `props.node` keeps the layer's `key`. Who has read a thread is each person's
-own and is not stored.
+page and the thread's `props.node` keeps the layer's `key`. A thread whose layer or page was
+deleted stays: its pin where it was on the nearest layer still there, `props.orphaned` set, and the
+name of the place it was on in the anchor's `label`. Who has read a thread is each person's own and
+is not stored.
 
 **Document settings** are one entry each of `Design.settings` (the file's name, its kind, document
 colours, colour profile, image presets, annotation categories, a board's timer and vote, the
@@ -244,14 +246,15 @@ tool id `thread:` + `key`.
 | `anchor` | json | [`kdm.CommentAnchor`](https://github.com/KitionAI/kition-sdk/blob/main/docs/platform/shared-types.md#kdmcommentanchor) |  |
 | `comments` | list | `Comment` |  |
 | `key` | integer |  | optional, read-only, The thread's id (the engine's comment id); a thread without one is not read. |
-| `props` | json | members `node` | optional, What the shared anchor cannot name: the anchor layer, when `ids` names the page because the layer has no object. |
+| `props` | json | members `node`, `orphaned` | optional, What the shared anchor cannot say: the anchor layer, when `ids` names the page because the layer has no object, and that the thread's place is gone. |
 | `resolved` | boolean |  | optional, "resolved" |
 
 `CommentThread.props` members:
 
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `node` | integer |  | required | The anchor layer's `key`, when the content holds no object for it. |
+| `node` | integer |  | optional | The anchor layer's `key`, when the content holds no object for it. |
+| `orphaned` | boolean |  | optional | The layer or the page the thread was on was deleted; the anchor's `label` keeps its name. |
 
 ### `Effect`
 

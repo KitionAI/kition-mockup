@@ -855,12 +855,7 @@ impl DesignDocument {
                 addressing::declare(command);
                 continue;
             }
-            if face && let Some(schema) = face::comment_schema(&command.id) {
-                command.schema = Some(Value::Object(schema));
-                // The person's falls on the selected layer; an agent says where the thread is.
-                if command.id == "comment.add" {
-                    command.description = "Adds a comment thread with a body at `anchor` and answers its id.".to_owned();
-                }
+            if face && face::comments::declare(command) {
                 command.reads = acts::reads_any(&command.id);
                 command.targets = acts::targets_any(&command.id);
                 addressing::declare(command);
@@ -906,8 +901,14 @@ impl DesignDocument {
         if !face::PASSED.contains(&command) {
             return Err(format!("unknown-command: {command} is not a command of this kit; design_commands lists them"));
         }
-        self.refuse_unknown(command, params)?;
         let before = self.ds()?.doc.clone();
+        if command == "comment.list" {
+            return face::comments::list(&before, params, &kition_kit::comments::author_of(&self.session.origin()));
+        }
+        if let Some(given) = params.as_object().filter(|_| command.starts_with("comment.")) {
+            face::comments::refuse(command, given)?;
+        }
+        self.refuse_unknown(command, params)?;
         let params = face::engine_params(&before, command, params)?;
         let answer = if agent::owns(command) {
             agent::run(self, command, &params)
