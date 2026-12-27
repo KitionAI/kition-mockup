@@ -232,12 +232,12 @@ fn undo_after_a_new_edit_takes_back_one_edit_at_a_time() {
     assert!(!doc.can_redo());
 }
 
-/// The KDM state keeps fewer steps than the engine's history: Undo is offered for those it can take
-/// back and no longer, and an agent's older step is still the agent's to take back
+/// The KDM state keeps as many steps as the engine's history, a thousand: Undo is offered for those it can
+/// take back and no longer, and an agent's older step is still the agent's to take back
 /// (regressions/issue-undo-depth).
 #[test]
 fn undo_is_offered_as_long_as_it_changes_something() {
-    const MOVES: u32 = 130;
+    const MOVES: u32 = 1030;
     let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
     let agent = Origin::agent("agent:test");
     agent_ellipse(&mut doc, &agent);
@@ -255,7 +255,7 @@ fn undo_is_offered_as_long_as_it_changes_something() {
         assert!(doc.undo().unwrap().0);
         assert_eq!(x(&doc), end - f64::from(undone), "undo {undone} takes a move back");
     }
-    assert_eq!((undone, x(&doc)), (100, start + 30.0), "the newest hundred moves, and the rest stay");
+    assert_eq!((undone, x(&doc)), (1000, start + 30.0), "the newest thousand moves, and the rest stay");
     assert!(!doc.undo().unwrap().0, "nothing is left");
     assert_eq!(x(&doc), start + 30.0);
     for back in 1..=undone {
