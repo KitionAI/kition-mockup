@@ -793,6 +793,12 @@ impl KitDocument for DesignDocument {
         }
     }
 
+    fn save_dropped(&mut self) {
+        if let Ok(ds) = self.session.ds_mut() {
+            ds.save_dropped();
+        }
+    }
+
     /// What is wrong with the design, errors first, every code in [`check::CATALOGUE`] ([`check`]);
     /// in the kit executable for agents as an agent reads it.
     fn check(&self) -> Vec<kition_kit::diagnostics::Diagnostic> {

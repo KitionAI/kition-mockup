@@ -26,6 +26,7 @@
 //! ([`Session::kdm_resets`]): the document keeps working on its own history and the next edit makes
 //! a fresh KDM state.
 
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
@@ -33,7 +34,7 @@ use kition_design_collab::{Change, KdmState, Mode, Prop, diff};
 use kition_design_kdm::DesignSession;
 use kition_design_kdm::file::{self, Entries, FileBase};
 use kition_design_kdm::kition_kit::kdm::{ActorId, Origin, OriginKind, UndoScope, Version};
-use kition_design_kdm::kition_kit::session::{MemoryBlobs, TextEdit as Edit};
+use kition_design_kdm::kition_kit::session::{MemoryBlobs, SavedState, TextEdit as Edit};
 use kition_design_kdm::text::{Rejoined, Splices, canonical, rejoin};
 
 use super::*;
@@ -44,6 +45,30 @@ pub(crate) struct Encoded {
     pub(crate) doc: Arc<Document>,
     /// What the file then holds of the KDM state (`None` without one).
     pub(crate) base: Option<FileBase>,
+}
+
+/// What the design's file holds, as a state of its KDM state ([`SavedState`]): an undo that comes back to
+/// it leaves nothing unsaved, also when it is another copy of the design than the one saved. Until there is
+/// a KDM state nothing was edited, and [`DocState::is_dirty`] compares the documents.
+#[derive(Default)]
+pub(crate) struct FileState {
+    state: SavedState,
+    /// The design whose state a save gave, until its answer: none saved before there was a KDM state.
+    given: RefCell<Option<Arc<Document>>>,
+}
+
+impl std::fmt::Debug for FileState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FileState").field("unsaved", &self.state.unsaved()).finish_non_exhaustive()
+    }
+}
+
+impl FileState {
+    /// The design took in what is beside it, or its file holds a design no save gave ([`SavedState::took_in`]).
+    fn took_in(&mut self, kdm: &DesignSession, same: bool) {
+        self.given.take();
+        self.state.took_in(kdm.kdm_state(), same);
+    }
 }
 
 /// The origin of the local person's commands (when nothing else was set with
@@ -134,7 +159,9 @@ pub struct Link {
     pub(crate) file: Option<Entries>,
     /// What the file holds of the KDM state (the last open or completed save).
     pub(crate) base: Option<FileBase>,
-    /// What the last [`DocState::encode_kdm_state`] produced: what [`DocState::mark_saved`] marks saved.
+    /// What the design's file holds of the KDM state's content, to tell when an undo comes back to it.
+    pub(crate) saved: FileState,
+    /// What the last save gave ([`DocState::save_gave`]): what [`DocState::mark_saved`] marks saved.
     pub(crate) encoded: Arc<Mutex<Option<Encoded>>>,
     /// The document the KDM state last refused to hold: no retry until it changes.
     pub(crate) refused: Option<Arc<Document>>,
@@ -155,6 +182,7 @@ impl Link {
             client: 0,
             file: None,
             base: None,
+            saved: FileState::default(),
             encoded: Arc::default(),
             refused: None,
             floor: 0,
@@ -326,6 +354,14 @@ impl DocState {
         }
     }
 
+    /// The document's KDM state is `kdm` now, which holds `document`, the one committed.
+    fn hold(&mut self, kdm: DesignSession, document: Arc<Document>) {
+        self.link.saved = FileState::default();
+        self.link.saved.took_in(&kdm, Arc::ptr_eq(&document, &self.saved_doc));
+        self.link.kdm = Some(kdm);
+        self.link.synced = document;
+    }
+
     /// Makes the KDM state if there is none: from the file's KDM state entries (its content; the
     /// document as read from it is recorded on top as one `import` transaction, which writes
     /// nothing when the KDM state holds it), else a new one holding the document. Answers whether
@@ -366,9 +402,8 @@ impl DocState {
             return false;
         };
         self.link.client = client_for(&current, kdm.kdm_state().actor());
-        self.link.kdm = Some(kdm);
+        self.hold(kdm, current);
         self.link.base = base;
-        self.link.synced = current;
         self.link.refused = None;
         self.mark();
         self.apply_client();
@@ -485,6 +520,12 @@ impl DocState {
         match kdm.record(origin, after) {
             Ok(steps) => {
                 self.link.synced = after.clone();
+                if Arc::ptr_eq(after, &self.saved_doc) {
+                    // Marked saved before it was written here: no edit.
+                    self.link.saved.took_in(kdm, true);
+                } else {
+                    self.link.saved.state.changed();
+                }
                 Some(steps)
             }
             Err(error) => {
@@ -498,6 +539,7 @@ impl DocState {
     /// Leaves the KDM state: every step's KDM state steps were the dropped KDM state's.
     pub(crate) fn detach_kdm(&mut self) {
         self.link.kdm = None;
+        self.link.saved = FileState::default();
         self.link.base = None;
         self.link.resets = self.link.resets.saturating_add(1);
         self.link.synced = self.committed();
@@ -605,12 +647,75 @@ impl DocState {
             }
             self.apply_client();
             self.link.synced = self.doc.clone();
+            self.stepped();
             self.mark();
         }
         if self.doc.pages.contains(&entry.page) {
             self.page = entry.page;
         }
         true
+    }
+
+    /// The KDM state went a step back or forth, or a live submission was answered: the design may be what the
+    /// file holds again.
+    fn stepped(&mut self) {
+        let Some(kdm) = self.link.kdm.as_ref() else { return };
+        self.link.saved.state.stepped(kdm.kdm_state());
+        self.found_saved();
+    }
+
+    /// The committed document is the saved one when nothing is unsaved.
+    fn found_saved(&mut self) {
+        if !self.link.saved.state.unsaved() {
+            self.saved_doc = self.link.synced.clone();
+        }
+    }
+
+    /// Whether the document differs from what its file holds.
+    pub fn is_dirty(&self) -> bool {
+        if self.link.kdm.is_some() && Arc::ptr_eq(self.document_itself(), &self.link.synced) {
+            self.link.saved.state.unsaved()
+        } else {
+            // Not in the KDM state: nothing was edited yet, or a gesture or a text edit is open.
+            !Arc::ptr_eq(self.document_itself(), &self.saved_doc)
+        }
+    }
+
+    /// The document's file holds `document`; `given`: a save gave its state.
+    pub(crate) fn file_holds(&mut self, document: &Arc<Document>, given: bool) {
+        let now = Arc::ptr_eq(document, &self.link.synced);
+        let again = Arc::ptr_eq(document, &self.saved_doc);
+        self.saved_doc = document.clone();
+        let Some(kdm) = self.link.kdm.as_ref() else { return };
+        if given {
+            self.link.saved.state.saved(kdm.kdm_state());
+            self.found_saved();
+        } else if now || !again {
+            // One the KDM state does not hold (its name was changed as it was written) is written there next.
+            self.link.saved.took_in(kdm, now);
+        }
+    }
+
+    /// A save gave `encoded` for the file; its answer is [`DocState::mark_saved`] or [`DocState::save_dropped`].
+    pub(crate) fn save_gave(&self, encoded: &Encoded) {
+        self.note_encoded(Some(encoded.clone()));
+        let kdm = self.link.kdm.as_ref().filter(|_| Arc::ptr_eq(&encoded.doc, &self.link.synced));
+        if let Some(kdm) = kdm {
+            self.link.saved.state.gave(kdm.kdm_state());
+        }
+        self.link.saved.given.replace(kdm.map(|_| encoded.doc.clone()));
+    }
+
+    /// The bytes the last save gave did not reach the file: it holds what it held before.
+    pub fn save_dropped(&mut self) {
+        self.note_encoded(None);
+        self.link.saved.given.take();
+        self.link.saved.state.dropped();
+    }
+
+    /// Whether the state a save gave last is `document`'s; a save has one answer.
+    pub(crate) fn take_given(&mut self, document: &Arc<Document>) -> bool {
+        self.link.saved.given.take().is_some_and(|given| Arc::ptr_eq(&given, document))
     }
 
     /// What an open gesture or text edit changed of the committed document so far.
@@ -732,9 +837,7 @@ impl DocState {
             }
             None => (Vec::new(), None),
         };
-        let encoded = Encoded { doc: self.committed(), base };
-        self.note_encoded(Some(encoded.clone()));
-        Ok((entries, encoded))
+        Ok((entries, Encoded { doc: self.committed(), base }))
     }
 
     /// What the last file encoded holds.
@@ -765,6 +868,11 @@ impl DocState {
             && Arc::ptr_eq(&encoded.doc, was)
         {
             encoded.doc = now.clone();
+        }
+        if let Some(given) = self.link.saved.given.get_mut()
+            && Arc::ptr_eq(given, was)
+        {
+            *given = now.clone();
         }
     }
 }
@@ -984,6 +1092,7 @@ impl Session {
         let follow = changed && (result.is_ok() || kdm.view_loaded());
         let ds = self.ds_mut()?;
         if follow {
+            ds.link.saved.state.changed();
             ds.follow_kdm(&edit, Some(&before));
         } else if changed {
             ds.detach_kdm();
@@ -1008,6 +1117,7 @@ impl Session {
         ds.mark();
         if changed {
             ds.follow_kdm(&edit, Some(&before));
+            ds.stepped();
         }
         Ok(changed)
     }
@@ -1050,6 +1160,7 @@ impl Session {
             ds.detach_kdm();
             return result.map_err(kdm_error).map(|()| (true, before, scope));
         }
+        ds.link.saved.state.changed();
         ds.follow_kdm(&edit, Some(&before));
         // The KDM state records a merge in the person's scope (M12a), whoever made the draft: the
         // engine's history takes the step where the KDM state put it.
@@ -1098,6 +1209,8 @@ impl Session {
             }
         }
         kdm.record(&Origin::system("comments"), &Arc::new(after)).map_err(kdm_error)?;
+        let clean = !ds.link.saved.state.unsaved();
+        ds.link.saved.took_in(kdm, clean);
         let was = ds.doc.clone();
         ds.follow_kdm(&[], None);
         let now = ds.committed();
@@ -1145,7 +1258,8 @@ impl Session {
         let kdm = DesignSession::open(snapshot, &[], blobs).map_err(kdm_error)?;
         let mut ds = DocState::new((**kdm.document()).clone(), None);
         ds.link.client = client_for(&ds.doc, kdm.kdm_state().actor());
-        ds.link.kdm = Some(kdm);
+        let opened = ds.doc.clone();
+        ds.hold(kdm, opened);
         ds.apply_client();
         ds.link.synced = ds.doc.clone();
         ds.saved_as_committed();
@@ -1167,10 +1281,9 @@ impl Session {
             kdm.record(&Origin::new(OriginKind::Import, "file").with_label("file"), &current).map_err(kdm_error)?;
         }
         ds.link.client = client_for(&current, kdm.kdm_state().actor());
-        ds.link.kdm = Some(kdm);
+        ds.hold(kdm, current);
         ds.link.file = None;
         ds.link.base = None;
-        ds.link.synced = current;
         ds.mark();
         ds.apply_client();
         Ok(())
@@ -1187,7 +1300,7 @@ impl Session {
         all.0.extend(kition_design_kdm::blobs_of(&current).0);
         let kdm = DesignSession::open(snapshot, &[], all).map_err(kdm_error)?;
         ds.link.client = client_for(kdm.document(), kdm.kdm_state().actor());
-        ds.link.kdm = Some(kdm);
+        ds.hold(kdm, current);
         ds.link.file = None;
         ds.link.base = None;
         ds.follow_kdm(&[], None);

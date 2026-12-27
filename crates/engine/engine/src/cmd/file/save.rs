@@ -28,10 +28,7 @@ pub fn file_bytes(ds: &DocState) -> Result<Vec<u8>> {
 /// [`file_bytes`] for a copy elsewhere: what the document's own file holds, once a save under way is
 /// written, stays what that save encoded ([`DocState::mark_saved`]).
 pub fn copy_bytes(ds: &DocState) -> Result<Vec<u8>> {
-    let own = ds.last_encoded();
-    let bytes = file_bytes(ds);
-    ds.note_encoded(own);
-    bytes
+    FileSnapshot::to_copy(ds)?.encode()
 }
 
 /// A document's file as it is at one moment, so the slow part of saving it (the encoding) can run
@@ -53,8 +50,15 @@ pub struct FileSnapshot {
 }
 
 impl FileSnapshot {
-    /// The file of `ds` now: the document as committed, which its KDM state holds.
+    /// The file of `ds` now, to save: the document as committed, which its KDM state holds.
     pub fn of(ds: &DocState) -> Result<Self> {
+        let file = Self::to_copy(ds)?;
+        ds.save_gave(&file.encoded);
+        Ok(file)
+    }
+
+    /// [`FileSnapshot::of`] for a copy elsewhere, which is no save.
+    fn to_copy(ds: &DocState) -> Result<Self> {
         let (kdm_state, encoded) = ds.encode_kdm_state()?;
         Ok(Self {
             uid: ds.uid,

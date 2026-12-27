@@ -89,6 +89,8 @@ pub struct DocState {
     pub selection: Vec<NodeId>,
     pub page: NodeId,
     pub history: History,
+    /// The document as last saved (or opened), for the documents its KDM state does not hold
+    /// ([`DocState::is_dirty`]).
     pub(crate) saved_doc: Arc<Document>,
     pub path: Option<String>,
     pub revision: u64,
@@ -279,10 +281,6 @@ impl DocState {
         self.history.redo.retain(|e| e.scope != scope);
     }
 
-    pub fn is_dirty(&self) -> bool {
-        !Arc::ptr_eq(self.document_itself(), &self.saved_doc)
-    }
-
     /// Show saved version `doc` (checkpoint `id`, named `name`, at KDM state version `version`) in
     /// place of the document (or switch to it from another preview).
     pub fn start_preview(&mut self, id: &str, name: &str, time: u64, version: &str, doc: Arc<Document>) {
@@ -337,19 +335,20 @@ impl DocState {
         }
     }
 
-    /// The host wrote the file last encoded ([`cmd::file::FileSnapshot::of`]): the document that
+    /// The host wrote the file the last save gave ([`cmd::file::FileSnapshot::of`]): the document that
     /// file holds is saved, and what was edited since it was encoded is not. A document never
     /// encoded is saved as committed.
     pub fn mark_saved(&mut self) {
         match self.last_encoded() {
             Some(encoded) => self.saved_as(encoded),
-            None => self.saved_doc = self.committed(),
+            None => self.saved_as_committed(),
         }
     }
 
     /// The document's file holds `encoded`.
     pub(crate) fn saved_as(&mut self, encoded: crate::kdm::Encoded) {
-        self.saved_doc = encoded.doc.clone();
+        let given = self.take_given(&encoded.doc);
+        self.file_holds(&encoded.doc, given);
         if encoded.base.is_some() {
             self.link.base.clone_from(&encoded.base);
         }
@@ -360,7 +359,8 @@ impl DocState {
     /// counts for it any more, and an open edit stays unsaved.
     pub fn saved_as_committed(&mut self) {
         self.note_encoded(None);
-        self.saved_doc = self.committed();
+        let committed = self.committed();
+        self.file_holds(&committed, false);
     }
 
     pub fn doc_mut(&mut self) -> &mut Document {

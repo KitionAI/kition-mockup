@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A design undone back to what its file holds has nothing unsaved, also when an agent's step was undone after yours. It counted as unsaved, so after a failed run Kition read the file again and the agent's earlier steps could no longer be undone.
 - Closing a design after a save keeps the text that was still being typed, or the gesture still held, while the save ran, also when you finished it before the file was written. The design was marked as saved without it.
 - A change someone else makes, or a picture that arrives, while you type or drag leaves your text and your gesture as they are. A new text could be gone.
 - When someone else changes the text you are typing in, or resizing, both stay: their words and yours, their look and yours. Your next letter put your text over theirs.
