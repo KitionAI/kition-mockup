@@ -4596,8 +4596,8 @@ const ROWS: &[Row] = &[
     ),
     // comment.move: anchor ids []: to the page at the point
     r("comment.move", r##"{"id": "$Th", "anchor": {"ids": [], "point": {"x": 1600, "y": 50}}}"##, &[], "", &[("$Th", "anchor", false)]),
-    // comment.delete: the whole thread (the first message's author is checked only to refuse)
-    r("comment.delete", r##"{"id": "$Th"}"##, &[], "", &[("$Th", "-", false)]),
+    // comment.delete: the whole thread, with every message in it: a reply the caller has not read refuses it
+    r("comment.delete", r##"{"id": "$Th"}"##, &[], "", &[("$Th", "anchor,comments,resolved", false)]),
     // comment.delete: one reply by its id ($S1, as comment.reply answers it)
     s(
         r##"[["comment.reply", {"id": "$Th", "body": "r", "author": "Sam"}]]"##,

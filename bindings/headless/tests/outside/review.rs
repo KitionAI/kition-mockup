@@ -310,6 +310,10 @@ async fn resizing_a_plain_frame_holds_its_constrained_children() {
     }
 }
 
+/// The author of what the agent of these tests writes: the agent of the host's person
+/// (`kition_kit::comments::author_of`).
+const AGENT: &str = "agent:local";
+
 #[tokio::test(flavor = "multi_thread")]
 async fn comment_reply_indexes_hold_the_message_and_order() {
     for necessary in [true, false] {
@@ -317,9 +321,10 @@ async fn comment_reply_indexes_hold_the_message_and_order() {
         // The first reply, named by its id as comment.list gives it.
         let made = rewrite(&f, |d| {
             let id = d.execute("comment.add", json!({"anchor":{"ids":[],"point":{"x":10,"y":10}},"body":"Thread"})).unwrap()["id"].clone();
+            // The agent's own replies: only its author changes a comment's words.
             let replies: Vec<Value> = ["First", "Second"]
                 .into_iter()
-                .map(|text| d.execute("comment.reply", json!({"id":id,"body":text})).unwrap()["comment"].clone())
+                .map(|text| d.execute("comment.reply", json!({"id":id,"body":text,"author":AGENT})).unwrap()["comment"].clone())
                 .collect();
             json!([id, replies[0]])
         });
@@ -492,7 +497,8 @@ async fn stored_resources_and_nested_setters_are_refused_and_a_frames_size_holds
 async fn legacy_numeric_thread_and_node_ids_do_not_share_a_guard_identity() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
-        rewrite(&f, |d| d.execute("comment.add", json!({"body":"Original","anchor":{"ids":[],"point":{"x":10,"y":10}}})).unwrap());
+        // The agent's own comment: only its author changes its words.
+        rewrite(&f, |d| d.execute("comment.add", json!({"body":"Original","anchor":{"ids":[],"point":{"x":10,"y":10}},"author":AGENT})).unwrap());
         let opened = DesignDocument::open(FILE, &f.bytes()).unwrap();
         let mut legacy = opened.session().doc().unwrap().clone();
         legacy.comments[0].id = f.a;
@@ -508,7 +514,7 @@ async fn legacy_numeric_thread_and_node_ids_do_not_share_a_guard_identity() {
         };
         let basis = f.basis().await;
         if necessary {
-            f.colleague(&[("comment.edit", json!({"id":thread,"body":"Colleague"}))]);
+            f.colleague(&[("comment.edit", json!({"id":thread,"body":"Colleague","author":AGENT}))]);
         } else {
             f.colleague(&[("node.set", json!({"id":f.a,"props":{"opacity":0.5}}))]);
         }
