@@ -296,21 +296,29 @@ fn main() -> Result<(), String> {
     for (code, build, damage) in builds {
         files.push((format!("check-{code}.kdesign"), fixture(&format!("{code}.kdesign"), build, damage)?));
     }
-    files.push((
-        "edit.json".to_owned(),
-        (serde_json::to_string_pretty(&json!({
-            "steps": [{ "command": "shape.ellipse", "params": { "x": 300, "y": 200, "width": 60, "height": 60, "props": { "fills": [{"rgb": "#0E9F6E"}] } } }]
-        }))
-        .map_err(|e| e.to_string())?
-            + "\n")
-            .into_bytes(),
-    ));
+    files.push(("edit.json".to_owned(), (serde_json::to_string_pretty(&edits()).map_err(|e| e.to_string())? + "\n").into_bytes()));
     for (name, bytes) in files {
         if only.is_empty() || only.contains(&name) {
             write(&dir, &name, &bytes)?;
         }
     }
     Ok(())
+}
+
+/// What the shared check runs on `basic.kdesign`: an agent's `steps`, and `other` ones told from them; and
+/// under `editor` those of the person and the host, who name a layer by its number.
+fn edits() -> Value {
+    let add = |kind: &str, x: u32, rgb: &str| {
+        let fills = json!([{ "kind": "solid", "color": { "rgb": rgb } }]);
+        let frame = json!({ "x": x, "y": 200, "width": 60, "height": 60 });
+        json!({ "command": "node.add", "params": { "kind": kind, "parent": "page:1", "frame": frame, "props": { "fills": fills } } })
+    };
+    let look = |layer: &str, name: &str, opacity: f64| json!({ "command": "node.set", "params": { "ids": [layer], "props": { "name": name, "opacity": opacity } } });
+    json!({
+        "steps": [add("ellipse", 300, "#0E9F6E")],
+        "other": [add("rectangle", 400, "#B42318")],
+        "editor": { "steps": [look("5815050711334913", "Card", 0.5)], "other": [look("5815050711334914", "Badge", 0.75)] },
+    })
 }
 
 fn write(dir: &Path, name: &str, bytes: &[u8]) -> Result<(), String> {

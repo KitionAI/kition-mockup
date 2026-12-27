@@ -1,4 +1,59 @@
 {
+  "editor": {
+    "other": [
+      {
+        "command": "node.set",
+        "params": {
+          "ids": [
+            "5815050711334914"
+          ],
+          "props": {
+            "name": "Badge",
+            "opacity": 0.75
+          }
+        }
+      }
+    ],
+    "steps": [
+      {
+        "command": "node.set",
+        "params": {
+          "ids": [
+            "5815050711334913"
+          ],
+          "props": {
+            "name": "Card",
+            "opacity": 0.5
+          }
+        }
+      }
+    ]
+  },
+  "other": [
+    {
+      "command": "node.add",
+      "params": {
+        "frame": {
+          "height": 60,
+          "width": 60,
+          "x": 400,
+          "y": 200
+        },
+        "kind": "rectangle",
+        "parent": "page:1",
+        "props": {
+          "fills": [
+            {
+              "color": {
+                "rgb": "#B42318"
+              },
+              "kind": "solid"
+            }
+          ]
+        }
+      }
+    }
+  ],
   "steps": [
     {
       "command": "node.add",

@@ -8,10 +8,11 @@
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use base64::Engine as _;
 use kition_design_kit::DesignDocument;
-use kition_headless::{Headless, HostFolder, KitInfo};
+use kition_headless::{FileIdentity, Headless, HostFolder, KitInfo};
 use kition_kit::KitDocument;
 use kition_kit_server::protocol::{Origin, ScreenshotScope};
 use kition_kit_server::{ErrorReason, KitBackend, OpenRequest, ScreenshotRequest};
@@ -62,14 +63,18 @@ fn params(value: Value) -> Map<String, Value> {
 
 #[test]
 fn passes_the_shared_agent_ready_check() {
-    if let Err(failures) = kition_headless::agent_ready::check(MANIFEST, repo(), kit_without_workspace) {
+    if let Err(failures) = kition_headless::agent_ready::check(MANIFEST, repo(), served) {
         panic!("{failures:#?}");
     }
 }
 
-fn kit_without_workspace() -> Headless<DesignDocument> {
+/// The backend as `kition-design` serves it: a host's change is told from the person's.
+fn served() -> Headless<DesignDocument> {
+    kition_design_kit::serve_agents();
     let info = KitInfo::from_manifest(MANIFEST, kition_design_kit::SANDBOXED, kition_design_kit::EDITOR_STATE).unwrap();
-    Headless::<DesignDocument>::new(info)
+    Headless::<DesignDocument>::with_kdm_state_port(info)
+        .with_comment_members()
+        .with_file_identity(FileIdentity::Embedded(Arc::new(kition_design::DesignFiles::new().unwrap())))
 }
 
 #[test]

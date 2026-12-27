@@ -6,8 +6,8 @@
 //! engine never reads or writes files on the agent's behalf (commands run confined to no folder).
 //!
 //! It lays out and draws text with Inter, which is compiled in, and with the files the kit brings
-//! (`resources.lock.json`), asked of the host once a text needs one, as a page does: never with the
-//! machine's fonts, so a preview and a text layer's size are the same on every machine for the same build.
+//! (`resources.lock.json`), asked of the host once a text needs one, and in the fonts installed on the
+//! machine only as the host lends those a design names, as a page does.
 
 use std::process::ExitCode;
 use std::sync::Arc;
