@@ -93,3 +93,35 @@ fn an_undo_while_the_host_writes_the_file_is_unsaved() {
     assert!(doc.redo().unwrap().0);
     assert!(!doc.dirty());
 }
+
+/// Another program saves the file while a save is on its way: its answer says that the file holds what that save gave.
+#[test]
+fn a_save_answered_after_the_file_was_read_again_does_not_take_what_came_since_for_saved() {
+    let mut doc = design();
+    square(&mut doc, 5.0);
+    save(&mut doc);
+    let mut theirs = DesignDocument::open("Card.kdesign", &doc.save(None).unwrap()).unwrap();
+    square(&mut theirs, 45.0);
+    let fresh = DesignDocument::open("Card.kdesign", &theirs.save(None).unwrap()).unwrap();
+    assert!(doc.reconcile_reread(&fresh).unwrap());
+    square(&mut doc, 85.0);
+    doc.mark_saved();
+    assert!(doc.dirty(), "the file holds the design without the rectangles that came since");
+    save(&mut doc);
+    assert!(!doc.dirty());
+}
+
+/// The published library is in the file and not in the KDM state: an undo back to the rest of the file does not save it.
+#[test]
+fn a_library_published_since_the_save_stays_unsaved() {
+    let mut doc = design();
+    square(&mut doc, 5.0);
+    doc.execute("component.add", json!({})).unwrap();
+    save(&mut doc);
+    doc.execute("library.publish", json!({})).unwrap();
+    square(&mut doc, 45.0);
+    assert!(doc.undo().unwrap().0);
+    assert!(doc.dirty(), "no file has the library");
+    save(&mut doc);
+    assert!(!doc.dirty());
+}

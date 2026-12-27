@@ -56,8 +56,9 @@ pub(crate) struct Encoded {
 #[derive(Default)]
 pub(crate) struct FileState {
     state: SavedState,
-    /// The design whose state a save gave, until its answer: none saved before there was a KDM state.
-    given: RefCell<Option<Arc<Document>>>,
+    /// The design a save gave, until its answer, and whether `state` was given it: not one saved before there
+    /// was a KDM state, or while a gesture was open.
+    given: RefCell<Option<(Arc<Document>, bool)>>,
 }
 
 impl std::fmt::Debug for FileState {
@@ -67,7 +68,7 @@ impl std::fmt::Debug for FileState {
 }
 
 impl FileState {
-    /// The design took in what is beside it, or its file holds a design no save gave ([`SavedState::took_in`]).
+    /// The design's file holds a design no save gave ([`SavedState::took_in`]).
     fn took_in(&mut self, kdm: &DesignSession, same: bool) {
         self.given.take();
         self.state.took_in(kdm.kdm_state(), same);
@@ -78,6 +79,15 @@ impl FileState {
 /// [`Session::execute_as`]).
 pub fn local_person() -> Origin {
     Origin::person("person:local")
+}
+
+/// Whether two designs have the same published library.
+fn same_library(a: &Document, b: &Document) -> bool {
+    match (&a.published, &b.published) {
+        (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+        (None, None) => true,
+        _ => false,
+    }
 }
 
 /// The scope whose steps an origin undoes and redoes; one with no steps of its own (a host's `system`, an
@@ -672,15 +682,20 @@ impl DocState {
 
     /// The committed document is the saved one when nothing is unsaved.
     fn found_saved(&mut self) {
-        if !self.link.saved.state.unsaved() {
+        if !self.link.saved.state.unsaved() && self.file_has_library() {
             self.saved_doc = self.link.synced.clone();
         }
+    }
+
+    /// Whether the file has the published library of the committed document, which its KDM state does not hold.
+    fn file_has_library(&self) -> bool {
+        same_library(&self.saved_doc, &self.link.synced)
     }
 
     /// Whether the document differs from what its file holds.
     pub fn is_dirty(&self) -> bool {
         if self.link.kdm.is_some() && Arc::ptr_eq(self.document_itself(), &self.link.synced) {
-            self.link.saved.state.unsaved()
+            self.link.saved.state.unsaved() || !self.file_has_library()
         } else {
             // Not in the KDM state: nothing was edited yet, or a gesture or a text edit is open.
             !Arc::ptr_eq(self.document_itself(), &self.saved_doc)
@@ -709,7 +724,19 @@ impl DocState {
         if let Some(kdm) = kdm {
             self.link.saved.state.gave(kdm.kdm_state());
         }
-        self.link.saved.given.replace(kdm.map(|_| encoded.doc.clone()));
+        self.link.saved.given.replace(Some((encoded.doc.clone(), kdm.is_some())));
+    }
+
+    /// The file was read again, and holds the document as committed. A save under way may still be written over
+    /// it: its answer is about what it gave.
+    pub(crate) fn read_again(&mut self) {
+        if self.link.saved.given.get_mut().is_none() {
+            self.note_encoded(None);
+        }
+        if let Some(kdm) = self.link.kdm.as_ref() {
+            self.link.saved.state.took_in(kdm.kdm_state(), true);
+        }
+        self.saved_doc = self.committed();
     }
 
     /// The bytes the last save gave did not reach the file: it holds what it held before.
@@ -721,7 +748,7 @@ impl DocState {
 
     /// Whether the state a save gave last is `document`'s; a save has one answer.
     pub(crate) fn take_given(&mut self, document: &Arc<Document>) -> bool {
-        self.link.saved.given.take().is_some_and(|given| Arc::ptr_eq(&given, document))
+        self.link.saved.given.take().is_some_and(|(given, told)| told && Arc::ptr_eq(&given, document))
     }
 
     /// What an open gesture or text edit changed of the committed document so far.
@@ -875,7 +902,7 @@ impl DocState {
         {
             encoded.doc = now.clone();
         }
-        if let Some(given) = self.link.saved.given.get_mut()
+        if let Some((given, _)) = self.link.saved.given.get_mut()
             && Arc::ptr_eq(given, was)
         {
             *given = now.clone();
@@ -1249,17 +1276,12 @@ impl Session {
         kdm.record(&Origin::new(OriginKind::Import, "file reread").with_label("file"), &fresh.doc).map_err(kdm_error)?;
         // The published library is kept in the file, not in the KDM state; `follow_kdm` takes it
         // from the document, so the document takes the file's first.
-        let same = match (&ds.doc.published, &fresh.doc.published) {
-            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
-            (None, None) => true,
-            _ => false,
-        };
-        if !same {
+        if !same_library(&ds.doc, &fresh.doc) {
             Arc::make_mut(&mut ds.doc).published.clone_from(&fresh.doc.published);
         }
         ds.follow_kdm(&[], None);
         ds.take_file_parts(fresh);
-        ds.saved_as_committed();
+        ds.read_again();
         Ok(())
     }
 

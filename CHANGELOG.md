@@ -8,6 +8,8 @@
 - An agent exports a prototype as a movie of more than 48 MB: it arrives whole. The export never ended.
 - Undo goes back over your newest thousand edits; it stopped after a hundred.
 - What a host changes in an open design is no step of yours: Undo takes back your own last step and keeps the host's change, and Redo stays.
+- A library you published stays unsaved until a save holds it, also after an undo, and so does what you change while a save is on its way and another program writes the file.
+- A comment is written as who the host says is writing; only the person at the editor itself says who they are.
 - A design undone back to what its file holds has nothing unsaved, also when an agent's step was undone after yours. It counted as unsaved, so after a failed run Kition read the file again and the agent's earlier steps could no longer be undone.
 - Closing a design after a save keeps the text that was still being typed, or the gesture still held, while the save ran, also when you finished it before the file was written. The design was marked as saved without it.
 - A change someone else makes, or a picture that arrives, while you type or drag leaves your text and your gesture as they are. A new text could be gone.

@@ -312,10 +312,17 @@ fn new_message(cmd: &str, s: &mut Session, p: &Value, text: String) -> crate::Re
     Ok(m)
 }
 
-/// Refuses a comment write to one who may only view (KitCommon CM-C12).
-fn writable(cmd: &str, s: &Session) -> crate::Result<()> {
+/// Refuses a comment write to one who may only view (KitCommon CM-C12), and one who is not the page's own
+/// person, but whom the host names, a name for the writer (CM-C5).
+fn writable(cmd: &str, s: &Session, p: &Value) -> crate::Result<()> {
     if s.comment_role == Role::View {
         return Err(crate::EngineError::Other(format!("read-only: {cmd} changes comments, and this document is open to view only")));
+    }
+    if s.named_caller()
+        && !Caller::serving(&s.origin(), s.comment_role, None).person
+        && let Some(key) = ["author", "name"].into_iter().find(|key| get(p, key).is_some_and(|value| !value.is_null()))
+    {
+        return Err(bad(cmd, &format!("`{key}` is not yours to give: leave it out, the comment is written as you")));
     }
     Ok(())
 }
@@ -655,7 +662,7 @@ pub fn specs() -> Vec<CommandSpec> {
             ),
             true,
             |s, p| {
-                writable("comment.add", s)?;
+                writable("comment.add", s, p)?;
                 let text = text("comment.add", p)?;
                 let page = s.page()?;
                 let place = match anchor_place("comment.add", s.doc()?, p, page)? {
@@ -684,7 +691,7 @@ pub fn specs() -> Vec<CommandSpec> {
             }
         ),
         spec!("comment.reply", "Reply to comment", "{id, body, author?, name?, mentions?}  answers {comment} (the reply's id)", true, |s, p| {
-            writable("comment.reply", s)?;
+            writable("comment.reply", s, p)?;
             let id = req_comment("comment.reply", s, p)?;
             let r = new_message("comment.reply", s, p, text("comment.reply", p)?)?;
             let (who, message) = (r.author.clone(), r.id);
@@ -700,7 +707,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "{id, body, comment? (the comment's id, as comment.list gives it; omit for the first one), author?, name?, mentions? (replace its mentions; left out: none)}",
             true,
             |s, p| {
-                writable("comment.edit", s)?;
+                writable("comment.edit", s, p)?;
                 let id = req_comment("comment.edit", s, p)?;
                 let t = text("comment.edit", p)?;
                 // The new text's mentions replace the old ones: none when left out.
@@ -728,7 +735,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "{id, emoji, comment? (the comment's id, as comment.list gives it; omit for the first one), on? (default: toggle), author?}",
             true,
             |s, p| {
-                writable("comment.react", s)?;
+                writable("comment.react", s, p)?;
                 let id = req_comment("comment.react", s, p)?;
                 let emoji = req_string("comment.react", p, "emoji")?.trim().to_string();
                 if emoji.is_empty() || emoji.len() > MAX_EMOJI || emoji.chars().any(|c| c.is_whitespace() || c.is_control()) {
@@ -749,7 +756,7 @@ pub fn specs() -> Vec<CommandSpec> {
             }
         ),
         spec!("comment.resolve", "Resolve comment", "{id, resolved? (default true; false reopens the thread)}", true, |s, p| {
-            writable("comment.resolve", s)?;
+            writable("comment.resolve", s, p)?;
             let id = req_comment("comment.resolve", s, p)?;
             let v = bool_opt(p, "resolved")?.unwrap_or(true);
             if let Some(c) = s.doc_mut()?.comment_mut(id) {
@@ -758,7 +765,7 @@ pub fn specs() -> Vec<CommandSpec> {
             ok()
         }),
         spec!("comment.move", "Move comment", concat!("{id, ", anchor_notation!(), ", author?}"), true, |s, p| {
-            writable("comment.move", s)?;
+            writable("comment.move", s, p)?;
             let id = req_comment("comment.move", s, p)?;
             let c = s.doc()?.comment(id).ok_or_else(|| bad("comment.move", "no comment"))?;
             own_thread("comment.move", s, c, &author(s, p), "move this thread")?;
@@ -781,7 +788,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "{id, comment? (the comment's id, as comment.list gives it: delete that one, the others stay; none: the thread), author?}",
             true,
             |s, p| {
-                writable("comment.delete", s)?;
+                writable("comment.delete", s, p)?;
                 let id = req_comment("comment.delete", s, p)?;
                 let who = author(s, p);
                 let c = s.doc()?.comment(id).ok_or_else(|| bad("comment.delete", "no comment"))?;

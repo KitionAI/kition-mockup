@@ -84,8 +84,10 @@ impl FileSnapshot {
             return Ok(false);
         };
         let path = self.path.as_deref().ok_or(EngineError::NoDocument)?;
-        refuse_overwriting_changes(ds, path)?;
-        write(path, bytes)?;
+        if let Err(error) = refuse_overwriting_changes(ds, path).and_then(|()| write(path, bytes)) {
+            ds.save_dropped();
+            return Err(error);
+        }
         ds.note_on_disk();
         ds.saved_as(self.encoded);
         ds.revision += 1;
@@ -148,13 +150,13 @@ fn save_to(s: &mut Session, path: Option<String>) -> Result<Value> {
     if let Some(name) = &renamed {
         Arc::make_mut(&mut snapshot.encoded.doc).name.clone_from(name);
     }
-    let bytes = snapshot.encode()?;
+    let bytes = snapshot.encode().inspect_err(|_| ds.save_dropped())?;
     let Some(path) = path else {
         // The download can still be refused: the caller marks the file saved once it was delivered.
         let name = format!("{}.kdesign", ds.doc.name);
         return Ok(json!({"name": name, "bytes": bytes.len(), "data": base64::engine::general_purpose::STANDARD.encode(&bytes)}));
     };
-    write(&path, &bytes)?;
+    write(&path, &bytes).inspect_err(|_| ds.save_dropped())?;
     if let Some(name) = renamed {
         ds.committed_as(snapshot.encoded.doc.clone(), name);
     }
