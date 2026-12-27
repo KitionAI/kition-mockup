@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.2026122801
+
 - An agent is told to name a picture by its path in the workspace, which is what it gives; the refusal said the design's folder.
 - Text is drawn in the fonts installed on the computer, when the program that hosts Design lends them: Microsoft YaHei, Times New Roman and others Design does not bring were drawn in Inter. The font list offers them too, and a text box sized before its font came takes the right size.
 - An agent comments on a design as on every other file: it adds a thread to a layer, answers, changes its own words, resolves and opens it again, moves it, and deletes one comment or the whole thread; it writes as itself, and its list says when the layer a thread was on is gone, with the name of the place. Deleting the first comment of a thread leaves the answers.
