@@ -322,7 +322,7 @@ fn writable(cmd: &str, s: &Session, p: &Value) -> crate::Result<()> {
         && !Caller::serving(&s.origin(), s.comment_role, None).person
         && let Some(key) = ["author", "name"].into_iter().find(|key| get(p, key).is_some_and(|value| !value.is_null()))
     {
-        return Err(bad(cmd, &format!("`{key}` is not yours to give: leave it out, the comment is written as you")));
+        return Err(bad(cmd, format!("`{key}` is not yours to give: leave it out, the comment is written as you")));
     }
     Ok(())
 }
