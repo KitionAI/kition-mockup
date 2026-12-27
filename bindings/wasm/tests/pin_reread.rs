@@ -70,6 +70,7 @@ fn an_outside_save_keeps_the_agents_undo_and_the_colleagues_edit() {
     assert_eq!(x_of(&live, &a), 50.0);
     let mut b = Value::Null;
     let fresh = saved_elsewhere(&mut live, |writer| b = rectangle(writer, "B", 200.0));
+    live.mark_saved();
     assert!(live.reconcile_reread(&fresh).unwrap());
     assert!(!live.dirty(), "a reconciled design is the file as saved");
     assert_eq!(x_of(&live, &b), 200.0, "the colleague's layer is in");

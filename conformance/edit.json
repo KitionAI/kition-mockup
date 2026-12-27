@@ -2,29 +2,23 @@
   "editor": {
     "other": [
       {
-        "command": "node.set",
+        "command": "node.transform",
         "params": {
+          "dx": 20.0,
           "ids": [
-            "5815050711334914"
-          ],
-          "props": {
-            "name": "Badge",
-            "opacity": 0.75
-          }
+            "shape:5815050711334914"
+          ]
         }
       }
     ],
     "steps": [
       {
-        "command": "node.set",
+        "command": "node.transform",
         "params": {
+          "dx": 10.0,
           "ids": [
-            "5815050711334913"
-          ],
-          "props": {
-            "name": "Card",
-            "opacity": 0.5
-          }
+            "shape:5815050711334913"
+          ]
         }
       }
     ]
