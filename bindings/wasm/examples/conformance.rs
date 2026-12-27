@@ -306,18 +306,18 @@ fn main() -> Result<(), String> {
 }
 
 /// What the shared check runs on `basic.kdesign`: an agent's `steps`, and `other` ones told from them; and
-/// under `editor` those of the person and the host, in the one form both take: a layer by its id.
+/// under `editor` those of the person and the host, in the one form both take, seen in what `inspect` says.
 fn edits() -> Value {
     let add = |kind: &str, x: u32, rgb: &str| {
         let fills = json!([{ "kind": "solid", "color": { "rgb": rgb } }]);
         let frame = json!({ "x": x, "y": 200, "width": 60, "height": 60 });
         json!({ "command": "node.add", "params": { "kind": kind, "parent": "page:1", "frame": frame, "props": { "fills": fills } } })
     };
-    let moved = |layer: &str, dx: f64| json!({ "command": "node.transform", "params": { "ids": [layer], "dx": dx } });
+    let page = |name: &str| json!({ "command": "page.add", "params": { "name": name } });
     json!({
         "steps": [add("ellipse", 300, "#0E9F6E")],
         "other": [add("rectangle", 400, "#B42318")],
-        "editor": { "steps": [moved("shape:5815050711334913", 10.0)], "other": [moved("shape:5815050711334914", 20.0)] },
+        "editor": { "steps": [page("Notes")], "other": [page("Review")] },
     })
 }
 

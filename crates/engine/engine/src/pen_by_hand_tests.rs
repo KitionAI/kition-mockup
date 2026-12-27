@@ -165,10 +165,10 @@ fn a_pen_double_click_adds_nothing_with_a_full_history() {
     s.enable_kdm();
     let r = s.execute("vector.add", &json!({"points": [[0, 0], [100, 0]], "closed": false})).unwrap();
     let id = crate::params::id_of(&r["id"]).unwrap();
-    for n in 0..110 {
+    for n in 0..1010 {
         s.execute("object.rename", &json!({"ids": [id], "name": format!("Path {n}")})).unwrap();
     }
-    assert_eq!(s.undo_depth(), (100, 0));
+    assert_eq!(s.undo_depth(), (1000, 0));
     s.execute("vector.edit.begin", &json!({"id": id})).unwrap();
     s.execute("vector.edit.tool", &json!({"tool": "pen"})).unwrap();
     double_click(&mut s, 300.0, 300.0);

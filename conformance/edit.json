@@ -2,23 +2,17 @@
   "editor": {
     "other": [
       {
-        "command": "node.transform",
+        "command": "page.add",
         "params": {
-          "dx": 20.0,
-          "ids": [
-            "shape:5815050711334914"
-          ]
+          "name": "Review"
         }
       }
     ],
     "steps": [
       {
-        "command": "node.transform",
+        "command": "page.add",
         "params": {
-          "dx": 10.0,
-          "ids": [
-            "shape:5815050711334913"
-          ]
+          "name": "Notes"
         }
       }
     ]
