@@ -31,8 +31,11 @@ fn write(doc: &mut DesignDocument, text: &str, y: u32, family: &str, style: &str
     doc.execute("text.add", json!({ "text": text, "x": 10, "y": y, "props": props })).unwrap()["id"].clone()
 }
 
+/// The frame the texts are on, whose corner is the canvas's origin: the document's own is off it, in
+/// the empty margin around the page.
 fn pixels(doc: &DesignDocument) -> Vec<u8> {
-    doc.render(0.0, 0.0, 1.0, 600, 300).unwrap()
+    let area = doc.area();
+    doc.render(-area.x, -area.y, 1.0, 600, 300).unwrap()
 }
 
 /// The pixels of a design whose one text is `text` in `family`, drawn now.
