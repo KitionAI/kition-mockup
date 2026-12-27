@@ -139,6 +139,9 @@ fn a_library_a_save_under_way_may_be_written_over_is_not_saved() {
     let fresh = DesignDocument::open("Card.kdesign", &theirs.save(None).unwrap()).unwrap();
     assert!(doc.reconcile_reread(&fresh).unwrap());
     assert!(doc.dirty(), "the bytes given before have no library");
+    doc.save(None).unwrap();
+    doc.save_dropped();
+    assert!(doc.dirty(), "the first save still has no answer");
     save(&mut doc);
     assert!(!doc.dirty());
 }

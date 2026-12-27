@@ -59,6 +59,9 @@ pub(crate) struct FileState {
     /// The design a save gave, until its answer, and whether `state` was given it: not one saved before there
     /// was a KDM state, or while a gesture was open.
     given: RefCell<Option<(Arc<Document>, bool)>>,
+    /// The designs of earlier saves without an answer whose published library is another one than the next save's:
+    /// they may still be written over the file, whatever becomes of the later ones, until a save is marked.
+    earlier: RefCell<Vec<Arc<Document>>>,
 }
 
 impl std::fmt::Debug for FileState {
@@ -691,7 +694,9 @@ impl DocState {
     /// when a save under way is still written over it.
     fn file_has_library(&self) -> bool {
         let same = |design: &Arc<Document>| same_library(design, &self.link.synced);
-        same(&self.saved_doc) && self.link.saved.given.borrow().as_ref().is_none_or(|(given, _)| same(given))
+        same(&self.saved_doc)
+            && self.link.saved.given.borrow().as_ref().is_none_or(|(given, _)| same(given))
+            && self.link.saved.earlier.borrow().iter().all(same)
     }
 
     /// Whether the document differs from what its file holds.
@@ -709,6 +714,7 @@ impl DocState {
         let now = Arc::ptr_eq(document, &self.link.synced);
         let again = Arc::ptr_eq(document, &self.saved_doc);
         self.saved_doc = document.clone();
+        self.link.saved.earlier.get_mut().clear();
         let Some(kdm) = self.link.kdm.as_ref() else { return };
         if given {
             self.link.saved.state.saved(kdm.kdm_state());
@@ -726,7 +732,10 @@ impl DocState {
         if let Some(kdm) = kdm {
             self.link.saved.state.gave(kdm.kdm_state());
         }
-        self.link.saved.given.replace(Some((encoded.doc.clone(), kdm.is_some())));
+        let earlier = self.link.saved.given.replace(Some((encoded.doc.clone(), kdm.is_some())));
+        if let Some((earlier, _)) = earlier.filter(|(earlier, _)| !same_library(earlier, &encoded.doc)) {
+            self.link.saved.earlier.borrow_mut().push(earlier);
+        }
     }
 
     /// The file was read again, and holds the document as committed. A save under way may still be written over
