@@ -1,0 +1,20 @@
+format: 1
+id: regressions/issue-host-change-in-person-undo
+feature: design.collab.live
+intent: >-
+  A host's change (`origin: "system"`) is no one's undo step: the person's Undo after it takes back
+  the person's own last step and keeps what the host changed, what the person had undone can still
+  be redone, and an agent's Undo takes back the agent's own. Undo took back the host's change.
+layer: gate
+dimension: data-safety
+source:
+  kind: synthetic
+  from: >-
+    bindings/wasm/tests/host_steps.rs
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: host_steps, filter: a_hosts_change_is_in_no_undo_history }
+expected:
+  - { actual: "out:steps", compare: exit, value: 0 }
+since: "2026-12-26"

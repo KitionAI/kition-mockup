@@ -18,6 +18,9 @@
 //! KDM states' later changes; the engine's own snapshot is the document when the step was the newest
 //! of all and the KDM state holds exactly it (no one else's change came in).
 //!
+//! A host's change (`system`) and an import are no step of anyone's (KitModel M12): neither undo list
+//! changes, and the steps in them still take back their own change alone.
+//!
 //! **No derived edit after a merge**: an import, an undo or a redo shows the KDM state's state as
 //! it is; auto layout, text fit, group fit and instance propagation run only in local commands.
 //!
@@ -77,8 +80,8 @@ pub fn local_person() -> Origin {
     Origin::person("person:local")
 }
 
-/// The scope an origin's undo steps join (a `system` or `import` origin's edits are the person's
-/// when they push a history step at all).
+/// The scope whose steps an origin undoes and redoes; one with no steps of its own (a host's `system`, an
+/// `import`) takes the person's.
 pub fn scope_of(origin: &Origin) -> UndoScope {
     UndoScope::of(origin.kind).unwrap_or(UndoScope::Person)
 }
@@ -461,14 +464,16 @@ impl DocState {
             self.mark();
             return;
         }
-        let scope = scope_of(origin);
+        let scope = UndoScope::of(origin.kind);
         if pushed.is_empty() {
             let mut steps = dropped;
             if !Arc::ptr_eq(&self.link.synced, &current) {
                 // Part of the step on top when it is this scope's and no redo of it waits (a redo
                 // of the scope would be lost if this became a new step of it); else no step.
-                let top = self.history.undo.last().is_some_and(|e| e.scope == scope) && !self.history.redo.iter().any(|e| e.scope == scope);
-                let origin = if top { origin.clone() } else { Origin::system("view") };
+                let top = scope.is_some_and(|scope| {
+                    self.history.undo.last().is_some_and(|e| e.scope == scope) && !self.history.redo.iter().any(|e| e.scope == scope)
+                });
+                let origin = if top || scope.is_none() { origin.clone() } else { Origin::system("view") };
                 steps = steps.saturating_add(self.record_kdm(&origin, &current).unwrap_or(0));
             }
             if steps > 0
@@ -488,7 +493,7 @@ impl DocState {
                 if let Some(before) = self.history.undo.get(i).map(|e| e.doc.clone())
                     && !Arc::ptr_eq(&self.link.synced, &before)
                 {
-                    let below = i.checked_sub(1).filter(|j| self.history.undo.get(*j).is_some_and(|e| e.scope == scope));
+                    let below = i.checked_sub(1).filter(|j| self.history.undo.get(*j).is_some_and(|e| Some(e.scope) == scope));
                     let origin = if below.is_some() { origin.clone() } else { Origin::system("view") };
                     let Some(steps) = self.record_kdm(&origin, &before) else { break };
                     if steps > 0

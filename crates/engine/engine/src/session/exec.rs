@@ -173,13 +173,14 @@ impl Session {
     }
 
     /// Record an edit of document `uid` (it was `before`, shown with `selection` on `page`) as one
-    /// undo step called `label` (`None`: not undoable). On a live session's document the edit is
+    /// undo step called `label` (`None`: not undoable) of who made it. On a live session's document the edit is
     /// synced and the step is the user's own ([`live`]); otherwise it is a snapshot of `before`.
     pub(crate) fn record(&mut self, uid: u64, label: Option<&str>, before: Arc<Document>, selection: Vec<NodeId>, page: NodeId) {
         if self.live_doc(uid) {
             return self.live_edit(uid, label);
         }
-        let scope = self.undo_scope();
+        // A host's change is no step of the person's: it goes into the KDM state alone.
+        let Some(scope) = UndoScope::of(self.origin().kind) else { return };
         if let (Some(label), Some(ds)) = (label, self.docs.iter_mut().find(|d| d.uid == uid)) {
             ds.push_undo(label, before, selection, page, scope);
         }

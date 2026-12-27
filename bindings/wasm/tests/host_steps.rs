@@ -53,6 +53,50 @@ fn a_hosts_comment_names_layers_as_an_agents_does() {
     check_host_steps(&steps, design, step).unwrap();
 }
 
+/// How many steps `scope` has to undo and to redo.
+fn steps(doc: &DesignDocument, scope: &str) -> (usize, usize) {
+    let read = doc.query("history", &json!({ "scope": scope })).unwrap();
+    let count = |list: &str| read[list].as_array().unwrap().len();
+    (count("undo"), count("redo"))
+}
+
+// regressions/issue-host-change-in-person-undo
+#[test]
+fn a_hosts_change_is_in_no_undo_history() {
+    let (agent, host) = (Origin::agent("a1"), Origin::system("host"));
+    let mut doc = design();
+    let parent = page(&doc);
+    let square = |x: u32| json!({ "kind": "rectangle", "parent": parent, "frame": { "x": x, "y": 10, "width": 20, "height": 20 } });
+    let layers = |doc: &DesignDocument| doc.inspect().unwrap()["layers"].as_u64().unwrap();
+    doc.execute_as("node.add", square(0), &agent).unwrap();
+    doc.execute("shape.rectangle", json!({ "x": 100, "y": 10, "width": 20, "height": 20 })).unwrap();
+    let (person, agents, before) = (steps(&doc, "person"), steps(&doc, "agent"), layers(&doc));
+    let version = doc.version().unwrap();
+
+    let made = doc.execute_as("node.add", square(200), &host).unwrap()["id"].clone();
+    assert_eq!(layers(&doc), before + 1, "the host's change is made");
+    assert!(doc.version().unwrap() != version, "and goes to the others in the design");
+    assert_eq!(steps(&doc, "person"), person, "no step in the person's history");
+    assert_eq!(steps(&doc, "agent"), agents, "nor in the agents'");
+
+    let held = |doc: &DesignDocument, id: &Value| {
+        let id: u64 = id.as_str().unwrap().rsplit(':').next().unwrap().parse().unwrap();
+        doc.query("node", &json!({ "id": id })).is_ok()
+    };
+    assert!(doc.undo().unwrap().0);
+    assert_eq!(layers(&doc), before, "the person's Undo takes back the person's own step");
+    assert!(held(&doc, &made), "and keeps the host's change");
+
+    // A host's change keeps what the person can do again.
+    doc.execute_as("node.add", square(300), &host).unwrap();
+    assert_eq!(steps(&doc, "person").1, 1);
+    assert!(doc.redo().unwrap().0);
+    assert_eq!(layers(&doc), before + 2);
+    doc.execute_as("edit.undo", json!({}), &agent).unwrap();
+    assert_eq!(layers(&doc), before + 1, "an agent's Undo takes back the agent's own step");
+    assert!(held(&doc, &made));
+}
+
 // regressions/issue-summary-is-a-size
 #[test]
 fn a_design_is_summed_up_by_what_is_in_it() {
