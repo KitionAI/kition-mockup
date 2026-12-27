@@ -48,7 +48,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
 
 ## Commands
 
-44 commands, by menu.
+46 commands, by menu.
 
 ### Edit
 
@@ -95,7 +95,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `kind` string, required, one of `rectangle` | `ellipse` | `polygon` | `star` | `line` | `arrow` | `vector` | `text` | `frame` | `section` | `slice`, What the layer is.
   - `parent` string, required, Where the layer goes: a page's id (`page:<n>`) or a frame's, group's, section's or component's (`shape:<n>`).
   - `props` object, The layer's members, each as design_query reads it in the layer's stored fields; `frame` as design_inspect lists it. A member left out stays.
-- `image.place` (writes): Places a picture from a workspace file as a new rectangle filled with it, at its own size unless `frame` gives one; answers the layer's id.
+- `image.place` (writes): Places a picture from a workspace file as a new rectangle filled with it, at `frame`'s x and y, and at its own size unless `frame` gives a width and height; answers the layer's id.
   - `frame` object, required, The layer's box in px in the parent's space: the unturned box, turned clockwise about its centre by `rotation` (degrees), mirrored about it by flipH and flipV.
   - `mode` string, one of `fill` | `fit` | `crop` | `tile`
   - `parent` string, required, Where the layer goes: a page's id (`page:<n>`) or a frame's, group's, section's or component's (`shape:<n>`).
@@ -145,7 +145,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `ids` string[], required, The layers, by their ids (`["shape:12"]`), as design_inspect lists them.
   - `style` string, required, A style's id, as style.add answers it.
   - `target` string, one of `fill` | `stroke`
-- `instance.add` (writes): Places an instance of a main component (a set: its default variant) in `parent` at x, y; answers its id. Its property values are node.set's `kind.props`.
+- `instance.add` (writes): Places an instance of a main component (a set: its default variant) in `parent` at `frame` {x, y}, at its component's size; answers its id. Its property values are node.set's `kind.props`.
   - `component` string, required, A main component's or component set's id, `shape:<n>`.
   - `frame` object, required, The layer's box in px in the parent's space: the unturned box, turned clockwise about its centre by `rotation` (degrees), mirrored about it by flipH and flipV.
   - `parent` string, required, Where the layer goes: a page's id (`page:<n>`) or a frame's, group's, section's or component's (`shape:<n>`).
