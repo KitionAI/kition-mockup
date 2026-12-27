@@ -2,8 +2,11 @@
 //! `.kdesign` file and opening it again, both from a path (`file.saveAs`, then `file.open {path}`, as
 //! the desktop does) and from bytes (the kit's save, then `file.open {name, data}`, as the web
 //! editor does). The whole document is compared with [`kition_design_kdm::same_content`], which leaves
-//! out only what the file keeps for itself (the published library) and the editing person's own
-//! state (the current page, the id counter).
+//! out only what the file keeps for itself (the published library), the pictures' bytes (the host
+//! keeps those) and the editing person's own state (the current page, the id counter).
+//!
+//! A command that replaces what an earlier one did would hide that it is not saved, so a test saves
+//! and reopens in between as well.
 
 use base64::Engine as _;
 use kition_design_doc::NodeId;
@@ -20,8 +23,37 @@ fn node(v: &Value) -> NodeId {
     id_of(&v["id"]).unwrap_or_else(|| panic!("no id in {v}"))
 }
 
+/// What the document reports of layer `id`, which is there: a layer that is gone reads as null, and
+/// "no fill" or "not hidden" would hold for it too.
 fn inspect(s: &Session, id: NodeId) -> Value {
+    assert!(s.doc().unwrap().contains(id), "the layer {id} is gone");
     crate::inspect::node_json(s.doc().unwrap(), id, 2)
+}
+
+/// A temporary directory of its own, which no other test or run has used, gone when it is dropped.
+struct OwnDir(std::path::PathBuf);
+
+impl OwnDir {
+    fn new(case: &str) -> Self {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static MADE: AtomicUsize = AtomicUsize::new(0);
+        let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let name = format!("kition-design-roundtrip-{}-{since}-{}-{case}", std::process::id(), MADE.fetch_add(1, Ordering::Relaxed));
+        let dir = std::env::temp_dir().join(name);
+        // Not `create_dir_all`: a directory that is there already is someone else's.
+        std::fs::create_dir(&dir).unwrap();
+        Self(dir)
+    }
+
+    fn file(&self, name: &str) -> String {
+        self.0.join(name).to_string_lossy().into_owned()
+    }
+}
+
+impl Drop for OwnDir {
+    fn drop(&mut self) {
+        std::fs::remove_dir_all(&self.0).ok();
+    }
 }
 
 /// The first JSON pointer at which two documents differ, for a readable failure.
@@ -39,8 +71,26 @@ fn first_difference(a: &Value, b: &Value, at: &str) -> Option<String> {
     }
 }
 
+/// Every layer of `before` is in `after`, and its text reads the same letter by letter and paragraph
+/// by paragraph. `same_content` puts the texts of both through the conversion the file is written
+/// with, so it would not see what that conversion loses.
+fn assert_layers_kept(before: &kition_design_doc::Document, after: &kition_design_doc::Document, how: &str) {
+    for was in before.nodes() {
+        let now = after.node(was.id).unwrap_or_else(|| panic!("{how} lost the layer {} ({})", was.id, was.name));
+        let (Some(text), Some(read)) = (was.kind.text(), now.kind.text()) else { continue };
+        assert_eq!(read.characters, text.characters, "{how} changed the text {}", was.id);
+        for i in 0..text.characters.chars().count() {
+            assert_eq!(read.style_at(i), text.style_at(i), "{how} changed the style of letter {i} of the text {}", was.id);
+        }
+        for p in 0..text.characters.split('\n').count() {
+            assert_eq!(read.para_list(p), text.para_list(p), "{how} changed the list of paragraph {p} of the text {}", was.id);
+        }
+    }
+}
+
 fn assert_same(before: &kition_design_doc::Document, after: &Session, how: &str) {
     let after = after.doc().unwrap();
+    assert_layers_kept(before, after, how);
     if !kition_design_kdm::same_content(before, after) {
         let comparable = |d: &kition_design_doc::Document| {
             let mut d = d.clone();
@@ -66,14 +116,12 @@ fn survives_save_and_reopen(s: &mut Session, case: &str) {
     ok(&mut from_bytes, "file.open", json!({"name": format!("{name}.kdesign"), "data": data}));
     assert_same(&before, &from_bytes, "saving to bytes and opening them");
 
-    let dir = std::env::temp_dir().join(format!("kition-design-roundtrip-{}-{case}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join(format!("{name}.kdesign")).to_string_lossy().into_owned();
+    let dir = OwnDir::new(case);
+    let path = dir.file(&format!("{name}.kdesign"));
     ok(s, "file.saveAs", json!({"path": path}));
     let mut from_path = Session::empty();
     ok(&mut from_path, "file.open", json!({"path": path}));
     assert_same(&before, &from_path, "file.saveAs then file.open");
-    std::fs::remove_dir_all(&dir).ok();
 }
 
 #[test]
@@ -188,6 +236,20 @@ fn rect(s: &mut Session, x: f64, y: f64, w: f64, h: f64) -> NodeId {
     node(&ok(s, "shape.rectangle", json!({"x": x, "y": y, "width": w, "height": h})))
 }
 
+/// Whether the fill of vector `id` covers page point (`x`, `y`).
+fn filled_at(s: &Session, id: NodeId, x: f64, y: f64) -> bool {
+    let local = s.doc().unwrap().world_transform(id).inverse() * kition_design_doc::geom::Point::new(x, y);
+    network_of(s, id).fill_contains(local)
+}
+
+/// The name and pixel size of the picture that image fill `index` of layer `id` shows.
+fn picture_of(s: &Session, id: NodeId, index: usize) -> (String, u32, u32) {
+    let layer = stored(s, id);
+    let Some(kition_design_color::PaintKind::Image(paint)) = layer.fills.get(index).map(|f| &f.kind) else { panic!("{:?}", layer.fills) };
+    let picture = s.doc().unwrap().images.get(&paint.image).unwrap_or_else(|| panic!("no picture {}", paint.image));
+    (paint.image.clone(), picture.pixel_width, picture.pixel_height)
+}
+
 fn xy(s: &Session, id: NodeId) -> (f64, f64) {
     let v = inspect(s, id);
     (v["x"].as_f64().unwrap(), v["y"].as_f64().unwrap())
@@ -241,6 +303,7 @@ fn frames_groups_masks_and_sections_survive_save_and_reopen() {
     let (a, b) = (rect(&mut s, 1200.0, 0.0, 40.0, 40.0), rect(&mut s, 1260.0, 0.0, 40.0, 40.0));
     let g = node(&ok(&mut s, "arrange.group", json!({"ids": [a, b], "name": "Pair"})));
     assert_eq!((kind(&s, g), inspect(&s, g)["name"].clone(), inspect(&s, g)["childCount"].clone()), ("group".into(), json!("Pair"), json!(2)));
+    survives_save_and_reopen(&mut s, "grouped");
     ok(&mut s, "arrange.ungroup", json!({"ids": [g]}));
     assert!(!doc_has(&s, g));
     assert_eq!((stored(&s, a).parent, stored(&s, b).parent), (Some(page), Some(page)));
@@ -250,9 +313,10 @@ fn frames_groups_masks_and_sections_survive_save_and_reopen() {
     let f = node(&ok(&mut s, "object.frameSelection", json!({"ids": [c, d], "name": "Wrapper"})));
     let framed = inspect(&s, f);
     assert_eq!((framed["kind"].clone(), framed["clip"].clone(), framed["childCount"].clone()), (json!("frame"), json!(true), json!(2)), "{framed}");
+    survives_save_and_reopen(&mut s, "framed");
     ok(&mut s, "object.removeFrame", json!({"ids": [f]}));
     assert!(!doc_has(&s, f));
-    assert_eq!(stored(&s, c).parent, Some(page));
+    assert_eq!((stored(&s, c).parent, stored(&s, d).parent), (Some(page), Some(page)));
 
     // Resize to fit: the frame shrinks to its child, which stays where it is on the page.
     let fit = node(&ok(&mut s, "frame.add", json!({"x": 0, "y": 1100, "width": 400, "height": 400})));
@@ -274,18 +338,20 @@ fn frames_groups_masks_and_sections_survive_save_and_reopen() {
     let lone = rect(&mut s, 200.0, 1600.0, 100.0, 100.0);
     ok(&mut s, "object.mask", json!({"ids": [lone]}));
     assert_eq!(inspect(&s, lone)["isMask"], true);
+    survives_save_and_reopen(&mut s, "masked");
     ok(&mut s, "object.releaseMask", json!({"ids": [lone]}));
     assert!(inspect(&s, lone)["isMask"].is_null(), "{}", inspect(&s, lone));
 
     // Convert a frame to a group, a group to a frame and a frame to a section.
     let to_group = node(&ok(&mut s, "frame.add", json!({"x": 0, "y": 1800, "width": 200, "height": 100})));
-    ok(&mut s, "shape.ellipse", json!({"parent": to_group, "x": 10, "y": 10, "width": 30, "height": 30}));
+    let grouped = node(&ok(&mut s, "shape.ellipse", json!({"parent": to_group, "x": 10, "y": 10, "width": 30, "height": 30})));
     ok(&mut s, "object.convertToGroup", json!({"ids": [to_group]}));
-    assert_eq!(kind(&s, to_group), "group");
+    assert_eq!((kind(&s, to_group), stored(&s, grouped).parent), ("group".into(), Some(to_group)));
     let (e1, e2) = (rect(&mut s, 300.0, 1800.0, 30.0, 30.0), rect(&mut s, 350.0, 1800.0, 30.0, 30.0));
     let to_frame = node(&ok(&mut s, "arrange.group", json!({"ids": [e1, e2]})));
     ok(&mut s, "object.convertToFrame", json!({"ids": [to_frame]}));
     assert_eq!((kind(&s, to_frame), inspect(&s, to_frame)["clip"].clone()), ("frame".into(), json!(false)));
+    assert_eq!((stored(&s, e1).parent, stored(&s, e2).parent), (Some(to_frame), Some(to_frame)));
     let to_section = node(&ok(&mut s, "frame.add", json!({"x": 600, "y": 1800, "width": 200, "height": 100})));
     ok(&mut s, "shape.rectangle", json!({"parent": to_section, "x": 10, "y": 10, "width": 30, "height": 30}));
     ok(&mut s, "object.convertToSection", json!({"ids": [to_section]}));
@@ -350,6 +416,13 @@ fn object_menu_edits_survive_save_and_reopen() {
         "{}",
         inspect(&s, raster)
     );
+    // The picture is the red ellipse at its own size; its bytes are the host's to keep.
+    let (picture, width, height) = picture_of(&s, raster, 0);
+    assert_eq!((width, height, pixels.width, pixels.height), (20, 20, 20.0, 20.0));
+    let bytes = s.doc().unwrap().images[&picture].bytes.clone();
+    let drawn = image::load_from_memory(&bytes).unwrap().to_rgba8();
+    assert_eq!((drawn.get_pixel(10, 10).0, drawn.get_pixel(0, 0).0[3]), ([255, 0, 0, 255], 0), "red in the middle, nothing in the corner");
+    assert_eq!(picture_of(&reopened(&s), raster, 0), (picture, width, height));
 
     // Hide, lock, fills and strokes, names and opacity.
     let hidden = rect(&mut s, 0.0, 200.0, 40.0, 40.0);
@@ -362,6 +435,7 @@ fn object_menu_edits_survive_save_and_reopen() {
     let swapped = rect(&mut s, 200.0, 300.0, 40.0, 40.0);
     ok(&mut s, "stroke.add", json!({"ids": [no_stroke]}));
     assert!(inspect(&s, no_fill)["fills"].is_array() && inspect(&s, no_stroke)["strokes"].is_array());
+    survives_save_and_reopen(&mut s, "with-fill-and-stroke");
     ok(&mut s, "object.removeFill", json!({"ids": [no_fill]}));
     ok(&mut s, "object.removeStroke", json!({"ids": [no_stroke]}));
     assert!(inspect(&s, no_fill)["fills"].is_null(), "{}", inspect(&s, no_fill));
@@ -398,10 +472,13 @@ fn layer_order_alignment_and_spacing_survive_save_and_reopen() {
     let order = |s: &Session| stored(s, f).children;
     ok(&mut s, "arrange.bringToFront", json!({"ids": [r[0]]}));
     assert_eq!(order(&s), [r[1], r[2], r[3], r[0]]);
+    survives_save_and_reopen(&mut s, "brought-to-front");
     ok(&mut s, "arrange.sendToBack", json!({"ids": [r[3]]}));
     assert_eq!(order(&s), [r[3], r[1], r[2], r[0]]);
+    survives_save_and_reopen(&mut s, "sent-to-back");
     ok(&mut s, "arrange.bringForward", json!({"ids": [r[1]]}));
     assert_eq!(order(&s), [r[3], r[2], r[1], r[0]]);
+    survives_save_and_reopen(&mut s, "brought-forward");
     ok(&mut s, "arrange.sendBackward", json!({"ids": [r[0]]}));
     assert_eq!(order(&s), [r[3], r[2], r[0], r[1]]);
 
@@ -410,14 +487,18 @@ fn layer_order_alignment_and_spacing_survive_save_and_reopen() {
     let b = rect(&mut s, 100.0, 460.0, 80.0, 20.0);
     ok(&mut s, "align.left", json!({"ids": [a, b]}));
     assert_eq!((xy(&s, a).0, xy(&s, b).0), (0.0, 0.0));
+    survives_save_and_reopen(&mut s, "aligned-left");
     ok(&mut s, "align.right", json!({"ids": [a, b]}));
     assert_eq!((xy(&s, a).0, xy(&s, b).0), (40.0, 0.0));
+    survives_save_and_reopen(&mut s, "aligned-right");
     ok(&mut s, "align.hcenter", json!({"ids": [a, b]}));
     assert_eq!((xy(&s, a).0, xy(&s, b).0), (20.0, 0.0));
     ok(&mut s, "align.top", json!({"ids": [a, b]}));
     assert_eq!((xy(&s, a).1, xy(&s, b).1), (400.0, 400.0));
+    survives_save_and_reopen(&mut s, "aligned-top");
     ok(&mut s, "align.bottom", json!({"ids": [a, b]}));
     assert_eq!((xy(&s, a).1, xy(&s, b).1), (400.0, 420.0));
+    survives_save_and_reopen(&mut s, "aligned-bottom");
     ok(&mut s, "align.vcenter", json!({"ids": [a, b]}));
     assert_eq!((xy(&s, a).1, xy(&s, b).1), (400.0, 410.0));
 
@@ -428,6 +509,7 @@ fn layer_order_alignment_and_spacing_survive_save_and_reopen() {
     assert_eq!(row.map(|i| xy(&s, i).0), [0.0, 50.0, 100.0]);
     ok(&mut s, "distribute.vertical", json!({"ids": col}));
     assert_eq!(col.map(|i| xy(&s, i).1), [700.0, 750.0, 800.0]);
+    survives_save_and_reopen(&mut s, "distributed");
     ok(&mut s, "arrange.packH", json!({"ids": row}));
     assert_eq!(row.map(|i| xy(&s, i).0), [0.0, 20.0, 40.0]);
     ok(&mut s, "arrange.packV", json!({"ids": col}));
@@ -469,12 +551,14 @@ fn nudges_moves_rotations_and_resizes_survive_save_and_reopen() {
     assert_eq!(xy(&s, r), (1.0, 0.0));
     ok(&mut s, "transform.nudge", json!({"ids": [r], "dx": 0, "dy": 1, "big": true}));
     assert_eq!(xy(&s, r), (1.0, 10.0));
+    survives_save_and_reopen(&mut s, "nudged");
     ok(&mut s, "transform.nudgeSize", json!({"ids": [r], "dw": 1, "dh": 0, "big": true}));
     ok(&mut s, "transform.nudgeSize", json!({"ids": [r], "dw": 0, "dh": 1}));
     let grown = inspect(&s, r);
     assert_eq!((grown["width"].as_f64(), grown["height"].as_f64()), (Some(110.0), Some(51.0)), "{grown}");
     ok(&mut s, "transform.move", json!({"ids": [r], "dx": 20, "dy": 30}));
     assert_eq!(xy(&s, r), (21.0, 40.0));
+    survives_save_and_reopen(&mut s, "moved");
     ok(&mut s, "transform.moveTo", json!({"ids": [r], "x": 200, "y": 300}));
     assert_eq!(xy(&s, r), (200.0, 300.0));
 
@@ -543,6 +627,8 @@ fn auto_layout_and_layout_grids_survive_save_and_reopen() {
     assert_eq!(kinds(&s), [GridKind::Columns, GridKind::Rows]);
     ok(&mut s, "grid.move", json!({"ids": [gf], "from": 0, "to": 1}));
     assert_eq!(kinds(&s), [GridKind::Rows, GridKind::Columns]);
+    assert_eq!((stored(&s, gf).grids[0].count, stored(&s, gf).grids[0].gutter), (3, 8.0));
+    survives_save_and_reopen(&mut s, "grids-reordered");
     ok(&mut s, "grid.add", json!({"ids": [gf], "grid": {"kind": "grid", "size": 8}}));
     ok(&mut s, "grid.remove", json!({"ids": [gf], "index": 0}));
     assert_eq!(kinds(&s), [GridKind::Columns, GridKind::Grid]);
@@ -601,6 +687,8 @@ fn boolean_groups_and_shape_builder_survive_save_and_reopen() {
     let flat = node(&ok(&mut s, "bool.flatten", json!({"ids": [g]})));
     assert!(!s.doc().unwrap().contains(g));
     assert_eq!(inspect(&s, flat)["kind"], "vector", "{}", inspect(&s, flat));
+    let covered = [(302.0, 2.0), (307.0, 7.0), (313.0, 13.0), (312.0, 2.0)].map(|(x, y)| filled_at(&s, flat, x, y));
+    assert_eq!(covered, [true, true, true, false], "both squares and their overlap, not the corner beside them");
 
     // Shape builder: merge the overlap of two squares into a new shape.
     let (a, b) = (square(&mut s, 0.0, 600.0, "#FF0000"), square(&mut s, 5.0, 605.0, "#0000FF"));
@@ -608,11 +696,14 @@ fn boolean_groups_and_shape_builder_survive_save_and_reopen() {
     let m = node(&merged);
     assert_eq!((inspect(&s, m)["width"].as_f64(), inspect(&s, m)["height"].as_f64()), (Some(5.0), Some(5.0)), "{}", inspect(&s, m));
     assert!(matches!(stored(&s, a).kind, NodeKind::Vector { .. }), "the square lost the overlap");
+    let covered = |s: &Session, id: NodeId| [(2.0, 602.0), (7.0, 607.0), (13.0, 613.0)].map(|(x, y)| filled_at(s, id, x, y));
+    assert_eq!((covered(&s, m), covered(&s, a), covered(&s, b)), ([false, true, false], [true, false, false], [false, false, true]));
     // Shape builder: remove the overlap and the rest of the upper square.
     let (c, d) = (square(&mut s, 100.0, 600.0, "#FF0000"), square(&mut s, 105.0, 605.0, "#0000FF"));
     ok(&mut s, "shapeBuilder.remove", json!({"ids": [c, d], "points": [[107, 607], [112, 612]]}));
     assert!(!s.doc().unwrap().contains(d), "nothing was left of the upper square");
     assert!(matches!(stored(&s, c).kind, NodeKind::Vector { .. }));
+    assert_eq!((filled_at(&s, c, 102.0, 602.0), filled_at(&s, c, 107.0, 607.0)), (true, false), "the lower square without the overlap");
 
     // shapeBuilder.regions only reads: it answers the same after the reopen.
     let (e, f) = (square(&mut s, 200.0, 600.0, "#FF0000"), square(&mut s, 205.0, 605.0, "#0000FF"));
@@ -679,7 +770,7 @@ fn near(a: Option<(f64, f64)>, b: (f64, f64)) -> bool {
 
 #[test]
 fn fills_and_strokes_survive_save_and_reopen() {
-    use kition_design_color::{Paint, PaintKind};
+    use kition_design_color::{Paint, PaintKind, PatternTile};
     fn hexes(paints: &[Paint]) -> Vec<String> {
         paints.iter().map(|p| p.solid_color().map(|c| c.to_hex()).unwrap_or_default()).collect()
     }
@@ -693,6 +784,8 @@ fn fills_and_strokes_survive_save_and_reopen() {
     ok(&mut s, "fill.set", json!({"ids": [a], "color": {"rgb": "#FFFF00"}}));
     assert_eq!(hexes(&stored(&s, a).fills), ["FFFF00"]);
     ok(&mut s, "fill.add", json!({"ids": [a], "color": {"rgb": "#00FF00"}}));
+    assert_eq!(hexes(&stored(&s, a).fills), ["FFFF00", "00FF00"]);
+    survives_save_and_reopen(&mut s, "fill-added");
     ok(&mut s, "fill.set", json!({"ids": [a], "index": 1, "color": {"rgb": "#FF0000"}, "opacity": 0.5}));
     ok(&mut s, "fill.add", json!({"ids": [a], "color": {"rgb": "#0000FF"}}));
     assert_eq!(hexes(&stored(&s, a).fills), ["FFFF00", "FF0000", "0000FF"]);
@@ -711,6 +804,8 @@ fn fills_and_strokes_survive_save_and_reopen() {
     ok(&mut s, "stroke.set", json!({"ids": [b], "index": 0, "color": {"rgb": "#FF00FF"}, "opacity": 0.25}));
     ok(&mut s, "stroke.move", json!({"ids": [b], "from": 0, "to": 1}));
     ok(&mut s, "stroke.add", json!({"ids": [b], "color": {"rgb": "#0000FF"}}));
+    assert_eq!(hexes(&stored(&s, b).strokes), ["00FF00", "FF00FF", "0000FF"]);
+    survives_save_and_reopen(&mut s, "stroke-added");
     ok(&mut s, "stroke.remove", json!({"ids": [b], "index": 2}));
     let strokes = stored(&s, b).strokes;
     assert_eq!(hexes(&strokes), ["00FF00", "FF00FF"]);
@@ -718,8 +813,10 @@ fn fills_and_strokes_survive_save_and_reopen() {
 
     // Copy a fill onto another layer; copy a stroke, which takes its weight along.
     let c = rect(&mut s, 200.0, 0.0, 40.0, 40.0);
+    let own = stored(&s, c).fills;
     let copied_fill = ok(&mut s, "fill.copy", json!({"id": a, "index": 1}));
     ok(&mut s, "fill.paste", json!({"ids": [c]}));
+    assert_eq!((stored(&s, c).fills.len(), stored(&s, c).fills.first()), (2, own.first()), "added over its own fill");
     assert_eq!(stored(&s, c).fills.last(), stored(&s, a).fills.get(1));
     ok(&mut s, "node.set", json!({"id": b, "props": {"strokeWeight": 6}}));
     let copied_stroke = ok(&mut s, "stroke.copy", json!({"id": b, "index": 1}));
@@ -734,7 +831,10 @@ fn fills_and_strokes_survive_save_and_reopen() {
     let e = rect(&mut s, 500.0, 0.0, 100.0, 100.0);
     ok(&mut s, "fill.pattern", json!({"ids": [e], "source": tile, "spacing": {"x": 10, "y": 10}, "tile": "horizontalHex"}));
     let top = stored(&s, e).fills.last().cloned().unwrap();
-    assert!(matches!(&top.kind, PaintKind::Pattern(p) if p.source == tile.0 && p.spacing == (10.0, 10.0)), "{top:?}");
+    assert!(
+        matches!(&top.kind, PaintKind::Pattern(p) if p.source == tile.0 && p.spacing == (10.0, 10.0) && p.tile == PatternTile::HorizontalHex),
+        "{top:?}"
+    );
 
     // A width profile and a brush on two stroked paths.
     let line = node(&ok(&mut s, "vector.add", json!({"points": [[0, 200], [100, 200]], "closed": false})));
@@ -769,6 +869,7 @@ fn shadows_blurs_and_effects_survive_save_and_reopen() {
         ok(&mut s, "effect.add", json!({"ids": [a], "kind": kind}));
     }
     assert_eq!(kinds(&s, a), ["dropShadow", "layerBlur", "noise"]);
+    survives_save_and_reopen(&mut s, "effects-added");
     ok(&mut s, "effect.set", json!({"ids": [a], "index": 1, "effect": {"kind": "backgroundBlur", "radius": 8}}));
     assert_eq!(kinds(&s, a), ["dropShadow", "backgroundBlur", "noise"]);
     assert_eq!(inspect(&s, a)["effects"][1]["radius"].as_f64(), Some(8.0), "{}", inspect(&s, a));
@@ -803,6 +904,7 @@ fn character_styles_survive_save_and_reopen() {
     assert_eq!(style(&s, w).weight(), 700, "{}", style(&s, w).font_style);
     ok(&mut s, "text.weightUp", json!({"ids": [w]}));
     assert_eq!(style(&s, w).weight(), 800, "{}", style(&s, w).font_style);
+    survives_save_and_reopen(&mut s, "weight-up");
     ok(&mut s, "text.weightDown", json!({"ids": [w]}));
     ok(&mut s, "text.weightDown", json!({"ids": [w]}));
     ok(&mut s, "format.italic", json!({"ids": [w]}));
@@ -814,18 +916,21 @@ fn character_styles_survive_save_and_reopen() {
     let size = style(&s, sized).font_size;
     ok(&mut s, "format.increaseFontSize", json!({"ids": [sized]}));
     ok(&mut s, "format.increaseFontSize", json!({"ids": [sized]}));
+    assert_eq!(style(&s, sized).font_size, size + 2.0);
     ok(&mut s, "format.decreaseFontSize", json!({"ids": [sized]}));
     assert_eq!(style(&s, sized).font_size, size + 1.0);
     ok(&mut s, "text.lineHeightUp", json!({"ids": [sized]}));
     let LineHeight::Pixels(up) = style(&s, sized).line_height else { panic!("{:?}", style(&s, sized).line_height) };
     ok(&mut s, "text.lineHeightUp", json!({"ids": [sized]}));
     assert_eq!(style(&s, sized).line_height, LineHeight::Pixels(up + 1.0));
+    survives_save_and_reopen(&mut s, "line-height-up");
     ok(&mut s, "text.lineHeightDown", json!({"ids": [sized]}));
     assert_eq!(style(&s, sized).line_height, LineHeight::Pixels(up));
     ok(&mut s, "text.trackingUp", json!({"ids": [sized]}));
     let LetterSpacing::Percent(wide) = style(&s, sized).letter_spacing else { panic!("{:?}", style(&s, sized).letter_spacing) };
     ok(&mut s, "text.trackingUp", json!({"ids": [sized]}));
     assert_eq!(style(&s, sized).letter_spacing, LetterSpacing::Percent(wide + 1.0));
+    survives_save_and_reopen(&mut s, "tracking-up");
     ok(&mut s, "text.trackingDown", json!({"ids": [sized]}));
     assert_eq!(style(&s, sized).letter_spacing, LetterSpacing::Percent(wide));
 
@@ -835,6 +940,7 @@ fn character_styles_survive_save_and_reopen() {
     assert_eq!(style(&s, deco).decoration, TextDecoration::Underline);
     ok(&mut s, "format.strikethrough", json!({"ids": [deco]}));
     assert_eq!(style(&s, deco).decoration, TextDecoration::Strikethrough);
+    survives_save_and_reopen(&mut s, "strikethrough");
     ok(&mut s, "text.decoration", json!({"ids": [deco], "decoration": "underline"}));
     assert_eq!(style(&s, deco).decoration, TextDecoration::Underline);
 
@@ -849,6 +955,7 @@ fn character_styles_survive_save_and_reopen() {
     ] {
         ok(&mut s, cmd, json!({"ids": [cased]}));
         assert_eq!(style(&s, cased).case, case, "{cmd}");
+        survives_save_and_reopen(&mut s, cmd);
     }
     ok(&mut s, "text.case", json!({"ids": [cased], "case": "upper"}));
     assert_eq!(style(&s, cased).case, TextCase::Upper);
@@ -860,8 +967,8 @@ fn character_styles_survive_save_and_reopen() {
     let ranged = text_layer(&mut s, "Ranged text", 0.0, 500.0);
     ok(&mut s, "text.style", json!({"id": ranged, "start": 0, "end": 6, "fontSize": 30}));
     let t = text_data(&s, ranged);
-    assert_eq!(t.style_at(0).font_size, 30.0);
-    assert_ne!(t.style_at(7).font_size, 30.0, "only the range");
+    let sizes: Vec<f64> = (0..11).map(|i| t.style_at(i).font_size).collect();
+    assert_eq!((&sizes[..6], sizes[6..].contains(&30.0)), (&[30.0; 6][..], false), "only the range");
     let set = text_layer(&mut s, "Before", 0.0, 600.0);
     ok(&mut s, "text.set", json!({"id": set, "characters": "After"}));
     assert_eq!(text_data(&s, set).characters, "After");
@@ -890,6 +997,7 @@ fn paragraphs_lists_and_text_on_paths_survive_save_and_reopen() {
     ] {
         ok(&mut s, cmd, json!({"ids": [aligned]}));
         assert_eq!(text_data(&s, aligned).align_h, align, "{cmd}");
+        survives_save_and_reopen(&mut s, cmd);
     }
 
     // Lists.
@@ -918,13 +1026,15 @@ fn paragraphs_lists_and_text_on_paths_survive_save_and_reopen() {
     let curve = node(&ok(&mut s, "vector.add", json!({"path": "M0 0 C50 -50 150 -50 200 0", "x": 40, "y": 500})));
     assert_eq!(node(&ok(&mut s, "text.onPath", json!({"ids": [around, curve], "start": 0.25}))), around);
     assert!(!s.doc().unwrap().contains(curve), "the path layer became the text's path");
+    assert_eq!(text_data(&s, around).path.map(|p| (p.start, p.flip)), Some((0.25, false)));
+    survives_save_and_reopen(&mut s, "text-on-path");
     ok(&mut s, "text.pathOptions", json!({"ids": [around], "start": 0.5, "flip": true}));
     let path = text_data(&s, around).path.unwrap_or_else(|| panic!("no text path"));
     assert_eq!((path.start, path.flip), (0.5, true));
     let off = text_layer(&mut s, "Off again", 300.0, 400.0);
     let ring = node(&ok(&mut s, "shape.ellipse", json!({"x": 300, "y": 500, "width": 100, "height": 100})));
     ok(&mut s, "text.onPath", json!({"text": off, "path": ring}));
-    assert!(text_data(&s, off).path.is_some());
+    assert!(text_data(&s, off).path.is_some() && !s.doc().unwrap().contains(ring));
     ok(&mut s, "text.removeFromPath", json!({"ids": [off]}));
     let td = text_data(&s, off);
     assert!(td.path.is_none());
@@ -949,8 +1059,11 @@ fn typed_text_and_list_levels_survive_save_and_reopen() {
     ok(&mut s, "text.edit.caret", json!({"index": 7, "extend": true}));
     ok(&mut s, "text.bulletList", json!({}));
     ok(&mut s, "text.edit.caret", json!({"index": 5}));
+    let level = |s: &Session| text_data(s, t).para_list(1).indent;
     assert_eq!(ok(&mut s, "text.listIndent", json!({})), json!({"changed": true}));
+    assert_eq!(level(&s), 1);
     ok(&mut s, "text.edit.key", json!({"key": "Tab"}));
+    assert_eq!(level(&s), 2);
     assert_eq!(ok(&mut s, "text.listOutdent", json!({})), json!({"changed": true}));
     let td = text_data(&s, t);
     let levels = [td.para_list(0), td.para_list(1)].map(|p| (p.list, p.indent));
@@ -972,7 +1085,17 @@ fn typed_text_and_list_levels_survive_save_and_reopen() {
     let td = text_data(&s, t);
     assert_eq!((td.style_at(0).weight(), td.style_at(0).italic()), (700, false));
     assert_eq!((td.style_at(5).weight(), td.style_at(5).italic()), (400, true));
+
+    // A text whose every letter was deleted goes when editing ends.
+    let emptied = text_layer(&mut s, "One", 0.0, 200.0);
+    ok(&mut s, "text.edit.begin", json!({"id": emptied, "caret": 0}));
+    ok(&mut s, "text.edit.caret", json!({"index": 3, "extend": true}));
+    ok(&mut s, "text.edit.key", json!({"key": "Backspace"}));
+    assert_eq!(text_data(&s, emptied).characters, "");
+    ok(&mut s, "text.edit.end", json!({}));
+    assert!(!s.doc().unwrap().contains(emptied));
     survives_save_and_reopen(&mut s, "typed-text");
+    assert!(!reopened(&s).doc().unwrap().contains(emptied));
 }
 
 #[test]
@@ -993,7 +1116,17 @@ fn fitted_text_and_font_reads_survive_save_and_reopen() {
     assert_eq!(fitted["fitted"][0]["fontSize"].as_f64(), Some(30.0), "{fitted}");
     assert_eq!(text_data(&s, headline).style.font_size, 30.0);
 
-    // A font the editor lacks; text.refit finds nothing measured in other fonts.
+    // text.refit: a text whose stored box was measured in another font gets its own box again.
+    let stale = text_layer(&mut s, "Hi", 0.0, 300.0);
+    let own = (stored(&s, stale).width, stored(&s, stale).height);
+    let layer = s.doc_mut().unwrap().get_mut(stale).unwrap();
+    (layer.width, layer.height) = (own.0 + 30.0, 999.0);
+    s.doc_mut().unwrap().take_dirty();
+    survives_save_and_reopen(&mut s, "stale-text");
+    assert_eq!(ok(&mut s, "text.refit", json!({"ids": [stale]})), json!({"refitted": [stale]}));
+    assert_eq!((stored(&s, stale).width, stored(&s, stale).height), own);
+
+    // A font the editor lacks; nothing is left to refit.
     ok(&mut s, "text.add", json!({"text": "Missing", "x": 0, "y": 200, "props": {"fontFamily": "Kition Missing Sans"}}));
     let report = ok(&mut s, "text.missingFonts", json!({}));
     assert!(report["families"].as_array().is_some_and(|f| f.iter().any(|m| m["family"] == "Kition Missing Sans" && m["layers"] == 1)), "{report}");
@@ -1035,6 +1168,9 @@ fn placed_and_adjusted_images_and_presets_survive_save_and_reopen() {
     ok(&mut s, "image.place", json!({"data": png(3, 3), "target": r}));
     let fills = stored(&s, r).fills;
     assert!(fills.len() == 2 && matches!(fills[1].kind, PaintKind::Image(_)), "the image goes on top of the fill");
+    let pictures = |s: &Session| (picture_of(s, photo, 0), picture_of(s, r, 1));
+    let ((first, w, h), (second, w2, h2)) = pictures(&s);
+    assert_eq!((first != second, (w, h), (w2, h2)), (true, (4, 2), (3, 3)), "each layer shows its own picture");
 
     // Adjust with a built-in preset and a value over it.
     ok(&mut s, "image.adjust", json!({"ids": [photo], "preset": "warm", "filters": {"exposure": 0.25}}));
@@ -1047,6 +1183,7 @@ fn placed_and_adjusted_images_and_presets_survive_save_and_reopen() {
     ok(&mut s, "image.savePreset", json!({"name": "From photo", "ids": [photo]}));
     assert_eq!(names(&s), ["Soft", "From photo"]);
     assert_eq!(s.doc().unwrap().image_presets[1].filters, filters(&s, photo)[0], "taken from the photo's image fill");
+    survives_save_and_reopen(&mut s, "image-presets");
     ok(&mut s, "image.deletePreset", json!({"name": "From photo"}));
     assert_eq!(names(&s), ["Soft"]);
     ok(&mut s, "image.adjust", json!({"ids": [r], "preset": "Soft"}));
@@ -1055,7 +1192,9 @@ fn placed_and_adjusted_images_and_presets_survive_save_and_reopen() {
     // image.presets only reads: it answers the same after the reopen.
     let presets = ok(&mut s, "image.presets", json!({}));
     assert_eq!(presets["saved"][0]["name"], "Soft", "{presets}");
-    assert_eq!(ok(&mut reopened(&s), "image.presets", json!({})), presets);
+    let mut again = reopened(&s);
+    assert_eq!(ok(&mut again, "image.presets", json!({})), presets);
+    assert_eq!(pictures(&again), pictures(&s));
     survives_save_and_reopen(&mut s, "images");
 }
 
@@ -1107,7 +1246,10 @@ fn vector_paths_survive_save_and_reopen() {
     // vector.simplify: five points on a line become fewer.
     let wavy = node(&ok(&mut s, "vector.add", json!({"points": [[0, 500], [25, 500], [50, 500], [75, 500], [100, 500]], "closed": false})));
     ok(&mut s, "vector.simplify", json!({"ids": [wavy], "tolerance": 1}));
-    assert!(counts(&s, wavy).0 < 5, "{:?}", network_of(&s, wavy));
+    let mut left = page_points(&s, wavy);
+    left.sort_by(|a, b| a.0.total_cmp(&b.0));
+    assert!(left.len() < 5 && left.first() == Some(&(0.0, 500.0)) && left.last() == Some(&(100.0, 500.0)), "the same line: {left:?}");
+    assert_eq!(counts(&s, wavy).1, left.len() - 1);
 
     // vector.offset: a 50 square grows by 5 on every side.
     let grown = rect(&mut s, 200.0, 500.0, 50.0, 50.0);
@@ -1150,8 +1292,10 @@ fn vector_point_edits_survive_save_and_reopen() {
     ok(&mut s, "vector.edit.select", json!({"vertices": [tr]}));
     ok(&mut s, "vector.edit.moveVertices", json!({"dx": 10, "dy": 0}));
     assert_eq!(page_points(&s, r)[tr], (110.0, 0.0));
+    survives_save_and_reopen(&mut s, "point-moved");
     ok(&mut s, "vector.edit.nudge", json!({"dx": 0, "dy": -10}));
     assert_eq!(page_points(&s, r)[tr], (110.0, -10.0));
+    survives_save_and_reopen(&mut s, "point-nudged");
     ok(&mut s, "vector.edit.position", json!({"x": 120}));
     assert_eq!(page_points(&s, r)[tr], (120.0, -10.0));
 
@@ -1178,7 +1322,7 @@ fn vector_point_edits_survive_save_and_reopen() {
     ok(&mut again, "vector.edit.select", json!({"vertices": [tl, br]}));
     assert_eq!(ok(&mut again, "vector.edit.bounds", json!({})), bounds);
     let again_state = ok(&mut again, "vector.edit.state", json!({}));
-    assert_eq!((&again_state["network"], &again_state["mirroring"]), (&state["network"], &state["mirroring"]));
+    assert_eq!(again_state, state);
     ok(&mut s, "vector.edit.end", json!({}));
     assert!(s.doc().unwrap().contains(r));
 
@@ -1189,6 +1333,7 @@ fn vector_point_edits_survive_save_and_reopen() {
     let start = network_of(&s, h).segments[top].a == point_at(&s, h, 300.0, 0.0);
     ok(&mut s, "vector.edit.setHandle", json!({"segment": top, "start": start, "x": 30, "y": -20}));
     assert!(near(network_of(&s, h).handle(top, start), (30.0, -20.0)), "{:?}", network_of(&s, h));
+    survives_save_and_reopen(&mut s, "handle-set");
     ok(&mut s, "vector.edit.moveHandles", json!({"dx": 0, "dy": -10, "handles": [[top, start]], "independent": true}));
     assert!(near(network_of(&s, h).handle(top, start), (30.0, -30.0)), "{:?}", network_of(&s, h));
     let bottom = segment_between(&s, h, (300.0, 100.0), (400.0, 100.0));
@@ -1211,6 +1356,7 @@ fn vector_point_edits_survive_save_and_reopen() {
     ok(&mut s, "vector.deleteHeal", json!({"vertices": [healed]}));
     let n = network_of(&s, d);
     assert_eq!((n.vertices.len(), n.segments.len(), n.regions.len()), (3, 3, 1), "healed and still closed");
+    survives_save_and_reopen(&mut s, "point-healed");
     let deleted = point_at(&s, d, 700.0, 100.0);
     ok(&mut s, "vector.edit.delete", json!({"vertices": [deleted]}));
     let n = network_of(&s, d);
@@ -1286,8 +1432,12 @@ fn vector_pen_cuts_erasing_fills_and_width_points_survive_save_and_reopen() {
     let parts = ok(&mut s, "vector.edit.cut", json!({"from": [590, 50], "to": [710, 50]}));
     let layers: Vec<NodeId> = parts["layers"].as_array().unwrap_or_else(|| panic!("{parts}")).iter().filter_map(id_of).collect();
     assert_eq!((layers.len(), layers[0]), (2, across), "{parts}");
-    assert!(layers.iter().all(|l| s.doc().unwrap().contains(*l)));
     ok(&mut s, "vector.edit.end", json!({}));
+    let round = |v: f64| (v * 1e6).round() / 1e6;
+    let mut halves: Vec<[f64; 4]> =
+        layers.iter().map(|l| s.doc().unwrap().world_bounds(*l).unwrap()).map(|b| [b.x0, b.y0, b.x1, b.y1].map(round)).collect();
+    halves.sort_by(|a, b| a[1].total_cmp(&b[1]));
+    assert_eq!(halves, [[600.0, 0.0, 700.0, 50.0], [600.0, 50.0, 700.0, 100.0]], "one half above the cut, one below");
 
     // Erase a gap into a square's top edge.
     let erased = rect(&mut s, 900.0, 0.0, 100.0, 100.0);
@@ -1300,13 +1450,15 @@ fn vector_pen_cuts_erasing_fills_and_width_points_survive_save_and_reopen() {
     let w = node(&ok(&mut s, "vector.add", json!({"points": [[0, 600], [100, 600]], "closed": false})));
     ok(&mut s, "node.set", json!({"id": w, "props": {"strokes": [{"rgb": "#000000"}], "strokeWeight": 10, "strokeAlign": "center"}}));
     ok(&mut s, "vector.edit.begin", json!({"id": w}));
+    let points = |s: &Session| -> Vec<(f64, f64)> {
+        stored(s, w).stroke.width_profile.map(|p| p.points.iter().map(|q| (round(q.t), round(q.scale))).collect()).unwrap_or_default()
+    };
     ok(&mut s, "vector.edit.widthPoint", json!({"t": 0.25, "width": 30}));
+    assert_eq!(points(&s), [(0.0, 1.0), (0.25, 3.0), (1.0, 1.0)], "30 of a 10 wide stroke");
+    survives_save_and_reopen(&mut s, "width-point");
     ok(&mut s, "vector.edit.widthPoint", json!({"index": 1, "t": 0.75, "scale": 0.5}));
     ok(&mut s, "vector.edit.end", json!({}));
-    let round = |v: f64| (v * 1e6).round() / 1e6;
-    let points: Vec<(f64, f64)> =
-        stored(&s, w).stroke.width_profile.map(|p| p.points.iter().map(|q| (round(q.t), round(q.scale))).collect()).unwrap_or_default();
-    assert_eq!(points, [(0.0, 1.0), (0.75, 0.5), (1.0, 1.0)]);
+    assert_eq!(points(&s), [(0.0, 1.0), (0.75, 0.5), (1.0, 1.0)]);
     survives_save_and_reopen(&mut s, "vector-pen-cut-erase");
 }
 
@@ -1416,6 +1568,9 @@ fn components_variants_and_properties_survive_save_and_reopen() {
     ok(&mut s, "component.addProperty", json!({"id": button, "name": "Glyph", "kind": "instanceSwap", "layer": nested}));
     ok(&mut s, "component.addProperty", json!({"id": button, "name": "Note", "kind": "text"}));
     ok(&mut s, "component.editProperty", json!({"id": button, "name": "Show dot", "newName": "Dot", "default": false}));
+    let NodeKind::Component { props, .. } = stored(&s, button).kind else { panic!("not a component") };
+    assert!(matches!(props.get("Note"), Some(PropDef::Text { .. })), "{props:?}");
+    survives_save_and_reopen(&mut s, "component-properties");
     ok(&mut s, "component.deleteProperty", json!({"id": button, "name": "Note"}));
     let NodeKind::Component { props, .. } = stored(&s, button).kind else { panic!("not a component") };
     assert_eq!(props.keys().map(String::as_str).collect::<Vec<_>>(), ["Dot", "Glyph", "Label"]);
@@ -1444,6 +1599,10 @@ fn components_variants_and_properties_survive_save_and_reopen() {
     let card = node(&ok(&mut s, "component.add", json!({"ids": [card_frame]})));
     ok(&mut s, "component.makeSlot", json!({"id": content}));
     ok(&mut s, "component.makeSlot", json!({"id": footer, "name": "Footer"}));
+    let NodeKind::Component { props, .. } = stored(&s, card).kind else { panic!("not a component") };
+    assert!(matches!(props.get("Footer"), Some(PropDef::Slot { .. })), "{props:?}");
+    assert_eq!(refs(&s, footer, "slot").as_deref(), Some("Footer"));
+    survives_save_and_reopen(&mut s, "component-slots");
     ok(&mut s, "component.removeSlot", json!({"id": footer}));
     let NodeKind::Component { props, .. } = stored(&s, card).kind else { panic!("not a component") };
     assert_eq!(props.keys().map(String::as_str).collect::<Vec<_>>(), ["Content"]);
@@ -1495,6 +1654,9 @@ fn instance_overrides_resets_detaching_and_restored_mains_survive_save_and_reope
     // Reset one group of overrides: the fill follows the main again, the name stays.
     let abg = mirror_of(&s, a, bg);
     ok(&mut s, "node.set", json!({"id": abg, "props": {"fill": {"rgb": "#FF0000"}, "name": "Red"}}));
+    assert_eq!(first_fill(&s, abg), "FF0000");
+    assert!(stored(&s, abg).overrides.contains("fills"), "{:?}", stored(&s, abg).overrides);
+    survives_save_and_reopen(&mut s, "instance-overridden");
     ok(&mut s, "component.resetOverride", json!({"id": abg, "group": "fills"}));
     let reset = stored(&s, abg);
     assert_eq!((first_fill(&s, abg), reset.name.as_str()), ("00FF00".to_string(), "Red"));
@@ -1504,7 +1666,8 @@ fn instance_overrides_resets_detaching_and_restored_mains_survive_save_and_reope
     let (bbg, btitle) = (mirror_of(&s, b, bg), mirror_of(&s, b, title));
     ok(&mut s, "node.set", json!({"id": bbg, "props": {"fill": {"rgb": "#0000FF"}}}));
     ok(&mut s, "text.set", json!({"id": btitle, "characters": "Mine"}));
-    assert_eq!(text_data(&s, btitle).characters, "Mine");
+    assert_eq!((first_fill(&s, bbg), text_data(&s, btitle).characters), ("0000FF".to_string(), "Mine".to_string()));
+    survives_save_and_reopen(&mut s, "instance-changed");
     ok(&mut s, "component.resetInstance", json!({"ids": [b]}));
     assert_eq!((first_fill(&s, bbg), text_data(&s, btitle).characters), ("00FF00".to_string(), "Title".to_string()));
     assert!(stored(&s, bbg).overrides.is_empty() && stored(&s, btitle).overrides.is_empty());
@@ -1513,8 +1676,9 @@ fn instance_overrides_resets_detaching_and_restored_mains_survive_save_and_reope
     ok(&mut s, "component.detach", json!({"ids": [d]}));
     let detached = stored(&s, d);
     assert!(matches!(detached.kind, NodeKind::Frame) && detached.source.is_none(), "{}", inspect(&s, d));
-    assert_eq!(detached.children.len(), 2);
+    assert_eq!(detached.children.iter().map(|k| stored(&s, *k).name).collect::<Vec<_>>(), ["Bg", "Title"]);
     assert!(detached.children.iter().all(|k| stored(&s, *k).source.is_none()));
+    assert_eq!((first_fill(&s, detached.children[0]), text_data(&s, detached.children[1]).characters), ("00FF00".to_string(), "Title".to_string()));
 
     // Go to the main component: it selects the main (the selection belongs to the session).
     let etitle = mirror_of(&s, e, title);
@@ -1523,7 +1687,11 @@ fn instance_overrides_resets_detaching_and_restored_mains_survive_save_and_reope
 
     // Restore a deleted main from one of its instances: it comes back in its place, with its id.
     let chip_frame = node(&ok(&mut s, "frame.add", json!({"x": 0, "y": 400, "width": 60, "height": 30, "name": "Chip"})));
-    ok(&mut s, "shape.ellipse", json!({"x": 5, "y": 5, "width": 20, "height": 20, "parent": chip_frame, "props": {"name": "Dot"}}));
+    ok(
+        &mut s,
+        "shape.ellipse",
+        json!({"x": 5, "y": 5, "width": 20, "height": 20, "parent": chip_frame, "props": {"name": "Dot", "fill": {"rgb": "#123456"}}}),
+    );
     let chip = node(&ok(&mut s, "component.add", json!({"ids": [chip_frame]})));
     let from = node(&ok(&mut s, "instance.add", json!({"component": chip, "x": 300, "y": 400})));
     let other = node(&ok(&mut s, "instance.add", json!({"component": chip, "x": 400, "y": 400})));
@@ -1533,6 +1701,9 @@ fn instance_overrides_resets_detaching_and_restored_mains_survive_save_and_reope
     assert_eq!(node(&r), chip);
     assert!(matches!(stored(&s, chip).kind, NodeKind::Component { .. }) && !s.doc().unwrap().contains(from));
     assert_eq!((xy(&s, chip), main_component(&s, other)), ((300.0, 400.0), chip));
+    let &[restored] = stored(&s, chip).children.as_slice() else { panic!("one layer in the restored main: {}", inspect(&s, chip)) };
+    assert_eq!((stored(&s, restored).name, first_fill(&s, restored)), ("Dot".to_string(), "123456".to_string()));
+    assert_eq!(stored(&s, mirror_of(&s, other, restored)).name, "Dot", "the other instance follows the restored main");
     survives_save_and_reopen(&mut s, "instance-overrides");
 }
 
@@ -1583,6 +1754,7 @@ fn instances_slots_swaps_and_properties_survive_save_and_reopen() {
     ok(&mut s, "instance.slotInsert", json!({"id": b, "slot": "Content", "component": badge, "replace": true}));
     let bslot = mirror_of(&s, b, content);
     assert_eq!(stored(&s, bslot).children.iter().map(|k| main_component(&s, *k)).collect::<Vec<_>>(), [badge]);
+    survives_save_and_reopen(&mut s, "instance-slots-filled");
     let r = ok(&mut s, "instance.resetSlot", json!({"id": b, "slot": "Content"}));
     assert_eq!(r["changed"], true, "{r}");
     assert_eq!(stored(&s, bslot).children.iter().map(|k| stored(&s, *k).source).collect::<Vec<_>>(), [Some(placeholder)]);
@@ -1599,11 +1771,12 @@ fn instances_slots_swaps_and_properties_survive_save_and_reopen() {
     assert_eq!(id_of(&placed["parent"]), Some(page));
     let placed = node(&placed);
     assert_eq!((xy(&s, placed), main_component(&s, placed)), ((980.0, 990.0), chip));
+    assert_eq!(stored(&s, placed).parent, Some(page));
     ok(&mut s, "instance.swap", json!({"ids": [placed], "component": badge}));
-    assert_eq!(main_component(&s, placed), badge);
+    assert_eq!((xy(&s, placed), main_component(&s, placed)), ((980.0, 990.0), badge), "swapped where it is");
     let target = node(&ok(&mut s, "instance.add", json!({"component": badge, "x": 0, "y": 1200})));
     let r = ok(&mut s, "instance.swapAt", json!({"component": chip, "x": 20, "y": 1210}));
-    assert_eq!((node(&r), main_component(&s, target)), (target, chip));
+    assert_eq!((node(&r), main_component(&s, target), xy(&s, target)), (target, chip, (0.0, 1200.0)));
 
     // instance.exposed only reads: it answers the same after the reopen.
     assert_eq!(ok(&mut reopened(&s), "instance.exposed", json!({"id": a})), exposed);
@@ -1639,6 +1812,8 @@ fn shared_styles_survive_save_and_reopen() {
     assert_eq!((stored(&s, c).styles.effect, stored(&s, c).effects.len()), (Some(shadow.clone()), 1));
     assert!(text_data(&s, body).links_text_style(&large) && text_data(&s, body).style.font_size == 32.0, "{}", inspect(&s, body));
 
+    survives_save_and_reopen(&mut s, "styles-applied");
+
     // Detach the stroke: the paint stays, the link goes.
     ok(&mut s, "style.detach", json!({"ids": [b], "which": "stroke"}));
     let detached = stored(&s, b);
@@ -1650,6 +1825,7 @@ fn shared_styles_survive_save_and_reopen() {
     // Edit the paint style, then bind a variable to its colour: its users follow.
     ok(&mut s, "style.set", json!({"style": paint, "value": [{"rgb": "#0000FF"}], "description": "Primary"}));
     assert_eq!(first_fill(&s, a), "0000FF");
+    survives_save_and_reopen(&mut s, "style-edited");
     ok(&mut s, "variable.addCollection", json!({"name": "Theme"}));
     ok(&mut s, "variable.add", json!({"collection": "Theme", "name": "accent", "kind": "color", "value": {"rgb": "#00AA00"}}));
     ok(&mut s, "style.bind", json!({"style": paint, "field": "fill", "variable": "accent"}));
@@ -1660,8 +1836,13 @@ fn shared_styles_survive_save_and_reopen() {
     // Duplicate, move into a folder and to the top, rename a folder.
     let copy = sid(ok(&mut s, "style.duplicate", json!({"style": paint})));
     assert_eq!(names(&s), ["Brand/Red", "Brand/Red copy", "Shadow", "Heading/Large"]);
+    let copied = s.doc().unwrap().style(&copy).unwrap().clone();
+    assert_eq!((copied.description, copied.bound), (st.description.clone(), st.bound.clone()), "the copy keeps the description and the variable");
     ok(&mut s, "style.move", json!({"styles": [copy], "folder": "Archive"}));
+    assert_eq!(names(&s), ["Brand/Red", "Shadow", "Heading/Large", "Archive/Red copy"]);
     ok(&mut s, "style.move", json!({"styles": [shadow], "before": paint}));
+    assert_eq!(names(&s), ["Shadow", "Brand/Red", "Heading/Large", "Archive/Red copy"]);
+    survives_save_and_reopen(&mut s, "styles-moved");
     ok(&mut s, "style.renameFolder", json!({"folder": "Brand", "name": "Core"}));
     assert_eq!(names(&s), ["Shadow", "Core/Red", "Heading/Large", "Archive/Red copy"]);
 
@@ -1726,15 +1907,22 @@ fn variable_collections_modes_and_bindings_survive_save_and_reopen() {
     );
     let copy = ok(&mut s, "variable.duplicate", json!({"variable": "label"}))["id"].as_str().unwrap().to_string();
     assert_eq!((var(&s, &copy).name.as_str(), var(&s, &copy).values.get(&light)), ("label copy", Some(&VariableValue::String("Hi".into()))));
+    assert_eq!(var(&s, "on").values.get(&light), Some(&VariableValue::Boolean(true)));
+    survives_save_and_reopen(&mut s, "variables-of-each-type");
     ok(&mut s, "variable.delete", json!({"variable": "on"}));
     assert!(!has(&s, "on"));
 
     // Modes: rename, move to the front, add and remove.
     ok(&mut s, "variable.renameMode", json!({"collection": "Theme", "mode": "Dim", "name": "Night"}));
     ok(&mut s, "variable.moveMode", json!({"collection": "Theme", "mode": "Dark", "to": 0}));
-    ok(&mut s, "variable.addMode", json!({"collection": "Theme", "name": "Spare"}));
+    let spare = ok(&mut s, "variable.addMode", json!({"collection": "Theme", "name": "Spare"}))["id"].as_str().unwrap().to_string();
+    assert_eq!(mode_names(&s, &theme), ["Dark", "Light", "Night", "Spare"]);
+    ok(&mut s, "variable.set", json!({"variable": "radius/md", "mode": "Spare", "value": 12}));
+    assert_eq!(var(&s, "radius/md").values.get(&spare), Some(&VariableValue::Number(12.0)));
+    survives_save_and_reopen(&mut s, "variable-modes");
     ok(&mut s, "variable.removeMode", json!({"collection": "Theme", "mode": "Spare"}));
     assert_eq!(mode_names(&s, &theme), ["Dark", "Light", "Night"]);
+    assert_eq!(var(&s, "radius/md").values.get(&spare), None, "the values of a removed mode go with it");
 
     // Collections: delete one with its variables, rename another.
     ok(&mut s, "variable.addCollection", json!({"name": "Scratch"}));
@@ -1766,9 +1954,8 @@ fn variable_collections_modes_and_bindings_survive_save_and_reopen() {
 fn extended_collection_overrides_and_imported_variables_survive_save_and_reopen() {
     use kition_design_doc::VariableValue;
     // A library file, made in the test, that publishes a "Theme" collection.
-    let dir = std::env::temp_dir().join(format!("kition-design-roundtrip-{}-theme-library", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let lib_path = dir.join("theme.kdesign").to_string_lossy().into_owned();
+    let dir = OwnDir::new("theme-library");
+    let lib_path = dir.file("theme.kdesign");
     let mut lib = Session::new();
     ok(&mut lib, "variable.addCollection", json!({"name": "Theme", "modes": ["Light", "Dark"]}));
     ok(
@@ -1791,14 +1978,17 @@ fn extended_collection_overrides_and_imported_variables_survive_save_and_reopen(
     let id = primary(&s).id;
     ok(&mut s, "variable.set", json!({"variable": id, "mode": "Light", "value": {"rgb": "#00FF00"}}));
     ok(&mut s, "variable.set", json!({"variable": id, "mode": "Dark", "value": {"rgb": "#FF0000"}}));
-    assert_eq!(primary(&s).overrides.len(), 2);
-    ok(&mut s, "variable.resetOverride", json!({"variable": id, "mode": "Dark"}));
-    let v = primary(&s);
-    assert_eq!(v.overrides.iter().collect::<Vec<_>>(), [&light]);
     let hex = |v: Option<&VariableValue>| match v {
         Some(VariableValue::Color(c)) => c.to_hex(),
         other => format!("{other:?}"),
     };
+    let v = primary(&s);
+    assert_eq!(v.overrides.len(), 2);
+    assert_eq!((hex(v.values.get(&light)), hex(v.values.get(&dark))), ("00FF00".to_string(), "FF0000".to_string()));
+    survives_save_and_reopen(&mut s, "overridden-variables");
+    ok(&mut s, "variable.resetOverride", json!({"variable": id, "mode": "Dark"}));
+    let v = primary(&s);
+    assert_eq!(v.overrides.iter().collect::<Vec<_>>(), [&light]);
     assert_eq!((hex(v.values.get(&light)), hex(v.values.get(&dark))), ("00FF00".to_string(), "FFFFFF".to_string()), "Dark follows the library again");
 
     // Import variables exported from another design.
@@ -1810,13 +2000,13 @@ fn extended_collection_overrides_and_imported_variables_survive_save_and_reopen(
     assert_eq!((r["collections"].as_u64(), r["variables"].as_u64()), (Some(1), Some(1)), "{r}");
     let gap = s.doc().unwrap().variables.get("gap").cloned().unwrap();
     assert_eq!(gap.values.values().collect::<Vec<_>>(), [&VariableValue::Number(8.0)]);
+    assert_eq!(s.doc().unwrap().variables.collection(&gap.collection).map(|c| c.name.as_str()), Some("Spacing"));
 
     // variable.export only reads: it answers the same after the reopen.
     let text = ok(&mut s, "variable.export", json!({}));
     assert!(text["text"].as_str().is_some_and(|t| t.contains("gap")), "{text}");
     assert_eq!(ok(&mut reopened(&s), "variable.export", json!({})), text);
     survives_save_and_reopen(&mut s, "extended-variables");
-    std::fs::remove_dir_all(&dir).ok();
 }
 
 #[test]
@@ -1842,9 +2032,12 @@ fn pages_survive_save_and_reopen() {
     let copy = node(&ok(&mut s, "page.duplicate", json!({"id": screens})));
     let copied: Vec<String> = stored(&s, copy).children.iter().map(|c| stored(&s, *c).name).collect();
     assert_eq!(copied, ["Home"]);
+    assert_eq!((names(&s), background(&s, copy)), (vec!["Cover".to_string(), "Screens".into(), "Copy of Screens".into()], "202020".to_string()));
     let divider = ok(&mut s, "page.add", json!({"name": "---"}));
     assert_eq!(divider["divider"], true, "{divider}");
     let scratch = node(&ok(&mut s, "page.add", json!({"name": "Scratch"})));
+    assert_eq!(names(&s), ["Cover", "Screens", "Copy of Screens", "---", "Scratch"]);
+    survives_save_and_reopen(&mut s, "pages-added");
     ok(&mut s, "page.delete", json!({"id": scratch}));
     ok(&mut s, "page.move", json!({"id": copy, "index": 0}));
     assert_eq!(names(&s), ["Copy of Screens", "Cover", "Screens", "---"]);
@@ -1883,9 +2076,14 @@ fn guides_survive_save_and_reopen() {
     // Move two, remove one by index, select one (the selection belongs to the session) and remove it, clear a frame's.
     ok(&mut s, "guide.move", json!({"index": 1, "offset": 75}));
     ok(&mut s, "guide.move", json!({"frame": f, "index": 0, "offset": 20}));
+    assert_eq!(guides(&s, f), [(true, 20.0), (false, 60.0), (true, 200.0)]);
+    assert_eq!(guides(&s, g), [(true, 10.0), (false, 20.0)]);
+    survives_save_and_reopen(&mut s, "guides-added");
     ok(&mut s, "guide.remove", json!({"frame": f, "index": 2}));
+    assert_eq!(guides(&s, f), [(true, 20.0), (false, 60.0)]);
     assert_eq!(ok(&mut s, "guide.select", json!({"frame": f, "index": 1}))["index"], 1);
     ok(&mut s, "guide.remove", json!({}));
+    assert_eq!(guides(&s, f), [(true, 20.0)]);
     ok(&mut s, "guide.clear", json!({"frame": g}));
     assert_eq!(guides(&s, page), [(true, 100.0), (false, 75.0)]);
     assert_eq!(guides(&s, f), [(true, 20.0)]);
@@ -1933,8 +2131,11 @@ fn prototype_interactions_flows_and_conditionals_survive_save_and_reopen() {
     assert_eq!(list[2]["trigger"], json!({"kind": "keyPress", "key": "Shift+K"}), "{list}");
     assert_eq!(interactions(&s, link)[0]["actions"][0]["url"], "https://example.com");
 
+    survives_save_and_reopen(&mut s, "prototype-interactions");
+
     // Edit the first, remove the third, clear the link's.
     ok(&mut s, "proto.interaction.set", json!({"id": btn, "index": 0, "duration": 450, "transition": {"kind": "dissolve"}}));
+    let overlay = interactions(&s, btn)[1].clone();
     ok(&mut s, "proto.interaction.remove", json!({"id": btn, "index": 2}));
     ok(&mut s, "proto.interaction.clear", json!({"ids": [link]}));
     let list = interactions(&s, btn);
@@ -1943,6 +2144,7 @@ fn prototype_interactions_flows_and_conditionals_survive_save_and_reopen() {
         (Some(2), json!(450), json!("dissolve")),
         "{list}"
     );
+    assert_eq!(list[1], overlay, "the overlay after a delay stays as it was");
     assert!(stored(&s, link).interactions.is_empty());
 
     // Actions one at a time: a conditional after the navigate, with an else if and an else and actions in them.
@@ -1956,6 +2158,14 @@ fn prototype_interactions_flows_and_conditionals_survive_save_and_reopen() {
     ok(&mut s, "proto.conditional.addBlock", json!({"id": btn, "index": 0, "path": [1], "else": true}));
     ok(&mut s, "proto.conditional.addBlock", json!({"id": btn, "index": 0, "path": [1], "expression": "open == true"}));
     ok(&mut s, "proto.conditional.setCondition", json!({"id": btn, "index": 0, "path": [1], "block": 1, "expression": "count < 10"}));
+    let conditions = |s: &Session| -> Vec<Option<String>> {
+        let actions = stored(s, btn).interactions[0].actions.clone();
+        let Some(Action::Conditional { blocks }) = actions.get(1) else { panic!("{actions:?}") };
+        blocks.iter().map(|b| b.condition.as_ref().map(|c| c.display(&s.doc().unwrap().variables))).collect()
+    };
+    let some = |text: &str| Some(text.to_string());
+    assert_eq!(conditions(&s), [some("count >= 3"), some("count < 10"), some("open == true"), None]);
+    survives_save_and_reopen(&mut s, "prototype-conditions");
     ok(&mut s, "proto.conditional.removeBlock", json!({"id": btn, "index": 0, "path": [1], "block": 2}));
     ok(
         &mut s,
@@ -1964,6 +2174,9 @@ fn prototype_interactions_flows_and_conditionals_survive_save_and_reopen() {
     );
     ok(&mut s, "proto.action.add", json!({"id": btn, "index": 0, "path": [1, 1, 0], "action": {"kind": "back"}}));
     ok(&mut s, "proto.action.add", json!({"id": btn, "index": 0, "path": [1, 1, 1], "action": {"kind": "closeOverlay"}}));
+    let list = interactions(&s, btn);
+    let kinds: Vec<&Value> = list[0]["actions"][1]["blocks"][1]["actions"].as_array().unwrap().iter().map(|a| &a["kind"]).collect();
+    assert_eq!(kinds, ["back", "closeOverlay"], "{list}");
     ok(&mut s, "proto.action.remove", json!({"id": btn, "index": 0, "path": [1, 1, 0]}));
     ok(&mut s, "proto.action.add", json!({"id": btn, "index": 0, "path": [1, 2, 0], "action": {"kind": "back"}}));
     ok(&mut s, "proto.action.add", json!({"id": btn, "index": 0, "path": [1, 2, 1], "action": {"kind": "navigate", "dest": home}}));
@@ -1972,15 +2185,22 @@ fn prototype_interactions_flows_and_conditionals_survive_save_and_reopen() {
     let actions = stored(&s, btn).interactions[0].actions.clone();
     assert_eq!(actions[0], Action::Navigate { dest: details, preserve_scroll: false });
     let Action::Conditional { blocks } = &actions[1] else { panic!("{actions:?}") };
-    let shown: Vec<Option<String>> = blocks.iter().map(|b| b.condition.as_ref().map(|c| c.display(&s.doc().unwrap().variables))).collect();
-    assert_eq!(shown, [Some("count >= 3".to_string()), Some("count < 10".to_string()), None]);
-    assert!(matches!(blocks[0].actions[..], [Action::SetVariable { .. }]), "{blocks:?}");
+    assert_eq!(conditions(&s), [some("count >= 3"), some("count < 10"), None]);
+    let [Action::SetVariable { variable, expr: Some(expr), .. }] = &blocks[0].actions[..] else { panic!("{blocks:?}") };
+    let variables = &s.doc().unwrap().variables;
+    assert_eq!((variables.get(variable).map(|v| v.name.as_str()), expr.display(variables)), (Some("count"), "count + 1".to_string()));
     assert_eq!(blocks[1].actions, [Action::CloseOverlay]);
     assert_eq!(blocks[2].actions, [Action::Navigate { dest: home, preserve_scroll: false }, Action::CloseOverlay]);
 
     // Flows: two added, one renamed and described, one removed.
     assert_eq!(ok(&mut s, "proto.flow.add", json!({"start": home, "name": "Onboarding"}))["name"], "Onboarding");
     assert_eq!(ok(&mut s, "proto.flow.add", json!({"start": details}))["name"], "Flow 2");
+    let flows = |s: &Session| match stored(s, s.page().unwrap()).kind {
+        NodeKind::Page { flows, .. } => flows.into_iter().map(|f| (f.name, f.start)).collect::<Vec<_>>(),
+        _ => panic!("not a page"),
+    };
+    assert_eq!(flows(&s), [("Onboarding".to_string(), home), ("Flow 2".to_string(), details)]);
+    survives_save_and_reopen(&mut s, "prototype-flows");
     ok(&mut s, "proto.flow.rename", json!({"start": home, "name": "Sign up", "description": "First run"}));
     ok(&mut s, "proto.flow.remove", json!({"start": details}));
     // Prototype settings: a device turned, its finish, a background, responsive frames.
@@ -2012,6 +2232,9 @@ fn board_stickies_shapes_connectors_stamps_and_ink_survive_save_and_reopen() {
     let connector = |s: &Session, id: NodeId| match item(s, id) {
         BoardItem::Connector(c) => c,
         other => panic!("not a connector: {other:?}"),
+    };
+    let line_colors = |s: &Session, id: NodeId| -> Vec<String> {
+        stored(s, id).strokes.iter().map(|p| p.solid_color().map(|c| c.to_hex()).unwrap_or_default()).collect()
     };
     let text_in = |s: &Session, id: NodeId| stored(s, id).children.iter().find_map(|c| stored(s, *c).kind.text().cloned()).unwrap();
 
@@ -2056,14 +2279,17 @@ fn board_stickies_shapes_connectors_stamps_and_ink_survive_save_and_reopen() {
     let ink = node(&ok(&mut s, "board.ink", json!({"points": [[0, 800], [100, 850], [200, 800]], "highlighter": true, "color": {"rgb": "#FF6600"}})));
     let drawn = stored(&s, ink);
     assert_eq!((drawn.board, drawn.blend), (Some(BoardItem::Ink), kition_design_color::BlendMode::Multiply));
-    assert!(drawn.opacity < 1.0 && !drawn.strokes.is_empty());
+    assert!(drawn.opacity < 1.0, "{}", drawn.opacity);
+    assert_eq!(line_colors(&s, ink), ["FF6600"]);
+    assert_eq!(page_points(&s, ink), [(0.0, 800.0), (100.0, 850.0), (200.0, 800.0)]);
+    survives_save_and_reopen(&mut s, "board-objects-made");
 
     // Colours and styles.
     ok(&mut s, "board.setColor", json!({"ids": [a], "color": {"rgb": "#B4E7B0"}}));
     assert_eq!(first_fill(&s, a), "B4E7B0");
-    let line = stored(&s, k).strokes;
+    assert_ne!(line_colors(&s, k), ["7C5CFF"]);
     ok(&mut s, "board.setColor", json!({"ids": [k], "color": {"rgb": "#7C5CFF"}}));
-    assert_ne!(stored(&s, k).strokes, line);
+    assert_eq!(line_colors(&s, k), ["7C5CFF"]);
     ok(&mut s, "board.setStyle", json!({"ids": [shape], "shape": "ellipse", "fontSize": 24}));
     assert_eq!((item(&s, shape), text_in(&s, shape).style.font_size), (BoardItem::Shape { shape: BoardShape::Ellipse }, 24.0));
     ok(&mut s, "board.setStyle", json!({"ids": [k], "style": "curved", "endCap": "circleFilled"}));
@@ -2072,8 +2298,8 @@ fn board_stickies_shapes_connectors_stamps_and_ink_survive_save_and_reopen() {
 }
 
 #[test]
-fn board_tables_templates_timers_and_votes_survive_save_and_reopen() {
-    use kition_design_doc::{BoardItem, BoardTimer};
+fn board_tables_presets_timers_and_votes_survive_save_and_reopen() {
+    use kition_design_doc::{BoardItem, BoardTimer, NodeKind, VoteScope};
     let mut s = Session::new();
     ok(&mut s, "file.newBoard", json!({"name": "Retro"}));
     let texts = |s: &Session, r: &Value| -> Vec<Vec<String>> {
@@ -2084,27 +2310,49 @@ fn board_tables_templates_timers_and_votes_survive_save_and_reopen() {
             .map(|row| row.as_array().unwrap().iter().map(|c| text_data(s, id_of(c).unwrap()).characters).collect())
             .collect()
     };
+    // The table as the document stores it: rows of cells with a text each, and the lines between the columns.
+    let grid = |s: &Session, table: NodeId| -> (Vec<Vec<String>>, usize) {
+        let (rows, lines): (Vec<_>, Vec<_>) = stored(s, table).children.iter().map(|c| stored(s, *c)).partition(|n| !n.child_layout.absolute);
+        assert!(lines.iter().all(|l| matches!(l.kind, NodeKind::Rectangle)), "{lines:?}");
+        let text_of = |cell: &NodeId| {
+            let inside = stored(s, *cell).children;
+            assert_eq!(inside.len(), 1, "a cell holds one text");
+            text_data(s, inside[0]).characters
+        };
+        (rows.iter().map(|r| r.children.iter().map(text_of).collect()).collect(), lines.len())
+    };
+    let cells = |rows: &[&[&str]]| -> Vec<Vec<String>> { rows.iter().map(|r| r.iter().map(|c| c.to_string()).collect()).collect() };
 
     // A table, a column added, a row removed.
     let t = ok(&mut s, "board.table", json!({"x": 0, "y": 0, "cells": [["Name", "Role"], ["Ada", "Lead"]], "rows": 3}));
     let table = node(&t);
     assert_eq!(stored(&s, table).board, Some(BoardItem::Table));
     assert_eq!(texts(&s, &t), [["Name", "Role"], ["Ada", "Lead"], ["", ""]]);
+    assert_eq!(grid(&s, table), (cells(&[&["Name", "Role"], &["Ada", "Lead"], &["", ""]]), 1));
+    survives_save_and_reopen(&mut s, "board-table-made");
     let r = ok(&mut s, "board.tableEdit", json!({"id": table, "action": "addColumn"}));
     assert_eq!(r["columns"], 3, "{r}");
+    assert_eq!(grid(&s, table), (cells(&[&["Name", "Role", ""], &["Ada", "Lead", ""], &["", "", ""]]), 2));
     let r = ok(&mut s, "board.tableEdit", json!({"id": table, "action": "removeRow", "index": 2}));
     assert_eq!(texts(&s, &r), [["Name", "Role", ""], ["Ada", "Lead", ""]]);
+    assert_eq!(grid(&s, table), (cells(&[&["Name", "Role", ""], &["Ada", "Lead", ""]]), 2));
 
-    // A template from the list.
-    let templates = ok(&mut s, "board.templates", json!({}));
-    let first = templates[0]["id"].as_str().unwrap_or_else(|| panic!("no template in {templates}")).to_string();
-    let placed = ok(&mut s, "board.template", json!({"name": first, "x": 2000, "y": 0}));
+    // A preset from the list: new layers, right of the table.
+    let presets = ok(&mut s, "board.listPresets", json!({}));
+    let first = presets[0]["id"].as_str().unwrap_or_else(|| panic!("no preset in {presets}")).to_string();
+    let was = s.doc().unwrap().clone();
+    let placed = ok(&mut s, "board.addPreset", json!({"name": first, "x": 2000, "y": 0}));
     let ids: Vec<NodeId> = placed["ids"].as_array().unwrap().iter().map(|v| id_of(v).unwrap()).collect();
-    assert!(!ids.is_empty() && ids.iter().all(|i| s.doc().unwrap().contains(*i)), "{placed}");
+    assert!(!ids.is_empty() && ids.iter().all(|i| s.doc().unwrap().contains(*i) && !was.contains(*i)), "{placed}");
+    let left = ids.iter().map(|i| xy(&s, *i).0).fold(f64::INFINITY, f64::min);
+    let right = 2000.0 + presets[0]["width"].as_f64().unwrap_or_else(|| panic!("no width in {presets}"));
+    assert!((2000.0..right).contains(&left), "{left}");
 
     // The timer: started and stopped, started again, paused, resumed, paused and given two more minutes.
     assert_eq!(ok(&mut s, "board.timer", json!({"action": "start", "minutes": 3}))["state"], "running");
+    assert!(matches!(s.doc().unwrap().timer, Some(BoardTimer::Running { .. })), "{:?}", s.doc().unwrap().timer);
     assert_eq!(ok(&mut s, "board.timer", json!({"action": "stop"}))["state"], "off");
+    assert!(s.doc().unwrap().timer.is_none(), "{:?}", s.doc().unwrap().timer);
     ok(&mut s, "board.timer", json!({"action": "start", "minutes": 5}));
     ok(&mut s, "board.timer", json!({"action": "pause"}));
     ok(&mut s, "board.timer", json!({"action": "resume"}));
@@ -2117,25 +2365,28 @@ fn board_tables_templates_timers_and_votes_survive_save_and_reopen() {
     let keep = node(&ok(&mut s, "board.sticky", json!({"x": 0, "y": 600, "text": "Keep", "author": "Ada"})));
     let drop = node(&ok(&mut s, "board.sticky", json!({"x": 300, "y": 600, "text": "Drop", "author": "Ada"})));
     ok(&mut s, "board.vote", json!({"action": "start"}));
+    assert!(s.doc().unwrap().vote.as_ref().is_some_and(|v| !v.ended && v.scope == VoteScope::All), "{:?}", s.doc().unwrap().vote);
     ok(&mut s, "board.vote", json!({"action": "clear"}));
     assert!(s.doc().unwrap().vote.is_none());
     ok(&mut s, "board.vote", json!({"action": "start", "votes": 2, "on": "stickies"}));
     for (voter, on) in [("Ada", keep), ("Ada", keep), ("Bo", drop)] {
         ok(&mut s, "board.vote", json!({"action": "cast", "id": on, "voter": voter}));
     }
+    assert_eq!(s.doc().unwrap().votes.get("Ada"), Some(&vec![keep, keep]));
+    survives_save_and_reopen(&mut s, "board-voting");
     ok(&mut s, "board.vote", json!({"action": "retract", "id": keep, "voter": "Ada"}));
     ok(&mut s, "board.vote", json!({"action": "end"}));
     let doc = s.doc().unwrap();
-    assert!(doc.vote.as_ref().is_some_and(|v| v.ended && v.per_person == 2), "{:?}", doc.vote);
+    assert!(doc.vote.as_ref().is_some_and(|v| v.ended && v.per_person == 2 && v.scope == VoteScope::Stickies), "{:?}", doc.vote);
     assert_eq!((doc.votes.get("Ada"), doc.votes.get("Bo")), (Some(&vec![keep]), Some(&vec![drop])));
 
-    // board.templates, board.timerState and board.voteResults only read: they answer the same after the reopen.
+    // board.listPresets, board.timerState and board.voteResults only read: they answer the same after the reopen.
     let timer = ok(&mut s, "board.timerState", json!({}));
     assert_eq!(timer["state"], "paused", "{timer}");
     let results = ok(&mut s, "board.voteResults", json!({"voter": "Ada"}));
     assert_eq!(results["state"], "ended", "{results}");
     let mut again = reopened(&s);
-    assert_eq!(ok(&mut again, "board.templates", json!({})), templates);
+    assert_eq!(ok(&mut again, "board.listPresets", json!({})), presets);
     assert_eq!(ok(&mut again, "board.timerState", json!({})), timer);
     assert_eq!(ok(&mut again, "board.voteResults", json!({"voter": "Ada"})), results);
     survives_save_and_reopen(&mut s, "board-tables-votes");
@@ -2161,9 +2412,18 @@ fn widgets_and_data_fills_survive_save_and_reopen() {
 
     // Insert both, click the tally, pick the note's menu item and type in its field.
     let (tally, _) = crate::widgets_tests::insert(&mut s);
+    let shows = |s: &Session, w: NodeId, text: &str| {
+        let doc = s.doc().unwrap();
+        doc.subtree(w).into_iter().filter_map(|i| doc.node(i).and_then(|n| n.kind.text())).any(|t| t.characters == text)
+    };
+    assert!(shows(&s, tally, "one") && !shows(&s, tally, "two"), "{}", inspect(&s, tally));
     assert_eq!(ok(&mut s, "widget.click", json!({"id": tally, "target": "inc"}))["state"], json!({"n": 2}));
+    assert!(shows(&s, tally, "two") && !shows(&s, tally, "one"), "{}", inspect(&s, tally));
     let note = node(&ok(&mut s, "widget.insert", json!({"plugin": "org.test.note", "x": 300, "y": 60})));
+    assert!(shows(&s, note, "Big"), "{}", inspect(&s, note));
     assert_eq!(ok(&mut s, "widget.menu", json!({"id": note, "item": "big"}))["state"], json!({"big": false}));
+    assert!(shows(&s, note, "Small") && !shows(&s, note, "Big"), "{}", inspect(&s, note));
+    survives_save_and_reopen(&mut s, "widgets-clicked");
     let r = ok(&mut s, "widget.setText", json!({"id": note, "field": "label", "value": "Hello"}));
     assert_eq!(r["state"], json!({"big": false, "label": "Hello"}), "{r}");
     let label = stored(&s, note).children[0];
@@ -2185,6 +2445,7 @@ fn widgets_and_data_fills_survive_save_and_reopen() {
     };
     assert_eq!(copies.iter().map(|c| title_of(&s, *c)).collect::<Vec<_>>(), ["Alpha", "Beta"]);
     assert_eq!((stored(&s, copies[0]).name, xy(&s, copies[0])), ("Post A".to_string(), (250.0, 400.0)));
+    assert_eq!(xy(&s, copies[1]), (500.0, 400.0));
     assert_eq!(title_of(&s, post), "Title", "the source is untouched");
 
     // widget.list only reads: it answers the same after the reopen.
