@@ -287,6 +287,9 @@ fn ime_composition_is_shown_but_not_in_the_document_until_committed() {
     set_caret(&mut s, 13, true).unwrap();
     preedit(&mut s, "x", None).unwrap();
     assert_eq!(data(&s, id).characters, "Hello日本 world");
+    let (shown, range, cursor) = preedit_doc(&s).unwrap();
+    assert_eq!(shown.node(id).unwrap().kind.text().unwrap().characters, "Hello日本x", "it is shown in place of the selection");
+    assert_eq!((range, cursor), ((7, 8), 8));
     set_caret(&mut s, 0, false).unwrap();
     assert!(preedit_state(&s).is_none());
     assert_eq!(data(&s, id).characters, "Hello日本 world");
