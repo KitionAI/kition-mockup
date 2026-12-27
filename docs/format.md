@@ -253,8 +253,8 @@ tool id `thread:` + `key`.
 
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| `node` | integer |  | optional | The anchor layer's `key`, when the content holds no object for it. |
-| `orphaned` | boolean |  | optional | The layer or the page the thread was on was deleted; the anchor's `label` keeps its name. |
+| `node` | integer |  |  | The anchor layer's `key`, when the content holds no object for it. |
+| `orphaned` | boolean |  |  | The layer or the page the thread was on was deleted; the anchor's `label` keeps its name. |
 
 ### `Effect`
 
