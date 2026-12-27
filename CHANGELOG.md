@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An agent exports a prototype as a movie of more than 48 MB: it arrives whole. The export never ended.
 - Undo goes back over your newest thousand edits; it stopped after a hundred.
 - What a host changes in an open design is no step of yours: Undo takes back your own last step and keeps the host's change, and Redo stays.
 - A design undone back to what its file holds has nothing unsaved, also when an agent's step was undone after yours. It counted as unsaved, so after a failed run Kition read the file again and the agent's earlier steps could no longer be undone.
