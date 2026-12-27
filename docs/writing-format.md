@@ -99,7 +99,7 @@ No schema states a default; the parameter descriptions name the defaults that ex
   - `frame` object, required, The layer's box in px in the parent's space: the unturned box, turned clockwise about its centre by `rotation` (degrees), mirrored about it by flipH and flipV.
   - `mode` string, one of `fill` | `fit` | `crop` | `tile`
   - `parent` string, required, Where the layer goes: a page's id (`page:<n>`) or a frame's, group's, section's or component's (`shape:<n>`).
-  - `path` file, required, A picture file of the workspace.
+  - `path` file, required, A picture file of the workspace, by its path there.
 - `node.set` (writes): Sets the layers' values, each member as design_query reads it in the layer's stored fields (`frame` as design_inspect lists it); a member left out stays. `frame` is for one layer: `{ids: [one id], props: {frame}}`. Text styles are text.style's.
   - `ids` string[], required, The layers, by their ids (`["shape:12"]`), as design_inspect lists them.
   - `props` object, required, The layer's members, each as design_query reads it in the layer's stored fields; `frame` as design_inspect lists it. A member left out stays.

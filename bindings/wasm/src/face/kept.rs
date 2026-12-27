@@ -316,7 +316,7 @@ pub(crate) const KEPT: &[Kept] = &[
     Kept {
         id: "image.place",
         title: "Place image",
-        notation: "{path (a PNG, JPEG, GIF, WebP or BMP file of the workspace), parent (a page's or a frame's id), frame {x, y, width?, height?}, mode?: fill|fit|crop|tile} → {id}",
+        notation: "{path (a PNG, JPEG, GIF, WebP or BMP file, by its path in the workspace), parent (a page's or a frame's id), frame {x, y, width?, height?}, mode?: fill|fit|crop|tile} → {id}",
         description: "Places a picture from a workspace file as a new rectangle filled with it, at `frame`'s x and y, and at its own size unless `frame` gives a width and height; answers the layer's id.",
         members: &["path", "parent", "frame", "mode"],
         required: &["path", "parent", "frame"],
@@ -1014,7 +1014,7 @@ fn member(command: &str, name: &str) -> Value {
         ("style.add", "from") => layer_or_page("The layer whose values the style takes, `shape:<n>`."),
         ("style.apply", "style") => layer_or_page("A style's id, as style.add answers it."),
         ("style.apply", "target") => json!({ "type": "string", "enum": ["fill", "stroke"] }),
-        ("image.place", "path") => json!({ "type": "file", "description": "A picture file of the workspace." }),
+        ("image.place", "path") => json!({ "type": "file", "description": "A picture file of the workspace, by its path there." }),
         ("image.place", "mode") => json!({ "type": "string", "enum": ["fill", "fit", "crop", "tile"] }),
         (_, "matchCase") | (_, "wholeWord") => json!({ "type": "boolean" }),
         _ => json!({ "type": "string" }),

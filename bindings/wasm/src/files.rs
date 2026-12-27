@@ -15,13 +15,14 @@ pub const FILES: &[FileParam] = &[
 
 /// What a path outside the workspace answers, whatever its form and whether or not a file is
 /// there.
-const NOT_LENT: &str = "this file is not available to the kit: give a path in the workspace, relative to the design's folder";
+const NOT_LENT: &str = "this file is not available to the kit: name a file of the workspace by its path there";
 
 /// The largest picture a command reads through the host, in bytes (256 MiB).
 const MAX_LENT: u64 = 256 << 20;
 
-/// A workspace file a command names by `path`, as the host lends it (`kition_kit::host`): a path
-/// in the workspace, relative to the design's folder; any other is refused with one sentence before
+/// A workspace file a command names by `path`, as the host lends it (`kition_kit::host`): an agent's
+/// workspace path comes here as the design names the file, from its own folder (kition-sdk's agent tools
+/// write it so); an absolute one or a computer's is refused with one sentence before
 /// the host is asked, so the answer never tells whether a file is there.
 pub(crate) fn read_lent(path: &str) -> Result<Vec<u8>, String> {
     let trimmed = path.trim_start();
