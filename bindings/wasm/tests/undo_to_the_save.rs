@@ -125,3 +125,20 @@ fn a_library_published_since_the_save_stays_unsaved() {
     save(&mut doc);
     assert!(!doc.dirty());
 }
+
+/// Another copy publishes its library into the file while a save of this one is under way: written after it, that save
+/// takes the library out of the file again.
+#[test]
+fn a_library_a_save_under_way_may_be_written_over_is_not_saved() {
+    let mut doc = design();
+    square(&mut doc, 5.0);
+    doc.execute("component.add", json!({})).unwrap();
+    save(&mut doc);
+    let mut theirs = DesignDocument::open("Card.kdesign", &doc.save(None).unwrap()).unwrap();
+    theirs.execute("library.publish", json!({})).unwrap();
+    let fresh = DesignDocument::open("Card.kdesign", &theirs.save(None).unwrap()).unwrap();
+    assert!(doc.reconcile_reread(&fresh).unwrap());
+    assert!(doc.dirty(), "the bytes given before have no library");
+    save(&mut doc);
+    assert!(!doc.dirty());
+}

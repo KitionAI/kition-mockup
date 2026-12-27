@@ -687,9 +687,11 @@ impl DocState {
         }
     }
 
-    /// Whether the file has the published library of the committed document, which its KDM state does not hold.
+    /// Whether the file has the published library of the committed document, which its KDM state does not hold: also
+    /// when a save under way is still written over it.
     fn file_has_library(&self) -> bool {
-        same_library(&self.saved_doc, &self.link.synced)
+        let same = |design: &Arc<Document>| same_library(design, &self.link.synced);
+        same(&self.saved_doc) && self.link.saved.given.borrow().as_ref().is_none_or(|(given, _)| same(given))
     }
 
     /// Whether the document differs from what its file holds.
