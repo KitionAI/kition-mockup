@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.2026122821
+
 - An arrow pressed right after a click on empty canvas pans the view.
 - The Actions panel fits short windows. Scroll the list to reach the last action.
 - The toolbar wraps to fit the canvas with touch controls.
