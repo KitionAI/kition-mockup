@@ -1,6 +1,19 @@
 use super::*;
 
 impl Session {
+    /// Undo also takes back a pen anchor or the text edit that it finishes first.
+    pub fn can_undo_in(&self, scope: UndoScope) -> bool {
+        if self.undo_depth_in(scope).0 > 0 || self.pen_history().0 {
+            return true;
+        }
+        let Ok(ds) = self.ds() else { return false };
+        let Some(edit) = &ds.text_edit else { return false };
+        let doc = ds.document_itself();
+        scope == self.undo_scope()
+            && ds.edit_open()
+            && (!edit.created || doc.node(edit.id).and_then(|n| n.kind.text()).is_some_and(|t| !t.characters.trim().is_empty()))
+    }
+
     /// How many undo and redo steps the active document has (the user's own in a live session),
     /// in the undo scope of [`Session::origin`].
     pub fn undo_depth(&self) -> (usize, usize) {
@@ -140,12 +153,14 @@ impl Session {
         if self.ds().is_ok_and(|d| d.preview.is_none()) && self.pen_undo()? {
             return Ok(true);
         }
+        if self.ds()?.preview.is_some() {
+            return Err(EngineError::Disabled("edit.undo".into(), PREVIEW_READ_ONLY.into()));
+        }
+        // Finish typing as one step so Redo can put the words back.
+        textedit::end(self)?;
         let live = self.ds().is_ok_and(|d| self.live_doc(d.uid));
         let (kdm, origin) = (self.kdm_on, self.origin());
         let ds = self.ds_mut()?;
-        if ds.preview.is_some() {
-            return Err(EngineError::Disabled("edit.undo".into(), PREVIEW_READ_ONLY.into()));
-        }
         if let Some(it) = ds.interaction.take() {
             // The gesture in progress is abandoned (it was never recorded or synced): its snapshot
             // comes back, so nothing of it hides in the step undone or in another one.
@@ -153,7 +168,6 @@ impl Session {
             ds.selection = it.selection;
             ds.revision += 1;
         }
-        ds.text_edit = None;
         if live {
             return Ok(self.live_travel(true));
         }

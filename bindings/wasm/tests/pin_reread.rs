@@ -82,6 +82,50 @@ fn an_outside_save_keeps_the_agents_undo_and_the_colleagues_edit() {
 }
 
 #[test]
+fn undo_and_redo_keep_the_reread_library() {
+    let mut live = DesignDocument::create(FILE, 800, 600).unwrap();
+    let frame = live.inspect().unwrap()["tree"][0]["id"].clone();
+    live.execute("component.add", json!({ "ids": [frame] })).unwrap();
+    assert_eq!(live.execute("library.publish", json!({})).unwrap()["version"], 1);
+    let component = live.inspect().unwrap()["selection"][0].clone();
+    let first = live.save_file(None).unwrap();
+    for redo_first in [false, true] {
+        let mut doc = DesignDocument::open(FILE, &first).unwrap();
+        doc.execute("node.set", json!({ "id": component, "props": { "fill": { "rgb": "#112233" } } })).unwrap();
+        let before = doc.inspect().unwrap()["layers"].as_u64().unwrap();
+        doc.execute("shape.rectangle", json!({ "x": 600, "y": 20, "width": 40, "height": 40 })).unwrap();
+        if redo_first {
+            assert!(doc.undo().unwrap().0);
+        }
+        let fresh = saved_elsewhere(&mut doc, |writer| {
+            assert_eq!(writer.execute("library.publish", json!({})).unwrap()["version"], 2);
+        });
+        doc.mark_saved();
+        assert!(doc.reconcile_reread(&fresh).unwrap());
+        assert!(!doc.dirty());
+        let published = fresh.session().doc().unwrap().published.as_ref().unwrap();
+        for redo in [redo_first, !redo_first] {
+            assert!(if redo { doc.redo().unwrap().0 } else { doc.undo().unwrap().0 });
+            assert_eq!(doc.inspect().unwrap()["layers"], if redo { before + 1 } else { before });
+            assert_eq!(doc.dirty(), redo == redo_first, "returning to the reread file leaves it clean");
+            let file = doc.copy_file().unwrap();
+            let saved = kition_design_format::read_library(std::io::Cursor::new(file)).unwrap().unwrap();
+            assert_eq!(saved.manifest, published.manifest);
+        }
+        // Reading the same publication again leaves the local publish undoable.
+        doc.execute("node.set", json!({ "id": component, "props": { "fill": { "rgb": "#445566" } } })).unwrap();
+        assert_eq!(doc.execute("library.publish", json!({})).unwrap()["version"], 3);
+        let same = saved_elsewhere(&mut doc, |_| {});
+        doc.mark_saved();
+        assert!(doc.reconcile_reread(&same).unwrap());
+        assert!(doc.undo().unwrap().0);
+        assert_eq!(doc.session().doc().unwrap().published.as_ref().unwrap().manifest, published.manifest);
+        assert!(doc.redo().unwrap().0);
+        assert!(!doc.dirty());
+    }
+}
+
+#[test]
 fn a_planning_copy_restores_the_editor_state_it_was_made_with() {
     let mut live = DesignDocument::create(FILE, 800, 600).unwrap();
     let a = rectangle(&mut live, "A", 20.0);

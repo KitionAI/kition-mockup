@@ -203,10 +203,9 @@ impl DesignDocument {
         Ok((answer["done"] == true, Damage::Full))
     }
 
-    /// Whether the person has a step to undo (the agent's steps are not theirs to undo here), or an
-    /// anchor of the pen's open path.
+    /// Whether the person can undo a step, a pen anchor or the text being typed.
     pub fn can_undo(&self) -> bool {
-        self.session.undo_depth_in(UndoScope::Person).0 > 0 || self.session.pen_history().0
+        self.session.can_undo_in(UndoScope::Person)
     }
 
     pub fn can_redo(&self) -> bool {

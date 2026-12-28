@@ -355,6 +355,12 @@ impl DesignDocument {
             _ => (0.0, 0.0),
         };
         if (dx, dy) != (0.0, 0.0) {
+            // The press took the key, but its release ran first. Give the idle canvas
+            // the same arrow it would have received after the release answered.
+            if !mods.alt && !mods.command && !mods.control && !self.tool_busy() {
+                self.session.request_ui("canvas.pan", json!({ "key": name, "shift": mods.shift }));
+                return Ok(());
+            }
             if self.session.selection().is_empty() || self.session.tool.dev_mode {
                 return Ok(());
             }

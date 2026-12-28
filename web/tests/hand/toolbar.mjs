@@ -46,6 +46,26 @@ const reachable = async (name, buttons) => {
   step(`${name}: no divider stands at the edge of a row`, now.loose === 0, `${now.dividers} shown, ${now.loose} at an edge`)
   return now
 }
+// Use the frame's touch sizes on the same design, then restore the desktop layout.
+const touch = async (width, buttons) => {
+  await designKit(() => { document.querySelector('.kui-app').dataset.density = 'touch' })
+  try {
+    await resize(width)
+    await reachable(`${width} px, touch`, buttons)
+    const fits = await designKit(() => {
+      const pill = document.querySelector('[data-testid="design-toolbar"]')
+      const box = pill.getBoundingClientRect()
+      const help = document.querySelector('[data-testid="design-help"]').getBoundingClientRect()
+      return help.width >= 44 && help.height >= 44 && [...pill.querySelectorAll('button')].every((button) => {
+        const r = button.getBoundingClientRect()
+        return r.width >= 44 && r.height >= 44 && r.left >= box.left && r.right <= box.right && r.top >= box.top && r.bottom <= box.bottom
+      })
+    })
+    step(`${width} px: every touch target fits inside the toolbar`, fits)
+  } finally {
+    await designKit(() => { delete document.querySelector('.kui-app').dataset.density })
+  }
+}
 const box = (id) => by(id).boundingBox({ timeout: 5000 })
 /** The ruler guides the canvas draws (the engine's chrome). */
 const guides = () => designKit(async () => JSON.parse(await window.designKit.invoke('chrome', window.designKit.canvas.current.view().zoom)).guides)
@@ -96,6 +116,10 @@ try {
   await part('narrowest canvas', async () => {
     await resize(696)
     await reachable('696 px', 17)
+  })
+
+  await part('touch toolbar', async () => {
+    for (const width of [1440, 1164, 924, 696]) await touch(width, 17)
   })
 
   await part('default window with AI Chat', async () => {
@@ -180,6 +204,7 @@ try {
     await resize(1046)
     const line = await reachable('1046 px, vector edit', 9)
     step('1046 px, vector edit: the toolbar is one line', line.height === 48 && line.dividers === 1, `${line.width} x ${line.height}, ${line.dividers} divider`)
+    await touch(1046, 9)
     await resize(756)
     await run('vector.edit.end', {})
     await by('caret-pen').click({ timeout: 5000 })
@@ -190,6 +215,7 @@ try {
     await resize(1046)
     const builder = await reachable('1046 px, shape builder', 3)
     step('1046 px, shape builder: the toolbar is one line', builder.height === 48 && builder.dividers === 2, `${builder.width} x ${builder.height}, ${builder.dividers} dividers`)
+    await touch(1046, 3)
   })
   await finish()
 } catch (error) {

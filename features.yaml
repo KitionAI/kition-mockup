@@ -1,6 +1,6 @@
 format: 1
 kit: design
-updated: "2026-12-16"
+updated: "2026-12-27"
 gate_budget_s: 600
 protected: []
 features:
@@ -100,9 +100,9 @@ features:
     priority: P0
     status: has
     commands: [object.opacityKeys, object.rename, view.nextFrame, view.prevFrame, tool.frame]
-    paths: [web/src/kit/focus.ts, web/src/menus/MenusHost.tsx, web/src/menus/keymap.ts, web/src/shell/keys.ts, web/src/kit/regions.tsx, web/src/canvas/DesignCanvas.tsx, web/src/comments/CommentsLayer.tsx, web/src/left/VariablesWindow.tsx, web/src/dev/VersionHistory.tsx, web/src/menus/model.ts, web/src/ui/fields.ts, web/src/devHost.ts, bindings/wasm/src/tools.rs, web/tests/hand/keys.mjs, web/tests/hand/other-platform-keys.mjs]
+    paths: [web/src/kit/focus.ts, web/src/menus/MenusHost.tsx, web/src/menus/keymap.ts, web/src/shell/keys.ts, web/src/kit/regions.tsx, web/src/canvas/DesignCanvas.tsx, web/src/comments/CommentsLayer.tsx, web/src/left/VariablesWindow.tsx, web/src/dev/VersionHistory.tsx, web/src/menus/model.ts, web/src/ui/fields.ts, web/src/devHost.ts, bindings/wasm/src/tools.rs, web/tests/hand/keys.mjs, web/tests/hand/other-platform-keys.mjs, web/src/shell/Shell.tsx]
     gap: "Measured in dev.html only (Kition Desktop's frame focus on open is not checked here). The keyboard marquee (select.area, F8) is not offered. In a design file the shortcuts dialog lists no whiteboard tool (their keys work on boards only)."
-    cases: [regressions/issue-hand-focus, regressions/issue-hand-comment-tool, regressions/issue-hand-first-key, regressions/issue-hand-opacity-keys, regressions/issue-hand-rename-label, regressions/issue-hand-f6-regions, regressions/issue-hand-shortcuts-board-tools, regressions/issue-hand-other-platform-keys, regressions/issue-hand-version-history-escape, regressions/issue-hand-menu-bar-keys, regressions/issue-hand-shift-space-preview]
+    cases: [regressions/issue-hand-focus, regressions/issue-hand-comment-tool, regressions/issue-hand-first-key, regressions/issue-hand-opacity-keys, regressions/issue-hand-rename-label, regressions/issue-hand-f6-regions, regressions/issue-hand-shortcuts-board-tools, regressions/issue-hand-other-platform-keys, regressions/issue-hand-version-history-escape, regressions/issue-hand-menu-bar-keys, regressions/issue-hand-shift-space-preview, regressions/issue-arrow-after-click]
     since: "2026-11-26"
   - id: design.editor.text-and-view
     title: "Text typed on the canvas and the view behave as a person expects: Cmd+A, Copy, Cut and Paste act on the characters of the text being edited, a triple-click selects its paragraph, a new text and its typing are one undo step, an unnamed text is named after its first line, the tools' letters work again when editing ends; the first layer on a new page stays where it was drawn, a mouse wheel's notch with Cmd zooms 1.2 times around the pointer, a view at 100 % or 200 % sits on whole device pixels (smooth edges and whole thin lines on a 1x screen), and Shift+A keeps a stroked frame's size"
@@ -122,7 +122,7 @@ features:
     commands: [text.edit.preedit, text.edit.selection, text.edit.insert, text.edit.key]
     paths: [web/src/engine.ts, web/tests/fonts.mjs, web/src/canvas/inputMethod.ts, web/src/canvas/DesignCanvas.tsx, crates/support/text/src/fontdb.rs, crates/support/text/src/package.rs, crates/support/text/tests/package_fonts.rs, bindings/wasm/src/fonts.rs, bindings/wasm/tests/package_fonts.rs, web/src/menus/keymap.ts, web/src/shell/keys.ts, bindings/wasm/src/query.rs, bindings/wasm/src/overlays.rs, bindings/wasm/src/tools.rs, bindings/wasm/src/lib.rs, bindings/wasm/tests/input_method.rs, web/tests/hand/ime.mjs]
     gap: "Checked in dev.html with Chromium's DevTools input method (compositions, key code 229, the finished text) and with real typing for the field's place; a real input method on a Mac or Windows, and Kition Desktop's frame, are not checked. The input method's own cursor inside a composition shows at the composition's end until the field reports it. kit-editor's text sink still gives the editor's commands the keys of a composition (the editor stops them before it); it sends no composition updates and does not place itself at the caret (the editor does both)."
-    cases: [regressions/issue-hand-ime-composition, regressions/issue-hand-ime-keys, regressions/issue-hand-text-keys-platform, regressions/issue-hand-chinese-glyphs, regressions/issue-korean-text, regressions/issue-package-fonts, regressions/issue-headless-package-fonts, regressions/issue-composition-cancel]
+    cases: [regressions/issue-hand-ime-composition, regressions/issue-hand-ime-keys, regressions/issue-hand-text-keys-platform, regressions/issue-hand-chinese-glyphs, regressions/issue-korean-text, regressions/issue-package-fonts, regressions/issue-headless-package-fonts, regressions/issue-composition-cancel, regressions/issue-package-font-sizes]
     since: "2026-11-27"
   - id: design.editor.system-clipboard
     title: "Copy, Cut and Paste use the system clipboard: Cmd+V pastes an image another app copied as an image layer, SVG text as an editable frame and other text as a text layer, in the middle of the view (Paste here: at the pointer), and layers another design app copied; a copy of layers puts the editor's mark and then the layers' SVG (their characters when all are text) on the clipboard, and its paste is the layers again, in place or in the middle of the view when the original is out of it; while a text is edited, Copy and Cut put the selected characters on the clipboard and Paste types its text; Shift+Cmd+V and Alt+Cmd+V paste the editor's own"
@@ -151,7 +151,7 @@ features:
     status: partial
     paths: [web/src/kit/context.tsx, web/src/kit/gesture.ts, web/src/App.tsx, web/src/canvas/DesignCanvas.tsx, web/src/left/Layers.tsx, web/src/shell/Toolbar.tsx, web/src/design/Position.tsx, web/src/design/Layout.tsx, web/src/dev/DevHost.tsx, bindings/wasm/src/tools.rs, bindings/wasm/src/lib.rs, bindings/wasm/src/damage.rs, bindings/wasm/src/render.rs, crates/render/render/src/retained.rs, crates/render/render/src/lib.rs, crates/render/render/src/changed_area_tests.rs, bindings/wasm/tests/live_answers.rs, bindings/wasm/tests/damage.rs, bindings/wasm/tests/pointer_left.rs, web/tests/hand/roundtrips.mjs, web/tests/hand/gestures.mjs]
     gap: "Measured on a loaded machine (1-minute load 24-105), 1x, 50 %: dragging a rectangle paints once per pointer event, 47 times a second, the next paint 7 ms after it (348 layers), 48 times and 19 ms (2784 layers); at 2x, 2784 layers, 17 times and 78 ms. A fast pan no longer waits for a new frame (2784 layers: 0 of 124 moves without a paint for 50 ms; at 2x, 63 paints a second). Outline mode repaints the whole view for every edit. A patched curved edge can differ by a few levels of anti-aliasing from a whole render until the next one."
-    cases: [regressions/issue-hand-drag-roundtrips, regressions/issue-hand-damage-repaint, regressions/issue-hand-zoomed-out-render, regressions/issue-hand-pointer-left]
+    cases: [regressions/issue-hand-drag-roundtrips, regressions/issue-hand-damage-repaint, regressions/issue-hand-zoomed-out-render, regressions/issue-hand-pointer-left, regressions/issue-drag-after-press]
     since: "2026-11-26"
   - id: design.editor.canvas-picking
     title: "What a press, a drag and a double-click on the canvas pick and do is what a person expects, and the panels keep their place: a press inside the selection drags it and a click there picks the layer pressed, Alt pressed or let go during a drag switches between dragging a copy and moving, Alt+dragging a variant out of its set places an instance, a double-click on an auto layout edge hugs (Alt: fills); renaming a layer, Tab goes on to the next row; a double-click on a layer row's icon selects that layer and zooms to it; a new page opens its name for typing; each page keeps its view; Assets names the page of same-named components"
@@ -222,9 +222,9 @@ features:
     dimension: [platform, data-safety]
     priority: P0
     status: has
-    paths: [crates/kdm/kdm-model/src/file.rs, crates/formats/format/src/lib.rs, crates/formats/format/src/container.rs, crates/formats/format/src/container_tests.rs, crates/engine/engine/src/kdm.rs, crates/engine/engine/src/cmd/file/save.rs, bindings/wasm/src/lib.rs, bindings/wasm/src/collab.rs, bindings/wasm/tests/content_file.rs, bindings/wasm/tests/samples.rs, bindings/headless/tests/identity.rs]
+    paths: [crates/kdm/kdm-model/src/file.rs, crates/formats/format/src/lib.rs, crates/formats/format/src/container.rs, crates/formats/format/src/container_tests.rs, crates/engine/engine/src/kdm.rs, crates/engine/engine/src/cmd/file/save.rs, bindings/wasm/src/lib.rs, bindings/wasm/src/collab.rs, bindings/wasm/tests/content_file.rs, bindings/wasm/tests/samples.rs, bindings/headless/tests/identity.rs, bindings/wasm/tests/pin_reread.rs]
     gap: "A host without view state (capability view-state) opens a design on its first page, fitted."
-    cases: [design.file.content-only/no-history, design.file.content-only/agent-saves-sealed, design.file.content-only/container, design.file.content-only/view-state, regressions/issue-kdesign-host-snapshot, regressions/issue-save-during-edit, regressions/issue-reread-file-parts, regressions/issue-newer-file-kept, regressions/issue-undo-to-saved, regressions/issue-failed-run-undo]
+    cases: [design.file.content-only/no-history, design.file.content-only/agent-saves-sealed, design.file.content-only/container, design.file.content-only/view-state, regressions/issue-kdesign-host-snapshot, regressions/issue-save-during-edit, regressions/issue-reread-file-parts, regressions/issue-newer-file-kept, regressions/issue-undo-to-saved, regressions/issue-failed-run-undo, regressions/issue-reread-library-undo]
     since: "2026-11-22"
   - id: design.collab.live
     title: "Ordered editing of shared designs with personal undo and peer colours"
@@ -268,10 +268,10 @@ features:
     priority: P1
     status: partial
     commands: [edit.undo, edit.redo, edit.cut, edit.copy, edit.paste, edit.pasteOver, edit.pasteReplace, edit.duplicate, edit.delete, edit.find, edit.replace, edit.copyProperties, edit.pasteProperties, edit.pickColor, edit.setDefaultProperties, edit.pasteDesignLayers, edit.repeat]
-    paths: [crates/engine/engine/src/cmd/edit.rs, crates/engine/engine/src/cmd/edit/clipboard.rs, bindings/wasm/src/lists/menu.rs, bindings/wasm/src/commands.rs]
+    paths: [crates/engine/engine/src/cmd/edit.rs, crates/engine/engine/src/cmd/edit/clipboard.rs, bindings/wasm/src/lists/menu.rs, bindings/wasm/src/commands.rs, crates/engine/engine/src/session/undo.rs, bindings/wasm/src/collab.rs, bindings/wasm/tests/save_during_edit.rs]
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
-    cases: [regressions/issue-replace-shown-match]
+    cases: [regressions/issue-replace-shown-match, regressions/issue-undo-while-typing]
     since: "2026-11-17"
   - id: design.select.layers
     title: "Select all, none, inverse and matching layers"
@@ -397,10 +397,10 @@ features:
     priority: P1
     status: partial
     commands: [tool.move, tool.scale, tool.hand, tool.frame, tool.section, tool.slice, tool.rectangle, tool.line, tool.arrow, tool.ellipse, tool.polygon, tool.star, tool.pen, tool.pencil, tool.text, tool.comment, tool.shapeBuilder, tool.set, tool.place, tool.pencilBrush, tool.scaleAnchor, tool.textOnPath, tool.sticky, tool.shape, tool.connector, tool.marker, tool.highlighter, tool.eraser, tool.stamp]
-    paths: [crates/engine/engine/src/cmd/view.rs, crates/engine/engine/src/boards/board.rs, bindings/wasm/src/tools.rs, crates/engine/engine/src/canvas/tools/keys.rs, web/src/shell/Toolbar.tsx, web/src/shell/layout.ts, web/src/shell/HelpButton.tsx, web/src/app.css, web/src/main.tsx, web/src/menus/ActionsPalette.tsx, web/src/canvas/input/order.ts, web/tests/hand/toolbar.mjs]
+    paths: [crates/engine/engine/src/cmd/view.rs, crates/engine/engine/src/boards/board.rs, bindings/wasm/src/tools.rs, crates/engine/engine/src/canvas/tools/keys.rs, web/src/shell/Toolbar.tsx, web/src/shell/layout.ts, web/src/shell/HelpButton.tsx, web/src/app.css, web/src/main.tsx, web/src/menus/ActionsPalette.tsx, web/src/canvas/input/order.ts, web/tests/hand/toolbar.mjs, web/src/menus/menus.css, web/tests/menus.mjs]
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
-    cases: [regressions/issue-toolbar-narrow-canvas]
+    cases: [regressions/issue-toolbar-narrow-canvas, regressions/issue-toolbar-touch, regressions/issue-actions-small-window]
     since: "2026-11-17"
   - id: design.object.layers-api
     title: "Create, read, move and reorder layers by id"

@@ -127,6 +127,25 @@ try {
   await until(async () => (await kit.getByTestId('design-actions-palette').count()) === 1)
   const first = await kit.getByTestId('design-palette-list').locator('.design-palette-section').first().textContent()
   step('Recents lists it first', first === 'Recents' && (await kit.getByTestId('design-palette-row-command:view.rulers').count()) >= 1, first ?? '')
+  const desktop = page.viewportSize()
+  for (const height of [900, 440]) {
+    await page.setViewportSize({ width: 420, height })
+    const fits = await until(() => designKit((height) => {
+      const panel = document.querySelector('.design-palette').getBoundingClientRect()
+      return innerWidth <= 420 && innerHeight <= height && panel.left >= 8 && panel.right <= innerWidth - 8 && panel.top >= 8 && panel.bottom <= innerHeight - 8
+    }, height))
+    step(`Actions fits a 420 × ${height} window`, fits)
+  }
+  const lastAction = kit.getByTestId('design-palette-list').getByRole('option').last()
+  await lastAction.scrollIntoViewIfNeeded()
+  step('the search, tabs and last action are reachable together', await designKit(() =>
+    ['.design-palette-search', '[data-testid="design-palette-tab-all"]', '[data-testid="design-palette-tab-assets"]', '.design-palette-row'].every((selector) => {
+      const el = [...document.querySelectorAll(selector)].at(-1)
+      const r = el.getBoundingClientRect()
+      return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+    })))
+  await page.setViewportSize(desktop)
+  await until(() => designKit((width) => innerWidth === width, desktop.width))
   await page.keyboard.press('Escape')
   await until(async () => (await kit.getByTestId('design-actions-palette').count()) === 0)
 

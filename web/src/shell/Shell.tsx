@@ -26,6 +26,7 @@ import { LeftRail } from './LeftRail'
 import { PanelEdge } from './PanelEdge'
 import { PresentButton, RightHeader } from './RightHeader'
 import { Toolbar, ViewerTools } from './Toolbar'
+import { panArrow } from './keys'
 import { PANEL_DEFAULT, fitPanels } from './layout'
 
 const WIDTHS_KEY = 'kit.design.panelWidths'
@@ -97,6 +98,10 @@ export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
     ui.setLeftOpen(true)
   })
   useUiRequest('palette.actions', () => ui.setActions(true))
+  useUiRequest('canvas.pan', (data) => {
+    const arrow = data as { key: string; shift: boolean }
+    panArrow(designKit, arrow.key, arrow.shift)
+  })
 
   // Escape and a press move the keyboard region; the region system handles F6.
   useEffect(() => {

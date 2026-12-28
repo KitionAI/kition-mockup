@@ -1,0 +1,18 @@
+format: 1
+id: regressions/issue-reread-library-undo
+feature: design.file.content-only
+intent: >-
+  When another program publishes a library, undoing or redoing an earlier edit keeps the new
+  library in the design and in the next save. A local publish can still be undone.
+layer: gate
+dimension: data-safety
+source:
+  kind: synthetic
+  from: bindings/wasm/tests/pin_reread.rs
+  license: owned
+input: []
+steps:
+  - cargo-test: { package: kition-design-kit, test: pin_reread, filter: undo_and_redo_keep_the_reread_library }
+expected:
+  - { actual: "out:cargo-test", compare: exit, value: 0 }
+since: "2026-12-27"

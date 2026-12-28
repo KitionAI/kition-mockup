@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- An arrow pressed right after a click on empty canvas pans the view.
+- The Actions panel fits short windows. Scroll the list to reach the last action.
+- The toolbar wraps to fit the canvas with touch controls.
+- When another program publishes a library, Undo and Redo keep the new version.
+- Undo while typing takes back just that edit. Redo brings the text back.
+
 ## 0.2.2026122801
 
 - An agent is told to name a picture by its path in the workspace, which is what it gives; the refusal said the design's folder.

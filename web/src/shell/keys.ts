@@ -42,14 +42,20 @@ function opacityKey(designKit: DesignKit, event: KeyboardEvent) {
 
 /** The arrows with nothing selected pan the view (the same screen distance at any zoom). */
 function panKey(designKit: DesignKit, event: KeyboardEvent) {
-  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key]
-  if (!step || event.altKey || event.metaKey || event.ctrlKey) return false
+  if (event.altKey || event.metaKey || event.ctrlKey) return false
   const { inspect } = designKit
   if (inspect.selection.length || designKit.tools.wantsText || inspect.editing === 'text' || inspect.vectorEdit) return false
+  return panArrow(designKit, event.key, event.shiftKey)
+}
+
+/** A direct arrow or one the tool returned after the pointer was released. */
+export function panArrow(designKit: DesignKit, key: string, shift: boolean) {
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key]
+  if (!step) return false
   const handle = designKit.canvas.current
   const view = handle?.view()
   if (!handle || !view || !(view.zoom > 0)) return false
-  const px = event.shiftKey ? PAN_BIG_PX : PAN_PX
+  const px = shift ? PAN_BIG_PX : PAN_PX
   handle.panTo(view.x + (step[0] * px) / view.zoom, view.y + (step[1] * px) / view.zoom)
   return true
 }

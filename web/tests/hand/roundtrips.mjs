@@ -135,9 +135,16 @@ try {
     const from = await toPage(1550, 640)
     await page.mouse.move(from.x, from.y)
     await settle(300)
+    // The press starts the gesture and sends its own geometry and chrome. Wait for the
+    // editor to receive both before counting the first drag sample.
+    await count()
     await page.mouse.down()
-    await page.waitForTimeout(100)
+    const pressed = await until(() => designKit(() => {
+      const { live } = window.__roundtrips
+      return live.includes('canvas.gesture') && live.includes('canvas.chrome')
+    }))
     await answered()
+    step('drag starts after the press was answered', pressed)
     await count()
     const xs = []
     const samples = 30

@@ -1,0 +1,21 @@
+format: 1
+id: regressions/issue-actions-small-window
+feature: design.tool.canvas
+intent: >-
+  The Actions panel stays inside a small window after a resize. The search field and tabs stay
+  visible and the list scrolls to the last action.
+layer: gate
+dimension: function
+source:
+  kind: probe
+  from: web/tests/menus.mjs
+  license: owned
+input: []
+steps:
+  - exec:
+      cmd: [node, web/tests/menus.mjs, chromium]
+expected:
+  - { actual: "out:exec", compare: exit, value: 0 }
+since: "2026-12-27"
+timeout_s: 60
+requires: [chromium]

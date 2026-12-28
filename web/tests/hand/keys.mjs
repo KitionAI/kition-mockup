@@ -346,6 +346,53 @@ try {
     await until(async () => (await inspect()).selection.length === 0)
   })
 
+  await part('arrow before the release answers', async () => {
+    // Hold the release so the tool still owns the keys when Right is pressed.
+    await page.mouse.move(empty.x, empty.y)
+    await page.mouse.down()
+    step('the press starts a marquee', await until(() => designKit(() => {
+      const { tools, inspect } = window.designKit
+      return tools.answers.get()?.busy && inspect.selection.length === 0 && inspect.tool === 'move'
+    })))
+    const start = await view()
+    await designKit(() => {
+      const doc = window.designKit.doc
+      const tool = doc.tool
+      const hold = { waiting: false }
+      const gate = new Promise((resolve) => {
+        hold.release = () => {
+          doc.tool = tool
+          resolve()
+        }
+      })
+      window.arrowHold = hold
+      doc.tool = async function (name, args, ...rest) {
+        if (name === 'pointer' && JSON.parse(args[0]).action === 'up') {
+          hold.waiting = true
+          await gate
+        }
+        return tool.call(this, name, args, ...rest)
+      }
+    })
+    try {
+      await page.mouse.up()
+      step('the release is still waiting', await until(() => designKit(() => window.arrowHold.waiting)))
+      await page.keyboard.press('ArrowRight')
+    } finally {
+      await designKit(() => {
+        window.arrowHold.release()
+        delete window.arrowHold
+      })
+    }
+    await until(async () => (await view()).x !== start.x, 40)
+    const right = await view()
+    step('Right after the click pans once', Math.abs((right.x - start.x) * right.zoom - 64) < 0.5 && Math.abs(right.y - start.y) < 1e-6, JSON.stringify(right))
+    if (right.x !== start.x) {
+      await page.keyboard.press('ArrowLeft')
+      await until(async () => Math.abs((await view()).x - start.x) < 1e-6, 40)
+    }
+  })
+
   // With nothing selected the arrows pan the view 64 px (Shift: 320 px), whatever the zoom.
   await part('arrows pan', async () => {
     await page.mouse.click(empty.x, empty.y)

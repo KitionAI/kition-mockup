@@ -64,12 +64,8 @@ fn run(doc: &mut DesignDocument, command: &str, params: Value) -> (Vec<String>, 
 
 /// The boxes the design stores for its layers, and the first page as drawn.
 fn stored_and_drawn(doc: &DesignDocument) -> (Vec<Value>, Vec<u8>) {
-    fn walk(layer: &Value, boxes: &mut Vec<Value>) {
-        boxes.push(json!([layer["name"], layer["x"], layer["y"], layer["width"], layer["height"]]));
-        layer["children"].as_array().into_iter().flatten().for_each(|child| walk(child, boxes));
-    }
-    let mut boxes = Vec::new();
-    doc.inspect().unwrap()["tree"].as_array().unwrap().iter().for_each(|layer| walk(layer, &mut boxes));
+    let held = &doc.session().ds().unwrap().doc;
+    let boxes = held.nodes().filter(|n| !n.is_page()).map(|n| json!([n.name, n.width, n.height, n.transform.as_coeffs()])).collect();
     (boxes, doc.thumbnail().unwrap())
 }
 
@@ -92,6 +88,8 @@ fn a_design_asks_for_the_fonts_its_text_needs_before_it_measures_it() {
     [DROID, NANUM].into_iter().for_each(give);
     let (mut every, _) = write(&["Quarterly report", CHINESE]);
     let every_font = stored_and_drawn(&every);
+    assert!(!every_font.0.is_empty());
+    assert!(every_font.0.iter().all(|layer| layer[1].is_number() && layer[2].is_number()), "each layer has a width and height");
     let file = every.save_file(None).unwrap();
     let every_svg = stored_and_drawn(&DesignDocument::open("a.svg", SVG).unwrap());
 

@@ -117,6 +117,45 @@ fn steps(doc: &DesignDocument, scope: &str) -> usize {
     doc.query("history", &json!({ "scope": scope })).unwrap()["undo"].as_array().unwrap().len()
 }
 
+#[test]
+fn undo_while_typing_takes_back_only_the_words_and_redo_restores_them() {
+    let (mut doc, id) = design();
+    let before = steps(&doc, "person");
+    doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+    KitTools::text(&mut doc, " two", 1.0).unwrap();
+    KitTools::text(&mut doc, " three", 1.0).unwrap();
+    assert_eq!(doc.execute("edit.undo", json!({})).unwrap()["done"], true);
+    assert_eq!(doc.inspect().unwrap()["editing"], "none");
+    assert_eq!(steps(&doc, "person"), before);
+    assert_eq!(characters(&doc, &id), "one");
+    assert!(!doc.dirty());
+    assert!(doc.redo().unwrap().0);
+    assert_eq!(steps(&doc, "person"), before + 1);
+    assert_eq!(text_in(&save(&mut doc), &id), "one two three");
+}
+
+#[test]
+fn undo_while_typing_the_first_edit_can_bring_the_new_layer_back() {
+    let mut doc = DesignDocument::create(NAME, 400, 300).unwrap();
+    let before = layers(&doc);
+    doc.select_tool("text", 1.0).unwrap();
+    for action in [PointerAction::Down, PointerAction::Up] {
+        let mods = ToolMods::default();
+        let at = ToolPointer { action, x: 1200.0, y: 1200.0, mods, pressure: 1.0, zoom: 1.0, button: PointerButton::default(), clicks: 1 };
+        doc.pointer(&at).unwrap();
+    }
+    assert!(!doc.can_undo(), "the empty box is no step");
+    KitTools::text(&mut doc, "First", 1.0).unwrap();
+    let id = doc.inspect().unwrap()["selection"][0].clone();
+    assert!(doc.can_undo());
+    assert!(!doc.disabled_commands().iter().any(|id| id == "edit.undo"));
+    assert!(doc.undo().unwrap().0);
+    assert_eq!(layers(&doc), before);
+    assert!(!doc.can_undo());
+    assert!(doc.redo().unwrap().0);
+    assert_eq!(characters(&doc, &id), "First");
+}
+
 /// An agent whose commands run as the editor runs them: in the editor state its last one left, with the
 /// person's put back after each.
 struct Agent {

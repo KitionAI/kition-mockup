@@ -1298,6 +1298,14 @@ impl Session {
         // The published library is kept in the file, not in the KDM state; `follow_kdm` takes it
         // from the document, so the document takes the file's first.
         if !same_library(&ds.doc, &fresh.doc) {
+            // Undo and redo can restore a whole snapshot. A new publication supersedes every
+            // older one. For the same publication, keep earlier local publishes undoable.
+            let changed = ds.doc.published != fresh.doc.published;
+            for entry in ds.history.undo.iter_mut().chain(&mut ds.history.redo) {
+                if changed || same_library(&entry.doc, &ds.doc) {
+                    Arc::make_mut(&mut entry.doc).published.clone_from(&fresh.doc.published);
+                }
+            }
             Arc::make_mut(&mut ds.doc).published.clone_from(&fresh.doc.published);
         }
         ds.follow_kdm(&[], None);

@@ -639,6 +639,37 @@
   .design-pill-hint { margin: 0; text-align: center; }
 }
 
+/* Touch targets are 44 px square. Size the pill to its tools and leave room for Help. */
+.kui-app[data-density='touch'] .design-pill {
+  width: max-content;
+  max-width: calc(100% - 136px);
+  height: auto;
+  padding: 4px;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 4px;
+}
+
+.kui-app[data-density='touch'] .design-pill .kui-icon-button { height: 44px; }
+.kui-app[data-density='touch'] .design-help { width: 44px; height: 44px; }
+.kui-app[data-density='touch'] .design-modes { width: 180px; height: auto; flex-wrap: wrap; }
+
+@container (width < 610px) {
+  .kui-app[data-density='touch'] .design-pill {
+    right: 4px;
+    bottom: 68px;
+    left: 4px;
+    width: auto;
+    max-width: none;
+    transform: none;
+  }
+}
+
+/* Four modes in two rows when the pill has less than 180 px inside its padding. */
+@container (width < 198px) {
+  .kui-app[data-density='touch'] .design-modes { width: 92px; }
+}
+
 /* ------------------------------------------------------------------------------------------ */
 /* Controls (src/ui)                                                                            */
 
