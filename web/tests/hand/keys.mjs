@@ -397,6 +397,11 @@ try {
   await part('arrows pan', async () => {
     await page.mouse.click(empty.x, empty.y)
     await until(async () => (await inspect()).selection.length === 0)
+    const edits = () => designKit(async () => ({
+      dirty: window.designKit.editor.session.dirty,
+      undo: JSON.parse(await window.designKit.invoke('query', 'history', '{}')).undo,
+    }))
+    const before = await edits()
     const start = await view()
     await page.keyboard.press('ArrowRight')
     await until(async () => Math.abs((await view()).x - start.x) > 1e-6, 30)
@@ -406,7 +411,8 @@ try {
     await until(async () => Math.abs((await view()).y - right.y) > 1e-6, 30)
     const down = await view()
     step('Shift+Down pans it 320 px down', Math.abs((down.y - right.y) * down.zoom - 320) < 0.5, `${((down.y - right.y) * down.zoom).toFixed(2)} px`)
-    step('panning is no edit', (await inspect()).selection.length === 0 && !(await designKit(() => window.designKit.editor.session.dirty)) === !(await designKit(() => window.designKit.editor.session.dirty)))
+    const after = await edits()
+    step('panning is no edit', (await inspect()).selection.length === 0 && JSON.stringify(after) === JSON.stringify(before), `${after.undo.length} steps, ${before.undo.length} before`)
   })
 
   // Escape closes the Local variables window, and the keyboard is the canvas's after it.
