@@ -1,7 +1,7 @@
 name: Package
 
 # Builds this kit's package on GitHub and publishes it on npm (@kition/design and
-# @kition/design-<platform>, as kition-sdk's tools/kit-npm.mjs `packageName` names them), with
+# @kition/design-<platform>, as kition-base's tools/kit-npm.mjs `packageName` names them), with
 # Kition's reusable workflow (KitionAI/kition, .github/workflows/kit-package.yml; docs/kits.md,
 # section 4b, there). Only the owner starts it, by hand: gh workflow run package.yml
 # The input `scope` publishes to another npm scope for a rehearsal (for example @kitionstage, as

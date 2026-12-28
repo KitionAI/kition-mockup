@@ -2,7 +2,7 @@
 
 > Status: implemented; the "Decisions taken" list (section 9) names each point and the precedent
 > it follows. Normative text:
-> kition-sdk `docs/platform/sets/model.md` (KitModel 1.1, rules M1 to M24), `kits/engine.md`
+> kition-base `docs/platform/sets/model.md` (KitModel 1.1, rules M1 to M24), `kits/engine.md`
 > (engine contract 2, E11 to E14a, P1 to P5), `reference/object-model.md` (KitObjectModel),
 > `kits/levels.md` (L6) and Kition `docs/kits.md` section 5 item 2b and section 7
 > ("Collaboration budgets"). Precedents, closest first: kition-vector (an upstream app's document
@@ -349,7 +349,7 @@ A text layer's characters are its `Node.text`, a KDM `text` with marks
 
 ## 3. The `.kdesign` file under the KDM
 
-A `.kdesign` holds the design's **content**, not its history (kition-sdk data model 7.3, rule
+A `.kdesign` holds the design's **content**, not its history (kition-base data model 7.3, rule
 M16b, 7.4): the KDM state's content (`KdmState::content_snapshot`) is
 the one authority for what the design holds. The history (every change, deleted content, who did what) is the
 KDM state the host stores (`.kition/docs/<docId>/`, the Kit UI protocol's `host/kdmStateRead` and
@@ -359,7 +359,7 @@ KDM state the host stores (`.kition/docs/<docId>/`, the Kit UI protocol's `host/
 | --- | --- |
 | `mimetype` | first, stored, no extra field: `application/vnd.kition.design+zip` |
 | `meta.json` | `{ "format": "kition.design", "formatVersion": 1, "kit": "kit.design", "kdm": 1, "schemaVersion": 1, "docId" }`: what identifies the content, nothing else |
-| `content.json` | the KDM state's content (`KdmState::content_snapshot`, kition-sdk data model 7.4): its state as canonical JSON, one object per line, no version and no change; DEFLATE at level 6 |
+| `content.json` | the KDM state's content (`KdmState::content_snapshot`, kition-base data model 7.4): its state as canonical JSON, one object per line, no version and no change; DEFLATE at level 6 |
 | `library/manifest.json`, `library/content.json` | the published library, when the file was published: its manifest, and its snapshot as KDM content of its own (the same encoding; its images are asset references) |
 
 Any other entry with a safe name is kept byte for byte and written back by every save
@@ -404,7 +404,7 @@ published and the comments; a host's `kdm_state/restore` (`restoreState`) runs t
 - **Another program's edit**: `kition_design_format::save_edited` writes a `.kdesign` read and
   edited as a document as the same document, its KDM state taking the edit as one `import`
   transaction (`kition_design_kdm::file::rewrite`).
-- **Read again after another program saved it** (kition-sdk `reconcile_reread`): a clean design
+- **Read again after another program saved it** (kition-base `reconcile_reread`): a clean design
   keeps its KDM state, its undo histories and its editor state. What the file holds differently is
   written as one `import` transaction (`file reread`), outside both undo scopes, so each undo step
   still takes back only its own change; the published library is the file's, the saved versions
@@ -562,7 +562,7 @@ layer made before the merge (a blend mode) still takes it back.
   undo and to redo, and an undo keeps what the host changed.
 - Each scope keeps its newest 1000 steps (`UNDO_STEPS`).
 - An undo, a redo or a step taken back that comes back to what the file holds leaves nothing unsaved, in
-  whatever order the scopes were undone. kition-sdk's `SavedState` tells it: a save's bytes count once the
+  whatever order the scopes were undone. kition-base's `SavedState` tells it: a save's bytes count once the
   host marks them written, and not at all when it says they were dropped.
 
 ## 7. Object model and agent
@@ -585,7 +585,7 @@ holds describe it. `LibraryCopy` is read-only and declares none.
 ## 8. Performance
 
 The ordered editing tests drive two and three KDM states, including concurrent commands, late joins and byte-identical cold reopens. `bindings/wasm/tests/perf.rs` measures
-the collaboration budgets through kition-sdk's `kition-convergence` performance mode
+the collaboration budgets through kition-base's `kition-convergence` performance mode
 (`KitAdapter`, `bindings/wasm/tests/common/mod.rs`) on an example design with many layers
 (`examples/dashboard.kdesign`, the dashboard example), a keystroke being one edit and the repaint of a
 1440 × 900 view.
@@ -607,14 +607,14 @@ Measured on an Apple M-series machine (release build, other builds running):
 | F3 | A text layer's characters are `Node.text`, a KDM `text` with one mark per style field (absolute values) and the list mark on each paragraph's break, the final break included (section 2.4); `kind` keeps the box settings. Superseded: the characters, runs and paragraphs in the `kind` register (two people typing kept one text) | kition-layout (`Story.text` with marks, the final break) |
 | F4 | Engine ids are data, minted in a per-session id space; no translation of references | deviation from kition-vector (which translates ids); the engine's own collaboration ids (`set_client_id`) make it safe, and a missed reference site cannot point at the wrong layer on another KDM state |
 | F5 | Comments on M23's reserved types | M23, kition-layout (comments declared up front) |
-| F6 | The `.kdesign` file is the shared native container: `mimetype`, `meta.json` and `content.json` (the KDM state's content; no `document.json`, no history, no image bytes: images are the host's assets, but in a headless kit's package), unknown entries written back; the history is the host's stored KDM state | kition-board `.kboard` (content file), kition-sdk data model 7.3 (M16b) |
+| F6 | The `.kdesign` file is the shared native container: `mimetype`, `meta.json` and `content.json` (the KDM state's content; no `document.json`, no history, no image bytes: images are the host's assets, but in a headless kit's package), unknown entries written back; the history is the host's stored KDM state | kition-board `.kboard` (content file), kition-base data model 7.3 (M16b) |
 | F7 | Derived edits (auto layout, text fit, group fit, instance propagation, bindings) only in local commands | design note 4.4 (autoflow never after a merge) |
 | F8 | Undo steps carry their scope; an undo of one scope keeps the other's later work | M12a |
 | F9 | The bridge is off in the engine's own tests and on in the bindings | kition-vector (KDM state made by the binding's calls) |
 | F10 | Leave the KDM state on a refused write (`kdmResets`) | kition-vector |
 | F11 | Ordered editing uses page and object leases. Text insertions use the marked text field. | SDK live editing rules L1–L9 |
-| F12 | kition-sdk is pinned by one commit for all its crates (the plain model, undo scopes, `history_scope`, `kition-convergence`'s performance mode and `run_manifest_model`) | Cargo.toml |
-| F13 | `contractVersion()` stays 1: kition-sdk's export macro answers `CONTRACT_VERSION` 1 and `@kition/base/editor` and Kition refuse a higher number; the kit is contract 2 by its manifest and its session members, as platform `kits/engine.md` allows | kition-vector, kition-layout |
+| F12 | kition-base is pinned by one commit for all its crates (the plain model, undo scopes, `history_scope`, `kition-convergence`'s performance mode and `run_manifest_model`) | Cargo.toml |
+| F13 | `contractVersion()` stays 1: kition-base's export macro answers `CONTRACT_VERSION` 1 and `@kition/base/editor` and Kition refuse a higher number; the kit is contract 2 by its manifest and its session members, as platform `kits/engine.md` allows | kition-vector, kition-layout |
 | F14 | When concurrent deletes leave no page, the repair adds one empty page (V8) under an object id derived from the state, instead of leaving a design the engine cannot show | KitModel M22 (conflict objects under ids derived from what they are about, kept once when recorded concurrently) and M8 (ids a host chooses) |
 | F15 | Library links are `Library` objects keyed by library id; a library file is named by a workspace path relative to the document (KitLinks HC-P2, E5) and read through lent files | kition-film (clips as relative lent paths), M5 (a container field means a new schema version) |
 | F16 | The schema declares the library store's layers as their own tree (`Design.libraryStore`) and each copy's record as a `LibraryCopy` object (`Design.libraryCopies`). The store root is no object (its id and registers are settings both writers write alike), so concurrent placements never make two roots, and a root of `Design.nodes` is always a page. Rejected: a store root under an id derived from the state (as V8's page): the KDM refuses to create an object again under the id of one deleted earlier, so placing a component after undoing the first placement would fail; and a store root per person merged by a repair would drop the other copies when its maker undid it | M5 (container fields up front, a new schema version), M8 and M22 (deterministic ids, considered), kition-layout (comments declared up front) |
@@ -630,7 +630,7 @@ Measured on an Apple M-series machine (release build, other builds running):
   container).
 - A saved version's KDM state version is the one the host asks for after the file write
   (`kdm_state/version`): an edit the person makes while that write is on its way is in the version
-  saved. The fix belongs in kition-sdk (the version taken with the saved bytes).
+  saved. The fix belongs in kition-base (the version taken with the saved bytes).
 - `current_page` (the page the editor shows) is not in the file either: the editor keeps the page,
   the camera and the threads the person read in the host's view state of the document (Kit UI
   protocol 7n, `web/src/kit/viewState.ts`); a host without it opens on the first page.
@@ -641,7 +641,7 @@ Measured on an Apple M-series machine (release build, other builds running):
   the "Join live session…" and "Publish to server…" rows) is planned (G10): the library server and
   the plugin directory still use its messages.
 - `kit.json` `headless.features` lists what the headless executable advertises; it serves the live
-  methods (`model.liveStart`, `model.liveReceive`, `model.liveAccept`) through kition-sdk, which
+  methods (`model.liveStart`, `model.liveReceive`, `model.liveAccept`) through kition-base, which
   does not list them yet.
 - An edit of an object a repair made under a derived id (V8's page, V12's copy) made before the
   KDM state receives another KDM state's identical repair can be lost (section 5).

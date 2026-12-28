@@ -1,12 +1,12 @@
 // web/scripts/readme-shots.mjs: the README pictures of Kition Design (assets/readme/), taken with
-// kition-sdk's shared runner (tools/readme-shots). Every shot opens the showcase sample "Sales
+// kition-base's shared runner (tools/readme-shots). Every shot opens the showcase sample "Sales
 // Analytics Dashboard" in the development host, in Classic display mode, and changes it only
 // through the editor and the engine's own commands.
 //
 //   node scripts/readme-shots.mjs [name ...]     # from web/, with the engine built in public/
 //
 // The sample comes from a kition-showcase checkout next to this repository (or the one
-// KITION_SHOWCASE names); kition-sdk likewise (or KITION_SDK). Run it with no HTTP proxy set.
+// KITION_SHOWCASE names); kition-base likewise (or KITION_BASE). Run it with no HTTP proxy set.
 // When pngquant is installed, each picture is then shrunk with --quality 70-90.
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
@@ -14,9 +14,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const web = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const workspace = path.resolve(web, '..', '..')
-const sdk = path.resolve(process.env.KITION_SDK ?? path.join(workspace, 'kition-sdk'))
+const base = path.resolve(process.env.KITION_BASE ?? path.join(workspace, 'kition-base'))
 const showcase = path.resolve(process.env.KITION_SHOWCASE ?? path.join(workspace, 'kition-showcase'))
-const { takeShots, sizeLines, sizeReport } = await import(pathToFileURL(path.join(sdk, 'tools/readme-shots/shots.mjs')).href)
+const { takeShots, sizeLines, sizeReport } = await import(pathToFileURL(path.join(base, 'tools/readme-shots/shots.mjs')).href)
 
 const sample = path.join(showcase, 'design', 'sales-analytics-dashboard', 'sales-analytics-dashboard.kdesign')
 

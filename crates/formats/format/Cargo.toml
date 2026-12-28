@@ -4,7 +4,7 @@ version.workspace = true
 publish = false
 edition.workspace = true
 license.workspace = true
-description = "Kition Design native file format (.kdesign: kition-sdk's kition-container for the design's format, holding the document's content), image import helpers, REST API file JSON import and .fig import"
+description = "Kition Design native file format (.kdesign: kition-base's kition-container for the design's format, holding the document's content), image import helpers, REST API file JSON import and .fig import"
 
 [lints]
 workspace = true

@@ -45,7 +45,7 @@ land work, then this list. The comparison with the target application is in
 - `design.variable.manage` (P1, partial): Variables, collections and modes. The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen.
 - `design.vector.boolean` (P1, partial): Boolean operations and Shape Builder. The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen.
 - `design.vector.edit` (P1, partial): Vector editing: flatten, outline stroke, join, heal and point editing. The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen.
-- `design.version.history` (P1, partial): Saved versions through the host's checkpoints. A host with the checkpoints capability keeps them (Kition, the development host); elsewhere the panel says it keeps none. The checkpoint's version is the KDM state's when the host asks after the file write, so an edit made during that wait is in the version saved (kition-sdk). Versions are not compared with each other.
+- `design.version.history` (P1, partial): Saved versions through the host's checkpoints. A host with the checkpoints capability keeps them (Kition, the development host); elsewhere the panel says it keeps none. The checkpoint's version is the KDM state's when the host asks after the file write, so an edit made during that wait is in the version saved (kition-base). Versions are not compared with each other.
 - `design.view.display` (P1, partial): Rulers, grids, outlines, zoom and other View menu commands. The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen.
 - `design.app.batch` (P2, partial): Run several commands in one step. The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen.
 - `design.app.preferences` (P2, partial): Preferences. The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen.
@@ -89,8 +89,8 @@ Waiting for the owner:
 - By hand on real devices: an input method on a Mac and on Windows, a trackpad's pinch and inertia,
   a real mouse wheel, Shift+wheel, copy and paste between apps, a file dragged from the desktop.
 - kit-editor reports the view before it put the frame on whole device pixels (`view()`,
-  `onView`); the editor corrects it (`placedView`) until kition-sdk is fixed, which needs an existing
-  kition-sdk test changed. The editor's `onDevicePixels` stays for the same reason (removing it
+  `onView`); the editor corrects it (`placedView`) until kition-base is fixed, which needs an existing
+  kition-base test changed. The editor's `onDevicePixels` stays for the same reason (removing it
   changes the steps of `regressions/issue-hand-device-pixels`).
 - A key pressed while the engine answers is replayed by kit-editor without its key code (a
   modifier pressed while hovering reaches the tool 120 ms later, not at all when part of a

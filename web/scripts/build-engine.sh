@@ -20,4 +20,4 @@ rm -f "$out/.gitignore" "$out/package.json"
 # The files the kit brings that are not in the engine (kit.json `resources`), and their lock, where a
 # page reads them that no host keeps them for: Inter, and Droid Sans Fallback and Nanum Gothic, which
 # the engine asks for once a design has Chinese or Japanese text, or Korean text.
-node "${KITION_SDK_DIR:-$repo/../kition-sdk}/tools/resources.mjs" folder --kit "$repo" --out "$web/public"
+node "${KITION_BASE_DIR:-$repo/../kition-base}/tools/resources.mjs" folder --kit "$repo" --out "$web/public"
