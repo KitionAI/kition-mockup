@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react'
-import { usePresence, type CommentsOptions } from '@kition/sdk/editor'
+import { usePresence, type CommentsOptions } from '@kition/base/editor'
 import { Button, Select } from '@kition/tessera/ui'
 import { useDesignKit } from '../kit/hooks'
 import { askPlace, takeCommentPoint, type PagePoint } from './place'

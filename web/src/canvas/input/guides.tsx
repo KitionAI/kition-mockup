@@ -12,7 +12,7 @@
  * undo step (`guide.add`, `guide.move`, `guide.remove`).
  */
 import { useEffect, useRef, useState } from 'react'
-import type { KitCanvasView } from '@kition/sdk/editor'
+import type { KitCanvasView } from '@kition/base/editor'
 import type { DesignKit } from '../../kit/context'
 import type { DesignChrome } from '../../kit/types'
 import { canvasSurface, followPress, onControl, onSurface, usePressLayer } from './order'

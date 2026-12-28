@@ -4,7 +4,7 @@
  * it, the view-only, vector edit and shape builder pills.
  */
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { isMac } from '@kition/sdk/editor'
+import { isMac } from '@kition/base/editor'
 import { BlocksIcon, BrushIcon, ChevronDownIcon, CodeXmlIcon, PaletteIcon, ShapeBuilderIcon, ShapeBuilderMinusIcon, WorkflowIcon, ZapIcon, type IconComponent } from '@kition/tessera/icons/react'
 import { Button, IconButton, ContextMenu, Segmented, toast } from '@kition/tessera/ui'
 import { tipped } from '../ui/controls'

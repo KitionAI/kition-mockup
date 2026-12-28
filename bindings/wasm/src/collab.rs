@@ -21,7 +21,7 @@
 //! not hash to their name.
 //!
 //! `contractVersion()` stays 1, as kition-sdk's export macro answers it: Kition and
-//! `@kition/sdk/editor` refuse a newer number, and recognise contract 2 by the manifest and these
+//! `@kition/base/editor` refuse a newer number, and recognise contract 2 by the manifest and these
 //! members (platform `kits/engine.md`).
 
 use std::sync::Arc;

@@ -9,7 +9,7 @@
  * dragging or typing it makes the gap fixed at the new value.
  */
 import { useEffect, useRef, useState } from 'react'
-import type { KitCanvasView } from '@kition/sdk/editor'
+import type { KitCanvasView } from '@kition/base/editor'
 import { useDesignKit } from '../kit/hooks'
 import { returnKeyboardLater } from '../kit/focus'
 import type { DesignChrome } from '../kit/types'

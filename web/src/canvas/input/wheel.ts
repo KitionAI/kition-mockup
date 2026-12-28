@@ -5,7 +5,7 @@
  * paragraph.
  */
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
-import type { KitCanvasHandle } from '@kition/sdk/editor'
+import type { KitCanvasHandle } from '@kition/base/editor'
 import type { DesignKit } from '../../kit/context'
 
 /** How much one notch of a mouse wheel zooms (with Cmd, or Ctrl off the Mac). */

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CollaborationOverlay, useHistoryAuthors, useLeases, usePresence, type CollaborationLocate, type KitPresence, type PresenceRect } from '@kition/sdk/editor'
+import { CollaborationOverlay, useHistoryAuthors, useLeases, usePresence, type CollaborationLocate, type KitPresence, type PresenceRect } from '@kition/base/editor'
 import { useDesignKit, useView } from '../kit/context'
 
 type Target = Parameters<CollaborationLocate>[0]

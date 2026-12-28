@@ -5,7 +5,7 @@
  * `comment.*`).
  */
 import { useEffect, useRef } from 'react'
-import { useFrameShortcuts } from '@kition/sdk/editor'
+import { useFrameShortcuts } from '@kition/base/editor'
 import { useDesignKit } from '../kit/hooks'
 import { useUiRequest } from '../kit/requests'
 import { DialogHost } from '../dialogs/DialogHost'

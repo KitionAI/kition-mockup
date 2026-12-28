@@ -4,7 +4,7 @@
  * id without `kit:`, a submenu by its menu path (`Edit/Copy as`). Registered once, when the editor
  * loads (`main.tsx`); the menus and the Classic ribbon built from them draw them.
  */
-import { registerCommandIcons } from '@kition/sdk/editor'
+import { registerCommandIcons } from '@kition/base/editor'
 import {
   AArrowDownIcon,
   AArrowUpIcon,

@@ -9,7 +9,7 @@
 import { useRenameLease } from '../kit/leases'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { DesignCollaboration } from './Collaboration'
-import { KitDocumentCanvas, isMac, type KitTool, type KitCanvasView, type RasterRect, type RasterView } from '@kition/sdk/editor'
+import { KitDocumentCanvas, isMac, type KitTool, type KitCanvasView, type RasterRect, type RasterView } from '@kition/base/editor'
 import { useDesignKit, useTools, useView } from '../kit/hooks'
 import { dispatchUiRequests, useUiRequest } from '../kit/requests'
 import { returnKeyboardLater, useTextFieldReleased } from '../kit/focus'

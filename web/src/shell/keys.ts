@@ -6,7 +6,7 @@
  * shortcuts.
  */
 import type { KeyboardEvent } from 'react'
-import { isMac } from '@kition/sdk/editor'
+import { isMac } from '@kition/base/editor'
 import type { DesignKit } from '../kit/context'
 import { composingKey } from '../canvas/inputMethod'
 import { regionKeyDown } from '../kit/regions'

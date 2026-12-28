@@ -15,7 +15,7 @@
  * was not given (it binds the Mac's), so none of them needs a row here.
  */
 import { useMemo } from 'react'
-import { isMac, shortcutMatches, type KitShortcutRow } from '@kition/sdk/editor'
+import { isMac, shortcutMatches, type KitShortcutRow } from '@kition/base/editor'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type { DesignKit } from '../kit/context'
 import { composingKey } from '../canvas/inputMethod'

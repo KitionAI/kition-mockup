@@ -13,7 +13,7 @@
  *   cannot be reached, drops the edit (a drag as Escape drops it, a scrub is cancelled), writes
  *   nothing and tells the person (L2). A command run while such a lease is held asks again too.
  */
-import type { HostConnection, KitEngine, KitLeases, KitSession, LeaseOptions, LeaseOutcome } from '@kition/sdk/editor'
+import type { HostConnection, KitEngine, KitLeases, KitSession, LeaseOptions, LeaseOutcome } from '@kition/base/editor'
 
 type Params = Record<string, unknown>
 type Scope = { type: 'page' | 'object'; page: string; id?: string }

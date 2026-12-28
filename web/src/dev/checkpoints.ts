@@ -6,7 +6,7 @@
  * `version.restore`), from which the engine reads the design it holds.
  */
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { deleteCheckpoint, historyErrorReason, listCheckpoints, readCheckpoint, updateCheckpoint, type KitCheckpoint } from '@kition/sdk/editor'
+import { deleteCheckpoint, historyErrorReason, listCheckpoints, readCheckpoint, updateCheckpoint, type KitCheckpoint } from '@kition/base/editor'
 import { useDesignKit } from '../kit/hooks'
 import { toBase64 } from '../menus/invoke'
 import type { DesignKit } from '../kit/context'

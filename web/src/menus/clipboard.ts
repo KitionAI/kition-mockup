@@ -22,7 +22,7 @@
  * pastes the engine's copy. A key whose event the browser never sends runs as the command.
  */
 import { useEffect, useRef } from 'react'
-import { isMac } from '@kition/sdk/editor'
+import { isMac } from '@kition/base/editor'
 import { keepPlacedImage } from '../kit/hostAssets'
 import { toast } from '@kition/tessera/ui'
 import type { DesignKit } from '../kit/context'

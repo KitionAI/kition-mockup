@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { colourOf, kitLeases, withObjectLease, type HostConnection, type KitEngine, type KitSession } from '@kition/sdk/editor'
+import { colourOf, kitLeases, withObjectLease, type HostConnection, type KitEngine, type KitSession } from '@kition/base/editor'
 import { HeldEdit, installLeases, leaseDispatch, leaseHolds, scopeFor, type LeaseKit } from './leaseDispatch'
 import type { DesignInspect } from './types'
 

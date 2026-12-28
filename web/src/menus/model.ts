@@ -3,7 +3,7 @@
  * (`catalog.ts`), their translated labels, shortcuts and check marks, and how a row runs.
  */
 import { useMemo, useRef } from 'react'
-import { catalogTabs, fileMenu, SHARED_LABELS, type FrameTab, type MenuRow } from '@kition/sdk/editor'
+import { catalogTabs, fileMenu, SHARED_LABELS, type FrameTab, type MenuRow } from '@kition/base/editor'
 import { useDesignKit, useQuery } from '../kit/hooks'
 import { checkedIds, KIT_COMMAND_PREFIX, kitId, menuRows, TOGGLES, VIEWER_COMMANDS, VIEW_MENUS, type EngineRow } from './catalog'
 import { isImported, SAVE_AS_DESIGN } from './saveAsDesign'

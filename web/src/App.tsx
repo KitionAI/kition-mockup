@@ -23,7 +23,7 @@ import {
   type KitCanvasHandle,
   type KitCanvasView,
   type KitViewState,
-} from '@kition/sdk/editor'
+} from '@kition/base/editor'
 import manifest from '../../kit.json'
 import { useCommentOptions, type ListedThread } from './comments/options'
 import { documentAssets } from './kit/hostAssets'

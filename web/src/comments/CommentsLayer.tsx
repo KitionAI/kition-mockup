@@ -15,7 +15,7 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { useFrameComments, type CommentAnchor } from '@kition/sdk/editor'
+import { useFrameComments, type CommentAnchor } from '@kition/base/editor'
 import { XIcon } from '@kition/tessera/icons/react'
 import { CommentComposer, CommentMarker, CommentThread, IconButton, toast, AnchoredPanel } from '@kition/tessera/ui'
 import { useDesignKit, useQuery, useView } from '../kit/hooks'

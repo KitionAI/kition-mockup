@@ -7,7 +7,7 @@
 //
 // Without --record it is a test: every check must pass (exit status 1 otherwise). With --record it
 // goes on after a failed check, takes a PNG of the 1440x900 page after each step into <dir> and
-// writes <dir>/result.json. A check that needs what the installed @kition/sdk lacks is skipped and
+// writes <dir>/result.json. A check that needs what the installed @kition/base lacks is skipped and
 // says so. Needs the engine built into public/ (pnpm engine).
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -28,10 +28,10 @@ const commit = (() => {
     return 'unknown'
   }
 })()
-/** Whether the installed @kition/sdk has the shared button beside a selection (adopted after its release). */
+/** Whether the installed @kition/base has the shared button beside a selection (adopted after its release). */
 const sdkSelectionButton = (() => {
   try {
-    const types = readFileSync(fileURLToPath(new URL('../node_modules/@kition/sdk/dist/types/kit-editor/src/index.d.ts', import.meta.url)), 'utf8')
+    const types = readFileSync(fileURLToPath(new URL('../node_modules/@kition/base/dist/types/kit-editor/src/index.d.ts', import.meta.url)), 'utf8')
     return /CommentSelectionButton/.test(types)
   } catch {
     return false
@@ -637,7 +637,7 @@ try {
     await cancelNew()
     await showPanel(false)
     // The comment button beside a selection: design has no bar beside a selection.
-    console.log(`  SKIP ${which} 9-entries the selection's button - Design has no bar beside a selection; the shared button ${sdkSelectionButton ? 'is in the installed @kition/sdk but is adopted after its release' : 'is not in the installed @kition/sdk'}`)
+    console.log(`  SKIP ${which} 9-entries the selection's button - Design has no bar beside a selection; the shared button ${sdkSelectionButton ? 'is in the installed @kition/base but is adopted after its release' : 'is not in the installed @kition/base'}`)
     const failed = entries.filter(([, note]) => note)
     for (const [name, note] of entries) console.log(`  ${note ? 'FAIL' : 'PASS'} ${which} 9-entries ${name}${note ? ` - ${note}` : ''}`)
     check(!failed.length, failed.map(([, note]) => note).join('; '))

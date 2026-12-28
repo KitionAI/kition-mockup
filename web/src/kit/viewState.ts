@@ -9,7 +9,7 @@
  * `web/src/board/viewState.ts`, with the read threads added.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { readViewState, writeViewState, type HostConnection, type KitViewState } from '@kition/sdk/editor'
+import { readViewState, writeViewState, type HostConnection, type KitViewState } from '@kition/base/editor'
 
 export type Camera = { x: number; y: number; zoom: number }
 /** A thread read with this many messages: one that got more since is unread again. */

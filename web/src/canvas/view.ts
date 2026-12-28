@@ -1,6 +1,6 @@
 /** View helpers: the page's content bounds (Zoom to fit) and document ↔ screen mapping. */
 import type { RefObject } from 'react'
-import type { KitCanvasHandle, KitCanvasView, RasterRect } from '@kition/sdk/editor'
+import type { KitCanvasHandle, KitCanvasView, RasterRect } from '@kition/base/editor'
 import type { DesignInspect, Rect } from '../kit/types'
 
 type Query = <R>(name: string, params?: Record<string, unknown>) => Promise<R>

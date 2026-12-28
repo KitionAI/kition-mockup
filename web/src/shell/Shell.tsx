@@ -4,7 +4,7 @@
  * (`fitPanels`), keyboard regions (F6), and the UI requests the shell answers (panels, Dev Mode).
  */
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { useFrameComments, type KitCanvasView } from '@kition/sdk/editor'
+import { useFrameComments, type KitCanvasView } from '@kition/base/editor'
 import type { RefObject } from 'react'
 import { DesignCanvas } from '../canvas/DesignCanvas'
 import { useDesignKit } from '../kit/hooks'

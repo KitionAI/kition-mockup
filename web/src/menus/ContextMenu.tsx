@@ -10,7 +10,7 @@
  * or Ctrl: the deepest layer) unless it is selected, and lists Select layer ▸ (every layer under
  * the point). The Layers panel opens it for the rows it names.
  */
-import { clipboardItems, CommandItem } from '@kition/sdk/editor'
+import { clipboardItems, CommandItem } from '@kition/base/editor'
 import { useEffect, useMemo, useState } from 'react'
 import { useDesignKit } from '../kit/hooks'
 import type { DesignKit } from '../kit/context'

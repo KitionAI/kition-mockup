@@ -2,7 +2,7 @@
  * The host's asset store for the design's images (`kit/assets.ts`): the SDK's `putAsset` and
  * `getAsset` over the editor's host connection.
  */
-import { getAsset, hostKeepsAssets, putAsset, type HostConnection, type KitEngine } from '@kition/sdk/editor'
+import { getAsset, hostKeepsAssets, putAsset, type HostConnection, type KitEngine } from '@kition/base/editor'
 import { toast } from '@kition/tessera/ui'
 import { DesignAssets, keepImage, type AssetStore, type DesignImage } from './assets'
 import { own } from '../menus/strings'

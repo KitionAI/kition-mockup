@@ -7,14 +7,14 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   resolve: {
-    // @kition/sdk may be linked from a kition-sdk checkout (KITION_LINK=1); one React for the page.
+    // @kition/base may be linked from a kition-sdk checkout (KITION_LINK=1); one React for the page.
     dedupe: ['react', 'react-dom'],
   },
   optimizeDeps: {
-    exclude: ['@kition/sdk'],
-    // @kition/sdk's editor reaches a CommonJS shim (through Tessera's UI library); excluded above,
+    exclude: ['@kition/base'],
+    // @kition/base's editor reaches a CommonJS shim (through Tessera's UI library); excluded above,
     // it is not scanned, so the shim is named here to be converted for the browser.
-    include: ['@kition/sdk > use-sync-external-store/shim'],
+    include: ['@kition/base > use-sync-external-store/shim'],
   },
   worker: { format: 'es' },
   server: {

@@ -5,7 +5,7 @@
  */
 import type { Camera } from './viewState'
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
-import type { KitCanvasHandle, KitCanvasView, KitEditor, KitEngine, KitTools } from '@kition/sdk/editor'
+import type { KitCanvasHandle, KitCanvasView, KitEditor, KitEngine, KitTools } from '@kition/base/editor'
 import { toast } from '@kition/tessera/ui'
 import type { DesignStrings, Values } from '../strings'
 import type { DesignInspect, LeftTab, RightTab } from './types'

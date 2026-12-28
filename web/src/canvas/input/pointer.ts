@@ -15,7 +15,7 @@
  * kit-editor's path (its queue, its coalescing) like any other.
  */
 import { useEffect, useRef } from 'react'
-import type { KitCanvasHandle } from '@kition/sdk/editor'
+import type { KitCanvasHandle } from '@kition/base/editor'
 import { composingKey } from '../inputMethod'
 import { useUiRequest } from '../../kit/requests'
 import { canvasSurface, onPressRouted, onSurface } from './order'
