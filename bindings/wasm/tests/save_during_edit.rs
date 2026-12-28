@@ -156,6 +156,36 @@ fn undo_while_typing_the_first_edit_can_bring_the_new_layer_back() {
     assert_eq!(characters(&doc, &id), "First");
 }
 
+#[test]
+fn redo_while_typing_keeps_the_words() {
+    let (mut doc, id) = design();
+    let before = steps(&doc, "person");
+    let type_in = |doc: &mut DesignDocument, words: &str| {
+        doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
+        if !words.is_empty() {
+            KitTools::text(doc, words, 1.0).unwrap();
+        }
+    };
+    type_in(&mut doc, " two");
+    assert!(!doc.redo().unwrap().0, "no step was undone");
+    assert_eq!(characters(&doc, &id), "one two");
+    assert_eq!(doc.inspect().unwrap()["editing"], "text", "the typing goes on");
+    assert!(doc.undo().unwrap().0);
+    assert_eq!(characters(&doc, &id), "one");
+    // With nothing typed the undone step comes back.
+    type_in(&mut doc, "");
+    assert!(doc.redo().unwrap().0);
+    assert_eq!(characters(&doc, &id), "one two");
+    // New words are a step, and after a new step nothing is left to redo.
+    assert!(doc.undo().unwrap().0);
+    type_in(&mut doc, " three");
+    assert!(!doc.redo().unwrap().0);
+    assert_eq!(characters(&doc, &id), "one three");
+    assert_eq!(steps(&doc, "person"), before + 1);
+    assert!(doc.undo().unwrap().0);
+    assert_eq!(characters(&doc, &id), "one");
+}
+
 /// An agent whose commands run as the editor runs them: in the editor state its last one left, with the
 /// person's put back after each.
 struct Agent {

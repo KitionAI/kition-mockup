@@ -205,18 +205,19 @@ impl Session {
         if self.ds().is_ok_and(|d| d.preview.is_none()) && self.pen_redo()? {
             return Ok(true);
         }
+        if self.ds()?.preview.is_some() {
+            return Err(EngineError::Disabled("edit.redo".into(), PREVIEW_READ_ONLY.into()));
+        }
+        // Words being typed are a step, and after a new step nothing is left to redo.
+        textedit::end(self)?;
         let live = self.ds().is_ok_and(|d| self.live_doc(d.uid));
         let (kdm, origin) = (self.kdm_on, self.origin());
         let ds = self.ds_mut()?;
-        if ds.preview.is_some() {
-            return Err(EngineError::Disabled("edit.redo".into(), PREVIEW_READ_ONLY.into()));
-        }
         if let Some(it) = ds.interaction.take() {
             ds.doc = it.doc;
             ds.selection = it.selection;
             ds.revision += 1;
         }
-        ds.text_edit = None;
         if live {
             return Ok(self.live_travel(false));
         }

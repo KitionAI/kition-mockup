@@ -271,7 +271,7 @@ features:
     paths: [crates/engine/engine/src/cmd/edit.rs, crates/engine/engine/src/cmd/edit/clipboard.rs, bindings/wasm/src/lists/menu.rs, bindings/wasm/src/commands.rs, crates/engine/engine/src/session/undo.rs, bindings/wasm/src/collab.rs, bindings/wasm/tests/save_during_edit.rs]
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
-    cases: [regressions/issue-replace-shown-match, regressions/issue-undo-while-typing]
+    cases: [regressions/issue-replace-shown-match, regressions/issue-undo-while-typing, regressions/issue-redo-while-typing]
     since: "2026-11-17"
   - id: design.select.layers
     title: "Select all, none, inverse and matching layers"

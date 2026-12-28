@@ -7,6 +7,7 @@
 - The toolbar wraps to fit the canvas with touch controls.
 - When another program publishes a library, Undo and Redo keep the new version.
 - Undo while typing takes back just that edit. Redo brings the text back.
+- Redo while typing keeps the text being typed. It was lost.
 
 ## 0.2.2026122801
 
