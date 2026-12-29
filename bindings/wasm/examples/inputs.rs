@@ -1,4 +1,4 @@
-//! Writes the `.kmockup` inputs of the `design.agent.*` eval cases, each made with the kit's own
+//! Writes the `.kmockup` inputs of the `mockup.agent.*` eval cases, each made with the kit's own
 //! commands from a new design (`MockupDocument::create`, its page 1 and frame 2):
 //!
 //! - `mockup.agent.act/auto-layout`, `mockup.agent.conversation/card-component` and

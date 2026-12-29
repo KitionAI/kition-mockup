@@ -1,4 +1,4 @@
-//! The `.kmockup` inputs of the `design.agent.*` eval cases are the designs `examples/inputs.rs`
+//! The `.kmockup` inputs of the `mockup.agent.*` eval cases are the designs `examples/inputs.rs`
 //! makes with the kit's own commands: each committed file holds the content the generator writes
 //! (object for object; the document id and the object ids are new in every build), and each is the
 //! design its case describes.
