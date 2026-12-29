@@ -71,5 +71,5 @@ fn a_paste_holds_copied_mains_and_resources() {
     let under = typed::under(&doc, "edit.paste", &json!({})).unwrap().unwrap();
     assert!(whole(&under, &main), "{:?}", under.premises);
     assert!(under.premises.iter().any(|p| p.id == style), "{:?}", under.premises);
-    assert!(!holds(&under, &json!("design"), "libraries"), "a local clipboard reads no library records: {:?}", under.premises);
+    assert!(!holds(&under, &json!("mockup"), "libraries"), "a local clipboard reads no library records: {:?}", under.premises);
 }

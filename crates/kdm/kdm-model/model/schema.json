@@ -2,9 +2,9 @@
   "kdm": 1,
   "kit": "kit.mockup",
   "schemaVersion": 1,
-  "root": "Design",
+  "root": "Mockup",
   "types": {
-    "Design": {
+    "Mockup": {
       "batchOps": { "*": { "direct": true } },
       "derived": {
         "imagePresetCount": { "description": "Number of saved image presets, checked against capacity when appending a new named preset." },
@@ -883,7 +883,7 @@
     "LibrariesSetting": {
       "members": {
         "enabled": { "items": { "type": "LibraryLink" }, "description": "Always empty here: the libraries used are `Library` objects." },
-        "store": { "kind": "integer", "description": "The library store's root, whose layers are `Design.libraryStore`.", "optional": true },
+        "store": { "kind": "integer", "description": "The library store's root, whose layers are `Mockup.libraryStore`.", "optional": true },
         "components": { "items": { "type": "LibraryRecord" }, "description": "Always empty here: the copies' records are `LibraryCopy` objects." },
         "styles": { "items": { "type": "LibraryRecord" }, "description": "Always empty here." },
         "collections": { "items": { "type": "LibraryRecord" }, "optional": true },
@@ -1077,7 +1077,7 @@
           "members": {
             "image": {
               "kind": "string",
-              "description": "The image: the `key` of an `Image` object of `Design.images`, which names its bytes by an asset reference."
+              "description": "The image: the `key` of an `Image` object of `Mockup.images`, which names its bytes by an asset reference."
             },
             "scaleMode": { "values": ["fill", "fit", "crop", "tile"] },
             "scale": { "kind": "number", "unit": "ratio", "description": "Tile mode: the tile's scale, 1 being the image's own size." },

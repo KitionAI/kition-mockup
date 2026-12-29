@@ -762,7 +762,7 @@ fn library(rest: &mut Rest<'_>) {
         // (`cmd/library.rs:336-344`, `assets/library.rs:205-443`).
         "library.publish" => {
             reset(rest);
-            rest.only("design", &["settings.name", "~assets", "~published"], false);
+            rest.only("mockup", &["settings.name", "~assets", "~published"], false);
             let include: Vec<NodeId> =
                 rest.params.get("include").and_then(Value::as_array).map(|ids| ids.iter().filter_map(super::node_id).collect()).unwrap_or_default();
             let assets = kition_mockup_engine::library::publishable(doc).components;
@@ -784,11 +784,11 @@ fn library(rest: &mut Rest<'_>) {
                 // Only what is included, and what it uses.
                 reset_layers(rest);
                 let resources: Vec<Value> =
-                    rest.needs.values().map(|(id, _, _)| id.clone()).filter(|id| id.is_string() && *id != json!("design")).collect();
+                    rest.needs.values().map(|(id, _, _)| id.clone()).filter(|id| id.is_string() && *id != json!("mockup")).collect();
                 for id in resources {
                     rest.drop(id);
                 }
-                rest.only("design", &["settings.name", "~published"], false);
+                rest.only("mockup", &["settings.name", "~published"], false);
                 for asset in include {
                     for layer in doc.subtree(asset) {
                         rest.whole(layer.0, true);
@@ -828,7 +828,7 @@ fn library(rest: &mut Rest<'_>) {
             if command == "library.swap" || rest.params.get("ids").is_none() && command == "library.acceptUpdates" {
                 fields.push("libraries");
             }
-            rest.only("design", &fields, false);
+            rest.only("mockup", &fields, false);
             // Layers: the copies of the links' components and the instances showing them.
             reset_layers(rest);
             let ids: BTreeSet<&str> = links.iter().map(|l| l.id.as_str()).collect();
@@ -1137,7 +1137,7 @@ fn dev(rest: &mut Rest<'_>) {
                 .map(|links| links.iter().filter_map(|link| link.get("component").and_then(Value::as_str)).map(str::to_owned).collect());
             let Some(names) = names else { return };
             reset_layers(rest);
-            rest.drop("design");
+            rest.drop("mockup");
             for name in &names {
                 let field = format!("~codeOwners.{}", super::resolve::name_key(name.trim()));
                 rest.root(&[&field]);
@@ -1162,7 +1162,7 @@ fn dev(rest: &mut Rest<'_>) {
                 rest.only(node.0, &["dev.annotations"], false);
             }
             if rest.params.get("category").and_then(Value::as_str).is_some_and(|key| !key.trim().is_empty()) {
-                rest.only("design", &["settings.annotationCategories"], false);
+                rest.only("mockup", &["settings.annotationCategories"], false);
             }
         }
         // Every annotation in the removed category becomes uncategorised (`annotations.rs:422-447`).

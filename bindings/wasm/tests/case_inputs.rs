@@ -42,7 +42,7 @@ fn resolve(value: &Value, objects: &Map<String, Value>, depth: usize) -> Value {
 /// without the document id.
 fn without_ids(content: &Value) -> Value {
     let objects = content["objects"].as_object().unwrap();
-    let roots: Vec<Value> = objects.values().filter(|object| object["$type"] == "Design").map(|root| resolve(root, objects, 0)).collect();
+    let roots: Vec<Value> = objects.values().filter(|object| object["$type"] == "Mockup").map(|root| resolve(root, objects, 0)).collect();
     let mut header = content.as_object().unwrap().clone();
     header.remove("objects");
     header.remove("docId");

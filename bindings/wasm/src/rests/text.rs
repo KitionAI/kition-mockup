@@ -191,7 +191,7 @@ fn refit(rest: &mut Rest<'_>) {
         for id in doc.ids().collect::<Vec<_>>() {
             rest.drop(id.0);
         }
-        rest.only("design", &["~textNodes"], false);
+        rest.only("mockup", &["~textNodes"], false);
         doc.nodes().filter(|n| n.kind.text().is_some()).map(|n| n.id).collect()
     };
     for &t in &found {

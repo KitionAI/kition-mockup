@@ -13,7 +13,7 @@ use kition_mockup_kdm::{MockupSession, read_document, same_content};
 use serde_json::json;
 
 fn root_id() -> ObjectId {
-    ObjectId::from_string("design")
+    ObjectId::from_string("mockup")
 }
 
 fn person() -> Origin {

@@ -11,14 +11,14 @@
 //! - [`file`] keeps the KDM state's content in a `.kmockup` file (`meta.json`, `content.json`).
 //!
 //! **What lives where** (`model/schema.json`): every layer of every page is a `Node` object named
-//! by one node of the `Design.nodes` tree (pages are its roots), and the library store's layers by
-//! nodes of `Design.libraryStore`; a node's registers group its fields by coupling ([`fields`]),
+//! by one node of the `Mockup.nodes` tree (pages are its roots), and the library store's layers by
+//! nodes of `Mockup.libraryStore`; a node's registers group its fields by coupling ([`fields`]),
 //! its paints and effects are objects of its lists ([`items`]) and a text layer's characters its
 //! rich `text` field ([`text`]).
 //! Styles, variable collections (with their modes), variables, images (blobs), library links and
 //! the records of library copies are objects in lists of the root; comment threads (KitModel M23)
 //! are free-standing objects, so a commenter's change touches only comment objects; every other
-//! document-level value is one key of the `Design.settings` map.
+//! document-level value is one key of the `Mockup.settings` map.
 //!
 //! **Ids are data.** The engine's ids (node ids, style, variable, collection and mode ids, comment
 //! ids) are stored in the objects (`key`), so every KDM state reads the same ids and every reference
@@ -73,10 +73,10 @@ pub fn schema() -> Result<Arc<Schema>> {
     PARSED.get_or_init(|| Schema::parse(SCHEMA_JSON).map(Arc::new).map_err(|error| error.to_string())).clone().map_err(KitError::Kit)
 }
 
-/// The `Design` object's id: one per KDM state, made with [`kition_kit::kdm::Tx::create_with_id`] so
+/// The `Mockup` object's id: one per KDM state, made with [`kition_kit::kdm::Tx::create_with_id`] so
 /// every reader finds it without an index.
 pub(crate) fn root_id() -> ObjectId {
-    ObjectId::from_string("design")
+    ObjectId::from_string("mockup")
 }
 
 pub(crate) fn kit_err(error: impl std::fmt::Display) -> KitError {

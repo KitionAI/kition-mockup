@@ -2,13 +2,13 @@
 //! decision F16).
 //!
 //! - The store's layers (the copies of library components) are the nodes of their own tree,
-//!   `Design.libraryStore`, whose roots are the store's children. The store's root itself is no
+//!   `Mockup.libraryStore`, whose roots are the store's children. The store's root itself is no
 //!   object: its id is the `store` of the `libraries` setting and its own registers are the
 //!   `libraryStore` setting. So two people who make the store at once never make two roots: their
 //!   copies land in the one tree, and the root is a register both write.
 //! - Each record of a copy (a component copy's root and layer ids, a style, collection or variable
 //!   copy's local id, with its library, asset and version) is one `LibraryCopy` object of
-//!   `Design.libraryCopies`, named by its kind and local id, so records taken at once are all kept.
+//!   `Mockup.libraryCopies`, named by its kind and local id, so records taken at once are all kept.
 
 use kition_mockup_doc::{Document, ImportedComponent, ImportedRecord, Libraries, Node, NodeId};
 use serde_json::{Map, Value};

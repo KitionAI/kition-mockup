@@ -404,7 +404,7 @@ fn read_images(kdm_state: &KdmState, blobs: &dyn BlobSource, ids: &mut Ids, view
 }
 
 /// The store's root under `id`: its registers from the `libraryStore` setting (the engine's new
-/// store when there is none), its children the roots of `Design.libraryStore`. The previous view's
+/// store when there is none), its children the roots of `Mockup.libraryStore`. The previous view's
 /// node is kept when it is the same.
 fn read_store(id: NodeId, page: Option<&Value>, children: Vec<NodeId>, view: Option<&Document>) -> KdmResult<Arc<Node>> {
     let mut node = match page {

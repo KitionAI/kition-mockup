@@ -538,7 +538,7 @@ fn styles_inputs(doc: &Document, kind: Option<&str>, collected: &mut Rest<'_>) {
 /// conservatively dependent on the whole design. This closes wrong writes while their result
 /// schemas still lack independent field-by-field provenance readings.
 fn document_inputs(doc: &Document, collected: &mut Rest<'_>) {
-    collected.whole("design", true);
+    collected.whole("mockup", true);
     for node in doc.ids() {
         collected.whole(node.0, true);
     }

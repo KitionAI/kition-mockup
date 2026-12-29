@@ -114,7 +114,7 @@ impl<'a> Rest<'a> {
         }
     }
 
-    /// The call reads `fields` of `id` (a layer, or a resource's key, or `"design"`), and its place in
+    /// The call reads `fields` of `id` (a layer, or a resource's key, or `"mockup"`), and its place in
     /// the tree when `place`: added to what it already holds.
     pub(crate) fn need(&mut self, id: impl Into<Value>, fields: &[&str], place: bool) {
         let id = id.into();
@@ -159,7 +159,7 @@ impl<'a> Rest<'a> {
 
     /// Fields of the design's root.
     pub(crate) fn root(&mut self, fields: &[&str]) {
-        self.need("design", fields, false);
+        self.need("mockup", fields, false);
     }
 
     /// What the engine's clean-up after an edit of `node`'s size, visibility or place re-computes

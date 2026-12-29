@@ -60,10 +60,10 @@ pub struct Ids {
     pub threads: HashMap<u64, Thread>,
     /// Library links by library id.
     pub libraries: HashMap<String, ObjectId>,
-    /// The layers of the library store (`Design.libraryStore`'s nodes; every other layer is
-    /// `Design.nodes`').
+    /// The layers of the library store (`Mockup.libraryStore`'s nodes; every other layer is
+    /// `Mockup.nodes`').
     pub store: HashSet<NodeId>,
-    /// Library copy records (`Design.libraryCopies`) by kind and local id.
+    /// Library copy records (`Mockup.libraryCopies`) by kind and local id.
     pub copies: HashMap<(String, String), ObjectId>,
     /// Each layer's paint and effect objects, in the order of its `fills`, `strokes` and
     /// `effects` (as [`crate::items::LISTS`]), one per item of the view.

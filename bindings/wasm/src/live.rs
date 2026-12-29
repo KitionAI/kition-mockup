@@ -91,8 +91,8 @@ impl Scopes<'_> {
     }
 
     fn order(&mut self, container: Option<NodeId>) {
-        let page = container.and_then(|id| self.doc.page_of(id)).and_then(|id| self.object(id)).unwrap_or("design");
-        let id = format!("order:{}", container.and_then(|id| self.object(id)).unwrap_or("design"));
+        let page = container.and_then(|id| self.doc.page_of(id)).and_then(|id| self.object(id)).unwrap_or("mockup");
+        let id = format!("order:{}", container.and_then(|id| self.object(id)).unwrap_or("mockup"));
         self.scopes.insert(scope(Scope::Object { page, id: &id }));
         if let Some(container) = container {
             self.memberships(container, &id);
@@ -206,7 +206,7 @@ impl Scopes<'_> {
                 if after.comments.iter().find(|c| c.id == thread.id) != Some(thread)
                     && let Some(t) = ids.threads.get(&thread.id)
                 {
-                    let page = self.object(thread.page).unwrap_or("design");
+                    let page = self.object(thread.page).unwrap_or("mockup");
                     self.scopes.insert(scope(Scope::Object { page, id: t.object.as_str() }));
                 }
             }
@@ -214,14 +214,14 @@ impl Scopes<'_> {
                 if after.styles.iter().find(|s| s.id == style.id) != Some(style)
                     && let Some(id) = ids.styles.get(&style.id)
                 {
-                    self.scopes.insert(scope(Scope::Object { page: "design", id: id.as_str() }));
+                    self.scopes.insert(scope(Scope::Object { page: "mockup", id: id.as_str() }));
                 }
             }
             for var in &self.doc.variables.variables {
                 if after.variables.variables.iter().find(|v| v.id == var.id) != Some(var)
                     && let Some(id) = ids.variables.get(&var.id)
                 {
-                    self.scopes.insert(scope(Scope::Object { page: "design", id: id.as_str() }));
+                    self.scopes.insert(scope(Scope::Object { page: "mockup", id: id.as_str() }));
                 }
             }
         }
@@ -230,10 +230,10 @@ impl Scopes<'_> {
     /// The scopes of everything else the command's transaction would write (G9): what the KDM state
     /// would record from `after` ([`kition_mockup_kdm::MockupSession::planned_writes`]). Layers,
     /// their paints and effects, and comment threads take the scopes above (their page, their
-    /// containers); every other existing object takes `object("design", id)` (styles, variables,
+    /// containers); every other existing object takes `object("mockup", id)` (styles, variables,
     /// variable collections and their modes, images, library links and library copies, and the
     /// library store's layers), and every document setting the command sets or deletes takes
-    /// `object("design", "settings/<key>")`. A command whose transaction writes an existing object
+    /// `object("mockup", "settings/<key>")`. A command whose transaction writes an existing object
     /// none of these name has no plan: [`Scopes::unplanned`] is set and the edit is refused.
     fn planned(&mut self, after: &Document) {
         let Some(kdm) = self.kit.session.kdm() else { return };
@@ -246,19 +246,19 @@ impl Scopes<'_> {
         };
         let ids = kdm.ids();
         for key in &planned.settings {
-            self.scopes.insert(scope(Scope::Object { page: "design", id: &format!("settings/{key}") }));
+            self.scopes.insert(scope(Scope::Object { page: "mockup", id: &format!("settings/{key}") }));
         }
         let before = self.scopes.len();
         let mut unnamed = false;
         for (object, ty) in &planned.objects {
             match ty.as_str() {
-                "Design" | "CommentThread" | "Comment" => {}
+                "Mockup" | "CommentThread" | "Comment" => {}
                 "Node" | "Paint" | "Effect" => {
                     let layer = if ty == "Node" { ids.node_of(object) } else { ids.item_owner.get(object).copied() };
                     match layer {
                         Some(layer) if ids.store.contains(&layer) => {
                             if let Some(id) = ids.node_object(layer) {
-                                self.scopes.insert(scope(Scope::Object { page: "design", id: id.as_str() }));
+                                self.scopes.insert(scope(Scope::Object { page: "mockup", id: id.as_str() }));
                             }
                         }
                         Some(_) => {}
@@ -266,12 +266,12 @@ impl Scopes<'_> {
                     }
                 }
                 _ => {
-                    self.scopes.insert(scope(Scope::Object { page: "design", id: object.as_str() }));
+                    self.scopes.insert(scope(Scope::Object { page: "mockup", id: object.as_str() }));
                 }
             }
         }
         if store_order_changed(self.doc, after) {
-            self.scopes.insert(scope(Scope::Object { page: "design", id: "order:libraryStore" }));
+            self.scopes.insert(scope(Scope::Object { page: "mockup", id: "order:libraryStore" }));
         }
         if unnamed && self.scopes.len() == before {
             self.unplanned = true;
@@ -363,7 +363,7 @@ impl MockupDocument {
         let key = key.strip_prefix("order:").unwrap_or(key);
         let object = ObjectId::from_string(key);
         let area = self.area();
-        if key == "design" || ids.node_of(&object) == Some(ds.page) {
+        if key == "mockup" || ids.node_of(&object) == Some(ds.page) {
             return vec![json!({"x":0,"y":0,"width":area.width,"height":area.height})];
         }
         let Some(id) = ids.node_of(&object).or_else(|| ids.item_owner.get(&object).copied()) else {

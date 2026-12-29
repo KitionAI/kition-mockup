@@ -15,8 +15,8 @@ use serde_json::{Value, json};
 pub const NAME: &str = "Design.kmockup";
 
 /// The library files every KDM state is lent (synthetic: one component each), for the random
-/// edits that add and remove library links (`Design.libraries`) and place their components (the
-/// library store `Design.libraryStore` and the records `Design.libraryCopies`).
+/// edits that add and remove library links (`Mockup.libraries`) and place their components (the
+/// library store `Mockup.libraryStore` and the records `Mockup.libraryCopies`).
 pub const LIBRARIES: &[&str] = &["libraries/Buttons.kmockup", "libraries/Icons.kmockup"];
 
 fn library_files() -> &'static [Vec<u8>] {

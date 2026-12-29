@@ -15,7 +15,7 @@
 //! 5. the settings map gets the keys that changed (the store root's registers among them; each
 //!    voter's ballot is a key of its own, `votes/<voter>`).
 //!
-//! The library store's layers are the nodes of `Design.libraryStore` (its roots: the store's
+//! The library store's layers are the nodes of `Mockup.libraryStore` (its roots: the store's
 //! children); the store root is no object ([`crate::store`]).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
@@ -52,8 +52,8 @@ pub(crate) fn settings(doc: &Document) -> KdmResult<Map<String, Value>> {
     let mut shell = Document::without_pages(doc.name.clone());
     shell.kind = doc.kind;
     shell.document_colors.clone_from(&doc.document_colors);
-    // The library links and the copies' records are objects of their own (`Design.libraries`,
-    // `Design.libraryCopies`); the store's id stays a setting.
+    // The library links and the copies' records are objects of their own (`Mockup.libraries`,
+    // `Mockup.libraryCopies`); the store's id stays a setting.
     shell.libraries = Arc::new(kition_mockup_doc::Libraries { store: doc.libraries.store, ..Default::default() });
     shell.color_profile = doc.color_profile;
     shell.image_presets.clone_from(&doc.image_presets);
@@ -87,7 +87,7 @@ pub(crate) fn settings(doc: &Document) -> KdmResult<Map<String, Value>> {
 
 /// Writes a whole document into a fresh KDM state's creating transaction.
 pub fn write_document(tx: &mut Tx<'_>, doc: &Document, ids: &mut Ids, blobs: &mut dyn BlobSink) -> KdmResult<()> {
-    tx.create_with_id("Design", &root_id(), Map::new())?;
+    tx.create_with_id("Mockup", &root_id(), Map::new())?;
     *ids = Ids::default();
     Writer { tx, ids, blobs, wrote: true }.write(None, doc).map(|_| ())
 }
@@ -117,7 +117,7 @@ fn store_layers(doc: &Document) -> BTreeSet<NodeId> {
     doc.library_store().map(|s| doc.subtree(s).into_iter().filter(|id| *id != s).collect()).unwrap_or_default()
 }
 
-/// The children of the library store's root (`Design.libraryStore`'s roots).
+/// The children of the library store's root (`Mockup.libraryStore`'s roots).
 fn store_children(doc: &Document) -> &[NodeId] {
     doc.library_store().and_then(|s| doc.node(s)).map_or(&[][..], |n| &n.children[..])
 }

@@ -11,7 +11,7 @@ import { HeldEdit, installLeases, leaseDispatch, leaseHolds } from './leaseDispa
 const ME = { principalId: 'me', name: 'Me', self: true }
 const ANN = { principalId: 'ann', name: 'Ann', color: '#bd4776', self: false }
 const LAYER = JSON.stringify({ type: 'object', page: 'page-1', id: 'layer-1' })
-const SETTING = JSON.stringify({ type: 'object', page: 'design', id: 'settings/color_profile' })
+const SETTING = JSON.stringify({ type: 'object', page: 'mockup', id: 'settings/color_profile' })
 
 const t = (key, values = {}) => `${key}${values.name ? ` ${values.name}` : ''}`
 

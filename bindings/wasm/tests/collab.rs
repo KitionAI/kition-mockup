@@ -745,7 +745,7 @@ fn design_part(state: &Value) -> Value {
     let mut state = state.clone();
     let objects = state["objects"].as_object_mut().unwrap();
     objects.retain(|_, object| object["$type"] != "CommentThread" && object["$type"] != "Comment");
-    let root = objects.values_mut().find(|object| object["$type"] == "Design").unwrap().as_object_mut().unwrap();
+    let root = objects.values_mut().find(|object| object["$type"] == "Mockup").unwrap().as_object_mut().unwrap();
     root.remove("comments");
     if let Some(settings) = root.get_mut("settings").and_then(Value::as_object_mut) {
         settings.remove("name");

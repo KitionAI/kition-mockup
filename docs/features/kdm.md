@@ -33,7 +33,7 @@ open (no migration).
 
 | Type | Fields (kind) | From the engine |
 | --- | --- | --- |
-| `Design` (root, id `design`) | `settings` (map), `nodes` (tree of `Node`), `styles` (list of `Style`), `collections` (list of `Collection`), `variables` (list of `Variable`), `images` (list of `Image`), `libraries` (list of `Library`), `libraryStore` (tree of `Node`), `libraryCopies` (list of `LibraryCopy`) | `Document` |
+| `Mockup` (root, id `mockup`) | `settings` (map), `nodes` (tree of `Node`), `styles` (list of `Style`), `collections` (list of `Collection`), `variables` (list of `Variable`), `images` (list of `Image`), `libraries` (list of `Library`), `libraryStore` (tree of `Node`), `libraryCopies` (list of `LibraryCopy`) | `Document` |
 | `Node` | `key` (integer, read-only and optional: the layer's tool id, below), `name` (string), `hidden`, `locked` (boolean), `opacity` (number), `kind` (json), `frame` (json), `text` (text with marks, section 2.4), `fills`, `strokes` (lists of `Paint`), `effects` (list of `Effect`), `stroke`, `corners`, `layout`, `childLayout`, `constraints`, `prototype`, `bindings`, `instance`, `dev`, `props` (json), `mirrors` (integer; all registers but `kind` optional) | `Node` |
 | `Paint`, `Effect` | `paint` / `effect` (json: the engine's paint or effect), `bound` (map: the variable bound to a field inside it, by that field: `color`, `stops/1/color`, `radius`) | `Paint`, `Effect` and the `fills/<i>/…`, `strokes/<i>/…`, `effects/<i>/…` keys of `Node.bound` |
 | `Style` | `key`, `name` (string), `value` (json), `props` (json, optional) | `Style` |
@@ -51,13 +51,13 @@ existing type later).
 ### 2.1 The node tree
 
 - **One document-level tree.** Every layer of every page is a `Node` object named by one node of
-  `Design.nodes`; a page is a root. The tree's parent is the layer's parent and the siblings' order
+  `Mockup.nodes`; a page is a root. The tree's parent is the layer's parent and the siblings' order
   is the layers' order (bottom first, as `Node.children`). A move to another frame, another page,
   a group, an ungroup and a reorder are each one tree move: concurrent moves never duplicate a
   layer or form a cycle. Pages are the roots in order.
 - **The library store's own tree (F16).** The layers of the library store (the hidden
   page-kind root `Libraries.store` names, never listed in `pages`, that holds the read-only copies
-  of library components) are the nodes of `Design.libraryStore`, whose roots are the store's
+  of library components) are the nodes of `Mockup.libraryStore`, whose roots are the store's
   children in order. The store root itself is no object: its id is the `libraries` setting's
   `store` and its registers are the `libraryStore` setting. A layer never moves between the two
   trees (a command that moved one would make it again in the other tree, with a new object).
@@ -98,7 +98,7 @@ existing type later).
 
 ### 2.2 Identity: engine ids are data
 
-- Every object has a KDM id the KDM generates (UUID v7, M8); the root is `design`.
+- Every object has a KDM id the KDM generates (UUID v7, M8); the root is `mockup`.
 - **The engine's ids are stored as data** (`Node.key`, `Style.key`, `Collection.key`,
   `Mode.key`, `Variable.key`, `CommentThread.key`): every KDM state reads the same
   `NodeId`, `StyleId`, `VariableId`, `CollectionId` and `ModeId` for the same object. So every
@@ -252,7 +252,7 @@ making `Node.kind` optional would misstate the model. All 100 generated tasks ea
 
 ### 2.3 Styles, variables, modes, images, settings, comments
 
-- **Styles** are objects in `Design.styles` (`value`: the style's type and data; `props`: its
+- **Styles** are objects in `Mockup.styles` (`value`: the style's type and data; `props`: its
   description and bound variables). A rename and a use both survive: layers link by key.
 - **Variables**: `Collection` objects hold their modes as a list of `Mode` objects (two people
   adding a mode each keep theirs); a `Variable`'s values are a map keyed by mode id, so values of
@@ -269,7 +269,7 @@ making `Node.kind` optional would misstate the model. All 100 generated tasks ea
   its bundles hold them (`docs/architecture.md`, "The `.kmockup` file"). An
   image placed, pasted, dropped or chosen as a fill is kept in the host's store first, and refused
   with a notice where the host keeps no assets.
-- **Settings** (`Design.settings`, one key each, last writer wins per key): `name`, `kind`,
+- **Settings** (`Mockup.settings`, one key each, last writer wins per key): `name`, `kind`,
   `color_profile`, `document_colors`, `libraries` (the id of the library store's root; not the
   links or the copies' records, below), `libraryStore` (the store root's registers, as a node's),
   `image_presets`,
@@ -277,7 +277,7 @@ making `Node.kind` optional would misstate the model. All 100 generated tasks ea
   milliseconds), `vote`, one key per voter's ballot (`votes/<voter>`), and any document-level key
   a newer engine writes. `docs/format.md` describes every value.
 - **Library links**: each library the design uses (the engine's enabled libraries) is a
-  `Library` object in `Design.libraries`, in the order the Libraries view lists them: `key` is the
+  `Library` object in `Mockup.libraries`, in the order the Libraries view lists them: `key` is the
   library's id, `path` the library file as the document names it, a workspace path relative to
   the document's folder (or from the workspace root with a leading `/`, never a computer's path:
   `library::lent_path`), so the design keeps its libraries wherever the workspace is. A draft
@@ -287,7 +287,7 @@ making `Node.kind` optional would misstate the model. All 100 generated tasks ea
   reads the files through its host's lent files (`bindings/wasm/src/libraries.rs`).
 - **Library copies**: each record of a copy taken from a library (a component copy's root,
   asset, version and layer ids; a style, collection or variable copy's local id, asset and
-  version) is a `LibraryCopy` object in `Design.libraryCopies`, named by its kind and local id, in
+  version) is a `LibraryCopy` object in `Mockup.libraryCopies`, named by its kind and local id, in
   the engine's order (components, styles, collections, variables). A draft that places library
   components merges with placements made meanwhile (each side's copies are its own objects in
   the one store, with their records); when both placed one component, the repair makes the two
@@ -470,10 +470,10 @@ An author-history query starts on the checkpoint preceding the batches being ins
 | Edit a container | A page scope named `tree:C` covers container C. Each descendant object and order takes an object scope under every ancestor's `tree:C` with its own ID. This includes children created during the grant. Existing descendant object IDs are held too. Sibling objects can be edited independently. |
 | Add an ordinary shape or text object | A fresh object ID needs no grant. |
 | Change layer or frame order, group, reparent or delete | An object scope with ID `order:C` names container C's sibling order. A reparent takes both orders. Deletion takes the removed objects too. |
-| Add, duplicate, move or delete a page | The root order uses page `design` and ID `order:design`. Moving or deleting an existing page also takes its page scope. |
-| Edit a thread, style or variable | An object scope names the durable resource. A thread uses its page. Shared styles and variables use `design`. |
-| Change a variable collection or mode, an image, a library link, a library copy or a layer of the library store | `{"type":"object","page":"design","id":O}` for each existing object O the command's transaction would write. Removing or reordering the library store's own children also takes `order:libraryStore`. |
-| Change a document setting (document colours, colour profile, image presets, annotation categories, the timer, the vote, a ballot) | `{"type":"object","page":"design","id":"settings/<key>"}` for each `Design.settings` key the transaction would set or delete. |
+| Add, duplicate, move or delete a page | The root order uses page `mockup` and ID `order:mockup`. Moving or deleting an existing page also takes its page scope. |
+| Edit a thread, style or variable | An object scope names the durable resource. A thread uses its page. Shared styles and variables use `mockup`. |
+| Change a variable collection or mode, an image, a library link, a library copy or a layer of the library store | `{"type":"object","page":"mockup","id":O}` for each existing object O the command's transaction would write. Removing or reordering the library store's own children also takes `order:libraryStore`. |
+| Change a document setting (document colours, colour profile, image presets, annotation categories, the timer, the vote, a ballot) | `{"type":"object","page":"mockup","id":"settings/<key>"}` for each `Mockup.settings` key the transaction would set or delete. |
 
 The scopes are planned from what the command's trial run on the planning copy would write: the
 engine runs it there, and the KDM state's draft records the difference without keeping it
@@ -508,23 +508,23 @@ merge, one Redo the repaired state. A draft's preview (`compareChanges`) runs it
 it shows what accepting the draft gives. Every rule depends on the state alone. A repair drops, clears,
 renames or moves; it inserts only under an object id derived from the state (V8, V12), and it
 sets a setting only to values derived from the state (V10). The tree rules (V3, V4, V5) hold for
-both trees, `Design.nodes` and
-`Design.libraryStore`.
+both trees, `Mockup.nodes` and
+`Mockup.libraryStore`.
 
 | # | State | Repair |
 | --- | --- | --- |
 | V1 | A list entry naming no live object (styles, collections, variables, images, comments, a collection's modes, a thread's comments) | drop the entry |
 | V2 | The same object twice in one list | keep the first |
 | V3 | Two objects of one type with the same engine key, a layer with the library store root's key (the `libraries` setting's `store`, else V10's), or a layer without a key (a model batch made it) | the one whose object id sorts later (every such layer, for the store's key) gets a key derived from its object id that no live object of the type has, nor one this repair gave before (a layer without a key gets one first, in object id order; nodes and comment ids: a number in the reserved id space `2^21 - 1`, the hash of the object id, else of `<id>#1`, `#2`, …, the store root's key counted as taken; others: the key plus `~` and the object id's first 8 characters, else plus `~1`, `~2`, …), in key order |
-| V4 | A layer whose parent is not a container (a concurrent type change), or a root of `Design.nodes` that is no page (a layer with no container ancestor, or one a peer wrote there) | move it to the nearest container ancestor, last; a root that is no page (after V8) moves into the first page that is not a divider (else the first page), last, in tree order |
+| V4 | A layer whose parent is not a container (a concurrent type change), or a root of `Mockup.nodes` that is no page (a layer with no container ancestor, or one a peer wrote there) | move it to the nearest container ancestor, last; a root that is no page (after V8) moves into the first page that is not a divider (else the first page), last, in tree order |
 | V5 | A `Node` object no tree node names (created under a page deleted concurrently) | delete it (delete wins over edit) |
 | V6 | A `CommentThread` with no comments | delete it |
 | V7 | (gone with the plain model: a tree holds an object once, `Tx::tree_create` refuses a second node) | — |
 | V8 | No page left that is not a divider (a draft deleted one of the last two pages while the document deleted the other; the engine refuses deleting the last one locally) | add an empty page (the engine's new page, "Page 1") as the last root, object id `page-` plus a 64-bit FNV-1a hash of the sorted object ids of the tree's roots (the deleted pages included), key in the repair space (probed past live keys, as V3); nothing when that id is taken |
 | V9 | Two `Library` objects with one key (a draft added the library file the document added meanwhile) | the object whose id sorts first stays; the others are deleted and their list entries dropped |
-| V10 | Layers in `Design.libraryStore` but no store root in the `libraries` setting (the person who made the store undid it after another added a copy to it) | the setting names the root under the key `2^21 - 1` (the repair space) `<< 32` plus the 32-bit FNV-1a hash of `libraryStore`, and a missing `libraryStore` setting gets the engine's new store's registers; the reader reads the same store before the repair |
+| V10 | Layers in `Mockup.libraryStore` but no store root in the `libraries` setting (the person who made the store undid it after another added a copy to it) | the setting names the root under the key `2^21 - 1` (the repair space) `<< 32` plus the 32-bit FNV-1a hash of `libraryStore`, and a missing `libraryStore` setting gets the engine's new store's registers; the reader reads the same store before the repair |
 | V11 | Copies of one library asset taken by a draft and meanwhile: two `LibraryCopy` objects of one kind and local id, or two `Style`, `Collection` or `Variable` objects of one key that a `LibraryCopy` names (run before V1 and V3) | records: the one of the lowest library version stays (then the object id that sorts first), so an update is offered when either copy is older; objects: the one whose id sorts first stays (a collection with its modes); the others are deleted and their list entries dropped |
-| V12 | Copies of one library component placed by a draft and meanwhile: two `LibraryCopy` objects of kind `component` with one library and asset whose root layers are in the store (run after V11, before V1, V3 and V10) | one new copy replaces them (F17): the copy of the lowest library version (then the record whose object id sorts first) is made again under object ids derived from the merged records' sorted ids (`copy-` plus a 64-bit FNV-1a hash; a layer's adds its old object id), with keys in the repair space (probed past live keys and the store root's), as the last root of `Design.libraryStore`, and one record under the derived id at the first merged record's place (`merged` names every merged layer and the aliases the merged records held); the merged copies' layers and records are deleted. Every layer that names a merged copy's layer (main, mirrored layer, instance swap value, preferred component, prototype destination, measurement, pattern source) names the new copy's layer for the same library layer instead, rewriting only those registers (a mirrored layer's is `mirrors`, F18); overrides and the rest stay. A copy left alone points late references to the layers its `merged` names (layers no live layer holds) at its own. When the record's derived id was an object's before (M8 refuses it again), the merge is left out |
+| V12 | Copies of one library component placed by a draft and meanwhile: two `LibraryCopy` objects of kind `component` with one library and asset whose root layers are in the store (run after V11, before V1, V3 and V10) | one new copy replaces them (F17): the copy of the lowest library version (then the record whose object id sorts first) is made again under object ids derived from the merged records' sorted ids (`copy-` plus a 64-bit FNV-1a hash; a layer's adds its old object id), with keys in the repair space (probed past live keys and the store root's), as the last root of `Mockup.libraryStore`, and one record under the derived id at the first merged record's place (`merged` names every merged layer and the aliases the merged records held); the merged copies' layers and records are deleted. Every layer that names a merged copy's layer (main, mirrored layer, instance swap value, preferred component, prototype destination, measurement, pattern source) names the new copy's layer for the same library layer instead, rewriting only those registers (a mirrored layer's is `mirrors`, F18); overrides and the rest stay. A copy left alone points late references to the layers its `merged` names (layers no live layer holds) at its own. When the record's derived id was an object's before (M8 refuses it again), the merge is left out |
 | V13 | Paint and effect objects of a layer deleted since (a redo makes a paint again after another scope deleted its layer), or list entries of a layer's `fills`, `strokes` or `effects` naming a deleted object or an object listed before (run after V12) | the entries are dropped (an object listed twice keeps its first entry, in tree order); `Paint` and `Effect` objects no live layer lists are deleted |
 
 Not repaired: references to deleted objects inside registers (section 2.2), a missing blob
@@ -617,7 +617,7 @@ Measured on an Apple M-series machine (release build, other builds running):
 | F13 | `contractVersion()` stays 1: kition-base's export macro answers `CONTRACT_VERSION` 1 and `@kition/base/editor` and Kition refuse a higher number; the kit is contract 2 by its manifest and its session members, as platform `kits/engine.md` allows | kition-vector, kition-layout |
 | F14 | When concurrent deletes leave no page, the repair adds one empty page (V8) under an object id derived from the state, instead of leaving a design the engine cannot show | KitModel M22 (conflict objects under ids derived from what they are about, kept once when recorded concurrently) and M8 (ids a host chooses) |
 | F15 | Library links are `Library` objects keyed by library id; a library file is named by a workspace path relative to the document (KitLinks HC-P2, E5) and read through lent files | kition-film (clips as relative lent paths), M5 (a container field means a new schema version) |
-| F16 | The schema declares the library store's layers as their own tree (`Design.libraryStore`) and each copy's record as a `LibraryCopy` object (`Design.libraryCopies`). The store root is no object (its id and registers are settings both writers write alike), so concurrent placements never make two roots, and a root of `Design.nodes` is always a page. Rejected: a store root under an id derived from the state (as V8's page): the KDM refuses to create an object again under the id of one deleted earlier, so placing a component after undoing the first placement would fail; and a store root per person merged by a repair would drop the other copies when its maker undid it | M5 (container fields up front, a new schema version), M8 and M22 (deterministic ids, considered), kition-layout (comments declared up front) |
+| F16 | The schema declares the library store's layers as their own tree (`Mockup.libraryStore`) and each copy's record as a `LibraryCopy` object (`Mockup.libraryCopies`). The store root is no object (its id and registers are settings both writers write alike), so concurrent placements never make two roots, and a root of `Mockup.nodes` is always a page. Rejected: a store root under an id derived from the state (as V8's page): the KDM refuses to create an object again under the id of one deleted earlier, so placing a component after undoing the first placement would fail; and a store root per person merged by a repair would drop the other copies when its maker undid it | M5 (container fields up front, a new schema version), M8 and M22 (deterministic ids, considered), kition-layout (comments declared up front) |
 | F17 | Copies of one component placed at once become one copy the repair makes under ids derived from the merged records (V12), with no schema change (the record's `merged` aliases are engine data in its `record` json). Rejected: keeping one of the copies (the lowest object id): each copy is one person's placement, and its maker's undo would delete the kept copy and leave the other person's instances without a main (the repair's own objects are no one's undo step, M12); and keeping both with an update count per component only, which leaves two copies in the store | M22 and M8 (objects under ids derived from what they are about, kept once when made concurrently), V8 |
 | F19 | Paints and effects are `Paint` and `Effect` objects in their layer's lists, each with its value and the bindings of its own fields (`bound`, a map); the writer pairs the engine's paints with objects by equality, then place. Superseded: the lists as `json` registers and bindings by index in `Node.bound` (a concurrent reorder moved a binding to another paint) | kition-sheet (cells as objects), kition-slide (`TextBody` lists) |
 | F20 | Who has read a comment thread (`readBy`) is each person's own and never replicated; each voter's ballot is its own settings key (`votes/<voter>`) | M2 (private state stays out of the KDM state) |

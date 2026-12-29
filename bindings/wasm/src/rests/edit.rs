@@ -294,7 +294,7 @@ fn cut(rest: &mut Rest<'_>) {
 
 /// Styles and variables: a copy or a removal carries their keys, not their values.
 fn drop_resources(rest: &mut Rest<'_>) {
-    let ids: Vec<Value> = rest.needs.values().map(|(id, _, _)| id.clone()).filter(|id| id.as_str().is_some_and(|s| s != "design")).collect();
+    let ids: Vec<Value> = rest.needs.values().map(|(id, _, _)| id.clone()).filter(|id| id.as_str().is_some_and(|s| s != "mockup")).collect();
     for id in ids {
         rest.drop(id);
     }
@@ -327,7 +327,7 @@ fn paste(rest: &mut Rest<'_>) {
     // Only a foreign clipboard adopts library records. Local copies resolve their named
     // mains/styles/variables above; unrelated library links do not affect their result.
     if copy_local || designs || clip.source.is_none() {
-        rest.drop("design");
+        rest.drop("mockup");
         if !clip.images.is_empty() {
             rest.root(&["images"]);
         }
@@ -985,7 +985,7 @@ fn file(rest: &mut Rest<'_>) {
             if design {
                 return;
             }
-            rest.drop("design");
+            rest.drop("mockup");
             if let Some(page) = rest.node("parent").or_else(|| rest.page()) {
                 rest.need(page.0, &[], false);
             }
@@ -1009,7 +1009,7 @@ fn file(rest: &mut Rest<'_>) {
         "version.restore" => {
             clear(rest, &[]);
             rest.only(
-                "design",
+                "mockup",
                 &["settings", "nodes", "libraryStore", "styles", "collections", "variables", "libraries", "libraryCopies", "images"],
                 false,
             );
@@ -1206,9 +1206,9 @@ fn board(rest: &mut Rest<'_>) {
             let fields = super::vote_fields(rest.design, doc, rest.params);
             let fields: Vec<&str> = fields.iter().map(String::as_str).collect();
             match action {
-                "end" => rest.only("design", &["settings.vote"], false),
+                "end" => rest.only("mockup", &["settings.vote"], false),
                 "start" => {
-                    rest.only("design", &fields, false);
+                    rest.only("mockup", &fields, false);
                     let on_selection = rest.params.get("on").and_then(Value::as_str) == Some("selection") || rest.params.get("ids").is_some();
                     if on_selection {
                         for &target in &targets {
@@ -1217,7 +1217,7 @@ fn board(rest: &mut Rest<'_>) {
                     }
                 }
                 "cast" | "retract" => {
-                    rest.only("design", &fields, false);
+                    rest.only("mockup", &fields, false);
                     let stickies = matches!(doc.vote.as_ref().map(|v| &v.scope), Some(VoteScope::Stickies));
                     if let Some(target) = rest.node("id") {
                         rest.only(target.0, if stickies { &["props.board"] } else { &[] }, true);

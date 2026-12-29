@@ -180,7 +180,7 @@ pub(crate) fn repair(tx: &mut Tx<'_>) -> KdmResult<bool> {
     // V8: no page left to open (a draft deleted one of the last two pages, the document the other).
     let added = keep_a_page(tx)?;
     wrote |= added;
-    // V4 for the roots of `Design.nodes`: a layer there that is no page (after V8, so a page exists).
+    // V4 for the roots of `Mockup.nodes`: a layer there that is no page (after V8, so a page exists).
     // The tree read above still holds unless V4 or V8 changed it.
     wrote |= roots_into_a_page(tx, (!moved && !added).then_some(&entries[..]))?;
     // V10: the store's layers outlive the setting that names the store's root.
@@ -276,7 +276,7 @@ fn is_page(tx: &Tx<'_>, object: &ObjectId) -> bool {
         && serde_json::from_value::<NodeKind>(kind).is_ok_and(|k| matches!(k, NodeKind::Page { .. }))
 }
 
-/// V4 for the roots of `Design.nodes`: every live root that is no page (a layer V4 found no
+/// V4 for the roots of `Mockup.nodes`: every live root that is no page (a layer V4 found no
 /// container ancestor for, or one a peer wrote there) moves into the first page that is not a
 /// divider (else the first page), last, in tree order. Nothing when the tree has no page.
 fn roots_into_a_page(tx: &mut Tx<'_>, entries: Option<&[kition_kit::kdm::TreeEntry]>) -> KdmResult<bool> {

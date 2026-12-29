@@ -563,7 +563,7 @@ fn library_usage(doc: &Document) -> Value {
 }
 
 fn library_local_inputs(doc: &Document, under: &mut Under) {
-    under.premises.push(Premise::on("design").fields(["libraryCopies", "libraries", "~libraryUsage"]).positions(Vec::<String>::new()));
+    under.premises.push(Premise::on("mockup").fields(["libraryCopies", "libraries", "~libraryUsage"]).positions(Vec::<String>::new()));
     let roots = doc
         .libraries
         .components
@@ -648,7 +648,7 @@ fn traversed_inputs(
     if command == "library.publish" {
         // Publishing consumes local assets and their dependency graph, not arbitrary canvas layers.
         let assets = kition_mockup_engine::library::publishable(doc);
-        under.premises.push(Premise::on("design").fields(["~assets", "~published"]).positions(Vec::<String>::new()));
+        under.premises.push(Premise::on("mockup").fields(["~assets", "~published"]).positions(Vec::<String>::new()));
         component_inputs(doc, assets.components, under);
         for style in &doc.styles {
             under.premises.push(Premise::on(style.id.clone()));
@@ -689,7 +689,7 @@ fn audited_inputs(
     let ds = design.ds()?;
     let doc = &ds.doc;
     let design_fields = |under: &mut Under, fields: &[&str]| {
-        under.premises.push(Premise::on("design").fields(fields.iter().copied()).positions(Vec::<String>::new()));
+        under.premises.push(Premise::on("mockup").fields(fields.iter().copied()).positions(Vec::<String>::new()));
     };
     match command {
         // Paste resolves the session clipboard against this file: copied mains become instances,
@@ -1054,7 +1054,7 @@ pub(super) fn inputs(design: &MockupDocument, command: &str, params: &Value) -> 
                     holds.fields(*page, &[], true);
                     under.objects.push(json!(page.0));
                 }
-                under.within.push(Within { parent: json!("design"), field: "nodes".into(), from, to, time: None });
+                under.within.push(Within { parent: json!("mockup"), field: "nodes".into(), from, to, time: None });
             }
         }
         "instance.add" | "instance.swap" | "instance.slotInsert" => {
@@ -1159,7 +1159,7 @@ pub(super) fn inputs(design: &MockupDocument, command: &str, params: &Value) -> 
             if !params.get("else").and_then(kition_mockup_engine::params::bool_of).unwrap_or(false)
                 && ["expression", "condition"].iter().all(|key| params.get(key).is_none_or(Value::is_null))
             {
-                under.premises.push(Premise::on("design").fields(["~defaultCondition"]).positions(Vec::<String>::new()));
+                under.premises.push(Premise::on("mockup").fields(["~defaultCondition"]).positions(Vec::<String>::new()));
             }
         }
         "version.restore" => {
@@ -1167,7 +1167,7 @@ pub(super) fn inputs(design: &MockupDocument, command: &str, params: &Value) -> 
             // replaces the whole design: every node, resource and setting it overwrites.
             component_inputs(doc, doc.pages.iter().copied(), &mut under);
             under.premises.push(
-                Premise::on("design")
+                Premise::on("mockup")
                     .fields(["settings", "nodes", "libraryStore", "styles", "collections", "variables", "libraries", "libraryCopies", "images"])
                     .positions(Vec::<String>::new()),
             );
@@ -1183,12 +1183,12 @@ pub(super) fn inputs(design: &MockupDocument, command: &str, params: &Value) -> 
             } else {
                 vec!["settings.annotationCategories".into()]
             };
-            under.premises.push(Premise::on("design").fields(fields).positions(Vec::<String>::new()));
+            under.premises.push(Premise::on("mockup").fields(fields).positions(Vec::<String>::new()));
         }
         "annotation.add" | "annotation.edit" => {
             if let Some(key) = params.get("category").filter(|key| key.as_str().is_some_and(|s| !s.trim().is_empty())) {
                 under.premises.push(
-                    Premise::on("design")
+                    Premise::on("mockup")
                         .fields([format!("settings.annotationCategories[id={key}]"), format!("settings.annotationCategories[name={key}]")])
                         .positions(Vec::<String>::new()),
                 );
@@ -1207,11 +1207,11 @@ pub(super) fn inputs(design: &MockupDocument, command: &str, params: &Value) -> 
                 })
             };
             if let Some(key) = key {
-                under.premises.push(Premise::on("design").fields([format!("settings.imagePresets[name={key}]")]).positions(Vec::<String>::new()));
+                under.premises.push(Premise::on("mockup").fields([format!("settings.imagePresets[name={key}]")]).positions(Vec::<String>::new()));
                 // Appending checks MAX_PRESETS (cmd/image.rs); replacing an existing
                 // record does not. Other records' contents remain independent.
                 if command == "image.savePreset" && !doc.image_presets.iter().any(|preset| Some(preset.name.as_str()) == key.as_str()) {
-                    under.premises.push(Premise::on("design").fields(["~imagePresetCount"]).positions(Vec::<String>::new()));
+                    under.premises.push(Premise::on("mockup").fields(["~imagePresetCount"]).positions(Vec::<String>::new()));
                 }
             }
         }
@@ -1546,7 +1546,7 @@ fn covered_references(
 ) -> Result<Option<kition_kit::CoveredAt>, String> {
     let mut before = (*design.ds()?.doc).clone();
     for ask in asked {
-        if id(&ask.id).is_some() || ask.id == "design" {
+        if id(&ask.id).is_some() || ask.id == "mockup" {
             continue;
         }
         let Some(key) = ask.id.as_str() else { return Ok(None) };
@@ -1679,7 +1679,7 @@ pub(crate) fn derived(design: &MockupDocument, ids: &[Value], names: &[String]) 
             Some(kition_kit::DerivedValues { id: json!(node.0), values })
         })
         .collect();
-    if ids.is_empty() || ids.iter().any(|id| id == "design") {
+    if ids.is_empty() || ids.iter().any(|id| id == "mockup") {
         let mut values = serde_json::Map::new();
         if names.is_empty() || names.iter().any(|n| n == "textNodes") {
             values.insert("textNodes".into(), json!(doc.nodes().filter(|n| n.kind.text().is_some()).map(|n| n.id).collect::<Vec<_>>()));
@@ -1729,7 +1729,7 @@ pub(crate) fn derived(design: &MockupDocument, ids: &[Value], names: &[String]) 
             values.insert("published".into(), json!(published));
         }
         if !values.is_empty() {
-            out.push(kition_kit::DerivedValues { id: json!("design"), values });
+            out.push(kition_kit::DerivedValues { id: json!("mockup"), values });
         }
     }
     Ok(out)

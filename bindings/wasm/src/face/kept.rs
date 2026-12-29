@@ -689,7 +689,7 @@ fn node_add(doc: &mut MockupDocument, d: &Document, given: &Map<String, Value>) 
 pub(crate) fn neighbour_order(doc: &Document, command: &str, params: &Value) -> Option<kition_kit::RelativeOrder> {
     params.get("before").filter(|v| !v.is_null())?;
     let (parent, siblings): (Value, Vec<NodeId>) = match command {
-        "page.move" | "page.add" => (json!("design"), doc.pages.clone()),
+        "page.move" | "page.add" => (json!("mockup"), doc.pages.clone()),
         "node.reparent" => {
             let parent = NodeId(params.get("parent")?.as_u64()?);
             (json!(parent.0), doc.node(parent)?.children.clone())

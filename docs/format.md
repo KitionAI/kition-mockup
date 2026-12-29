@@ -7,7 +7,7 @@ kition-base's `docs/platform/kit-format-page.md` for what each holds, and
 ## The file and its entries
 
 Kition Mockup edits one kind of file, **`.kmockup`**, its own design file (`kit.json`'s format
-`design`), media type `application/vnd.kition.mockup+zip`. It is the Kition document file of
+`mockup`), media type `application/vnd.kition.mockup+zip`. It is the Kition document file of
 `KitModel` M25 to M27, read and written by kition-base's `kition-container`
 (`crates/formats/format/src/container.rs` holds this format's parameters). A ZIP whose entries are,
 in this order:
@@ -173,9 +173,9 @@ from. Export (`file.export`) writes `.fig`, PNG, JPG, WebP, SVG, PDF and Android
 
 ## Object types
 
-Generated from the kit's `model/schema.json` (`kit.mockup`, schema version 1). The root type is `Design`. A field left out of an object is empty (KitModel M5); a value's kinds are KitModel's field kinds, and a described value has the shape given here (KitModel M31).
+Generated from the kit's `model/schema.json` (`kit.mockup`, schema version 1). The root type is `Mockup`. A field left out of an object is empty (KitModel M5); a value's kinds are KitModel's field kinds, and a described value has the shape given here (KitModel M31).
 
-### `Design`
+### `Mockup`
 
 | Field | Kind | Value | Notes |
 | --- | --- | --- | --- |
@@ -189,7 +189,7 @@ Generated from the kit's `model/schema.json` (`kit.mockup`, schema version 1). T
 | `styles` | list | `Style` |  |
 | `variables` | list | `Variable` |  |
 
-`Design.settings` entries:
+`Mockup.settings` entries:
 
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
@@ -979,7 +979,7 @@ Told apart by `kind`:
 | Member | Value | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `enabled` | array of [`LibraryLink`](#librarylink) |  | required | Always empty here: the libraries used are `Library` objects. |
-| `store` | integer |  |  | The library store's root, whose layers are `Design.libraryStore`. |
+| `store` | integer |  |  | The library store's root, whose layers are `Mockup.libraryStore`. |
 | `components` | array of [`LibraryRecord`](#libraryrecord) |  | required | Always empty here: the copies' records are `LibraryCopy` objects. |
 | `styles` | array of [`LibraryRecord`](#libraryrecord) |  | required | Always empty here. |
 | `collections` | array of [`LibraryRecord`](#libraryrecord) |  |  |  |
@@ -1455,8 +1455,8 @@ word is bold:
   "docId": "01a2496f-21f1-753c-b39d-f745c55bc790",
   "schemaVersion": 1,
   "objects": {
-    "design": {
-      "$type": "Design",
+    "mockup": {
+      "$type": "Mockup",
       "nodes": [[0, "p1"], [1, "f1"], [2, "t1"]],
       "settings": { "documentColors": [], "name": "Card" }
     },
@@ -1503,7 +1503,7 @@ word is bold:
 
 - `kdm`, `kit`, `docId`, `schemaVersion`: the KDM version, the kit, the document's id (the one
   `meta.json` names) and its minimum schema version.
-- `objects`: every object by its id; `design` is the root.
+- `objects`: every object by its id; `mockup` is the root.
 - The root: `nodes` is the layer tree, `[depth, object id]` in order (the page at depth 0, the card
   under it, the text under the card); `settings` holds the file's name and its document colours.
 - The page: `key` 1 is its id as the kit's tools give it; its `kind` holds its background colour,

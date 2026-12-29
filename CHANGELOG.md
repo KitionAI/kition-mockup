@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A design's root object in a `.kmockup` file is `Mockup`, with the id `mockup` (it was `Design`, `design`,
+  as in the new Kition Design). A file written by 0.2.2026122909 does not open.
+
 ## 0.2.2026122909
 
 - Kition Design is now Kition Mockup: the kit is `kit.mockup`, its files end in `.kmockup`, and an

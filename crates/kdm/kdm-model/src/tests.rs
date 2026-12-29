@@ -24,7 +24,7 @@ fn person() -> Origin {
 fn the_schema_parses() {
     let schema = schema().unwrap();
     assert_eq!(schema.kit, "kit.mockup");
-    assert_eq!(schema.root, "Design");
+    assert_eq!(schema.root, "Mockup");
 }
 
 /// The comment types are the reserved ones (KitModel M23): `CommentThread` with its `anchor` typed
@@ -551,7 +551,7 @@ fn the_page_v8_adds_never_takes_a_live_key() {
     assert_eq!(v.nodes().filter(|n| n.name == "S").count(), 1, "the store layer is read");
 }
 
-/// V4: a layer that is a root of `Design.nodes` but no page, or that sits under layers
+/// V4: a layer that is a root of `Mockup.nodes` but no page, or that sits under layers
 /// none of which can hold children, moves into the first page instead of staying a root no page
 /// shows.
 #[test]
@@ -593,7 +593,7 @@ fn a_repaired_style_key_or_comment_id_never_takes_a_live_one() {
             // `key` is the thread's tool id and its id in the engine: creation-only, so a writer
             // gives it with the creation (`write.rs`).
             fields.insert("key".into(), serde_json::json!(key));
-            fields.insert("anchor".into(), serde_json::json!({ "ids": ["design"], "page": page.0.to_string(), "point": { "x": 0.0, "y": 0.0 } }));
+            fields.insert("anchor".into(), serde_json::json!({ "ids": ["mockup"], "page": page.0.to_string(), "point": { "x": 0.0, "y": 0.0 } }));
             fields.insert("resolved".into(), serde_json::json!(false));
             tx.create_with_id("CommentThread", &id, fields)?;
             let mut m = serde_json::Map::new();
@@ -692,7 +692,7 @@ fn a_draft_deleting_the_other_of_the_last_two_pages_leaves_one_page() {
 }
 
 /// V9: a draft adds a library the document added meanwhile (two `Library` objects of one
-/// library: both sides inserted a different object into `Design.libraries`, which merges). The
+/// library: both sides inserted a different object into `Mockup.libraries`, which merges). The
 /// repair keeps one link.
 #[test]
 fn a_draft_adding_a_library_the_document_added_meanwhile_keeps_one_link() {

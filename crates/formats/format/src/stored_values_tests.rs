@@ -846,7 +846,7 @@ fn a_running_timer_stores_its_end_as_a_date() {
     let bytes = save_bytes(&d).unwrap();
     let parts = container::read(&bytes).unwrap();
     let content: Value = serde_json::from_slice(&parts.content).unwrap();
-    let design = objects(&content, "Design")[0];
+    let design = objects(&content, "Mockup")[0];
     assert_eq!(design["settings"]["timer"], json!({ "kind": "running", "ends": "2026-12-06T03:39:47.123Z" }), "{}", design["settings"]);
     let (back, _) = crate::load_bytes(&bytes).unwrap();
     assert_eq!(back.timer, Some(BoardTimer::Running { ends: 1_796_528_387_123 }));

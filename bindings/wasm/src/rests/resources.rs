@@ -1098,7 +1098,7 @@ fn import(h: &mut Hold<'_, '_>, params: &Value) {
     let Some((src, _)) = given.as_ref().and_then(kition_mockup_format::rest::read_variables) else { return };
     // Matching is repeated after reload, including names that no longer match. The pinned SDK
     // cannot replay member-name selectors over object lists or scoped derived queries.
-    h.need("design", &["~variableNames"], false);
+    h.need("mockup", &["~variableNames"], false);
     let mut joined = BTreeSet::new();
     for c in &src.collections {
         let Some(same) = doc

@@ -23,7 +23,7 @@ fn scopes(doc: &MockupDocument, command: &str, params: Value) -> Vec<Value> {
 }
 
 fn on_design(scopes: &[Value]) -> Vec<String> {
-    scopes.iter().filter(|s| s["type"] == "object" && s["page"] == "design").map(|s| s["id"].as_str().unwrap().to_owned()).collect()
+    scopes.iter().filter(|s| s["type"] == "object" && s["page"] == "mockup").map(|s| s["id"].as_str().unwrap().to_owned()).collect()
 }
 
 #[test]

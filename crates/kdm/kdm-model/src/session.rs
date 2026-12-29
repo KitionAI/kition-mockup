@@ -24,7 +24,7 @@ use crate::{Result, kit_err, schema, validate, write_changes, write_document};
 pub struct Planned {
     /// The existing objects written (changed or deleted) and their types.
     pub objects: Vec<(ObjectId, String)>,
-    /// The `Design.settings` keys set or deleted.
+    /// The `Mockup.settings` keys set or deleted.
     pub settings: Vec<String>,
 }
 
@@ -163,7 +163,7 @@ impl MockupSession {
     }
 
     /// What recording `after` would write, without writing it: the existing objects the
-    /// transaction would change or delete, with their types, and the `Design.settings` keys it
+    /// transaction would change or delete, with their types, and the `Mockup.settings` keys it
     /// would set or delete. The live session's leases are planned from it (`bindings/wasm`
     /// `live.rs`): every object and every setting a command writes is a scope. The diff is the one
     /// [`MockupSession::record`] writes, made on a draft of the KDM state that is then dropped;

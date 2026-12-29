@@ -21,7 +21,7 @@
 //! the command's target parameter), the editor state it reads (`selection`, `part`, `mode`), and
 //! for each object what the write rests on: its fields (`*` every field, `-` none: only that it is
 //! there; registers `name`, `fills`, `frame`, `layout`, `childLayout`, `kind`, `bindings.bound`,
-//! `props.<key>`..., derived `~area`, `~hierarchy`; the root `design`'s `settings.<key>`, lists and
+//! `props.<key>`..., derived `~area`, `~hierarchy`; the root `mockup`'s `settings.<key>`, lists and
 //! derived values) and whether its place in the layer tree matters. Besides objects:
 //! `slot:$F` (a place among `$F`'s children that an index names) and `picks` (what is under a
 //! point, told by asking the kit). What the guard holds is computed as it does ([`held`]): the
@@ -457,7 +457,7 @@ fn field_set(fields: &str) -> Option<BTreeSet<String>> {
 
 type Holds = BTreeMap<String, (Option<BTreeSet<String>>, bool)>;
 
-/// The role an id or key names (`design`: the design's root), else the value itself.
+/// The role an id or key names (`mockup`: the design's root), else the value itself.
 fn name_of(value: &Value, roles: &[(&'static str, Value)]) -> String {
     let number =
         value.as_str().and_then(|text| kition_mockup_kdm::text_node(text).map(|n| n.0).or_else(|| text.parse::<u64>().ok())).map(|n| json!(n));
@@ -603,7 +603,7 @@ fn held(row: &Row, command: &KitCommand) -> Result<(BTreeSet<String>, Holds), St
         for premise in &under.premises {
             static SCHEMA: OnceLock<Value> = OnceLock::new();
             let schema = SCHEMA.get_or_init(|| serde_json::from_str(kition_mockup_kdm::SCHEMA_JSON).unwrap());
-            let ty = if is_layer(&premise.id) { "Node" } else { "Design" };
+            let ty = if is_layer(&premise.id) { "Node" } else { "Mockup" };
             for field in premise.fields.iter().flatten().filter_map(|field| field.strip_prefix('~')) {
                 let name = field.split('.').next().unwrap();
                 if schema["types"][ty]["derived"].get(name).is_none() {
@@ -1081,7 +1081,7 @@ const ROWS: &[Row] = &[
     // object.releaseMask: sets the mask flag off (replaced, not read)
     r("object.releaseMask", r##"{"ids": ["$E"]}"##, &[], "", &[("$E", "props.isMask", false)]),
     // UNSURE: object.setThumbnail: scans every layer's plugin_data to remove the old thumbnail marker, then marks $X; the other layers' plugin_data is read but cannot be listed by role
-    r("object.setThumbnail", r##"{"id": "$X"}"##, &[], "", &[("$X", "props.pluginData", false), ("design", "nodes", false)]),
+    r("object.setThumbnail", r##"{"id": "$X"}"##, &[], "", &[("$X", "props.pluginData", false), ("mockup", "nodes", false)]),
     // object.flipH: mirrors about the centre of the targets' world box: reads world boxes and transforms
     r("object.flipH", r##"{"ids": ["$E"]}"##, &[], "", &[("$E", "frame", true)]),
     // object.flipH on several: about the centre of their combined world box
@@ -2655,7 +2655,7 @@ const ROWS: &[Row] = &[
         &[],
         "",
         &[
-            ("design", "~textNodes", false),
+            ("mockup", "~textNodes", false),
             ("$T", "kind,text,frame.width,frame.height", false),
             ("$KT", "kind,text,frame.width,frame.height", false),
             ("$IT", "kind,text,frame.width,frame.height", false),
@@ -3424,7 +3424,7 @@ const ROWS: &[Row] = &[
         "",
         &[
             // review: library.rs:429 copies the document name into the manifest.
-            ("design", "settings.name,~assets,~published", false),
+            ("mockup", "settings.name,~assets,~published", false),
             ("$K", "*", true),
             ("$KT", "*", true),
             ("$Set", "*", true),
@@ -3445,7 +3445,7 @@ const ROWS: &[Row] = &[
         r##"{"include": ["$K"]}"##,
         &[],
         "",
-        &[("design", "settings.name,~published", false), ("$K", "*", true), ("$KT", "*", true)],
+        &[("mockup", "settings.name,~published", false), ("$K", "*", true), ("$KT", "*", true)],
     ),
     // library.add: the library FILE at the path (lent bytes: manifest id/name/version); this file's published id refuses; the existing link with that id compared (path, name) and kept (here nothing changes)
     r(
@@ -3453,7 +3453,7 @@ const ROWS: &[Row] = &[
         r##"{"path": "libraries/Buttons.kmockup"}"##,
         &[],
         "",
-        &[("$Lib", "name,path", false), ("design", "libraries,~published", false)],
+        &[("$Lib", "name,path", false), ("mockup", "libraries,~published", false)],
     ),
     // library.swap: Other.kmockup linked by the step; prune(from) reads every node's mains/style links/bindings; A's copies in use ($LK via $LI) matched by name to TO's published assets (TO's file: "Primary" imported), $LI swapped (kind replaced, layers matched/overrides carried)
     // Reviewed after behavior tests: assets::library::prune follows reference membership, not
@@ -3466,7 +3466,7 @@ const ROWS: &[Row] = &[
         "",
         &[
             ("$Lib", "name", false),
-            ("design", "libraries,libraryCopies,~libraryUsage", false),
+            ("mockup", "libraries,libraryCopies,~libraryUsage", false),
             ("$LI", "kind,instance,name,mirrors", false),
             ("$LK", "*", false),
         ],
@@ -3479,7 +3479,7 @@ const ROWS: &[Row] = &[
         r##"{"id": "Buttons"}"##,
         &[],
         "",
-        &[("$Lib", "name", false), ("$LI", "kind,bindings,prototype", false), ("$LK", "-", false), ("design", "libraryCopies,~libraryUsage", false)],
+        &[("$Lib", "name", false), ("$LI", "kind,bindings,prototype", false), ("$LK", "-", false), ("mockup", "libraryCopies,~libraryUsage", false)],
     ),
     // library.acceptUpdates: all enabled links; each FILE's manifest versions vs the copy records (stale copies re-imported in place); link version/name replaced when they differ; prune
     // Reviewed after behavior tests: prune scans instance, style and variable references;
@@ -3491,7 +3491,7 @@ const ROWS: &[Row] = &[
         "",
         &[
             ("$Lib", "name,path,version", false),
-            ("design", "libraries,libraryCopies,~libraryUsage", false),
+            ("mockup", "libraries,libraryCopies,~libraryUsage", false),
             ("$LK", "*", true),
             ("$LI", "kind,instance", false),
         ],
@@ -3506,7 +3506,7 @@ const ROWS: &[Row] = &[
         "",
         &[
             ("$Lib", "name,path,version", false),
-            ("design", "libraryCopies,~libraryUsage", false),
+            ("mockup", "libraryCopies,~libraryUsage", false),
             ("$LK", "*", true),
             ("$LI", "kind,instance", false),
         ],
@@ -3517,7 +3517,7 @@ const ROWS: &[Row] = &[
         r##"{"library": "Buttons", "component": "Primary", "x": 2000, "y": 1500}"##,
         &[],
         "part",
-        &[("$Lib", "name,path", false), ("design", "libraryCopies", false), ("$LK", "*", true), ("picks", DROP_PICKS, false)],
+        &[("$Lib", "name,path", false), ("mockup", "libraryCopies", false), ("$LK", "*", true), ("picks", DROP_PICKS, false)],
     ),
     // library.place: no point: the view's centre
     r(
@@ -3527,7 +3527,7 @@ const ROWS: &[Row] = &[
         "part,mode",
         &[
             ("$Lib", "name,path", false),
-            ("design", "libraryCopies", false),
+            ("mockup", "libraryCopies", false),
             ("$LK", "*", true),
             ("picks", DROP_PICKS, false),
             ("$D", "frame,hidden,locked,kind,layout", false),
@@ -3543,7 +3543,7 @@ const ROWS: &[Row] = &[
         "part",
         &[
             ("$Lib", "name,path", false),
-            ("design", "libraryCopies", false),
+            ("mockup", "libraryCopies", false),
             ("$LK", "*", true),
             ("picks", SWAP_PICKS, false),
             ("$I", "kind,instance,frame,hidden,locked,bindings.varModes", false),
@@ -3556,7 +3556,7 @@ const ROWS: &[Row] = &[
         r##"{"library": "Buttons", "component": "Primary"}"##,
         &[],
         "",
-        &[("$Lib", "name,path", false), ("design", "libraryCopies", false), ("$LK", "-", false)],
+        &[("$Lib", "name,path", false), ("mockup", "libraryCopies", false), ("$LK", "-", false)],
     ),
     // library.applyStyle: FILE's published style "Lib Blue" copied (record), then style.apply fill: $R's fills replaced, styles.fill set, the fill colour binding to $Primary dropped
     r(
@@ -3564,7 +3564,7 @@ const ROWS: &[Row] = &[
         r##"{"library": "Buttons", "style": "Lib Blue", "ids": ["$R"]}"##,
         &[],
         "",
-        &[("$Lib", "name,path", false), ("design", "styles,libraryCopies", false), ("$R", "fills,bindings", false)],
+        &[("$Lib", "name,path", false), ("mockup", "styles,libraryCopies", false), ("$R", "fills,bindings", false)],
     ),
     // library.applyStyle: stroke target, layers from the selection
     r(
@@ -3572,7 +3572,7 @@ const ROWS: &[Row] = &[
         r##"{"library": "Buttons", "style": "Lib Blue", "target": "stroke"}"##,
         &["$E"],
         "selection",
-        &[("$Lib", "name,path", false), ("design", "styles,libraryCopies", false), ("$E", "strokes,bindings", false)],
+        &[("$Lib", "name,path", false), ("mockup", "styles,libraryCopies", false), ("$E", "strokes,bindings", false)],
     ),
     // library.importVariable: FILE's "space" (alias closure) and its collection "Lib Tokens" copied with records
     r(
@@ -3580,7 +3580,7 @@ const ROWS: &[Row] = &[
         r##"{"library": "Buttons", "variable": "space"}"##,
         &[],
         "",
-        &[("$Lib", "name,path", false), ("design", "libraryCopies,collections,variables", false)],
+        &[("$Lib", "name,path", false), ("mockup", "libraryCopies,collections,variables", false)],
     ),
     // library.bindVariable: as importVariable, then variable.bind gap on $F (field_takes: kind/layout scope; bound[gap] written)
     r(
@@ -3588,7 +3588,7 @@ const ROWS: &[Row] = &[
         r##"{"library": "Buttons", "variable": "space", "field": "gap", "ids": ["$F"]}"##,
         &[],
         "",
-        &[("$Lib", "name,path", false), ("design", "libraryCopies,collections,variables", false), ("$F", "kind,layout,bindings", false)],
+        &[("$Lib", "name,path", false), ("mockup", "libraryCopies,collections,variables", false), ("$F", "kind,layout,bindings", false)],
     ),
     // library.aliasVariable: local number variable $S1 (not remote; its type checked against "space"); the copy of FILE's "space" made; $S1's value in its collection's default mode replaced by an alias of it
     s(
@@ -3599,7 +3599,7 @@ const ROWS: &[Row] = &[
         "",
         &[
             ("$Lib", "name,path", false),
-            ("design", "libraryCopies,collections,variables", false),
+            ("mockup", "libraryCopies,collections,variables", false),
             ("$S1", "resolvedType,collection,values", false),
             ("$Colors", "modes", false),
         ],
@@ -3610,7 +3610,7 @@ const ROWS: &[Row] = &[
         r##"{"library": "Buttons", "collection": "Lib Tokens", "mode": "Base", "ids": ["$X"]}"##,
         &[],
         "",
-        &[("$Lib", "name,path", false), ("design", "libraryCopies,collections", false), ("$X", "bindings", false)],
+        &[("$Lib", "name,path", false), ("mockup", "libraryCopies,collections", false), ("$X", "bindings", false)],
     ),
     // library.setVariableMode: no ids, nothing selected: the current page takes the mode
     r(
@@ -3618,7 +3618,7 @@ const ROWS: &[Row] = &[
         r##"{"library": "Buttons", "collection": "Lib Tokens", "mode": "Base"}"##,
         &[],
         "selection,part",
-        &[("$Lib", "name,path", false), ("design", "libraryCopies,collections", false), ("$P1", "bindings", false)],
+        &[("$Lib", "name,path", false), ("mockup", "libraryCopies,collections", false), ("$P1", "bindings", false)],
     ),
     // library.extendCollection: FILE collection + its published variables copied; a new local collection extending the copy (name made unique only)
     r(
@@ -3626,7 +3626,7 @@ const ROWS: &[Row] = &[
         r##"{"library": "Buttons", "collection": "Lib Tokens"}"##,
         &[],
         "",
-        &[("$Lib", "name,path", false), ("design", "libraryCopies,collections,variables", false)],
+        &[("$Lib", "name,path", false), ("mockup", "libraryCopies,collections,variables", false)],
     ),
     // ---- Reading 6 ----
     // image.place: no target/parent: a new image rectangle on the current page (part), on top; reads nothing of other layers
@@ -4145,7 +4145,7 @@ const ROWS: &[Row] = &[
         r##"{"ids": ["$A"], "preset": "vivid"}"##,
         &[],
         "",
-        &[("$A", "fills,bindings.styles,bindings.bound", false), ("design", "settings.imagePresets[name=\"vivid\"]", false)],
+        &[("$A", "fills,bindings.styles,bindings.bound", false), ("mockup", "settings.imagePresets[name=\"vivid\"]", false)],
     ),
     // image.adjust filters only: applied over each image paint's current adjustments
     r(
@@ -4163,7 +4163,7 @@ const ROWS: &[Row] = &[
         r##"{"name": "Mine", "filters": {"exposure": 0.2}}"##,
         &[],
         "",
-        &[("design", "settings.imagePresets[name=\"Mine\"],~imagePresetCount", false)],
+        &[("mockup", "settings.imagePresets[name=\"Mine\"],~imagePresetCount", false)],
     ),
     // image.savePreset from $A's first image paint
     // Reviewed after behavior tests: the source fills and the destination record Mine are inputs.
@@ -4173,7 +4173,7 @@ const ROWS: &[Row] = &[
         r##"{"name": "Mine", "ids": ["$A"]}"##,
         &[],
         "",
-        &[("$A", "fills", false), ("design", "settings.imagePresets[name=\"Mine\"],~imagePresetCount", false)],
+        &[("$A", "fills", false), ("mockup", "settings.imagePresets[name=\"Mine\"],~imagePresetCount", false)],
     ),
     // image.deletePreset: removes presets of that name
     // Reviewed after behavior tests: deletePreset's retain predicate removes only Mine;
@@ -4184,7 +4184,7 @@ const ROWS: &[Row] = &[
         r##"{"name": "Mine"}"##,
         &[],
         "",
-        &[("design", "settings.imagePresets[name=\"Mine\"]", false)],
+        &[("mockup", "settings.imagePresets[name=\"Mine\"]", false)],
     ),
     // variable.update description: replaces props.description (code syntax written back unchanged)
     r("variable.update", r##"{"variable": "$Primary", "description": "Main colour"}"##, &[], "", &[("$Primary", "props.description", false)]),
@@ -4314,9 +4314,9 @@ const ROWS: &[Row] = &[
         &[("$P1", "-", false), ("$Img", "-", false)],
     ),
     // file.rename: replaces the document name
-    r("file.rename", r##"{"name": "Renamed"}"##, &[], "", &[("design", "settings.name", false)]),
+    r("file.rename", r##"{"name": "Renamed"}"##, &[], "", &[("mockup", "settings.name", false)]),
     // file.properties with set: replaces the name (the facts it answers are read, not rested on)
-    r("file.properties", r##"{"set": {"name": "Renamed"}}"##, &[], "", &[("design", "settings.name", false)]),
+    r("file.properties", r##"{"set": {"name": "Renamed"}}"##, &[], "", &[("mockup", "settings.name", false)]),
     // UNSURE: cannot run on the fixture: the converting path rewrites every layer (node_mut), library copy $LK included, so check_read_only (assets/library.rs:1440-1461, run from session/exec.rs:143) refuses it whenever a library copy exists
     // file.colorProfile: convert (default): every colour value of every layer, page, style, variable and the document colours is converted, then the profile set
     n(
@@ -4326,7 +4326,7 @@ const ROWS: &[Row] = &[
         &[],
         "",
         &[
-            ("design", "settings.colorProfile,settings.documentColors", false),
+            ("mockup", "settings.colorProfile,settings.documentColors", false),
             ("$P1", "kind", false),
             ("$P2", "kind", false),
             ("$D", "fills,strokes,effects,props.grids,prototype.interactions", false),
@@ -4356,7 +4356,7 @@ const ROWS: &[Row] = &[
         ],
     ),
     // file.colorProfile: convert false: only the profile changes (values kept and reinterpreted); the current profile decides whether anything changes
-    r("file.colorProfile", r##"{"profile": "displayP3", "convert": false}"##, &[], "", &[("design", "settings.colorProfile", false)]),
+    r("file.colorProfile", r##"{"profile": "displayP3", "convert": false}"##, &[], "", &[("mockup", "settings.colorProfile", false)]),
     // dev.resolveChange: a ready-for-dev frame changed since marked goes back to Ready for dev: reads and writes its dev status/changed flag/note
     // Reviewed after behavior tests: resolving blesses the current subtree and drops its
     // comparison snapshot (derived::mark_dev_changes); a newly changed descendant must refuse it.
@@ -4392,7 +4392,7 @@ const ROWS: &[Row] = &[
         r##"{"snapshot": "$Ver"}"##,
         &[],
         "",
-        &[("design", "settings,nodes,libraryStore,styles,collections,variables,libraries,libraryCopies,images", false)],
+        &[("mockup", "settings,nodes,libraryStore,styles,collections,variables,libraries,libraryCopies,images", false)],
     ),
     // page.add: a new page appended last, with the current page's background; it becomes the current page
     r("page.add", r##"{"name": "Page 3"}"##, &[], "part", &[("$P1", "kind", false)]),
@@ -4435,7 +4435,7 @@ const ROWS: &[Row] = &[
         ],
     ),
     // page.move: the page goes to the index in the page list without it (what is at that place matters); its own place is replaced
-    r("page.move", r##"{"id": "$P2", "index": 0}"##, &[], "", &[("$P2", "-", true), ("slot:design", "-", true)]),
+    r("page.move", r##"{"id": "$P2", "index": 0}"##, &[], "", &[("$P2", "-", true), ("slot:mockup", "-", true)]),
     // page.setBackground: by id: the page's background inside its kind
     r("page.setBackground", r##"{"id": "$P2", "color": {"rgb": "#202020"}}"##, &[], "", &[("$P2", "kind", false)]),
     // page.setBackground: without id: the current page
@@ -4520,7 +4520,7 @@ const ROWS: &[Row] = &[
             ("$Primary", "resolvedType,values", false),
             ("$Accent", "resolvedType", false),
             ("$Colors", "modes", false),
-            ("design", "~defaultCondition", false),
+            ("mockup", "~defaultCondition", false),
         ],
     ),
     // proto.conditional.addBlock: an else block: reads only the blocks
@@ -4643,7 +4643,7 @@ const ROWS: &[Row] = &[
             ("$K", "name,kind,dev.codeLinks", false),
             ("$Set", "name", false),
             ("$LK", "name", false),
-            ("design", "~codeOwners.707eab0c23ecbf6e5382ba61a346bc76aefee81303280fc0e08e59df18afbf8a", false),
+            ("mockup", "~codeOwners.707eab0c23ecbf6e5382ba61a346bc76aefee81303280fc0e08e59df18afbf8a", false),
         ],
     ),
     // annotation.add: appends a note to the layer's annotations
@@ -4654,7 +4654,7 @@ const ROWS: &[Row] = &[
         r##"{"id": "$R", "label": "Note", "category": "Development"}"##,
         &[],
         "",
-        &[("$R", "dev.annotations", false), ("design", "settings.annotationCategories", false)],
+        &[("$R", "dev.annotations", false), ("mockup", "settings.annotationCategories", false)],
     ),
     // annotation.add: without id: the first selected layer
     r("annotation.add", r##"{"properties": ["width"]}"##, &["$R"], "selection", &[("$R", "dev.annotations", false)]),
@@ -4677,9 +4677,9 @@ const ROWS: &[Row] = &[
         &[("$R", "dev.annotations", false)],
     ),
     // annotation.addCategory: the whole category list (defaults when unset) plus one, colour the first unused
-    r("annotation.addCategory", r##"{"name": "QA"}"##, &[], "", &[("design", "settings.annotationCategories", false)]),
+    r("annotation.addCategory", r##"{"name": "QA"}"##, &[], "", &[("mockup", "settings.annotationCategories", false)]),
     // annotation.editCategory: by name: rename in the whole list
-    r("annotation.editCategory", r##"{"id": "Development", "name": "Dev"}"##, &[], "", &[("design", "settings.annotationCategories", false)]),
+    r("annotation.editCategory", r##"{"id": "Development", "name": "Dev"}"##, &[], "", &[("mockup", "settings.annotationCategories", false)]),
     // annotation.removeCategory: the list without it; every layer's annotations in it lose their category (every layer's annotations are read to find them)
     s(
         r##"[["annotation.add", {"id": "$R", "label": "Note", "category": "Development"}]]"##,
@@ -4687,7 +4687,7 @@ const ROWS: &[Row] = &[
         r##"{"id": "Development"}"##,
         &[],
         "",
-        &[("design", "settings.annotationCategories", false), ("$R", "dev.annotations", false)],
+        &[("mockup", "settings.annotationCategories", false), ("$R", "dev.annotations", false)],
     ),
     // devResource.add: appends a link to the layer's own dev resources
     r("devResource.add", r##"{"id": "$R", "url": "https://example.com/docs"}"##, &[], "", &[("$R", "dev.devResources", false)]),
@@ -4816,7 +4816,7 @@ const ROWS: &[Row] = &[
         &[],
         "",
         &[
-            ("design", "settings.kind", false),
+            ("mockup", "settings.kind", false),
             ("$Conn", "props.board,~hierarchy", true),
             ("$Label", "props.board,layout,~hierarchy", true),
             ("$LabelText", "kind,text,~hierarchy", true),
@@ -4830,7 +4830,7 @@ const ROWS: &[Row] = &[
         r##"{"id": "$Conn", "text": ""}"##,
         &[],
         "",
-        &[("design", "settings.kind", false), ("$Conn", "props.board,~hierarchy", true), ("$Label", "props.board,~hierarchy", true)],
+        &[("mockup", "settings.kind", false), ("$Conn", "props.board,~hierarchy", true), ("$Label", "props.board,~hierarchy", true)],
     ),
     // board.stamp at a page point with its stamp given: author from prefs; only the current page
     b(r##""##, "board.stamp", r##"{"x": 50, "y": 900, "stamp": "heart"}"##, &[], "part,mode", &[]),
@@ -4877,12 +4877,12 @@ const ROWS: &[Row] = &[
         &[("$Shape", "name,props.board,layout,frame,~hierarchy", false), ("slot:$Shape", "kind,frame", true), ("$ShapeText", "kind,text", false)],
     ),
     // board.timer start: overwrites the document timer (settings.timer) from the clock
-    b(r##""##, "board.timer", r##"{"action": "start", "minutes": 5}"##, &[], "", &[("design", "settings.timer", false)]),
+    b(r##""##, "board.timer", r##"{"action": "start", "minutes": 5}"##, &[], "", &[("mockup", "settings.timer", false)]),
     // board.timer pause: reads the running timer
-    b(r##"[["board.timer", {"action": "start"}]]"##, "board.timer", r##"{"action": "pause"}"##, &[], "", &[("design", "settings.timer", false)]),
+    b(r##"[["board.timer", {"action": "start"}]]"##, "board.timer", r##"{"action": "pause"}"##, &[], "", &[("mockup", "settings.timer", false)]),
     // board.vote start: refused while one runs; replaces the vote and clears the ballots (each
     // voter's own settings key; none yet); author from prefs
-    b(r##""##, "board.vote", r##"{"action": "start", "votes": 2}"##, &[], "mode", &[("design", "settings.vote", false)]),
+    b(r##""##, "board.vote", r##"{"action": "start", "votes": 2}"##, &[], "mode", &[("mockup", "settings.vote", false)]),
     // board.vote start on the selection: ids from the selection (layers with a parent)
     b(
         r##""##,
@@ -4890,7 +4890,7 @@ const ROWS: &[Row] = &[
         r##"{"action": "start", "on": "selection"}"##,
         &["$Sticky", "$Shape"],
         "selection,mode",
-        &[("design", "settings.vote", false), ("$Sticky", "-", true), ("$Shape", "-", true)],
+        &[("mockup", "settings.vote", false), ("$Sticky", "-", true), ("$Shape", "-", true)],
     ),
     // board.vote cast on $Sticky: reads the running vote's scope and per-person count and the voter's ballot (its own settings key; existing nodes only); voter from prefs/live
     b(
@@ -4899,7 +4899,7 @@ const ROWS: &[Row] = &[
         r##"{"action": "cast", "id": "$Sticky"}"##,
         &[],
         "mode",
-        &[("design", "settings.vote,settings.votes/You", false), ("$Sticky", "-", true)],
+        &[("mockup", "settings.vote,settings.votes/You", false), ("$Sticky", "-", true)],
     ),
     // board.vote cast with a stickies-only vote: the scope reads the target's props.board
     b(
@@ -4908,10 +4908,10 @@ const ROWS: &[Row] = &[
         r##"{"action": "cast", "id": "$Sticky2"}"##,
         &[],
         "mode",
-        &[("design", "settings.vote,settings.votes/You", false), ("$Sticky2", "props.board", true)],
+        &[("mockup", "settings.vote,settings.votes/You", false), ("$Sticky2", "props.board", true)],
     ),
     // board.vote end: sets the running vote ended
-    b(r##"[["board.vote", {"action": "start"}]]"##, "board.vote", r##"{"action": "end"}"##, &[], "", &[("design", "settings.vote", false)]),
+    b(r##"[["board.vote", {"action": "start"}]]"##, "board.vote", r##"{"action": "end"}"##, &[], "", &[("mockup", "settings.vote", false)]),
     // board.table at a given place: a new table on the current page
     b(r##""##, "board.table", r##"{"rows": 2, "columns": 2, "x": 0, "y": 900}"##, &[], "part", &[]),
     // board.table without x/y: centred in the view
@@ -5026,7 +5026,7 @@ const ROWS: &[Row] = &[
         r##"{}"##,
         &[],
         "mode",
-        &[("design", "settings.kind", false), ("$Ink", "kind", false)],
+        &[("mockup", "settings.kind", false), ("$Ink", "kind", false)],
     ),
     // edit.pickColor during a vector edit: switching to the eyedropper ends the vector edit, reading $V's network
     s(r##"[["vector.edit.begin", {"id": "$V"}]]"##, "edit.pickColor", r##"{}"##, &[], "mode", &[("$V", "kind", false)]),
@@ -5084,7 +5084,7 @@ const ROWS: &[Row] = &[
     // object.releaseMask on the selection: mask flag off
     r("object.releaseMask", r##"{}"##, &["$E"], "selection", &[("$E", "props.isMask", false)]),
     // UNSURE: object.setThumbnail on the selection (first selected): scans every layer's plugin_data, marks $X
-    r("object.setThumbnail", r##"{}"##, &["$X"], "selection", &[("$X", "props.pluginData", false), ("design", "nodes", false)]),
+    r("object.setThumbnail", r##"{}"##, &["$X"], "selection", &[("$X", "props.pluginData", false), ("mockup", "nodes", false)]),
     // object.flipH on the selection (no edit mode): mirrors about the centre of its world box
     r("object.flipH", r##"{}"##, &["$E"], "selection,mode", &[("$E", "frame", true)]),
     // object.flipV on the selection (no edit mode)
@@ -6203,7 +6203,7 @@ const ROWS: &[Row] = &[
         r##"{"library": "Buttons", "variable": "space", "field": "gap"}"##,
         &["$F"],
         "selection",
-        &[("$Lib", "name,path", false), ("design", "libraryCopies,collections,variables", false), ("$F", "kind,layout,bindings", false)],
+        &[("$Lib", "name,path", false), ("mockup", "libraryCopies,collections,variables", false), ("$F", "kind,layout,bindings", false)],
     ),
     // library.setVariableMode: no ids with a selection: the selected frame (not the page) takes the mode
     r(
@@ -6211,7 +6211,7 @@ const ROWS: &[Row] = &[
         r##"{"library": "Buttons", "collection": "Lib Tokens", "mode": "Base"}"##,
         &["$X"],
         "selection",
-        &[("$Lib", "name,path", false), ("design", "libraryCopies,collections", false), ("$X", "bindings", false)],
+        &[("$Lib", "name,path", false), ("mockup", "libraryCopies,collections", false), ("$X", "bindings", false)],
     ),
     // ---- Reading 6: the fallback paths ----
     // fill.add without ids: targets are the selection
@@ -6387,13 +6387,13 @@ const ROWS: &[Row] = &[
         r##"{"name": "Mine"}"##,
         &["$A"],
         "selection",
-        &[("$A", "fills", false), ("design", "settings.imagePresets[name=\"Mine\"],~imagePresetCount", false)],
+        &[("$A", "fills", false), ("mockup", "settings.imagePresets[name=\"Mine\"],~imagePresetCount", false)],
     ),
     // ---- Reading 7: the fallback paths ----
     // page.delete: without id: the current page and everything on it go; the canvas moves to the first page left
     r("page.delete", r##"{}"##, &[], "part", &[("$P1", "-", false)]),
     // page.move: without id: the current page goes to the index in the page list (what is at that place matters)
-    r("page.move", r##"{"index": 1}"##, &[], "part", &[("$P1", "-", true), ("slot:design", "-", true)]),
+    r("page.move", r##"{"index": 1}"##, &[], "part", &[("$P1", "-", true), ("slot:mockup", "-", true)]),
     // proto.interaction.remove: without id: the selection's interaction at the index
     r("proto.interaction.remove", r##"{"index": 0}"##, &["$R"], "selection", &[("$R", "prototype.interactions", false)]),
     // proto.interaction.set: without id: the selection's interaction at the index replaced whole (its navigate to $X must exist)
@@ -6527,7 +6527,7 @@ const ROWS: &[Row] = &[
         &["$Conn"],
         "selection",
         &[
-            ("design", "settings.kind", false),
+            ("mockup", "settings.kind", false),
             ("$Conn", "props.board,~hierarchy", true),
             ("$Label", "props.board,layout,~hierarchy", true),
             ("$LabelText", "kind,text,~hierarchy", true),
