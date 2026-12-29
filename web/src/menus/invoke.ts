@@ -25,30 +25,6 @@ export function setMenusMockupKit(mockupKit: MockupKit) {
   current = mockupKit
 }
 
-const RECENTS_KEY = 'kit.mockup.recentActions'
-/** Upstream `MAX_RECENT_ACTIONS`. */
-export const MAX_RECENTS = 5
-
-/** The palette's Recents (keys such as `command:edit.copy`), newest first. */
-export function recentActions(): string[] {
-  try {
-    const value = JSON.parse(localStorage.getItem(RECENTS_KEY) ?? '[]') as unknown
-    return Array.isArray(value) ? value.filter((key): key is string => typeof key === 'string').slice(0, MAX_RECENTS) : []
-  } catch {
-    return []
-  }
-}
-
-/** Remembers an action run from the palette (upstream `record_recent`). */
-export function recordRecent(key: string) {
-  const list = [key, ...recentActions().filter((other) => other !== key)].slice(0, MAX_RECENTS)
-  try {
-    localStorage.setItem(RECENTS_KEY, JSON.stringify(list))
-  } catch {
-    // No storage in this frame: Recents last for the session only.
-  }
-}
-
 /** Engine commands Dev Mode still runs (upstream `devinspect::dev_mode_allows`, for the edits the catalog marks). */
 const DEV_MODE_OWN = ['annotation.', 'dev.', 'devMode.', 'devResource.', 'codeConnect.', 'comment.']
 

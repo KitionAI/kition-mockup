@@ -6,6 +6,8 @@
   as in the new Kition Design). A file written by 0.2.2026122909 does not open.
 - German, Finnish, Dutch and Swedish name a design's files by their extension, `.kmockup`, and the
   Chinese menu says Save as Kition Mockup.
+- The panels' widths, the pages list's height and the actions and fonts used last are kept in Kition's
+  storage for kits. The sizes and lists kept before are not carried over.
 
 ## 0.2.2026122909
 

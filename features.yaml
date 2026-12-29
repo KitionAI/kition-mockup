@@ -390,6 +390,7 @@ features:
     paths: [crates/engine/engine/src/cmd/view.rs, bindings/wasm/src/query.rs]
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
+    cases: [regressions/issue-kit-storage]
     since: "2026-11-17"
   - id: mockup.tool.canvas
     title: "Canvas tools: move, scale, hand, frame, section, pen and the others"

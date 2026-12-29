@@ -4,6 +4,7 @@
  * layer drag, and the Assets folders that are folded away.
  */
 import { useSyncExternalStore } from 'react'
+import { keepPagesHeight, pagesHeight } from '../kit/stored'
 
 export type LayerDrag = {
   /** The row the drag started on. */
@@ -43,17 +44,6 @@ export type LeftState = {
   libraries: boolean
 }
 
-const HEIGHT_KEY = 'kit.mockup.pagesHeight'
-
-function storedHeight(): number | null {
-  try {
-    const value = JSON.parse(localStorage.getItem(HEIGHT_KEY) ?? 'null') as unknown
-    return typeof value === 'number' && Number.isFinite(value) ? value : null
-  } catch {
-    return null
-  }
-}
-
 let state: LeftState = {
   expanded: new Set(),
   seenSelection: '',
@@ -63,7 +53,7 @@ let state: LeftState = {
   pagesOpen: true,
   pageSearch: false,
   pageFilter: '',
-  pagesHeight: storedHeight(),
+  pagesHeight: pagesHeight(),
   rename: null,
   renamePage: null,
   pagesFocus: false,
@@ -83,13 +73,7 @@ export function leftState(): LeftState {
 export function setLeft(change: Partial<LeftState> | ((now: LeftState) => Partial<LeftState>)) {
   const next = typeof change === 'function' ? change(state) : change
   state = { ...state, ...next }
-  if ('pagesHeight' in next) {
-    try {
-      localStorage.setItem(HEIGHT_KEY, JSON.stringify(state.pagesHeight))
-    } catch {
-      // No storage in this frame: the height lasts for the session.
-    }
-  }
+  if ('pagesHeight' in next) keepPagesHeight(state.pagesHeight)
   for (const listener of listeners) listener()
 }
 
