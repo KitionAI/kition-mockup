@@ -1037,9 +1037,6 @@
 .kui-disclosure-trigger.mockup-style-folder span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 /* The grid view: Tessera's Gallery; a colour tile is paint_swatch (1 px `border` inside, r2), a text tile an "Ag" sample. */
-/* kit-editor's stylesheet (@kition/sdk 0.5.2-stage.41) still has a ribbon gallery under Tessera's
- * Gallery class names (a 60 px flex row of 68 px items), loaded after Tessera's: the grid and the
- * cells' size are put back here until kit-editor drops those rules. */
 .kui-gallery.mockup-style-grid { display: grid; height: auto; overflow: visible; padding: 4px 0 2px 4px; }
 .kui-gallery-item.mockup-style-tile { min-width: 0; max-width: none; padding: 0; border: 0; border-radius: var(--kui-radius-sm); display: grid; place-items: center; }
 /* Hover: a 1 px ring 1 px out. */

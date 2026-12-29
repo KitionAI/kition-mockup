@@ -32,7 +32,7 @@ try {
   assert.deepEqual(opened.at(-1), { link: { path: '/Designs/Kit.kmockup' }, placement: 'tab' }, 'and the host is asked to open it in this tab')
   const bytes = await page.evaluate(() => Array.from(new Uint8Array(window.devHost.files.get('Designs/Kit.kmockup').bytes).slice(0, 38)))
   assert.equal(String.fromCharCode(...bytes.slice(30, 38)), 'mimetype', 'a native .kmockup')
-  console.log('PASS save as Kition design')
+  console.log('PASS save as Kition Mockup')
   await finish()
 } catch (error) {
   await finish(error)

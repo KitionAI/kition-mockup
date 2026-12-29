@@ -7,7 +7,7 @@
 //! - `parity`  menu-catalog coverage → docs/parity/parity-checklist.md
 //! - `version` print the version, or `version set X.Y.Z`
 //! - `wasm`    check the engine crates for wasm32
-//! - `eval`    the layer: eval cases (kition-sdk's tools/eval-cases.mjs; real models). Only a maintainer
+//! - `eval`    the layer: eval cases (kition-base's tools/eval-cases.mjs; real models). Only a maintainer
 //!   starts it (docs/quality.md); agents never do. `eval --dry-run` calls no model
 
 mod layers;
@@ -199,10 +199,10 @@ fn version(sub: Option<&str>, value: Option<&str>) -> bool {
     }
 }
 
-/// The `layer: eval` cases through kition-sdk's runner (`tools/eval-cases.mjs`); its guard asks the
+/// The `layer: eval` cases through kition-base's runner (`tools/eval-cases.mjs`); its guard asks the
 /// person at the terminal before any model call.
 fn eval(args: &[String]) -> bool {
     let root = root();
-    let sdk = std::env::var_os("KITION_SDK_DIR").map(std::path::PathBuf::from).unwrap_or_else(|| root.join("..").join("kition-sdk"));
-    run(Command::new("node").arg(sdk.join("tools").join("eval-cases.mjs")).arg("--repo").arg(&root).args(args))
+    let base = std::env::var_os("KITION_BASE_DIR").map(std::path::PathBuf::from).unwrap_or_else(|| root.join("..").join("kition-base"));
+    run(Command::new("node").arg(base.join("tools").join("eval-cases.mjs")).arg("--repo").arg(&root).args(args))
 }
