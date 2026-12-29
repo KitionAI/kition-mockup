@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.2026122909
+
 - Kition Design is now Kition Mockup: the kit is `kit.mockup`, its files end in `.kmockup`, and an
   agent's tools start with `mockup_`. It does not open `.kdesign` files.
 

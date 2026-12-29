@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*/*", "bindings/*", "tools/xtask"]
 
 [workspace.package]
-version = "0.2.2026122821"
+version = "0.2.2026122909"
 edition = "2024"
 license = "Apache-2.0"
 rust-version = "1.95"
@@ -31,24 +31,24 @@ kition-mockup-docpath = { path = "crates/support/docpath" }
 kition-mockup-kit = { path = "bindings/wasm" }
 
 # kition-base, pinned by commit (one revision for every crate of it)
-kition-kit = { git = "https://github.com/KitionPkg/kition-base", rev = "20d7b3bbdf54dd20b5a04c90c16fcc04fe002776" }
-kition-fontbook = { git = "https://github.com/KitionPkg/kition-base", rev = "20d7b3bbdf54dd20b5a04c90c16fcc04fe002776" }
-kition-media-playback = { git = "https://github.com/KitionPkg/kition-base", rev = "20d7b3bbdf54dd20b5a04c90c16fcc04fe002776" }
-kition-media-assembly = { git = "https://github.com/KitionPkg/kition-base", rev = "20d7b3bbdf54dd20b5a04c90c16fcc04fe002776" }
-kition-headless = { git = "https://github.com/KitionPkg/kition-base", rev = "20d7b3bbdf54dd20b5a04c90c16fcc04fe002776" }
+kition-kit = { git = "https://github.com/KitionPkg/kition-base", rev = "b4634a41be300cfc6f3acc66dfd66bb8fbc3eb98" }
+kition-fontbook = { git = "https://github.com/KitionPkg/kition-base", rev = "b4634a41be300cfc6f3acc66dfd66bb8fbc3eb98" }
+kition-media-playback = { git = "https://github.com/KitionPkg/kition-base", rev = "b4634a41be300cfc6f3acc66dfd66bb8fbc3eb98" }
+kition-media-assembly = { git = "https://github.com/KitionPkg/kition-base", rev = "b4634a41be300cfc6f3acc66dfd66bb8fbc3eb98" }
+kition-headless = { git = "https://github.com/KitionPkg/kition-base", rev = "b4634a41be300cfc6f3acc66dfd66bb8fbc3eb98" }
 # The files the kit brings, beside the program a build writes.
-kition-resources = { git = "https://github.com/KitionPkg/kition-base", rev = "20d7b3bbdf54dd20b5a04c90c16fcc04fe002776" }
+kition-resources = { git = "https://github.com/KitionPkg/kition-base", rev = "b4634a41be300cfc6f3acc66dfd66bb8fbc3eb98" }
 # The Kition document file (`mimetype`, `meta.json`, `content.json`): the `.kmockup` container.
-kition-container = { git = "https://github.com/KitionPkg/kition-base", rev = "20d7b3bbdf54dd20b5a04c90c16fcc04fe002776" }
+kition-container = { git = "https://github.com/KitionPkg/kition-base", rev = "b4634a41be300cfc6f3acc66dfd66bb8fbc3eb98" }
 # The shared document types: every colour is `kdm.Color` (stored, read and taken by commands).
-kition-kdm = { git = "https://github.com/KitionPkg/kition-base", rev = "20d7b3bbdf54dd20b5a04c90c16fcc04fe002776" }
+kition-kdm = { git = "https://github.com/KitionPkg/kition-base", rev = "b4634a41be300cfc6f3acc66dfd66bb8fbc3eb98" }
 # The collaboration budgets (kition-convergence performance mode), for the SDK crate's tests.
-kition-convergence = { git = "https://github.com/KitionPkg/kition-base", rev = "20d7b3bbdf54dd20b5a04c90c16fcc04fe002776" }
-kition-kit-server = { git = "https://github.com/KitionPkg/kition-base", rev = "20d7b3bbdf54dd20b5a04c90c16fcc04fe002776" }
+kition-convergence = { git = "https://github.com/KitionPkg/kition-base", rev = "b4634a41be300cfc6f3acc66dfd66bb8fbc3eb98" }
+kition-kit-server = { git = "https://github.com/KitionPkg/kition-base", rev = "b4634a41be300cfc6f3acc66dfd66bb8fbc3eb98" }
 # A host of kit processes (`HeadlessKit`), for the `file.identity` tests.
-kition-kit-host = { git = "https://github.com/KitionPkg/kition-base", rev = "20d7b3bbdf54dd20b5a04c90c16fcc04fe002776" }
+kition-kit-host = { git = "https://github.com/KitionPkg/kition-base", rev = "b4634a41be300cfc6f3acc66dfd66bb8fbc3eb98" }
 # The kits' agent tools (kition-base's `kition-kits` crate), for the headless kit's end-to-end tests.
-kition-kits = { git = "https://github.com/KitionPkg/kition-base", rev = "20d7b3bbdf54dd20b5a04c90c16fcc04fe002776" }
+kition-kits = { git = "https://github.com/KitionPkg/kition-base", rev = "b4634a41be300cfc6f3acc66dfd66bb8fbc3eb98" }
 
 # foundation
 kurbo = { version = "0.13", features = ["serde"] }
