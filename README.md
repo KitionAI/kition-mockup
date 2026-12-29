@@ -25,6 +25,9 @@ and the same commands. So an agent can read the layers, set a gap or fix what th
 found, and you see the change on the canvas. A write that rests on something you have since
 changed is refused, not lost.
 
+For posters, covers and social posts, see [Kition Design](https://github.com/KitionAI/kition-design). Kition
+Mockup had that name before.
+
 <img src="assets/readme/hero.png" alt="The Mockup editor on a sales dashboard: the Layers panel, the canvas with the revenue chart card selected, and its auto layout settings on the right." width="100%" />
 
 ## What it does
