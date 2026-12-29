@@ -4,6 +4,8 @@
 
 - A design's root object in a `.kmockup` file is `Mockup`, with the id `mockup` (it was `Design`, `design`,
   as in the new Kition Design). A file written by 0.2.2026122909 does not open.
+- German, Finnish, Dutch and Swedish name a design's files by their extension, `.kmockup`, and the
+  Chinese menu says Save as Kition Mockup.
 
 ## 0.2.2026122909
 

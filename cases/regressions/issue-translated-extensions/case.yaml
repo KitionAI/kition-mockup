@@ -1,0 +1,19 @@
+format: 1
+id: regressions/issue-translated-extensions
+feature: mockup.file.import-export
+intent: >-
+  Every translation names the file extensions its English text names. German, Finnish, Dutch and
+  Swedish said a design's files end in .kition-mockup; they end in .kmockup.
+layer: gate
+dimension: function
+source:
+  kind: issue
+  from: a review of the editor's translations (2026-12-28)
+  license: owned
+input: []
+steps:
+  - exec:
+      cmd: [pnpm, --dir, web, exec, node, --test, src/i18n/catalogs.test.mjs]
+expected:
+  - { actual: "out:exec", compare: exit, value: 0 }
+since: "2026-12-28"
