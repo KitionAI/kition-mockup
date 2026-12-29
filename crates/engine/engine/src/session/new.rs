@@ -38,8 +38,8 @@ impl Session {
     }
 
     /// The background a new file's page gets: the dark page colour while the interface is dark.
-    pub fn new_page_background(&self) -> kition_design_color::Color {
-        if self.ui_dark == Some(true) { kition_design_color::Color::DARK_PAGE } else { kition_design_color::Color::DEFAULT_PAGE }
+    pub fn new_page_background(&self) -> kition_mockup_color::Color {
+        if self.ui_dark == Some(true) { kition_mockup_color::Color::DARK_PAGE } else { kition_mockup_color::Color::DEFAULT_PAGE }
     }
 
     /// Tell the engine the interface's theme (the UI does, every frame). The first time, a new
@@ -55,7 +55,7 @@ impl Session {
             let blank = pages.iter().all(|p| {
                 ds.doc.node(*p).is_some_and(|n| {
                     n.children.is_empty()
-                        && matches!(n.kind, kition_design_doc::NodeKind::Page { background, .. } if background == kition_design_color::Color::DEFAULT_PAGE)
+                        && matches!(n.kind, kition_mockup_doc::NodeKind::Page { background, .. } if background == kition_mockup_color::Color::DEFAULT_PAGE)
                 })
             });
             if !(untouched && blank) {
@@ -63,8 +63,8 @@ impl Session {
             }
             let mut doc = (*ds.doc).clone();
             for p in pages {
-                if let Some(kition_design_doc::NodeKind::Page { background, .. }) = doc.node_mut(p).map(|n| &mut n.kind) {
-                    *background = kition_design_color::Color::DARK_PAGE;
+                if let Some(kition_mockup_doc::NodeKind::Page { background, .. }) = doc.node_mut(p).map(|n| &mut n.kind) {
+                    *background = kition_mockup_color::Color::DARK_PAGE;
                 }
             }
             // Still a file without changes.

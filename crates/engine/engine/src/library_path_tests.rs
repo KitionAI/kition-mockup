@@ -8,12 +8,12 @@ use crate::Session;
 fn a_library_is_opened_only_from_this_computer() {
     let mut s = Session::new();
     for path in [
-        r"\\attacker.example\share\lib.kdesign",
-        "//attacker.example/share/lib.kdesign",
-        "file://attacker.example/share/lib.kdesign",
-        r"\\?\UNC\attacker.example\share\lib.kdesign",
+        r"\\attacker.example\share\lib.kmockup",
+        "//attacker.example/share/lib.kmockup",
+        "file://attacker.example/share/lib.kmockup",
+        r"\\?\UNC\attacker.example\share\lib.kmockup",
         r"\\.\pipe\lib",
-        "https://attacker.example/lib.kdesign",
+        "https://attacker.example/lib.kmockup",
     ] {
         let e = s.fetch_library(path, false).expect_err(&format!("{path} must be refused"));
         assert!(e.to_string().contains("only from this computer"), "{path}: {e}");
@@ -24,7 +24,7 @@ fn a_library_is_opened_only_from_this_computer() {
 fn a_local_library_path_is_still_followed() {
     let mut s = Session::new();
     // Refused for being absent, not for where it is: the gate let it through.
-    let missing = std::env::temp_dir().join("kition-design-no-such-library.kdesign");
+    let missing = std::env::temp_dir().join("kition-mockup-no-such-library.kmockup");
     let e = s.fetch_library(&missing.to_string_lossy(), false).expect_err("the file does not exist");
     assert!(!e.to_string().contains("only from this computer"), "a local path must not be refused as remote: {e}");
 }
@@ -32,7 +32,7 @@ fn a_local_library_path_is_still_followed() {
 #[test]
 fn the_library_cache_refuses_a_path_off_this_computer() {
     let mut cache = crate::library::Cache::default();
-    for path in [r"\\attacker.example\share\lib.kdesign", "//attacker.example/share/lib.kdesign"] {
+    for path in [r"\\attacker.example\share\lib.kmockup", "//attacker.example/share/lib.kmockup"] {
         let e = cache.load(path).expect_err(&format!("{path} must be refused"));
         assert!(e.to_string().contains("only from this computer"), "{path}: {e}");
     }

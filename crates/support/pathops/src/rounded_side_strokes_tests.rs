@@ -2,9 +2,9 @@
 //! along a rounded edge, tapers through corners, alignments, inner corners that no longer fit,
 //! smoothing and degenerate weights.
 
-use kition_design_doc::StrokeAlign;
-use kition_design_geom::kurbo::{BezPath, Point, Shape};
-use kition_design_geom::rounded_rect;
+use kition_mockup_doc::StrokeAlign;
+use kition_mockup_geom::kurbo::{BezPath, Point, Shape};
+use kition_mockup_geom::rounded_rect;
 
 use crate::{rect_side_strokes, rounded_side_strokes};
 

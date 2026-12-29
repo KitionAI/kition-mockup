@@ -15,7 +15,7 @@ import { openHand } from './harness.mjs'
 
 const which = process.argv[2] ?? 'chromium'
 const hand = await openHand('hand-clipboard', which)
-const { page, kit, frame, designKit, step, until, part, finish, mod, surface, inspect, run, node, toPage, viewAt, settle } = hand
+const { page, kit, frame, mockupKit, step, until, part, finish, mod, surface, inspect, run, node, toPage, viewAt, settle } = hand
 
 /** A `width` x `height` PNG of one colour. */
 function png(width, height) {
@@ -53,7 +53,7 @@ const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="40"><rec
  * for Cmd+V with that on the system clipboard: whether the editor took it.
  */
 const paste = ({ text = null, html = null, image = null } = {}) =>
-  designKit(
+  mockupKit(
     ({ text, html, image }) => {
       const data = new DataTransfer()
       if (text != null) data.setData('text/plain', text)
@@ -67,7 +67,7 @@ const paste = ({ text = null, html = null, image = null } = {}) =>
   )
 /** Sends the focused element a copy (or cut) event: what the editor put on the clipboard. */
 const copyEvent = (type = 'copy') =>
-  designKit((type) => {
+  mockupKit((type) => {
     const data = new DataTransfer()
     const event = new ClipboardEvent(type, { clipboardData: data, bubbles: true, cancelable: true })
     ;(document.activeElement ?? document.body).dispatchEvent(event)
@@ -77,7 +77,7 @@ const copyEvent = (type = 'copy') =>
 const frameBox = await page.locator('#kit').boundingBox()
 /** Sends drag event `type` carrying `files` at page point `at` to what is there: whether it was taken. */
 const dragEvent = (type, files, at) =>
-  designKit(
+  mockupKit(
     ({ type, files, x, y }) => {
       const data = new DataTransfer()
       for (const file of files) data.items.add(new File([Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0))], file.name, { type: file.type }))
@@ -101,7 +101,7 @@ try {
   const selected = async () => (await inspect()).selection
   /** The view's centre as a document point. */
   const centre = async () => {
-    const [v, area] = await designKit(() => [window.designKit.canvas.current.view(), window.designKit.inspect.area])
+    const [v, area] = await mockupKit(() => [window.mockupKit.canvas.current.view(), window.mockupKit.inspect.area])
     return { x: area.x + v.x + v.width / v.zoom / 2, y: area.y + v.y + v.height / v.zoom / 2 }
   }
   /** A real click on document point (`x`, `y`). */
@@ -121,7 +121,7 @@ try {
   let rect = null
   await part('setup', async () => {
     const pages = (await inspect()).pages.length
-    await kit.getByTestId('design-pages-add').click()
+    await kit.getByTestId('mockup-pages-add').click()
     await until(async () => (await inspect()).pages.length === pages + 1 && (await inspect()).layers === 0, 60)
     await settle()
     await viewAt(1, 300, 200)
@@ -182,7 +182,7 @@ try {
     step('the rectangle is selected', JSON.stringify(await selected()) === JSON.stringify([rect]), JSON.stringify(await selected()))
     const copied = await copyEvent('copy')
     mark = copied.text
-    step('a copy of layers puts the editor\'s mark on the clipboard', copied.prevented && copied.text.startsWith('kition-design://clipboard/'), JSON.stringify(copied))
+    step('a copy of layers puts the editor\'s mark on the clipboard', copied.prevented && copied.text.startsWith('kition-mockup://clipboard/'), JSON.stringify(copied))
     let layers = (await inspect()).layers
     await paste({ text: mark })
     let id = await added(layers + 1)
@@ -200,7 +200,7 @@ try {
     // A cut: the layer goes, its paste brings it back.
     layers = (await inspect()).layers
     const cut = await copyEvent('cut')
-    step('a cut puts the mark on the clipboard and removes the layer', cut.text.startsWith('kition-design://clipboard/') && (await until(async () => (await inspect()).layers === layers - 1, 40)), JSON.stringify({ cut, layers: (await inspect()).layers }))
+    step('a cut puts the mark on the clipboard and removes the layer', cut.text.startsWith('kition-mockup://clipboard/') && (await until(async () => (await inspect()).layers === layers - 1, 40)), JSON.stringify({ cut, layers: (await inspect()).layers }))
     await paste({ text: cut.text })
     step('the cut layer pastes back', await until(async () => (await inspect()).layers === layers, 40), `${(await inspect()).layers} vs ${layers}`)
     // Nothing selected: a copy leaves the clipboard as it is.
@@ -250,7 +250,7 @@ try {
     const files = [{ name: 'dots.png', type: 'image/png', data: PNG }]
     await dragEvent('dragenter', files, point)
     const over = await dragEvent('dragover', files, point)
-    const hint = kit.getByTestId('design-drop-hint')
+    const hint = kit.getByTestId('mockup-drop-hint')
     const shown = await until(async () => ((await hint.textContent().catch(() => '')) ?? '') === 'Drop to import', 30)
     step('a file dragged over the canvas is taken, with a hint over the canvas', over && shown, JSON.stringify({ over, hint: await hint.textContent().catch(() => null) }))
     await dragEvent('dragleave', files, point)
@@ -261,7 +261,7 @@ try {
     const where = await hand.toDoc(point.x, point.y)
     let b = id == null ? null : await box(id)
     step('a dropped image is a new layer whose top-left is where it landed', !!b && near(b.x, where.x) && near(b.y, where.y) && near(b.width, 40) && (await node(id)).fills?.[0]?.kind === 'image', JSON.stringify({ b, where }))
-    step('the hint goes after the drop', await until(async () => (await kit.getByTestId('design-drop-hint').count()) === 0, 30))
+    step('the hint goes after the drop', await until(async () => (await kit.getByTestId('mockup-drop-hint').count()) === 0, 30))
     layers = (await inspect()).layers
     const svgPoint = await toPage(420, 300)
     await drop([{ name: 'shape.svg', type: 'image/svg+xml', data: Buffer.from(SVG).toString('base64') }], svgPoint)
@@ -270,12 +270,12 @@ try {
     b = id == null ? null : await box(id)
     step('a dropped SVG is a frame whose top-left is where it landed', !!b && (await node(id)).kind === 'frame' && near(b.x, svgWhere.x) && near(b.y, svgWhere.y), JSON.stringify({ b, svgWhere }))
     layers = (await inspect()).layers
-    await drop([{ name: 'Other.kdesign', type: '', data: Buffer.from('not opened here').toString('base64') }], await toPage(600, 300))
+    await drop([{ name: 'Other.kmockup', type: '', data: Buffer.from('not opened here').toString('base64') }], await toPage(600, 300))
     await settle(400)
-    const toast = await kit.getByTestId('design-toast').textContent().catch(() => '')
-    step('a dropped document is not imported; the editor says where it opens', (await inspect()).layers === layers && /Other\.kdesign/.test(toast ?? ''), JSON.stringify({ layers: (await inspect()).layers, toast }))
+    const toast = await kit.getByTestId('mockup-toast').textContent().catch(() => '')
+    step('a dropped document is not imported; the editor says where it opens', (await inspect()).layers === layers && /Other\.kmockup/.test(toast ?? ''), JSON.stringify({ layers: (await inspect()).layers, toast }))
     // A file dropped beside the canvas does not take the editor's page away.
-    const panel = await kit.getByTestId('design-pages-add').boundingBox()
+    const panel = await kit.getByTestId('mockup-pages-add').boundingBox()
     const aside = await dragEvent('drop', [{ name: 'note.txt', type: 'text/plain', data: Buffer.from('x').toString('base64') }], { x: panel.x + 2, y: panel.y + 2 })
     step('a file dropped beside the canvas is not opened by the browser', aside)
   })
@@ -289,16 +289,16 @@ try {
       window.devHost.scriptHostPick('tokens.json')
     }, text)
     const picks = await page.evaluate(() => window.devHost.hostPicks.length)
-    await kit.getByTestId('design-rail-variables').click()
-    await until(async () => (await kit.getByTestId('design-variables').count()) === 1)
-    await kit.getByTestId('design-variables-import').click()
-    await until(async () => /Imported/.test((await kit.getByTestId('design-toast').textContent().catch(() => '')) ?? ''), 40)
+    await kit.getByTestId('mockup-rail-variables').click()
+    await until(async () => (await kit.getByTestId('mockup-variables').count()) === 1)
+    await kit.getByTestId('mockup-variables-import').click()
+    await until(async () => /Imported/.test((await kit.getByTestId('mockup-toast').textContent().catch(() => '')) ?? ''), 40)
     const asked = await page.evaluate(() => window.devHost.hostPicks.slice(-1)[0] ?? null)
     step('Local variables\' Import asks the host for a JSON file', (await page.evaluate(() => window.devHost.hostPicks.length)) === picks + 1 && JSON.stringify(asked?.accept ?? []).includes('json'), JSON.stringify(asked))
-    step('the file the host gave is imported', /Imported/.test((await kit.getByTestId('design-toast').textContent().catch(() => '')) ?? ''))
-    await kit.getByTestId('design-variables-close').click()
-    await until(async () => (await kit.getByTestId('design-variables').count()) === 0)
-    step('the editor has no file field of its own', (await designKit(() => document.querySelectorAll('input[type="file"]').length)) === 0)
+    step('the file the host gave is imported', /Imported/.test((await kit.getByTestId('mockup-toast').textContent().catch(() => '')) ?? ''))
+    await kit.getByTestId('mockup-variables-close').click()
+    await until(async () => (await kit.getByTestId('mockup-variables').count()) === 0)
+    step('the editor has no file field of its own', (await mockupKit(() => document.querySelectorAll('input[type="file"]').length)) === 0)
   })
 
   await part('real keys', async () => {

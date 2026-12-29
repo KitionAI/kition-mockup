@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the Design engine (bindings/wasm) to WebAssembly into public/engine (or $DESIGN_ENGINE_OUT),
+# Builds the Mockup engine (bindings/wasm) to WebAssembly into public/engine (or $DESIGN_ENGINE_OUT),
 # where the editor loads it from its own package. Needs wasm-pack, and a C compiler for wasm32
 # (Homebrew's llvm clang on macOS) for the engine's C dependencies.
 set -eu

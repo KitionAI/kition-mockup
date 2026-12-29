@@ -43,7 +43,7 @@ export type LeftState = {
   libraries: boolean
 }
 
-const HEIGHT_KEY = 'kit.design.pagesHeight'
+const HEIGHT_KEY = 'kit.mockup.pagesHeight'
 
 function storedHeight(): number | null {
   try {

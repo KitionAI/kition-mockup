@@ -11,7 +11,7 @@
  *   Backspace move in the composition): none reaches the tools, the editor's keys or the commands.
  */
 import { useEffect, useRef } from 'react'
-import { useView, type DesignKit } from '../kit/context'
+import { useView, type MockupKit } from '../kit/context'
 
 /** The longest composition the engine shows. */
 const MOST = 1000
@@ -39,9 +39,9 @@ function cursorIn(field: HTMLTextAreaElement, text: string) {
 }
 
 /** Shows compositions in the text being edited and keeps their keys from the editor. */
-export function useInputMethod(designKit: DesignKit) {
-  const latest = useRef(designKit)
-  latest.current = designKit
+export function useInputMethod(mockupKit: MockupKit) {
+  const latest = useRef(mockupKit)
+  latest.current = mockupKit
   useEffect(() => {
     // One composition update on its way to the engine at a time; the newest waits behind it.
     let sending = false
@@ -99,7 +99,7 @@ export function useInputMethod(designKit: DesignKit) {
 
   // The text sink at the caret, after every change while a text is edited and every move of the
   // view: the input method opens its candidate window at the field.
-  const { inspect, revision, query } = designKit
+  const { inspect, revision, query } = mockupKit
   const view = useView()
   const editing = inspect.editing === 'text'
   useEffect(() => {

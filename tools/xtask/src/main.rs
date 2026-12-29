@@ -72,7 +72,7 @@ fn test() -> bool {
 }
 
 fn wasm() -> bool {
-    run(cargo().args(["check", "--keep-going", "--target", "wasm32-unknown-unknown", "-p", "kition-design-collab", "-p", "kition-design-engine"]))
+    run(cargo().args(["check", "--keep-going", "--target", "wasm32-unknown-unknown", "-p", "kition-mockup-collab", "-p", "kition-mockup-engine"]))
 }
 
 /// Every asset file must be listed in docs/attribution.md.
@@ -135,7 +135,7 @@ fn parity() -> bool {
         "edit.copyAsPng",
         "edit.copyLink",
     ];
-    let (done, total, missing) = kition_design_engine::catalog::parity(&extra);
+    let (done, total, missing) = kition_mockup_engine::catalog::parity(&extra);
     let pct = done as f64 * 100.0 / total.max(1) as f64;
     // The generation date: the date of the last commit (no clock dependency in xtask).
     let date = Command::new("git")
@@ -147,8 +147,8 @@ fn parity() -> bool {
         .map(|d| d.trim().to_string())
         .unwrap_or_default();
     let mut md = format!(
-        "# Parity checklist\n\n> **Generated:** {date} by `cargo xtask parity`. Do not edit by hand.\n\nKition Design commands registered for the incumbent's main menu and toolbar ({} commands in the engine).\n\n**{done} / {total} menu items ({pct:.1}%)**\n\n",
-        kition_design_engine::all_commands().len()
+        "# Parity checklist\n\n> **Generated:** {date} by `cargo xtask parity`. Do not edit by hand.\n\nKition Mockup commands registered for the incumbent's main menu and toolbar ({} commands in the engine).\n\n**{done} / {total} menu items ({pct:.1}%)**\n\n",
+        kition_mockup_engine::all_commands().len()
     );
     if missing.is_empty() {
         md.push_str("Every catalog item has a command.\n");

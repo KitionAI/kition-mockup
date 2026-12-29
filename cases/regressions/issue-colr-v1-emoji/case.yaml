@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-colr-v1-emoji
-feature: design.object.frames-shapes-text
+feature: mockup.object.frames-shapes-text
 intent: >-
   A colour font whose only colour is COLR v1 paint graphs (kition-resources' Noto Color Emoji) is none of
   the kit's: the renderer draws COLR v0 layers and bitmap strikes, the font's outlines are empty, and
@@ -8,11 +8,11 @@ intent: >-
 layer: gate
 source:
   kind: issue
-  from: Kition Design CI on GitHub's Linux runners
+  from: Kition Mockup CI on GitHub's Linux runners
   license: owned
 input: []
 steps:
-  - cargo-test: { package: kition-design-text, test: build_input, filter: colour_fonts_the_renderer_does_not_draw_are_not_embedded }
+  - cargo-test: { package: kition-mockup-text, test: build_input, filter: colour_fonts_the_renderer_does_not_draw_are_not_embedded }
 expected:
   - actual: out:cargo-test
     compare: exit

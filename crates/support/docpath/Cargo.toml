@@ -1,5 +1,5 @@
 [package]
-name = "kition-design-docpath"
+name = "kition-mockup-docpath"
 description = "Decide whether a file path or file URL stored in a document refers to a local file."
 version.workspace = true
 edition.workspace = true

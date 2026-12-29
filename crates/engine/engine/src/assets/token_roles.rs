@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 
-use kition_design_doc::{Document, Variable, VariableId, VariableType, VariableValue};
+use kition_mockup_doc::{Document, Variable, VariableId, VariableType, VariableValue};
 
 use crate::codegen::num;
 

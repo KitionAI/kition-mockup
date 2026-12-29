@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-tab-to-height
-feature: design.editor.first-ten-minutes
+feature: mockup.editor.first-ten-minutes
 intent: >-
   Typing an exact size in the Design panel, Tab in the W field goes on to the H field. It went to
   the field's Apply variable button, shown at the field's right while the pointer is over it (it
@@ -11,7 +11,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design acceptance run 2026-11-27, the first ten minutes by hand
+  from: Kition Mockup acceptance run 2026-11-27, the first ten minutes by hand
   license: owned
 input: []
 steps:

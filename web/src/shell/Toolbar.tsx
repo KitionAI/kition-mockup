@@ -8,7 +8,7 @@ import { isMac } from '@kition/base/editor'
 import { BlocksIcon, BrushIcon, ChevronDownIcon, CodeXmlIcon, PaletteIcon, ShapeBuilderIcon, ShapeBuilderMinusIcon, WorkflowIcon, ZapIcon, type IconComponent } from '@kition/tessera/icons/react'
 import { Button, IconButton, ContextMenu, Segmented, toast } from '@kition/tessera/ui'
 import { tipped } from '../ui/controls'
-import { useDesignKit, useQuery, useTools } from '../kit/hooks'
+import { useMockupKit, useQuery, useTools } from '../kit/hooks'
 import { regionProps } from '../kit/regions'
 import { focusEditor, menuReturn } from '../kit/focus'
 import type { RightTab } from '../kit/types'
@@ -19,7 +19,7 @@ import { NOTICE_GAP, NOTICE_OFFSET } from './layout'
 import { ALL_TOOLS, TOOL_GROUPS, VECTOR_TOOLS, type ToolDef, type ToolGroup } from './tools'
 
 export function Toolbar() {
-  const { inspect, t } = useDesignKit()
+  const { inspect, t } = useMockupKit()
   const activeTool = useTools((tools) => tools.active)
   const pill = useRef<HTMLDivElement>(null)
   const shown = inspect.vectorEdit ? 'vector' : activeTool === 'shapeBuilder' ? 'builder' : 'main'
@@ -30,8 +30,8 @@ export function Toolbar() {
   else content = <MainPill pill={pill} />
   const main = shown === 'main'
   return (
-    <div className="design-pill-row">
-      <div ref={pill} className="design-pill" data-main={main || undefined} style={main ? undefined : { paddingRight: 4 }} {...regionProps('toolbar', t('region.toolbar'))} data-testid="design-toolbar" onPointerDown={(event) => event.stopPropagation()}>
+    <div className="mockup-pill-row">
+      <div ref={pill} className="mockup-pill" data-main={main || undefined} style={main ? undefined : { paddingRight: 4 }} {...regionProps('toolbar', t('region.toolbar'))} data-testid="mockup-toolbar" onPointerDown={(event) => event.stopPropagation()}>
         {content}
       </div>
     </div>
@@ -52,7 +52,7 @@ function usePillLayout(pill: RefObject<HTMLDivElement | null>, shown: string) {
       return box.top + box.height / 2
     }
     const read = () => {
-      for (const divider of el.querySelectorAll('.design-pill-divider')) {
+      for (const divider of el.querySelectorAll('.mockup-pill-divider')) {
         const row = middle(divider)
         const between = [divider.previousElementSibling, divider.nextElementSibling].every((item) => item !== null && Math.abs(middle(item) - row) < 4)
         divider.toggleAttribute('data-edge', !between)
@@ -84,7 +84,7 @@ function useToolInfo() {
 }
 
 function MainPill({ pill }: { pill: RefObject<HTMLDivElement | null> }) {
-  const { tools, ui, t } = useDesignKit()
+  const { tools, ui, t } = useMockupKit()
   const info = useToolInfo()
   const [last, setLast] = useState<Record<string, string>>({})
   const [flyout, setFlyout] = useState<string | null>(null)
@@ -137,11 +137,11 @@ function MainPill({ pill }: { pill: RefObject<HTMLDivElement | null> }) {
               label={t(tool.label)}
               iconSize={18}
               ref={(el) => void (buttons.current[group.key] = el)}
-              className="design-tool"
+              className="mockup-tool"
               pressed={pressed}
               data-tip={tip(t(tool.label), tool.shortcut)}
-              data-design-prefer={pressed || undefined}
-              data-testid={`design-tool-${group.key}`}
+              data-mockup-prefer={pressed || undefined}
+              data-testid={`mockup-tool-${group.key}`}
               data-tool={tool.id}
               onClick={() => choose(tool.id)}
               tooltip="none"
@@ -152,10 +152,10 @@ function MainPill({ pill }: { pill: RefObject<HTMLDivElement | null> }) {
                 iconSize={14}
                 label={t(group.flyout)}
                 tooltip="none"
-                className="design-caret"
+                className="mockup-caret"
                 aria-haspopup="menu"
                 aria-expanded={flyout === group.key}
-                data-testid={`design-caret-${group.key}`}
+                data-testid={`mockup-caret-${group.key}`}
                 onClick={() => setFlyout((now) => (now === group.key ? null : group.key))}
               />
             ) : null}
@@ -169,26 +169,26 @@ function MainPill({ pill }: { pill: RefObject<HTMLDivElement | null> }) {
           icon={BlocksIcon}
           label={t('Resources')}
           iconSize={18}
-          className="design-tool"
+          className="mockup-tool"
           data-tip={tip(t('Resources'), 'Shift+I')}
-          data-testid="design-resources"
+          data-testid="mockup-resources"
           onClick={() => {
           ui.setLeftTab('assets')
           ui.setLeftOpen(true)
         }}
           tooltip="none"
         />
-        <IconButton size="sm" icon={ZapIcon} label={t('Actions')} iconSize={18} className="design-tool" pressed={ui.actions} data-tip={tip(t('Actions'), 'Cmd+K')} data-testid="design-actions" onClick={() => ui.setActions(!ui.actions)} tooltip="none" />
+        <IconButton size="sm" icon={ZapIcon} label={t('Actions')} iconSize={18} className="mockup-tool" pressed={ui.actions} data-tip={tip(t('Actions'), 'Cmd+K')} data-testid="mockup-actions" onClick={() => ui.setActions(!ui.actions)} tooltip="none" />
       </span>
-      <span className="design-pill-divider" />
+      <span className="mockup-pill-divider" />
       <Segmented
         size="md"
         cellWidth={34}
         tooltip="none"
-        className="design-modes"
+        className="mockup-modes"
         label={t('Mode')}
         value={String(mode)}
-        segments={tipped(modes.map((item, index) => ({ value: String(index), label: t(item.label), icon: item.icon, testId: `design-mode-${item.label.toLowerCase()}` })))}
+        segments={tipped(modes.map((item, index) => ({ value: String(index), label: t(item.label), icon: item.icon, testId: `mockup-mode-${item.label.toLowerCase()}` })))}
         onChange={(index) => setMode(Number(index))}
       />
       {openGroup && anchorRect ? (
@@ -199,7 +199,7 @@ function MainPill({ pill }: { pill: RefObject<HTMLDivElement | null> }) {
           offset={8}
           minWidth={220}
           label={t(openGroup.flyout)}
-          testId={`design-flyout-${openGroup.key}`}
+          testId={`mockup-flyout-${openGroup.key}`}
           portal
           returnFocus={menuReturn}
           onClose={() => setFlyout(null)}
@@ -211,7 +211,7 @@ function MainPill({ pill }: { pill: RefObject<HTMLDivElement | null> }) {
               icon: tool.icon,
               checked: tool.id === active,
               shortcut: prettyShortcut(tool.shortcut),
-              testId: `design-flyout-tool-${tool.id}`,
+              testId: `mockup-flyout-tool-${tool.id}`,
               onSelect: () => {
                 setLast((now) => ({ ...now, [openGroup.key]: tool.id }))
                 choose(tool.id)
@@ -226,7 +226,7 @@ function MainPill({ pill }: { pill: RefObject<HTMLDivElement | null> }) {
 }
 
 export function ViewerTools() {
-  const { tools, t, ui } = useDesignKit()
+  const { tools, t, ui } = useMockupKit()
   const active = useTools((current) => current.active)
   const info = useToolInfo()
   const shown = ['move', 'hand'].map((id) => {
@@ -236,15 +236,15 @@ export function ViewerTools() {
   return (
     <>
       {shown.map((tool) => (
-        <IconButton size="sm" icon={tool.icon} label={t(tool.label)} iconSize={18} key={tool.id} className="design-tool" pressed={active === tool.id} data-tip={tip(t(tool.label), tool.shortcut)} onClick={() => tools.select(tool.id)} data-testid={`design-tool-${tool.id}`} tooltip="none" />
+        <IconButton size="sm" icon={tool.icon} label={t(tool.label)} iconSize={18} key={tool.id} className="mockup-tool" pressed={active === tool.id} data-tip={tip(t(tool.label), tool.shortcut)} onClick={() => tools.select(tool.id)} data-testid={`mockup-tool-${tool.id}`} tooltip="none" />
       ))}
-      <Button size="2xs" variant="ghost" pressed={ui.rightTab === 'inspect'} onClick={() => ui.setRightTab(ui.rightTab === 'inspect' ? 'design' : 'inspect')} data-testid="design-viewer-measure">{t('Measurements')}</Button>
+      <Button size="2xs" variant="ghost" pressed={ui.rightTab === 'inspect'} onClick={() => ui.setRightTab(ui.rightTab === 'inspect' ? 'design' : 'inspect')} data-testid="mockup-viewer-measure">{t('Measurements')}</Button>
     </>
   )
 }
 
 function VectorEditPill({ tool }: { tool: string }) {
-  const { run, t } = useDesignKit()
+  const { run, t } = useMockupKit()
   const answer = useQuery<{ tools?: Array<{ id: string; label: string; shortcut: string | null }> }>('vectorEdit')
   const shown = VECTOR_TOOLS.map((def) => {
     const engine = answer?.tools?.find((item) => item.id === def.id)
@@ -259,10 +259,10 @@ function VectorEditPill({ tool }: { tool: string }) {
   return (
     <>
       {shown.map((def) => (
-        <IconButton size="sm" icon={def.icon} label={t(def.label)} iconSize={18} key={def.id} className="design-tool" pressed={tool === def.id} data-tip={def.id === 'bend' ? `${t('Bend')}  hold ${isMac() ? '⌘' : 'Ctrl'}` : tip(t(def.label), def.shortcut)} onClick={(event) => pick(event.detail, def.id)} data-testid={`design-vector-tool-${def.id}`} tooltip="none" />
+        <IconButton size="sm" icon={def.icon} label={t(def.label)} iconSize={18} key={def.id} className="mockup-tool" pressed={tool === def.id} data-tip={def.id === 'bend' ? `${t('Bend')}  hold ${isMac() ? '⌘' : 'Ctrl'}` : tip(t(def.label), def.shortcut)} onClick={(event) => pick(event.detail, def.id)} data-testid={`mockup-vector-tool-${def.id}`} tooltip="none" />
       ))}
-      <span className="design-pill-divider" style={{ marginRight: 9 }} />
-      <Button variant="primary" size="xs" className="design-done" data-tip={tip(t('Done editing'), 'Escape')} onClick={() => void run('vector.edit.end', {})} data-testid="design-vector-done">
+      <span className="mockup-pill-divider" style={{ marginRight: 9 }} />
+      <Button variant="primary" size="xs" className="mockup-done" data-tip={tip(t('Done editing'), 'Escape')} onClick={() => void run('vector.edit.end', {})} data-testid="mockup-vector-done">
         {t('Done')}
       </Button>
     </>
@@ -270,7 +270,7 @@ function VectorEditPill({ tool }: { tool: string }) {
 }
 
 function ShapeBuilderPill() {
-  const { run, t, tools } = useDesignKit()
+  const { run, t, tools } = useMockupKit()
   const [remove, setRemove] = useState(false)
   // Upstream asks for overlapping shapes until the selection makes regions.
   const regions = useQuery<{ regions: unknown[] }>('shapeBuilderRegions')
@@ -281,12 +281,12 @@ function ShapeBuilderPill() {
   }
   return (
     <>
-      <IconButton size="sm" icon={ShapeBuilderIcon} label={t('Merge regions')} iconSize={18} className="design-tool" pressed={!remove} data-tip={t('Merge regions')} onClick={() => set(false)} tooltip="none" />
-      <IconButton size="sm" icon={ShapeBuilderMinusIcon} label={t('Remove regions')} iconSize={18} className="design-tool" pressed={remove} data-tip={t('Remove regions')} onClick={() => set(true)} tooltip="none" />
-      <span className="design-pill-divider" style={{ marginRight: 9 }} />
-      <span className="design-pill-hint">{t(empty ? 'Select overlapping shapes' : remove ? 'Click or drag to remove · ⌥ merges' : 'Click or drag to merge · ⌥ removes')}</span>
-      <span className="design-pill-divider" style={{ marginRight: 9 }} />
-      <Button variant="primary" size="xs" className="design-done" data-tip={tip(t('Done'), 'Enter')} onClick={() => tools.select('move')} data-testid="design-builder-done">
+      <IconButton size="sm" icon={ShapeBuilderIcon} label={t('Merge regions')} iconSize={18} className="mockup-tool" pressed={!remove} data-tip={t('Merge regions')} onClick={() => set(false)} tooltip="none" />
+      <IconButton size="sm" icon={ShapeBuilderMinusIcon} label={t('Remove regions')} iconSize={18} className="mockup-tool" pressed={remove} data-tip={t('Remove regions')} onClick={() => set(true)} tooltip="none" />
+      <span className="mockup-pill-divider" style={{ marginRight: 9 }} />
+      <span className="mockup-pill-hint">{t(empty ? 'Select overlapping shapes' : remove ? 'Click or drag to remove · ⌥ merges' : 'Click or drag to merge · ⌥ removes')}</span>
+      <span className="mockup-pill-divider" style={{ marginRight: 9 }} />
+      <Button variant="primary" size="xs" className="mockup-done" data-tip={tip(t('Done'), 'Enter')} onClick={() => tools.select('move')} data-testid="mockup-builder-done">
         {t('Done')}
       </Button>
     </>

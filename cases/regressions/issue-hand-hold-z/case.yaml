@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-hold-z
-feature: design.editor.canvas-input
+feature: mockup.editor.canvas-input
 intent: >-
   Holding Z on the canvas did nothing: the shortcuts dialog lists Hold
   Z for the zoom tool, but no part of the editor listened for it, and a click with Z held selected
@@ -13,7 +13,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:

@@ -1,10 +1,10 @@
-//! Images in a `.kdesign` are references to the host's assets (the kit asset standard, K3): the
+//! Images in a `.kmockup` are references to the host's assets (the kit asset standard, K3): the
 //! file holds no image bytes, and an image comes back by its hash and size.
 
 use std::io::Read;
 
-use kition_design_doc::color::{ImageScaleMode, Paint};
-use kition_design_doc::{Document, NodeKind};
+use kition_mockup_doc::color::{ImageScaleMode, Paint};
+use kition_mockup_doc::{Document, NodeKind};
 
 use crate::{add_image, load_bytes, save_bytes};
 
@@ -32,7 +32,7 @@ fn the_file_holds_a_reference_and_no_image_bytes() {
     let names: Vec<String> = z.file_names().map(str::to_owned).collect();
     assert!(names.iter().all(|n| !n.contains("images/")), "{names:?}");
     let mut content = String::new();
-    z.by_name(kition_design_kdm::file::CONTENT).unwrap().read_to_string(&mut content).unwrap();
+    z.by_name(kition_mockup_kdm::file::CONTENT).unwrap().read_to_string(&mut content).unwrap();
     assert!(content.contains(&format!("kition-asset:{hash}")), "the image is named by its reference");
     assert!(content.contains("image/png"), "with its MIME type");
     let image = png();

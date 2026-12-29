@@ -12,9 +12,9 @@
 //! step. Rounded
 //! points are drawn in, as the fill shows them.
 
-use kition_design_doc::{Document, VectorNetwork, WindingRule};
-use kition_design_geom::kurbo::{self, ParamCurveNearest, PathEl};
-use kition_design_geom::{Affine, Point, Rect, Shape, Vec2};
+use kition_mockup_doc::{Document, VectorNetwork, WindingRule};
+use kition_mockup_geom::kurbo::{self, ParamCurveNearest, PathEl};
+use kition_mockup_geom::{Affine, Point, Rect, Shape, Vec2};
 
 use super::{VectorEdit, network};
 
@@ -53,7 +53,7 @@ pub fn hatch_spacing(zoom: f64) -> Option<f64> {
 }
 
 /// Whether vector `n` shows a fill (only filled areas are regions).
-fn filled(n: &kition_design_doc::Node) -> bool {
+fn filled(n: &kition_mockup_doc::Node) -> bool {
     n.fills.iter().any(|f| f.visible)
 }
 

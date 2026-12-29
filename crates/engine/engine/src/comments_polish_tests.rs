@@ -2,12 +2,12 @@
 //! edit and delete, reactions, @mentions, read state, filters and sorting, links that reveal a
 //! thread, and files from before all this.
 
-use kition_design_doc::{Comment, NodeId, mention_ranges};
+use kition_mockup_doc::{Comment, NodeId, mention_ranges};
 use serde_json::{Value, json};
 
 use crate::Session;
 use crate::params::id_of;
-use kition_design_kdm::kition_kit::comments::Role;
+use kition_mockup_kdm::kition_kit::comments::Role;
 
 fn frame(s: &mut Session, x: f64, y: f64, name: &str) -> NodeId {
     let f = s.execute("node.add", &json!({"kind": "frame", "x": x, "y": y, "width": 200, "height": 200, "name": name})).unwrap();
@@ -108,7 +108,7 @@ fn a_message_is_deleted_alone_the_first_one_too() {
 
 #[test]
 fn an_agent_writes_and_edits_as_itself() {
-    use kition_design_kdm::kition_kit::kdm::Origin;
+    use kition_mockup_kdm::kition_kit::kdm::Origin;
     let mut s = Session::new();
     let theirs = add(&mut s, 0.0, 0.0, "The person's", "person:local");
     s.set_origin(Some(Origin::agent("person:local")));
@@ -247,7 +247,7 @@ fn read_state_follows_new_messages() {
     s.execute("comment.reply", &json!({"id": c, "body": "More", "author": "Sam"})).unwrap();
     assert!(comment(&s, c).is_unread("You"));
     s.execute("comment.markRead", &json!({"author": "You"})).unwrap();
-    s.execute("comment.markRead", &json!({"link": format!("kition-design://comment/{c}"), "read": false, "author": "You"})).unwrap();
+    s.execute("comment.markRead", &json!({"link": format!("kition-mockup://comment/{c}"), "read": false, "author": "You"})).unwrap();
     assert!(comment(&s, c).is_unread("You"));
     assert!(!comment(&s, c).is_unread("Sam"));
     assert!(s.execute("comment.markRead", &json!({"link": "nope"})).is_err());
@@ -307,7 +307,7 @@ fn filters_sort_search_and_frames() {
     let ja = all["threads"].as_array().unwrap().iter().find(|j| j["id"].as_str().and_then(|id| id.parse::<u64>().ok()) == Some(a)).unwrap().clone();
     assert_eq!(ja["frameName"], "Home");
     assert_eq!(ja["pageName"], "Page 1");
-    assert_eq!(ja["link"], format!("kition-design://comment/{a}"));
+    assert_eq!(ja["link"], format!("kition-mockup://comment/{a}"));
     assert_eq!(list(&mut s, json!({"page": p2})), vec![c]);
     assert!(s.execute("comment.list", &json!({"filter": "weird"})).is_err());
     assert!(s.execute("comment.list", &json!({"sort": "weird"})).is_err());
@@ -347,7 +347,7 @@ fn links_open_and_zoom_to_a_thread() {
     let v = &s.ds().unwrap().view;
     assert_eq!((v.zoom, v.cx, v.cy), (3.0, 1050.0, 1060.0));
     assert!(s.execute("comment.goto", &json!({"id": c, "view": "nowhere"})).is_err());
-    assert!(s.execute("comment.goto", &json!({"link": "kition-design://comment/99"})).is_err());
+    assert!(s.execute("comment.goto", &json!({"link": "kition-mockup://comment/99"})).is_err());
     // Zooming to a cluster of pins at least doubles the zoom.
     let d = add(&mut s, 1052.0, 1061.0, "Near", "Sam");
     s.execute("view.set", &json!({"zoom": 0.1})).unwrap();

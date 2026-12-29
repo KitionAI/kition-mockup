@@ -20,10 +20,10 @@
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
-use kition_design_engine::catalog::{MENU, SEP};
-use kition_design_engine::keymap::{self, Platform};
-use kition_design_engine::{CommandSpec, Session, all_commands};
 use kition_kit::KitCommand;
+use kition_mockup_engine::catalog::{MENU, SEP};
+use kition_mockup_engine::keymap::{self, Platform};
+use kition_mockup_engine::{CommandSpec, Session, all_commands};
 
 /// Shell commands left out of the kit.
 pub const EXCLUDED: &[&str] = &[
@@ -108,7 +108,7 @@ const VIEWING: &[&str] = &[];
 
 /// Whether `id` is one of the kit's commands.
 pub fn offered(id: &str) -> bool {
-    kition_design_engine::find_command(id).is_some() && !EXCLUDED.contains(&id) && !EXCLUDED_PREFIXES.iter().any(|prefix| id.starts_with(prefix))
+    kition_mockup_engine::find_command(id).is_some() && !EXCLUDED.contains(&id) && !EXCLUDED_PREFIXES.iter().any(|prefix| id.starts_with(prefix))
 }
 
 /// Whether running `spec` changes the document (the catalog's `mutates`, which read-only documents
@@ -124,7 +124,7 @@ pub(crate) fn mutates(session: &Session, spec: &CommandSpec) -> bool {
 
 pub(crate) fn switches_tool(command: &str) -> bool {
     matches!(command, "tool.set" | "tool.place" | "edit.pickColor")
-        || command.strip_prefix("tool.").and_then(kition_design_engine::ToolId::from_id).is_some()
+        || command.strip_prefix("tool.").and_then(kition_mockup_engine::ToolId::from_id).is_some()
 }
 
 /// A shortcut in the engine's notation (`Shift+Cmd+Z`, `Alt+/`) as kits write it
@@ -162,7 +162,7 @@ fn ordered() -> &'static [&'static CommandSpec] {
         let mut seen = BTreeSet::new();
         let mut out = Vec::new();
         for item in MENU.iter().filter(|m| m.label != SEP) {
-            if let Some(spec) = kition_design_engine::find_command(item.id).filter(|s| offered(s.id))
+            if let Some(spec) = kition_mockup_engine::find_command(item.id).filter(|s| offered(s.id))
                 && seen.insert(spec.id)
             {
                 out.push(spec);
@@ -180,12 +180,12 @@ fn ordered() -> &'static [&'static CommandSpec] {
 /// Whether `id` works only on board files: `board.*` and the board tools.
 pub fn board_only(id: &str) -> bool {
     id.starts_with("board.")
-        || id.strip_prefix("tool.").and_then(kition_design_engine::ToolId::from_id).is_some_and(kition_design_engine::ToolId::on_boards)
+        || id.strip_prefix("tool.").and_then(kition_mockup_engine::ToolId::from_id).is_some_and(kition_mockup_engine::ToolId::on_boards)
 }
 
 /// Whether the open file is a board.
 fn on_board(session: &Session) -> bool {
-    session.doc().is_ok_and(kition_design_engine::board::is_board)
+    session.doc().is_ok_and(kition_mockup_engine::board::is_board)
 }
 
 /// Undo and Redo follow the history, including an open text edit or pen path.
@@ -273,7 +273,7 @@ fn own_schema(id: &str) -> Option<serde_json::Value> {
                 "type": "object",
                 "additionalProperties": true,
                 "required": true,
-                "description": format!("The properties to set: {}", kition_design_engine::find_command(id).map_or("", |spec| spec.params)),
+                "description": format!("The properties to set: {}", kition_mockup_engine::find_command(id).map_or("", |spec| spec.params)),
             },
         })
     })
@@ -311,7 +311,7 @@ pub fn menu_rows() -> Vec<serde_json::Value> {
 /// `proto.interaction.add`: its notes describe nested triggers, actions and transitions the notation
 /// converter can't follow, so its parameters are written out here (KHP A5).
 fn interaction_schema(id: &str) -> serde_json::Value {
-    let notes = kition_design_engine::find_command(id).map_or("", |spec| spec.params);
+    let notes = kition_mockup_engine::find_command(id).map_or("", |spec| spec.params);
     serde_json::json!({
         "id": { "type": "integer", "description": "The layer the interaction is on (default the selection)." },
         "ids": { "type": "array", "items": { "type": "integer" }, "description": "The layers it goes on, each its own interaction (instead of id; default the selection)." },

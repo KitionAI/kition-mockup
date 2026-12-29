@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-3
-feature: design.agent.observe
+feature: mockup.agent.observe
 intent: >-
   inspect has the current page's layer tree (id, name, kind, children, top first, at most 500
   layers); node.get lists the node's children and every node with children counts them
@@ -8,11 +8,11 @@ intent: >-
 layer: gate
 source:
   kind: issue
-  from: Kition Design regression suite
+  from: Kition Mockup regression suite
   license: owned
 input: []
 steps:
-  - cargo-test: { package: kition-design-kit, test: answer_shapes, filter: issue_3_layer_tree }
+  - cargo-test: { package: kition-mockup-kit, test: answer_shapes, filter: issue_3_layer_tree }
 expected:
   - actual: out:cargo-test
     compare: exit

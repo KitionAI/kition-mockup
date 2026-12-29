@@ -1,5 +1,5 @@
 /**
- * The prototype model as the engine stores it (`kition_design_doc::proto`, serialised by the `node`
+ * The prototype model as the engine stores it (`kition_mockup_doc::proto`, serialised by the `node`
  * query's `interactions`), the upstream panel's label tables and summaries
  * (`panels/proto_panel.rs`), the device catalogue (`PrototypeSettings::DEVICES`), and the easing
  * curves (`Easing::eval`, `Easing::seconds`).

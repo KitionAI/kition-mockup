@@ -67,23 +67,23 @@
 
 use std::collections::BTreeSet;
 
-use kition_design_doc::{Document, NodeId, NodeKind};
-use kition_design_engine::Session;
+use kition_mockup_doc::{Document, NodeId, NodeKind};
+use kition_mockup_engine::Session;
 use serde_json::{Map, Value, json};
 
-use crate::{DesignDocument, engine_error, no_files};
+use crate::{MockupDocument, engine_error, no_files};
 
 /// The page's background colour (the default page colour for a page without one).
-pub fn page_background(doc: &Document, page: NodeId) -> kition_design_color::Color {
+pub fn page_background(doc: &Document, page: NodeId) -> kition_mockup_color::Color {
     match doc.node(page).map(|p| &p.kind) {
         Some(NodeKind::Page { background, .. }) => *background,
-        _ => kition_design_color::Color::DEFAULT_PAGE,
+        _ => kition_mockup_color::Color::DEFAULT_PAGE,
     }
 }
 
 /// Runs a read command on a scratch copy of the document's state, so it neither changes the
 /// document nor moves its revision.
-pub fn read(doc: &DesignDocument, command: &str, params: &Value) -> Result<Value, String> {
+pub fn read(doc: &MockupDocument, command: &str, params: &Value) -> Result<Value, String> {
     let ds = doc.ds()?.clone();
     let mut scratch = Session::empty();
     scratch.prefs = doc.session().prefs.clone();
@@ -95,12 +95,12 @@ pub fn read(doc: &DesignDocument, command: &str, params: &Value) -> Result<Value
 }
 
 fn id_param(params: &Value, key: &str) -> Option<NodeId> {
-    kition_design_engine::params::id(params, key)
+    kition_mockup_engine::params::id(params, key)
 }
 
 /// The upstream layers panel's icon for a layer (`layers.rs` `node_icon`).
 pub fn icon(doc: &Document, id: NodeId) -> &'static str {
-    use kition_design_doc::{BoolOp, LayoutMode};
+    use kition_mockup_doc::{BoolOp, LayoutMode};
     let Some(n) = doc.node(id) else { return "frame" };
     let op = |op: BoolOp| match op {
         BoolOp::Union => "union",
@@ -108,12 +108,12 @@ pub fn icon(doc: &Document, id: NodeId) -> &'static str {
         BoolOp::Intersect => "intersect",
         BoolOp::Exclude => "exclude",
     };
-    if let Some(o) = kition_design_engine::booleans::distinct_op(doc, id) {
+    if let Some(o) = kition_mockup_engine::booleans::distinct_op(doc, id) {
         return op(o);
     }
     match &n.kind {
         NodeKind::Page { .. } => "page",
-        NodeKind::Frame if kition_design_engine::components::is_slot(doc, id) => "slot",
+        NodeKind::Frame if kition_mockup_engine::components::is_slot(doc, id) => "slot",
         NodeKind::Frame => match n.layout.as_ref().map(|l| l.mode) {
             Some(LayoutMode::Vertical) => "layoutVertical",
             Some(LayoutMode::Grid) => "layoutGrid",
@@ -122,7 +122,7 @@ pub fn icon(doc: &Document, id: NodeId) -> &'static str {
         },
         NodeKind::Group => "group",
         NodeKind::Section { .. } => "section",
-        NodeKind::Rectangle if n.fills.iter().any(|p| matches!(p.kind, kition_design_color::PaintKind::Image(_))) => "image",
+        NodeKind::Rectangle if n.fills.iter().any(|p| matches!(p.kind, kition_mockup_color::PaintKind::Image(_))) => "image",
         NodeKind::Rectangle => "rectangle",
         NodeKind::Ellipse { .. } => "ellipse",
         NodeKind::Polygon { .. } => "polygon",
@@ -139,7 +139,7 @@ pub fn icon(doc: &Document, id: NodeId) -> &'static str {
     }
 }
 
-fn pages(doc: &DesignDocument) -> Result<Value, String> {
+fn pages(doc: &MockupDocument) -> Result<Value, String> {
     let ds = doc.ds()?;
     let d = &ds.doc;
     let pages: Vec<Value> = d
@@ -153,12 +153,12 @@ fn pages(doc: &DesignDocument) -> Result<Value, String> {
     Ok(json!({ "current": ds.page, "pages": pages }))
 }
 
-fn layers(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
+fn layers(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
     let ds = doc.ds()?;
     let d: &Document = &ds.doc;
     let all = params.get("all").and_then(Value::as_bool).unwrap_or(false);
     let mut expanded: BTreeSet<NodeId> =
-        params.get("expanded").and_then(Value::as_array).into_iter().flatten().filter_map(kition_design_engine::params::id_of).collect();
+        params.get("expanded").and_then(Value::as_array).into_iter().flatten().filter_map(kition_mockup_engine::params::id_of).collect();
     for id in &ds.selection {
         expanded.extend(d.ancestors(*id));
     }
@@ -219,7 +219,7 @@ fn layers(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
 /// instance: `{ owningComponent, owningInstance, variantSet, variantOptions: [[property,
 /// [values]]], variantProps }`) and, with nothing selected, `page` (`{ id, background,
 /// colorProfile, localStyles, localVariables }`).
-fn selection(doc: &DesignDocument) -> Result<Value, String> {
+fn selection(doc: &MockupDocument) -> Result<Value, String> {
     let ds = doc.ds()?;
     let d: &Document = ds.text_preview.as_deref().unwrap_or(&ds.doc);
     let ids = &ds.selection;
@@ -228,8 +228,8 @@ fn selection(doc: &DesignDocument) -> Result<Value, String> {
             "id": ds.page,
             "background": page_background(d, ds.page).to_css_hex(),
             "colorProfile": d.color_profile.id(),
-            "localStyles": kition_design_engine::library::local_styles(d).count(),
-            "localVariables": d.variables.variables.iter().filter(|v| !kition_design_engine::library::is_remote_variable(d, &v.id)).count(),
+            "localStyles": kition_mockup_engine::library::local_styles(d).count(),
+            "localVariables": d.variables.variables.iter().filter(|v| !kition_mockup_engine::library::is_remote_variable(d, &v.id)).count(),
         });
         return Ok(json!({ "ids": [], "count": 0, "kind": null, "nodes": [], "common": {}, "mixed": [], "page": page }));
     }
@@ -260,7 +260,7 @@ fn selection(doc: &DesignDocument) -> Result<Value, String> {
     let parent_al = ids.iter().filter_map(|i| d.node(*i)).any(|n| n.parent.and_then(|p| d.node(p)).is_some_and(|p| p.layout.is_some()));
     let text = text_runs(doc.session(), d, ids);
     let component = ids.first().copied().filter(|_| ids.len() == 1).map(|id| {
-        use kition_design_engine::components as c;
+        use kition_mockup_engine::components as c;
         let owner = c::owning_component(d, id);
         let set = owner
             .and_then(|o| c::variant_set(d, o))
@@ -282,8 +282,8 @@ fn selection(doc: &DesignDocument) -> Result<Value, String> {
         "common": common,
         "mixed": mixed,
         "parentAutoLayout": parent_al,
-        "canAlign": kition_design_engine::cmd::arrange::can_align(d, ids),
-        "booleanOperation": kition_design_engine::booleans::shown_op(d, ids),
+        "canAlign": kition_mockup_engine::cmd::arrange::can_align(d, ids),
+        "booleanOperation": kition_mockup_engine::booleans::shown_op(d, ids),
         "text": text,
         "component": component,
         "page": null,
@@ -296,7 +296,7 @@ fn selection(doc: &DesignDocument) -> Result<Value, String> {
 
 /// The character styles of the edited text's selected range, or of a single selected text layer.
 fn text_runs(session: &Session, d: &Document, ids: &[NodeId]) -> Value {
-    let (id, range) = match kition_design_engine::textedit::selected_range(session) {
+    let (id, range) = match kition_mockup_engine::textedit::selected_range(session) {
         Some((id, a, b)) => (id, Some((a, b))),
         None => match ids {
             [id] => (*id, None),
@@ -313,7 +313,7 @@ fn text_runs(session: &Session, d: &Document, ids: &[NodeId]) -> Value {
     json!({ "id": id, "range": range.map(|(a, b)| json!([a, b])), "runs": runs })
 }
 
-fn prototype(doc: &DesignDocument) -> Result<Value, String> {
+fn prototype(doc: &MockupDocument) -> Result<Value, String> {
     let ds = doc.ds()?;
     let d: &Document = &ds.doc;
     let interactions: Vec<Value> =
@@ -326,16 +326,16 @@ fn prototype(doc: &DesignDocument) -> Result<Value, String> {
     Ok(json!({ "interactions": interactions, "flows": flows, "settings": settings, "frames": frames }))
 }
 
-fn vector_edit(doc: &DesignDocument) -> Result<Value, String> {
-    use kition_design_engine::vectoredit::VTool;
+fn vector_edit(doc: &MockupDocument) -> Result<Value, String> {
+    use kition_mockup_engine::vectoredit::VTool;
     let editing = doc.ds()?.vector_edit.is_some();
     let state = if editing { read(doc, "vector.edit.state", &json!({}))? } else { Value::Null };
     let tools: Vec<Value> = VTool::ALL.iter().map(|t| json!({ "id": t.id(), "label": t.label(), "shortcut": t.shortcut() })).collect();
     Ok(json!({ "state": state, "tools": tools }))
 }
 
-fn checked(doc: &DesignDocument) -> Value {
-    let ids: Vec<&str> = kition_design_engine::catalog::items()
+fn checked(doc: &MockupDocument) -> Value {
+    let ids: Vec<&str> = kition_mockup_engine::catalog::items()
         .map(|m| m.id)
         .chain([
             "view.devMode",
@@ -345,7 +345,7 @@ fn checked(doc: &DesignDocument) -> Value {
             "prefs.showDimensions",
             "prefs.numberKeysOpacity",
         ])
-        .filter(|id| kition_design_engine::cmd::view::checked(doc.session(), id).unwrap_or(false))
+        .filter(|id| kition_mockup_engine::cmd::view::checked(doc.session(), id).unwrap_or(false))
         .collect::<BTreeSet<_>>()
         .into_iter()
         .collect();
@@ -356,9 +356,9 @@ fn checked(doc: &DesignDocument) -> Value {
     })
 }
 
-fn export_settings(doc: &DesignDocument) -> Result<Value, String> {
+fn export_settings(doc: &MockupDocument) -> Result<Value, String> {
     let ds = doc.ds()?;
-    let jobs = kition_design_engine::cmd::file::export_jobs(&ds.doc, &ds.selection);
+    let jobs = kition_mockup_engine::cmd::file::export_jobs(&ds.doc, &ds.selection);
     let jobs: Vec<Value> = jobs.iter().map(|j| json!({ "id": j.id, "setting": j.setting, "file": j.file })).collect();
     Ok(json!({ "jobs": jobs }))
 }
@@ -372,13 +372,13 @@ fn export_settings(doc: &DesignDocument) -> Result<Value, String> {
 /// features).
 fn font(params: &Value) -> Result<Value, String> {
     let family = params.get("family").and_then(Value::as_str).filter(|f| !f.trim().is_empty()).ok_or("invalid-params: `family` is required")?;
-    let styles = kition_design_text::family_styles(family);
+    let styles = kition_mockup_text::family_styles(family);
     let style = match params.get("style").and_then(Value::as_str) {
         Some(s) => s.to_owned(),
         None => styles.iter().find(|s| s.eq_ignore_ascii_case("Regular")).or(styles.first()).cloned().unwrap_or_else(|| "Regular".into()),
     };
-    let face = kition_design_text::find_face(family, &style);
-    let found = kition_design_text::has_family(family) && face.as_ref().is_some_and(|f| f.is_named(family));
+    let face = kition_mockup_text::find_face(family, &style);
+    let found = kition_mockup_text::has_family(family) && face.as_ref().is_some_and(|f| f.is_named(family));
     let (features, axes, instances) = match face.filter(|_| found) {
         Some(face) => (
             json!(face.feature_tags()),
@@ -405,23 +405,23 @@ fn font(params: &Value) -> Result<Value, String> {
 
 fn font_families(params: &Value) -> Value {
     let q = params.get("query").and_then(Value::as_str).unwrap_or("").trim().to_lowercase();
-    let families: Vec<Value> = kition_design_text::family_names()
+    let families: Vec<Value> = kition_mockup_text::family_names()
         .into_iter()
         .filter(|f| q.is_empty() || f.to_lowercase().contains(&q))
         .map(|f| {
-            let styles = kition_design_text::family_styles(&f);
+            let styles = kition_mockup_text::family_styles(&f);
             json!({ "family": f, "styles": styles })
         })
         .collect();
     json!({ "families": families })
 }
 
-fn text_styles(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
+fn text_styles(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
     let q = params.get("query").and_then(Value::as_str).unwrap_or("").trim().to_lowercase();
     let d = &doc.ds()?.doc;
-    let styles: Vec<Value> = kition_design_engine::library::local_styles(d)
+    let styles: Vec<Value> = kition_mockup_engine::library::local_styles(d)
         .filter_map(|s| match &s.kind {
-            kition_design_doc::StyleKind::Text { style } => Some((s, style)),
+            kition_mockup_doc::StyleKind::Text { style } => Some((s, style)),
             _ => None,
         })
         .filter(|(s, _)| q.is_empty() || s.name.to_lowercase().contains(&q))
@@ -443,15 +443,15 @@ fn text_styles(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
     Ok(json!({ "styles": styles }))
 }
 
-fn recent_colors(doc: &DesignDocument) -> Value {
+fn recent_colors(doc: &MockupDocument) -> Value {
     let s = doc.session();
     json!({
         "colors": s.recent_colors.iter().map(|c| c.to_css_hex()).collect::<Vec<_>>(),
-        "picked": s.tool.picked.map(kition_design_color::Color::to_css_hex),
+        "picked": s.tool.picked.map(kition_mockup_color::Color::to_css_hex),
     })
 }
 
-fn prefs(doc: &DesignDocument) -> Value {
+fn prefs(doc: &MockupDocument) -> Value {
     let p = &doc.session().prefs;
     json!({
         "nudgeSmall": p.nudge_small,
@@ -466,7 +466,7 @@ fn prefs(doc: &DesignDocument) -> Value {
 }
 
 fn keymap(params: &Value) -> Result<Value, String> {
-    use kition_design_engine::keymap::{Context, GESTURES, KEYS, Platform};
+    use kition_mockup_engine::keymap::{Context, GESTURES, KEYS, Platform};
     let platform = match params.get("platform").and_then(Value::as_str) {
         None | Some("mac") => Platform::Mac,
         Some("other") => Platform::Other,
@@ -482,7 +482,7 @@ fn keymap(params: &Value) -> Result<Value, String> {
                 "id": b.id,
                 "title": b.title(),
                 "keys": keys.iter().filter_map(|k| crate::commands::kit_shortcut(k)).collect::<Vec<_>>(),
-                "shown": keys.iter().map(|k| kition_design_engine::keymap::display(k, platform)).collect::<Vec<_>>(),
+                "shown": keys.iter().map(|k| kition_mockup_engine::keymap::display(k, platform)).collect::<Vec<_>>(),
                 "context": match b.context { Context::Canvas => "canvas", Context::Text => "text", Context::Both => "both" },
             })
         })
@@ -497,18 +497,18 @@ fn keymap(params: &Value) -> Result<Value, String> {
 /// `toolbar`: what the toolbar pill and the mode switcher show: the `tool`, Dev Mode, `readOnly`
 /// (why the file cannot be edited now, or null), whether the file is a board, vector edit mode's
 /// tool, whether the shape builder is on, and the editor's open interaction's label.
-fn toolbar(doc: &DesignDocument) -> Result<Value, String> {
+fn toolbar(doc: &MockupDocument) -> Result<Value, String> {
     let s = doc.session();
     let ds = doc.ds()?;
     let read_only =
-        s.active_read_only().map(str::to_owned).or_else(|| ds.preview.as_ref().map(|_| kition_design_engine::PREVIEW_READ_ONLY.to_owned()));
+        s.active_read_only().map(str::to_owned).or_else(|| ds.preview.as_ref().map(|_| kition_mockup_engine::PREVIEW_READ_ONLY.to_owned()));
     Ok(json!({
         "tool": s.tool.tool.id(),
         "devMode": s.tool.dev_mode,
         "readOnly": read_only,
-        "isBoard": kition_design_engine::board::is_board(&ds.doc),
+        "isBoard": kition_mockup_engine::board::is_board(&ds.doc),
         "vectorEdit": ds.vector_edit.as_ref().map(|ve| json!({ "tool": ve.tool.id() })),
-        "shapeBuilder": s.tool.tool == kition_design_engine::ToolId::ShapeBuilder,
+        "shapeBuilder": s.tool.tool == kition_mockup_engine::ToolId::ShapeBuilder,
         "interaction": doc.interaction_label(),
     }))
 }
@@ -538,7 +538,7 @@ fn lines_to_doc(value: &mut Value, area: &crate::Area, depth: usize) {
 }
 
 /// Answers query `name` (the table in this module's documentation).
-pub fn query(doc: &DesignDocument, name: &str, params: &Value) -> Result<Value, String> {
+pub fn query(doc: &MockupDocument, name: &str, params: &Value) -> Result<Value, String> {
     let params = if params.is_null() { json!({}) } else { params.clone() };
     if !params.is_object() {
         return Err("invalid-params: params must be an object".into());
@@ -560,7 +560,7 @@ pub fn query(doc: &DesignDocument, name: &str, params: &Value) -> Result<Value, 
         "document" => {
             let depth = params.get("depth").and_then(Value::as_u64).unwrap_or(1).min(64) as usize;
             let all = params.get("allPages").and_then(Value::as_bool).unwrap_or(false);
-            Ok(kition_design_engine::inspect::document(doc.session(), depth, all))
+            Ok(kition_mockup_engine::inspect::document(doc.session(), depth, all))
         }
         "selectionColors" => via("select.colors"),
         "componentProperties" => via("component.properties"),
@@ -612,7 +612,7 @@ pub fn query(doc: &DesignDocument, name: &str, params: &Value) -> Result<Value, 
                 _ => "devMode.measurements",
             };
             let mut value = via(command)?;
-            let page = params.get("page").and_then(kition_design_engine::params::id_of);
+            let page = params.get("page").and_then(kition_mockup_engine::params::id_of);
             lines_to_doc(&mut value, &doc.area_on(page), 0);
             Ok(value)
         }
@@ -646,8 +646,8 @@ const MAX_EXPORT_SCALE: f64 = 32.0;
 ///   (at most 32).
 ///
 /// Never changes the document.
-pub fn export_node_with(doc: &DesignDocument, id: &str, params: &Value) -> Result<Vec<u8>, String> {
-    use kition_design_doc::ExportSetting;
+pub fn export_node_with(doc: &MockupDocument, id: &str, params: &Value) -> Result<Vec<u8>, String> {
+    use kition_mockup_doc::ExportSetting;
     let id: NodeId = id.parse().map_err(|_| format!("invalid-params: {id:?} is not a layer id"))?;
     if !params.is_object() && !params.is_null() {
         return Err("invalid-params: params must be an object".into());
@@ -679,26 +679,26 @@ pub fn export_node_with(doc: &DesignDocument, id: &str, params: &Value) -> Resul
     }
     if let Some(f) = params.get("format").filter(|v| !v.is_null()) {
         let text = f.as_str().ok_or("invalid-params: `format` must be a string")?;
-        setting.format = kition_design_doc::ExportFormat::from_ext(text).ok_or_else(|| format!("invalid-params: cannot export as {text:?}"))?;
+        setting.format = kition_mockup_doc::ExportFormat::from_ext(text).ok_or_else(|| format!("invalid-params: cannot export as {text:?}"))?;
     }
     let scale = match params.get("scale").filter(|v| !v.is_null()) {
         Some(v) => v.as_f64().filter(|s| s.is_finite() && *s > 0.0).ok_or("invalid-params: `scale` must be a positive number")?,
-        None => kition_design_engine::cmd::file::export_scale(&ds.doc, &[id], &setting),
+        None => kition_mockup_engine::cmd::file::export_scale(&ds.doc, &[id], &setting),
     };
     let scale = if scale.is_finite() && scale > 0.0 { scale.min(MAX_EXPORT_SCALE) } else { 1.0 };
-    no_files(|| kition_design_engine::cmd::file::export_bytes_with(&ds.doc, &[id], &setting, scale)).map_err(engine_error)
+    no_files(|| kition_mockup_engine::cmd::file::export_bytes_with(&ds.doc, &[id], &setting, scale)).map_err(engine_error)
 }
 
 /// One layer exported as `format` at `scale` (`exportNode`): the file bytes.
-pub fn export_node(doc: &DesignDocument, id: &str, format: &str, scale: f64) -> Result<Vec<u8>, String> {
+pub fn export_node(doc: &MockupDocument, id: &str, format: &str, scale: f64) -> Result<Vec<u8>, String> {
     let id: NodeId = id.parse().map_err(|_| format!("invalid-params: {id:?} is not a layer id"))?;
-    let format = kition_design_doc::ExportFormat::from_ext(format).ok_or_else(|| format!("invalid-params: cannot export as {format:?}"))?;
+    let format = kition_mockup_doc::ExportFormat::from_ext(format).ok_or_else(|| format!("invalid-params: cannot export as {format:?}"))?;
     let scale = if scale.is_finite() && scale > 0.0 { scale.min(32.0) } else { 1.0 };
     let ds = doc.ds()?;
     if ds.doc.node(id).is_none() {
         return Err(format!("not-found: no layer {id}"));
     }
-    no_files(|| kition_design_engine::cmd::file::export_bytes(&ds.doc, &[id], format, scale)).map_err(engine_error)
+    no_files(|| kition_mockup_engine::cmd::file::export_bytes(&ds.doc, &[id], format, scale)).map_err(engine_error)
 }
 
 /// Where the caret of the text being edited is (the `textCaret` query): the editor puts its text
@@ -712,8 +712,8 @@ pub fn export_node(doc: &DesignDocument, id: &str, format: &str, scale: f64) -> 
 /// (with pixel snapping on) or hundredths. Answers `{ owner, page (whether the owner is the page),
 /// vertical, offset, a, b, snapped }`, `a` and `b` the ends of a frame guide across its frame in
 /// document pixels (null for a page guide, which crosses the whole canvas).
-fn guide_place(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
-    use kition_design_engine::guides;
+fn guide_place(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
+    use kition_mockup_engine::guides;
     let (Some(x), Some(y)) = (params.get("x").and_then(Value::as_f64), params.get("y").and_then(Value::as_f64)) else {
         return Err("invalid-params: `x` and `y` (document pixels) are required".into());
     };
@@ -746,10 +746,10 @@ fn guide_place(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
     Ok(json!({ "owner": owner, "page": owner == ds.page, "vertical": vertical, "offset": offset, "a": a, "b": b, "snapped": snapped.is_some() }))
 }
 
-fn text_caret(doc: &DesignDocument) -> Value {
+fn text_caret(doc: &MockupDocument) -> Value {
     let session = doc.session();
     let Some(te) = session.ds().ok().and_then(|ds| ds.text_edit.clone()) else { return Value::Null };
-    let preedit = kition_design_engine::textedit::preedit_doc(session);
+    let preedit = kition_mockup_engine::textedit::preedit_doc(session);
     let Ok(ds) = session.ds() else { return Value::Null };
     let shown = preedit.as_ref().map_or(&*ds.doc, |(d, _, _)| d);
     let Some((top, bottom)) = crate::overlays::caret_line(shown, &te, preedit.as_ref().map(|(_, range, cursor)| (*range, *cursor))) else {

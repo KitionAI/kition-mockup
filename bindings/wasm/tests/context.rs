@@ -5,14 +5,14 @@
 //! that names what it acts on leaves it as it was.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_kit::{DesignDocument, EDITOR_STATE};
 use kition_kit::kdm::Origin;
 use kition_kit::{CallContext, KitDocument};
+use kition_mockup_kit::{EDITOR_STATE, MockupDocument};
 use serde_json::{Value, json};
 
 /// Ids of a two-page design.
 struct Design {
-    doc: DesignDocument,
+    doc: MockupDocument,
     page1: u64,
     page2: u64,
     frame1: u64,
@@ -25,7 +25,7 @@ struct Design {
 fn id_of(answer: &Value) -> u64 {
     answer["id"]
         .as_u64()
-        .or_else(|| kition_design_kdm::text_node(answer["id"].as_str()?).map(|id| id.0))
+        .or_else(|| kition_mockup_kdm::text_node(answer["id"].as_str()?).map(|id| id.0))
         .unwrap_or_else(|| panic!("no id in {answer}"))
 }
 
@@ -42,11 +42,11 @@ fn s(id: u64) -> String {
 /// Page 1: Frame 1 holding rectangles A and B. Page 2: Frame 2 holding rectangle C. The person is
 /// on page 1 with A selected, zoomed to 2 and the Rectangle tool chosen.
 fn design() -> Design {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     let inspected = doc.inspect().unwrap();
     let page1 = inspected["pages"][0]["id"].as_u64().unwrap();
     let frame1 = inspected["tree"][0]["id"].as_u64().unwrap();
-    let rect = |doc: &mut DesignDocument, parent: u64, name: &str, x: f64| {
+    let rect = |doc: &mut MockupDocument, parent: u64, name: &str, x: f64| {
         id_of(
             &doc.execute("node.add", json!({ "kind": "rectangle", "parent": parent, "x": x, "y": 20.5, "width": 40, "height": 40, "name": name }))
                 .unwrap(),
@@ -69,7 +69,7 @@ fn design() -> Design {
 }
 
 /// The editor as the person sees it: current page, selection, zoom, tool and edit mode.
-fn editor(doc: &DesignDocument) -> Value {
+fn editor(doc: &MockupDocument) -> Value {
     let inspected = doc.inspect().unwrap();
     let ds = doc.session().ds().unwrap();
     json!({
@@ -91,7 +91,7 @@ fn context(on: &[u64], part: Option<Value>) -> CallContext {
 }
 
 /// What the document holds, without the editor state.
-fn content(doc: &DesignDocument) -> Value {
+fn content(doc: &MockupDocument) -> Value {
     kition_kit::document_content(doc.inspect().unwrap(), EDITOR_STATE)
 }
 
@@ -103,7 +103,7 @@ fn kept(command: &str) -> String {
 
 /// An agent's `command` (decision 2026-12-11: closed to agents) is refused, the refusal names the
 /// kept way, and neither the design nor the editor changed.
-fn refused_to_agent(doc: &mut DesignDocument, command: &str, params: Value) {
+fn refused_to_agent(doc: &mut MockupDocument, command: &str, params: Value) {
     let (revision, before) = (doc.revision(), editor(doc));
     let error = doc.execute_as(command, params, &agent()).expect_err(&format!("{command} runs for an agent"));
     assert!(error.contains(&kept(command)), "{command}: the refusal names the kept way: {error}");
@@ -196,7 +196,7 @@ fn a_persons_selection_command_changes_exactly_the_selected_layers() {
         d.doc.execute("select.set", json!({ "ids": [layer] })).unwrap();
         d.doc.execute("arrange.roundToPixels", json!({})).unwrap();
     }
-    let y = |doc: &DesignDocument, id: u64| doc.session().doc().unwrap().node(kition_design_doc::NodeId(id)).unwrap().transform.translation().y;
+    let y = |doc: &MockupDocument, id: u64| doc.session().doc().unwrap().node(kition_mockup_doc::NodeId(id)).unwrap().transform.translation().y;
     assert_eq!((y(&d.doc, d.b), y(&d.doc, d.c)), (21.0, 21.0), "B and C are on whole pixels");
     assert_eq!(y(&d.doc, d.a), 20.5, "A, not selected, was not touched");
 }
@@ -214,7 +214,7 @@ fn a_selection_command_driven_by_on_is_refused_to_an_agent() {
         refused_to_agent(&mut d.doc, "arrange.roundToPixels", json!({}));
     }
     d.doc.restore_editor_state(&saved).unwrap();
-    let y = |doc: &DesignDocument, id: u64| doc.session().doc().unwrap().node(kition_design_doc::NodeId(id)).unwrap().transform.translation().y;
+    let y = |doc: &MockupDocument, id: u64| doc.session().doc().unwrap().node(kition_mockup_doc::NodeId(id)).unwrap().transform.translation().y;
     assert_eq!((y(&d.doc, d.a), y(&d.doc, d.b), y(&d.doc, d.c)), (20.5, 20.5, 20.5), "no layer moved");
     assert_eq!(editor(&d.doc), before, "selection, current page, view and tool are the person's");
 }
@@ -228,7 +228,7 @@ fn an_agents_create_on_another_page_leaves_the_current_page() {
         .execute_as("node.add", json!({ "kind": "ellipse", "parent": s(d.frame2), "frame": { "x": 5, "y": 5, "width": 10, "height": 10 } }), &agent())
         .unwrap();
     let made = id_of(&made);
-    assert_eq!(d.doc.session().doc().unwrap().page_of(kition_design_doc::NodeId(made)), Some(kition_design_doc::NodeId(d.page2)));
+    assert_eq!(d.doc.session().doc().unwrap().page_of(kition_mockup_doc::NodeId(made)), Some(kition_mockup_doc::NodeId(d.page2)));
     assert_eq!(editor(&d.doc), before);
     // An agent's edit by id on another page too.
     d.doc.execute_as("node.set", json!({ "ids": [s(d.c)], "props": { "name": "C2" } }), &agent()).unwrap();
@@ -285,10 +285,10 @@ fn create_then_act_in_one_run() {
             .unwrap(),
     );
     assert_eq!(d.doc.inspect().unwrap()["selection"], json!([made]), "what it made on the current page is the selection for the next step");
-    // The next step names what the first made by its id (what `as` resolves to in a design_run).
+    // The next step names what the first made by its id (what `as` resolves to in a mockup_run).
     d.doc.set_context(&context(&[], Some(json!({ "id": p(d.page2) })))).unwrap();
     d.doc.execute_as("node.transform", json!({ "ids": [s(made)], "dx": 0.5 }), &agent()).unwrap();
-    let x = d.doc.session().doc().unwrap().node(kition_design_doc::NodeId(made)).unwrap().transform.translation().x;
+    let x = d.doc.session().doc().unwrap().node(kition_mockup_doc::NodeId(made)).unwrap().transform.translation().x;
     assert_eq!(x, 51.0);
     d.doc.restore_editor_state(&saved).unwrap();
     assert_eq!(d.doc.inspect().unwrap()["page"], json!(d.page1));
@@ -314,10 +314,10 @@ fn a_persons_page_inspect_lists_any_page_without_going_there() {
 }
 
 /// page.inspect is the person's (decision 2026-12-11): an agent's call is refused naming
-/// design_inspect with `target` (premise.rs `inspect_lists_and_previews_any_page_by_id_without_going_there`
+/// mockup_inspect with `target` (premise.rs `inspect_lists_and_previews_any_page_by_id_without_going_there`
 /// lists any page that way), and the editor stays where it was.
 #[test]
-fn page_inspect_is_refused_to_an_agent_naming_design_inspect() {
+fn page_inspect_is_refused_to_an_agent_naming_mockup_inspect() {
     let mut d = design();
     assert_eq!(d.doc.session().doc().unwrap().pages[1].0, d.page2, "the page named is the second");
     refused_to_agent(&mut d.doc, "page.inspect", json!({ "id": p(d.page2) }));

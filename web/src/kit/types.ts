@@ -2,8 +2,8 @@
 
 export type Rect = { x: number; y: number; width: number; height: number }
 
-/** `DesignDocument::inspect` (bindings/wasm/src/lib.rs). Rects are in document pixels. */
-export type DesignInspect = {
+/** `MockupDocument::inspect` (bindings/wasm/src/lib.rs). Rects are in document pixels. */
+export type MockupInspect = {
   canUndo: boolean
   canRedo: boolean
   removedEdits?: number
@@ -36,7 +36,7 @@ export type DesignInspect = {
   hover?: number | null
 }
 
-export const EMPTY_INSPECT: DesignInspect = {
+export const EMPTY_INSPECT: MockupInspect = {
   canUndo: false,
   contentRevision: 0,
   canRedo: false,
@@ -59,15 +59,15 @@ export const EMPTY_INSPECT: DesignInspect = {
 }
 
 /** Reads `inspect()` defensively (an older engine may lack fields). */
-export function describe(info: { inspected: unknown }): DesignInspect {
-  const raw = (info.inspected ?? {}) as Partial<DesignInspect>
+export function describe(info: { inspected: unknown }): MockupInspect {
+  const raw = (info.inspected ?? {}) as Partial<MockupInspect>
   return { ...EMPTY_INSPECT, ...raw, selection: Array.isArray(raw.selection) ? raw.selection : [] }
 }
 
 type Point = [number, number]
 
 /** `chrome(zoom)` (bindings/wasm/src/chrome.rs). Positions in document pixels. */
-export type DesignChrome = {
+export type MockupChrome = {
   zoom: number
   colors: { accent: string; component: string; guide: string }
   labels: Array<{

@@ -12,7 +12,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useCanvasOverlay } from '../canvas/overlays'
-import { useDesignKit, useQuery, useView } from '../kit/hooks'
+import { useMockupKit, useQuery, useView } from '../kit/hooks'
 import type { Rect } from '../kit/types'
 import { ComponentIcon, ComponentSetIcon, EyeOffIcon, Grid3x3Icon, LibraryIcon, SearchIcon, SparkleIcon, StylesIcon, TypeIcon, VariableIcon } from '@kition/tessera/icons/react'
 import { Button, Disclosure, IconButton, ListBox, TextInput, toast, ContextMenu } from '@kition/tessera/ui'
@@ -61,7 +61,7 @@ const GAP = 8
  * its default variant), a library's with `libraryThumbnail` from its published snapshot.
  */
 function useThumbnails(tiles: Tile[], px: number, library: string | null = null) {
-  const { invoke, revision } = useDesignKit()
+  const { invoke, revision } = useMockupKit()
   const [urls, setUrls] = useState<Map<number, string | null>>(new Map())
   const key = tiles.map((tile) => `${tile.id}:${tile.defaultVariant}`).join(',')
   useEffect(() => {
@@ -104,7 +104,7 @@ type TilesProps = {
 
 /** Folder headings and two-column tiles (`folders`, `tiles` in `assets_panel.rs`). */
 function TileFolders({ source, folders, tile, query, library, onDown, onPlace, onMenu }: TilesProps) {
-  const { t, inspect } = useDesignKit()
+  const { t, inspect } = useMockupKit()
   const left = useLeft()
   const tiles = useMemo(() => folders.flatMap((f) => f.tiles), [folders])
   // This file's components that share a name with one on another page show their page's name
@@ -137,13 +137,13 @@ function TileFolders({ source, folders, tile, query, library, onDown, onPlace, o
         const folderKey = `${source}/${folder.name}`
         const open = query !== '' || !left.folded.has(folderKey)
         const tiles = (
-          <div className="design-assets-tiles" style={{ gridTemplateColumns: `${tile}px ${tile}px` }}>
+          <div className="mockup-assets-tiles" style={{ gridTemplateColumns: `${tile}px ${tile}px` }}>
             {folder.tiles.map((item) => {
               const url = thumbs.get(item.id)
               return (
                 <div
                   key={item.id}
-                  className="design-asset-tile"
+                  className="mockup-asset-tile"
                   role="button"
                   tabIndex={0}
                   aria-label={item.name}
@@ -153,7 +153,7 @@ function TileFolders({ source, folders, tile, query, library, onDown, onPlace, o
                   data-library={library ?? undefined}
                   data-thumb={url ? true : undefined}
                   data-tip={t('{name}\nDrag onto the canvas, or click to place in the middle of the view.\nHold Alt (Option) while dropping onto an instance to swap it.', { name: item.name })}
-                  data-testid={library ? `design-asset-${library}-${item.id}` : `design-asset-${item.id}`}
+                  data-testid={library ? `mockup-asset-${library}-${item.id}` : `mockup-asset-${item.id}`}
                   onPointerDown={(event) => onDown(event, item, library, url ?? null)}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' || event.key === ' ') {
@@ -166,17 +166,17 @@ function TileFolders({ source, folders, tile, query, library, onDown, onPlace, o
                     onMenu?.(event, item)
                   }}
                 >
-                  <span className="design-asset-thumb" style={{ width: tile, height: tile }}>
+                  <span className="mockup-asset-thumb" style={{ width: tile, height: tile }}>
                     {url ? <img src={url} alt="" draggable={false} style={{ maxWidth: tile - 28, maxHeight: tile - 28 }} /> : item.set ? <ComponentSetIcon size={20} /> : <ComponentIcon size={20} />}
                     {item.hidden && !library ? (
-                      <span className="design-asset-hidden">
+                      <span className="mockup-asset-hidden">
                         <EyeOffIcon size={16} />
                       </span>
                     ) : null}
                   </span>
-                  <span className="design-asset-label design-r11">
+                  <span className="mockup-asset-label mockup-r11">
                     {item.label}
-                    {pageOf.has(item.id) ? <span className="design-asset-page" data-testid={`design-asset-page-${item.id}`}>{` · ${pageOf.get(item.id)}`}</span> : null}
+                    {pageOf.has(item.id) ? <span className="mockup-asset-page" data-testid={`mockup-asset-page-${item.id}`}>{` · ${pageOf.get(item.id)}`}</span> : null}
                   </span>
                 </div>
               )
@@ -187,11 +187,11 @@ function TileFolders({ source, folders, tile, query, library, onDown, onPlace, o
           <Disclosure
             key={folderKey}
             title={folder.name}
-            className="design-assets-fold"
+            className="mockup-assets-fold"
             open={open}
             onOpenChange={() => toggleFolder(folderKey)}
             chevronSize={12}
-            triggerProps={{ className: 'design-assets-folder', 'data-tip': t(open ? 'Folder: click to collapse' : 'Folder: click to expand'), 'data-testid': library ? `design-assets-folder-${library}-${folder.name}` : `design-assets-folder-${folder.name}` }}
+            triggerProps={{ className: 'mockup-assets-folder', 'data-tip': t(open ? 'Folder: click to collapse' : 'Folder: click to expand'), 'data-testid': library ? `mockup-assets-folder-${library}-${folder.name}` : `mockup-assets-folder-${folder.name}` }}
           >
             {tiles}
           </Disclosure>
@@ -205,7 +205,7 @@ function TileFolders({ source, folders, tile, query, library, onDown, onPlace, o
 
 /** The drag's drop target, insertion line, grid cell, or the instance an Alt-drop swaps, over the canvas. */
 function DropFeedback({ preview }: { preview: DropPreview }) {
-  const { query, inspect } = useDesignKit()
+  const { query, inspect } = useMockupKit()
   const view = useView()
   const outlined = preview.swap ?? preview.dropTarget
   const [bounds, setBounds] = useState<{ id: number; rect: Rect } | null>(null)
@@ -227,14 +227,14 @@ function DropFeedback({ preview }: { preview: DropPreview }) {
   const sy = (y: number) => (y - view.y) * view.zoom
   // `area` is page space; the view is in document pixels.
   const box = bounds && bounds.id === outlined ? bounds.rect : null
-  const color = preview.swap != null ? 'var(--design-component-const)' : 'var(--design-accent-line)'
+  const color = preview.swap != null ? 'var(--mockup-component-const)' : 'var(--mockup-accent-line)'
   return (
-    <svg className="design-asset-drop" data-testid="design-asset-drop" data-target={outlined ?? undefined} data-swap={preview.swap != null || undefined}>
+    <svg className="mockup-asset-drop" data-testid="mockup-asset-drop" data-target={outlined ?? undefined} data-swap={preview.swap != null || undefined}>
       {box ? <rect x={sx(box.x - inspect.area.x)} y={sy(box.y - inspect.area.y)} width={box.width * view.zoom} height={box.height * view.zoom} fill="none" stroke={color} strokeWidth={2} /> : null}
       {preview.gridCell ? (
-        <rect x={sx(preview.gridCell.rect[0])} y={sy(preview.gridCell.rect[1])} width={(preview.gridCell.rect[2] - preview.gridCell.rect[0]) * view.zoom} height={(preview.gridCell.rect[3] - preview.gridCell.rect[1]) * view.zoom} fill="var(--design-accent-line)" fillOpacity={0.12} stroke="var(--design-accent-line)" strokeDasharray="4 3" data-testid="design-asset-drop-cell" />
+        <rect x={sx(preview.gridCell.rect[0])} y={sy(preview.gridCell.rect[1])} width={(preview.gridCell.rect[2] - preview.gridCell.rect[0]) * view.zoom} height={(preview.gridCell.rect[3] - preview.gridCell.rect[1]) * view.zoom} fill="var(--mockup-accent-line)" fillOpacity={0.12} stroke="var(--mockup-accent-line)" strokeDasharray="4 3" data-testid="mockup-asset-drop-cell" />
       ) : null}
-      {preview.line ? <line x1={sx(preview.line[0])} y1={sy(preview.line[1])} x2={sx(preview.line[2])} y2={sy(preview.line[3])} stroke="var(--design-accent-line)" strokeWidth={2} data-testid="design-asset-drop-line" /> : null}
+      {preview.line ? <line x1={sx(preview.line[0])} y1={sy(preview.line[1])} x2={sx(preview.line[2])} y2={sy(preview.line[3])} stroke="var(--mockup-accent-line)" strokeWidth={2} data-testid="mockup-asset-drop-line" /> : null}
     </svg>
   )
 }
@@ -246,8 +246,8 @@ export function Assets() {
 }
 
 function AssetList() {
-  const designKit = useDesignKit()
-  const { t, run, editor, inspect } = designKit
+  const mockupKit = useMockupKit()
+  const { t, run, editor, inspect } = mockupKit
   const view = useView()
   const left = useLeft()
   const query = left.assetFilter.trim().toLowerCase()
@@ -290,7 +290,7 @@ function AssetList() {
   const place = (item: Tile, library: string | null, at?: { x: number; y: number }, swap = false) => {
     const p = docPoint(at)
     const command = library ? (swap ? 'library.swapAt' : 'library.place') : swap ? 'instance.swapAt' : 'instance.place'
-    if (!p || devRefuses(designKit, command)) return
+    if (!p || devRefuses(mockupKit, command)) return
     // Page space: the document pixel plus where the document sits on the page.
     const point = { x: p.x + inspect.area.x, y: p.y + inspect.area.y }
     void run(command, library ? { library, component: item.id, ...point } : { component: item.id, ...point })
@@ -314,7 +314,7 @@ function AssetList() {
       }
       setDrag((now) => ({ tile: item, library, x, y, preview: now?.preview ?? null }))
       // A library tile's id is the library's: the engine finds the instance an Alt-drop swaps by position.
-      void designKit.query<DropPreview>('drop.preview', { x: p.x, y: p.y, ...(library ? {} : { id: item.id }), alt }).then(
+      void mockupKit.query<DropPreview>('drop.preview', { x: p.x, y: p.y, ...(library ? {} : { id: item.id }), alt }).then(
         (answer) => {
           if (serial !== asked || !dragging) return
           preview = answer
@@ -364,7 +364,7 @@ function AssetList() {
   }
 
   const acceptUpdates = async () => {
-    if (devRefuses(designKit, 'library.acceptUpdates')) return
+    if (devRefuses(mockupKit, 'library.acceptUpdates')) return
     const answer = await run<{ components?: number; styles?: number }>('library.acceptUpdates', {})
     if (!answer) return
     setReview(false)
@@ -373,7 +373,7 @@ function AssetList() {
 
   const applyStyle = (id: string, library: string | null) => {
     const command = library ? 'library.applyStyle' : 'style.apply'
-    if (devRefuses(designKit, command)) return
+    if (devRefuses(mockupKit, command)) return
     if (!inspect.selection.length) {
       toast.info(t('Select layers to apply the style to'))
       return
@@ -393,17 +393,17 @@ function AssetList() {
     rows.length ? (
       <ListBox
         label={library ? t('Styles') : t('Local styles')}
-        className="design-assets-styles"
+        className="mockup-assets-styles"
         selectionFollowsFocus={false}
         selected={[]}
         onSelect={(_keys, { key }) => key && applyStyle(key, library)}
         rows={rows.map((style) => ({
           key: style.id,
           label: style.name,
-          lead: style.kind === 'paint' ? <span className="design-left-swatch" style={{ background: paintCss(library ? style.paints?.[0] : paintOf.get(style.id)) }} /> : style.kind === 'text' ? <TypeIcon size={14} /> : style.kind === 'effect' ? <SparkleIcon size={14} /> : <Grid3x3Icon size={14} />,
-          className: 'design-assets-style',
+          lead: style.kind === 'paint' ? <span className="mockup-left-swatch" style={{ background: paintCss(library ? style.paints?.[0] : paintOf.get(style.id)) }} /> : style.kind === 'text' ? <TypeIcon size={14} /> : style.kind === 'effect' ? <SparkleIcon size={14} /> : <Grid3x3Icon size={14} />,
+          className: 'mockup-assets-style',
           data: { tip: t('{name}\nClick to apply to the selection', { name: style.name }) },
-          testId: library ? `design-assets-style-${library}-${style.id}` : `design-assets-style-${style.id}`,
+          testId: library ? `mockup-assets-style-${library}-${style.id}` : `mockup-assets-style-${style.id}`,
         }))}
       />
     ) : null
@@ -418,11 +418,11 @@ function AssetList() {
 
   return (
     <>
-      <div className="design-assets-search">
+      <div className="mockup-assets-search">
         <TextInput
             size="2xs"
-            className="design-text"
-            wrapperClassName="design-search design-assets-search-field"
+            className="mockup-text"
+            wrapperClassName="mockup-search mockup-assets-search-field"
             prefix={<SearchIcon size={12} />}
             clearable
             value={left.assetFilter}
@@ -430,7 +430,7 @@ function AssetList() {
             aria-label={t('Search assets')}
             spellCheck={false}
             autoComplete="off"
-            data-testid="design-assets-search"
+            data-testid="mockup-assets-search"
             onChange={(event) => setLeft({ assetFilter: event.target.value })}
             onFocus={(event) => event.currentTarget.select()}
             onKeyDown={(event) => {
@@ -440,55 +440,55 @@ function AssetList() {
               }
             }}
           />
-        <IconButton size="2xs" icon={LibraryIcon} label={t('Libraries')} className="design-left-header-button design-assets-libraries" data-tip={t('Libraries')} data-testid="design-assets-libraries" onClick={() => setLeft({ libraries: true })} tooltip="none" />
+        <IconButton size="2xs" icon={LibraryIcon} label={t('Libraries')} className="mockup-left-header-button mockup-assets-libraries" data-tip={t('Libraries')} data-testid="mockup-assets-libraries" onClick={() => setLeft({ libraries: true })} tooltip="none" />
       </div>
-      <div ref={scroller} className="design-assets-scroll design-scroll-hidden" data-testid="design-assets">
+      <div ref={scroller} className="mockup-assets-scroll mockup-scroll-hidden" data-testid="mockup-assets">
         {updates && updates.count > 0 ? (
           <>
-            <div className="design-assets-updates" data-tip={t('{n} components and styles have newer versions', { n: updates.count })} data-testid="design-assets-updates">
-              <Button variant="link" className="design-assets-updates-review design-s11" aria-expanded={review} onClick={() => setReview((now) => !now)} data-testid="design-assets-updates-review">
+            <div className="mockup-assets-updates" data-tip={t('{n} components and styles have newer versions', { n: updates.count })} data-testid="mockup-assets-updates">
+              <Button variant="link" className="mockup-assets-updates-review mockup-s11" aria-expanded={review} onClick={() => setReview((now) => !now)} data-testid="mockup-assets-updates-review">
                 {t('Library updates available')}
               </Button>
-              <Button size="2xs" onClick={() => void acceptUpdates()} data-testid="design-assets-update">
+              <Button size="2xs" onClick={() => void acceptUpdates()} data-testid="mockup-assets-update">
                 {t('Update')}
               </Button>
             </div>
             {review ? (
-              <div className="design-assets-updates-list" data-testid="design-assets-updates-list">
+              <div className="mockup-assets-updates-list" data-testid="mockup-assets-updates-list">
                 {pending.map((row) => (
-                  <div key={row.key} className="design-assets-updates-row design-r11" data-tip={row.library}>
+                  <div key={row.key} className="mockup-assets-updates-row mockup-r11" data-tip={row.library}>
                     <row.icon size={12} />
                     <span>{row.name}</span>
-                    <span className="design-assets-updates-library">{row.library}</span>
+                    <span className="mockup-assets-updates-library">{row.library}</span>
                   </div>
                 ))}
               </div>
             ) : null}
           </>
         ) : null}
-        <div className="design-assets-title">{t('Local components')}</div>
+        <div className="mockup-assets-title">{t('Local components')}</div>
         {listing && folders.length === 0 ? (
-          <div className="design-assets-hint">{query ? t('No matching components') : t('No components yet. Select layers and press {keys}.', { keys: prettyShortcut(editor.byId.get('component.add')?.shortcut) })}</div>
+          <div className="mockup-assets-hint">{query ? t('No matching components') : t('No components yet. Select layers and press {keys}.', { keys: prettyShortcut(editor.byId.get('component.add')?.shortcut) })}</div>
         ) : null}
         <TileFolders source="local" folders={folders} tile={tile} query={query} library={null} onDown={tileDown} onPlace={(item) => place(item, null)} onMenu={(event, item) => setMenu({ x: event.clientX, y: event.clientY, tile: item })} />
-        <hr className="design-separator" style={{ marginBottom: 10 }} />
-        <div className="design-assets-title">{t('Local styles')}</div>
-        {listing && localStyles.length === 0 ? <div className="design-assets-hint">{query ? t('No matching styles') : t('No styles yet.')}</div> : null}
+        <hr className="mockup-separator" style={{ marginBottom: 10 }} />
+        <div className="mockup-assets-title">{t('Local styles')}</div>
+        {listing && localStyles.length === 0 ? <div className="mockup-assets-hint">{query ? t('No matching styles') : t('No styles yet.')}</div> : null}
         {styleRows(localStyles, null)}
         {libraries.map((library) => {
           const open = query !== '' || !left.folded.has(`library:${library.id}`)
           return (
-            <div key={library.id} data-testid={`design-assets-library-${library.id}`}>
-              <hr className="design-separator" style={{ margin: '6px 0 4px' }} />
+            <div key={library.id} data-testid={`mockup-assets-library-${library.id}`}>
+              <hr className="mockup-separator" style={{ margin: '6px 0 4px' }} />
               <Disclosure
                 title={library.name}
-                className="design-assets-library-fold"
+                className="mockup-assets-library-fold"
                 open={open}
                 onOpenChange={() => toggleLibrary(library.id)}
                 chevronSize={12}
-                triggerProps={{ className: 'design-assets-library', 'data-tip': t(open ? 'Library: click to collapse' : 'Library: click to expand'), 'data-testid': `design-assets-library-title-${library.id}` }}
+                triggerProps={{ className: 'mockup-assets-library', 'data-tip': t(open ? 'Library: click to collapse' : 'Library: click to expand'), 'data-testid': `mockup-assets-library-title-${library.id}` }}
               >
-                {library.error ? <div className="design-assets-hint" data-testid={`design-assets-library-error-${library.id}`}>{t("Can't read this library: {e}", { e: library.error })}</div> : null}
+                {library.error ? <div className="mockup-assets-hint" data-testid={`mockup-assets-library-error-${library.id}`}>{t("Can't read this library: {e}", { e: library.error })}</div> : null}
                 {!library.error ? (
                   <>
                     <TileFolders source={library.id} folders={library.folders.filter((folder) => folder.tiles.length)} tile={tile} query={query} library={library.id} onDown={tileDown} onPlace={(item) => place(item, library.id)} />
@@ -502,7 +502,7 @@ function AssetList() {
       </div>
       <ScrollBar target={scroller} />
       {drag ? (
-        <span className="design-asset-ghost" style={{ left: drag.x - 32, top: drag.y - 32 }}>
+        <span className="mockup-asset-ghost" style={{ left: drag.x - 32, top: drag.y - 32 }}>
           {ghost ? <img src={ghost} alt="" /> : drag.tile.set ? <ComponentSetIcon size={20} /> : <ComponentIcon size={20} />}
         </span>
       ) : null}
@@ -514,9 +514,9 @@ function AssetList() {
           portal
           returnFocus={menuReturn}
           onClose={() => setMenu(null)}
-          testId="design-asset-menu"
+          testId="mockup-asset-menu"
         >
-          {menuRows([{ label: t('Hide when publishing'), checked: menu.tile.hidden, onSelect: () => !devRefuses(designKit, 'component.hideWhenPublishing') && void run('component.hideWhenPublishing', { ids: [menu.tile.id], on: !menu.tile.hidden }), testId: 'design-asset-menu-hide' }])}
+          {menuRows([{ label: t('Hide when publishing'), checked: menu.tile.hidden, onSelect: () => !devRefuses(mockupKit, 'component.hideWhenPublishing') && void run('component.hideWhenPublishing', { ids: [menu.tile.id], on: !menu.tile.hidden }), testId: 'mockup-asset-menu-hide' }])}
         </ContextMenu>
       ) : null}
     </>

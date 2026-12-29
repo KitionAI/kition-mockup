@@ -7,9 +7,9 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use kition_design_doc::{Document, NodeId, NodeKind};
-use kition_design_geom::kurbo::ParamCurve;
-use kition_design_geom::{Point, Vec2};
+use kition_mockup_doc::{Document, NodeId, NodeKind};
+use kition_mockup_geom::kurbo::ParamCurve;
+use kition_mockup_geom::{Point, Vec2};
 
 use crate::snap::{Guide, Targets};
 use crate::tools::{PointerEvent, SNAP_PX};
@@ -40,7 +40,7 @@ pub fn targets_moving(
     others: &[(NodeId, Vec<usize>)],
 ) -> Targets {
     // Points are snapped on the page.
-    let mut t = Targets::gather_in(doc, page, edited.as_slice(), kition_design_geom::Affine::IDENTITY);
+    let mut t = Targets::gather_in(doc, page, edited.as_slice(), kition_mockup_geom::Affine::IDENTITY);
     let mut budget = MAX_POINTS;
     for p in extra.iter().take(budget) {
         t.add_point(*p);

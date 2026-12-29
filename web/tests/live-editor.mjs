@@ -16,14 +16,14 @@ const h = await openHand('live-editor', which, {
     }
   },
 })
-const { page, kit, designKit, run, node, viewAt, toPage, until } = h
+const { page, kit, mockupKit, run, node, viewAt, toPage, until } = h
 const peer = { principal: 'ada', name: 'Ada', color: '#bd4776' }
 const setPeers = (presence, scope) => page.evaluate(({ peer, presence, scope }) => {
   window.devHost.setPeers(presence ? [{ ...peer, selection: [], ...presence }] : [],
     scope ? [{ scope, holder: { principalId: peer.principal, name: peer.name, color: peer.color, self: false } }] : [])
 }, { peer, presence, scope })
-const output = id => designKit(async id => {
-  const kit = window.designKit
+const output = id => mockupKit(async id => {
+  const kit = window.mockupKit
   const buffers = await Promise.all([
     kit.invoke('exportNode', String(id), 'svg', 1), kit.invoke('exportNode', String(id), 'pdf', 1), kit.invoke('thumbnail'),
     kit.invoke('exportNodeWith', String(id), JSON.stringify({ format: 'pdf', setting: { print: { bleed: 3, cropMarks: true, bleedMarks: true, cmyk: true } } })),
@@ -56,15 +56,15 @@ async function picture(scheme, kind) {
 }
 
 try {
-  assert(await page.evaluate(() => Boolean(window.devHost.connection().live)), 'Design negotiates ordered co-editing')
+  assert(await page.evaluate(() => Boolean(window.devHost.connection().live)), 'Mockup negotiates ordered co-editing')
   const frame = (await run('frame.add', { x: 6000, y: 4000, width: 260, height: 180 })).id
   const shape = (await run('shape.rectangle', { parent: frame, x: 20, y: 30, width: 80, height: 60 })).id
   const other = (await run('shape.rectangle', { x: 6300, y: 4100, width: 60, height: 60 })).id
   const label = (await run('text.add', { text: 'Shared text', x: 6100, y: 3930 })).id
   await viewAt(1, 6140, 4040)
   await run('select.set', { ids: [shape] })
-  const durable = async id => designKit(async id => {
-    const snapshot = JSON.parse(new TextDecoder().decode(await window.designKit.invoke('snapshot')))
+  const durable = async id => mockupKit(async id => {
+    const snapshot = JSON.parse(new TextDecoder().decode(await window.mockupKit.invoke('snapshot')))
     // The object model keys a layer by its id (`shape:<n>`), the engine's number with its prefix.
     return Object.keys(snapshot.objects).find(key => String(snapshot.objects[key]?.key) === 'shape:' + id)
   }, id)
@@ -72,7 +72,7 @@ try {
   assert(object, 'the layer has a durable ID')
   assert(await until(() => page.evaluate(obj => window.devHost.presences.at(-1)?.selection.includes(obj), object)), 'selection is shared by durable id')
   await run('node.set', { ids: [shape], props: { opacity: 0.75 } })
-  const scope = await designKit(obj => window.sent.filter(([method]) => method === 'host/leaseAcquire').map(([, p]) => p.scope).findLast(s => JSON.parse(s).id === obj && !JSON.parse(s).page.startsWith('tree:')), object)
+  const scope = await mockupKit(obj => window.sent.filter(([method]) => method === 'host/leaseAcquire').map(([, p]) => p.scope).findLast(s => JSON.parse(s).id === obj && !JSON.parse(s).page.startsWith('tree:')), object)
   assert(scope, 'restyling leases this object')
   await run('text.edit.begin', { id: label, caret: 2 })
   const textObject = await durable(label)
@@ -96,7 +96,7 @@ try {
   await page.emulateMedia({ media: 'screen' })
   const point = await toPage(6050, 4060)
   await h.part('refused edits have no side effects', async () => {
-    const before = await designKit(async () => Array.from(await window.designKit.invoke('version')))
+    const before = await mockupKit(async () => Array.from(await window.mockupKit.invoke('version')))
     const history = await h.undoStack()
     await run('select.set', { ids: [shape] })
     await page.mouse.move(point.x, point.y)
@@ -109,11 +109,11 @@ try {
       ['edit.delete', { ids: [shape] }],
       ['transform.move', { ids: [frame], dx: 17, dy: 6 }],
     ]) {
-      await designKit(() => { window.sent.length = 0 })
+      await mockupKit(() => { window.sent.length = 0 })
       await run(command, params)
-      assert(await until(() => designKit(() => window.sent.some(([m, p]) => m === 'host/notify' && p.title.includes('Ada') && p.color === '#bd4776'))), command + ' names the holder in their colour')
+      assert(await until(() => mockupKit(() => window.sent.some(([m, p]) => m === 'host/notify' && p.title.includes('Ada') && p.color === '#bd4776'))), command + ' names the holder in their colour')
     }
-    assert.deepEqual(await designKit(async () => Array.from(await window.designKit.invoke('version'))), before, 'refusal changes nothing')
+    assert.deepEqual(await mockupKit(async () => Array.from(await window.mockupKit.invoke('version'))), before, 'refusal changes nothing')
     assert.deepEqual(await h.undoStack(), history)
     assert(!(await h.inspect()).gesture)
   })
@@ -123,12 +123,12 @@ try {
     const conn = window.devHost.connection()
     const batch = await conn.live.export()
     await conn.live.accept(1, batch.changes)
-    const mod = await import('/engine/kition_design_kit.js')
+    const mod = await import('/engine/kition_mockup_kit.js')
     await mod.default()
     await conn.save()
-    const path = [...window.devHost.files.keys()].find(p => p.endsWith('Sample.kdesign'))
+    const path = [...window.devHost.files.keys()].find(p => p.endsWith('Sample.kmockup'))
     const full = window.devHost.history.kdmState(path)
-    const peer = mod.DesignDocument.openWithKdmState('Shared.kdesign', new Uint8Array(), new Uint8Array(full.snapshot), new Uint8Array(full.blobs))
+    const peer = mod.MockupDocument.openWithKdmState('Shared.kmockup', new Uint8Array(), new Uint8Array(full.snapshot), new Uint8Array(full.blobs))
     peer.startLive(1n)
     let seq = 1
     window.remoteEdit = async (id, value) => {
@@ -150,9 +150,9 @@ try {
     await page.mouse.move(point.x, point.y)
     await page.mouse.down()
     await page.mouse.move(point.x + 18, point.y + 7, { steps: 4 })
-    assert(await until(() => designKit(() => window.designKit.editor.session.state.gesture)), 'drag started')
+    assert(await until(() => mockupKit(() => window.mockupKit.editor.session.state.gesture)), 'drag started')
     await page.evaluate(id => window.remoteEdit(id, 'during drag'), other)
-    assert(await designKit(() => window.designKit.editor.session.state.gesture), 'remote edit leaves drag active')
+    assert(await mockupKit(() => window.mockupKit.editor.session.state.gesture), 'remote edit leaves drag active')
     await page.mouse.move(point.x + 45, point.y + 14)
     await page.mouse.up()
     assert.equal((await node(other)).name, 'during drag')
@@ -178,15 +178,15 @@ try {
   await h.part('typing in a text layer whose properties another holds', async () => {
     const held = JSON.stringify({ ...JSON.parse(scope), id: textObject })
     await setPeers({ selection: [textObject] }, held)
-    await designKit(() => { window.sent.length = 0 })
-    const refusals = () => designKit(() => window.sent.filter(([m, p]) => m === 'host/notify' && p.title.includes('Ada')).length)
-    const textLeases = () => designKit(obj => window.sent.filter(([m, p]) => m === 'host/leaseAcquire' && JSON.parse(p.scope).id === obj).length, textObject)
+    await mockupKit(() => { window.sent.length = 0 })
+    const refusals = () => mockupKit(() => window.sent.filter(([m, p]) => m === 'host/notify' && p.title.includes('Ada')).length)
+    const textLeases = () => mockupKit(obj => window.sent.filter(([m, p]) => m === 'host/leaseAcquire' && JSON.parse(p.scope).id === obj).length, textObject)
     const start = (await node(label)).characters
     const at = await toPage(6102, 3938)
     await page.mouse.dblclick(at.x, at.y)
     assert(await until(async () => (await h.inspect()).editing === 'text'), 'a double click starts typing in the held text layer')
     // The presses of the double click may be refused as the start of a drag; typing may not.
-    await designKit(() => { window.sent.length = 0 })
+    await mockupKit(() => { window.sent.length = 0 })
     await run('text.edit.caret', { index: 0 })
     await page.keyboard.type('Hi ', { delay: 20 })
     assert(await until(async () => (await node(label)).characters === 'Hi ' + start), 'typing changes the characters')
@@ -207,16 +207,16 @@ try {
   await h.part('removal during text editing', async () => {
     await run('text.edit.begin', { id: label, caret: 1 })
     await page.evaluate(id => window.remoteEdit(id, null), label)
-    assert(await until(() => designKit(() => window.sent.some(([m, p]) => m === 'host/notify' && p.title.includes('removed')))), 'remote deletion tells the editor why typing ended')
+    assert(await until(() => mockupKit(() => window.sent.some(([m, p]) => m === 'host/notify' && p.title.includes('removed')))), 'remote deletion tells the editor why typing ended')
     assert.equal((await h.inspect()).editing, 'none')
   })
-  assert(await designKit(() => window.sent.some(([method]) => method === 'kdmState/changed')), 'editing sent a change notification')
+  assert(await mockupKit(() => window.sent.some(([method]) => method === 'kdmState/changed')), 'editing sent a change notification')
   await page.evaluate(() => window.devHost.connection().save())
-  const saved = await designKit(async () => Array.from(await window.designKit.invoke('snapshot')))
+  const saved = await mockupKit(async () => Array.from(await window.mockupKit.invoke('snapshot')))
   await page.evaluate(() => window.devHost.reload())
-  assert(await until(() => designKit(() => !!window.designKit?.doc)))
-  assert.deepEqual(await designKit(async () => Array.from(await window.designKit.invoke('snapshot'))), saved)
-  assert.equal(await designKit(() => window.sent.filter(([m]) => m === 'kdmState/changed').length), 0)
+  assert(await until(() => mockupKit(() => !!window.mockupKit?.doc)))
+  assert.deepEqual(await mockupKit(async () => Array.from(await window.mockupKit.invoke('snapshot'))), saved)
+  assert.equal(await mockupKit(() => window.sent.filter(([m]) => m === 'kdmState/changed').length), 0)
   await h.finish()
 } catch (error) {
   await h.finish(error)

@@ -2,9 +2,9 @@
 
 use std::collections::HashMap;
 
-use kition_design_color::{BlendMode, Gradient, GradientKind, ImagePaint, ImageScaleMode, Paint, PaintKind, PatternPaint};
-use kition_design_doc::{Document, EffectKind, MaskType as DocMaskType, Node, NodeId, NodeKind, StrokeAlign};
-use kition_design_geom::{Affine, BezPath, Rect, Shape};
+use kition_mockup_color::{BlendMode, Gradient, GradientKind, ImagePaint, ImageScaleMode, Paint, PaintKind, PatternPaint};
+use kition_mockup_doc::{Document, EffectKind, MaskType as DocMaskType, Node, NodeId, NodeKind, StrokeAlign};
+use kition_mockup_geom::{Affine, BezPath, Rect, Shape};
 
 use crate::raster::Raster;
 use krilla::geom::{Path, PathBuilder, Size, Transform};
@@ -18,7 +18,7 @@ use crate::PdfOptions;
 use crate::print::Ink;
 
 /// Deepest node nesting drawn (the renderer's limit).
-pub(crate) const MAX_DEPTH: usize = kition_design_render::MAX_EXPORT_DEPTH;
+pub(crate) const MAX_DEPTH: usize = kition_mockup_render::MAX_EXPORT_DEPTH;
 /// Largest side of any raster made for the PDF, in pixels.
 pub(crate) const MAX_RASTER_SIDE: f64 = 4096.0;
 
@@ -55,8 +55,8 @@ pub(crate) fn affine_ok(a: Affine) -> bool {
 
 /// kurbo path → krilla path (`None` when empty, degenerate or not finite).
 pub(crate) fn to_path(p: &BezPath) -> Option<Path> {
-    use kition_design_geom::kurbo::PathEl;
-    if p.elements().is_empty() || !kition_design_pathops::finite(p) {
+    use kition_mockup_geom::kurbo::PathEl;
+    if p.elements().is_empty() || !kition_mockup_pathops::finite(p) {
         return None;
     }
     let mut b = PathBuilder::new();
@@ -108,10 +108,10 @@ pub(crate) fn blend(b: BlendMode) -> Option<krilla::blend::BlendMode> {
     })
 }
 
-pub(crate) fn rule(r: kition_design_render::FillRule) -> FillRule {
+pub(crate) fn rule(r: kition_mockup_render::FillRule) -> FillRule {
     match r {
-        kition_design_render::FillRule::EvenOdd => FillRule::EvenOdd,
-        kition_design_render::FillRule::Winding => FillRule::NonZero,
+        kition_mockup_render::FillRule::EvenOdd => FillRule::EvenOdd,
+        kition_mockup_render::FillRule::Winding => FillRule::NonZero,
     }
 }
 
@@ -249,7 +249,7 @@ impl<'a> Exporter<'a> {
         let op = n.opacity.clamp(0.0, 1.0);
         // Background blur and glass: an image drawn from what lies under the node, under its
         // content (nothing in a soft mask is seen).
-        let back = if !as_mask && self.masking == 0 && self.tiling == 0 && kition_design_render::backdrop::has_effects(n) {
+        let back = if !as_mask && self.masking == 0 && self.tiling == 0 && kition_mockup_render::backdrop::has_effects(n) {
             self.backdrop(id)
         } else {
             None
@@ -311,12 +311,12 @@ impl<'a> Exporter<'a> {
                 // The page's frame reaches out to the bleed (fills and clip; paints keep their box).
                 let outline = match self.bleed_root {
                     Some((id, b)) if id == n.id && n.kind.is_frame_like() => {
-                        Some((Rect::new(-b, -b, w + b, h + b).to_path(0.1), kition_design_render::FillRule::Winding))
+                        Some((Rect::new(-b, -b, w + b, h + b).to_path(0.1), kition_mockup_render::FillRule::Winding))
                     }
-                    _ => kition_design_render::node_outline(self.doc, n),
+                    _ => kition_mockup_render::node_outline(self.doc, n),
                 };
                 let is_bool = matches!(n.kind, NodeKind::BooleanOp { .. });
-                let closed = kition_design_doc::geometry::is_closed(n) || is_bool;
+                let closed = kition_mockup_doc::geometry::is_closed(n) || is_bool;
                 if let Some((path, r)) = &outline
                     && closed
                 {
@@ -344,9 +344,9 @@ impl<'a> Exporter<'a> {
                     }
                 }
                 if n.has_visible_stroke() {
-                    let geom = if is_bool { outline.as_ref().map(|(p, _)| p.clone()) } else { kition_design_doc::geometry::stroke_geometry(n) };
+                    let geom = if is_bool { outline.as_ref().map(|(p, _)| p.clone()) } else { kition_mockup_doc::geometry::stroke_geometry(n) };
                     if let Some(g) = geom {
-                        let area = kition_design_render::draw::stroke_area(n, &g, closed);
+                        let area = kition_mockup_render::draw::stroke_area(n, &g, closed);
                         for p in &n.strokes {
                             self.fill(s, &area, stroke_rule(n, closed), p, w, h, xf);
                         }
@@ -379,7 +379,7 @@ impl<'a> Exporter<'a> {
                 // The outline, fully opaque; nothing shows through a mask without one.
                 let mut plain = m.clone();
                 plain.is_mask = false;
-                let clip = kition_design_render::subtree_outline(self.doc, &plain, depth + 1).and_then(|(mut p, r)| {
+                let clip = kition_mockup_render::subtree_outline(self.doc, &plain, depth + 1).and_then(|(mut p, r)| {
                     p.apply_affine(xf * m.transform);
                     Some((to_path(&p)?, rule(r)))
                 });
@@ -457,7 +457,7 @@ impl<'a> Exporter<'a> {
         }
         let data = self.doc.images.get(&img.image);
         // Decoding through the renderer checks the image is readable and applies adjustments.
-        let made = kition_design_render::images::get(&img.image, data, &img.filters, self.doc.color_profile).map(|pm| {
+        let made = kition_mockup_render::images::get(&img.image, data, &img.filters, self.doc.color_profile).map(|pm| {
             let (pw, ph) = (pm.width(), pm.height());
             // Unadjusted RGB images embed their original bytes (JPEG stays JPEG).
             let original = data.filter(|_| img.filters.is_identity() && ink == Ink::Rgb).and_then(|d| {
@@ -470,7 +470,7 @@ impl<'a> Exporter<'a> {
                     Sniffed::Other => None,
                 }
             });
-            let image = original.filter(|i| i.size() == (pw, ph)).unwrap_or_else(|| ink.bitmap(kition_design_render::to_rgba8(&pm), pw, ph));
+            let image = original.filter(|i| i.size() == (pw, ph)).unwrap_or_else(|| ink.bitmap(kition_mockup_render::to_rgba8(&pm), pw, ph));
             (image, pw, ph)
         });
         self.images.insert(key, made.clone());
@@ -481,7 +481,7 @@ impl<'a> Exporter<'a> {
     #[allow(clippy::too_many_arguments)]
     fn image_fill(&mut self, s: &mut Surface, kp: &Path, r: FillRule, img: &ImagePaint, op: f32, w: f64, h: f64) {
         let Some((image, iw, ih)) = self.image(img) else { return };
-        let t = kition_design_render::paint::image_transform(img, f64::from(iw), f64::from(ih), w, h);
+        let t = kition_mockup_render::paint::image_transform(img, f64::from(iw), f64::from(ih), w, h);
         let t = Affine::new([f64::from(t.sx), f64::from(t.ky), f64::from(t.kx), f64::from(t.sy), f64::from(t.tx), f64::from(t.ty)]);
         let Some(size) = Size::from_wh(iw as f32, ih as f32) else { return };
         if !affine_ok(t) || !above(t.determinant().abs(), 1e-12) {
@@ -529,7 +529,7 @@ impl<'a> Exporter<'a> {
             let mut ps = sb.surface();
             // Links and backdrops belong to the page, not to a tile.
             self.tiling += 1;
-            let _ = kition_design_render::pattern::nested(|| {
+            let _ = kition_mockup_render::pattern::nested(|| {
                 for (tx, ty) in &cell.tiles {
                     self.node(&mut ps, src.id, Affine::translate((*tx, *ty)) * Affine::scale(cell.scale) * unrotated, 0, false);
                 }
@@ -566,13 +566,13 @@ impl<'a> Exporter<'a> {
             k *= MAX_RASTER_SIDE / side;
         }
         let (pw, ph) = ((bb.width() * k).ceil().max(1.0) as u32, (bb.height() * k).ceil().max(1.0) as u32);
-        let Some(prep) = kition_design_render::paint::prepare(p, w, h, k, self.doc) else { return };
+        let Some(prep) = kition_mockup_render::paint::prepare(p, w, h, k, self.doc) else { return };
         let Some(mut pix) = tiny_skia::Pixmap::new(pw, ph) else { return };
         let paint = tiny_skia::Paint { shader: prep.shader(), anti_alias: false, ..Default::default() };
         let Some(rect) = tiny_skia::Rect::from_xywh(bb.x0 as f32, bb.y0 as f32, bb.width() as f32, bb.height() as f32) else { return };
         pix.fill_rect(rect, &paint, tiny_skia::Transform::from_row(k as f32, 0.0, 0.0, k as f32, (-bb.x0 * k) as f32, (-bb.y0 * k) as f32), None);
         let Some(size) = Size::from_wh(pw as f32, ph as f32) else { return };
-        let image = self.ink().bitmap(kition_design_render::to_rgba8(&pix), pw, ph);
+        let image = self.ink().bitmap(kition_mockup_render::to_rgba8(&pix), pw, ph);
         s.push_clip_path(kp, &r);
         s.push_transform(&to_xf(Affine::translate((bb.x0, bb.y0)) * Affine::scale(1.0 / k)));
         s.draw_image(image, size);

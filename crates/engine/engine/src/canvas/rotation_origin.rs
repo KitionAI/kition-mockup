@@ -4,8 +4,8 @@
 //! file. The corner rotation handles, the rotation field, `transform.rotate` and the 90° and 180°
 //! rotations turn about it.
 
-use kition_design_doc::{Document, NodeId};
-use kition_design_geom::Point;
+use kition_mockup_doc::{Document, NodeId};
+use kition_mockup_geom::Point;
 
 use crate::cmd::edit::roots;
 use crate::tools::{SNAP_PX, selection_box};

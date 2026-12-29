@@ -3,7 +3,7 @@
 //! KDM state; the engine reads the design it holds ([`content_at`]) to show it (`version.preview`),
 //! restore it (`version.restore`) or compare with it (`dev.compare`).
 
-use kition_design_kdm::kition_kit::kdm::{ActorId, KdmState};
+use kition_mockup_kdm::kition_kit::kdm::{ActorId, KdmState};
 
 use super::*;
 
@@ -16,7 +16,7 @@ fn snapshot_bytes(cmd: &str, snapshot: &str) -> Result<Vec<u8>> {
 /// The KDM state version `snapshot` holds (base64): what names a saved version shown or compared.
 pub fn snapshot_version(cmd: &str, snapshot: &str) -> Result<String> {
     let bytes = snapshot_bytes(cmd, snapshot)?;
-    let schema = kition_design_kdm::schema().map_err(|e| EngineError::Other(e.to_string()))?;
+    let schema = kition_mockup_kdm::schema().map_err(|e| EngineError::Other(e.to_string()))?;
     let kdm_state = KdmState::load(schema, &bytes, ActorId::random()).map_err(|e| bad(cmd, format!("`snapshot` is not a design's snapshot: {e}")))?;
     Ok(base64::engine::general_purpose::STANDARD.encode(kdm_state.version().encode()))
 }
@@ -72,7 +72,7 @@ pub(super) fn restore_version(s: &mut Session, p: &Value) -> Result<Value> {
     crate::cmd::comment::follow_anchors(d, &ds.doc);
     // The content is already consistent: nothing to re-normalise.
     d.take_dirty();
-    if kition_design_kdm::same_content(d, &ds.doc) {
+    if kition_mockup_kdm::same_content(d, &ds.doc) {
         return Ok(json!({"restored": true, "changed": false, "version": version}));
     }
     // Stay on the current page when the version has it.

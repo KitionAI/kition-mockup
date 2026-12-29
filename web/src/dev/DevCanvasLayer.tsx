@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KitCanvasView } from '@kition/base/editor'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import type { Rect } from '../kit/types'
 import { useDev } from './store'
 import { Swatch } from './widgets'
@@ -22,7 +22,7 @@ const CALLOUT_W = 220
 const CALLOUT_GAP = 24
 
 export function DevCanvasLayer({ view }: { view: KitCanvasView }) {
-  const { inspect } = useDesignKit()
+  const { inspect } = useMockupKit()
   const root = useRef<HTMLDivElement>(null)
   const redlines = useQuery<Array<{ lines: Line[] }>>('redlines', {})
   const hover = useHoverDistances(root, view)
@@ -31,17 +31,17 @@ export function DevCanvasLayer({ view }: { view: KitCanvasView }) {
   const sx = (x: number) => (x - view.x) * view.zoom
   const sy = (y: number) => (y - view.y) * view.zoom
   return (
-    <div ref={root} className="design-dev-canvas" data-testid="design-dev-canvas">
+    <div ref={root} className="mockup-dev-canvas" data-testid="mockup-dev-canvas">
       <Callouts view={view} selection={inspect.selection} />
       <svg width="100%" height="100%">
         {hover?.box ? <rect x={sx(hover.box.x) + 0.5} y={sy(hover.box.y) + 0.5} width={Math.max(0, hover.box.width * view.zoom - 1)} height={Math.max(0, hover.box.height * view.zoom - 1)} fill="none" stroke={GUIDE} strokeWidth={1} /> : null}
         {lines.map((line, index) => (
-          <line key={index} x1={sx(line.x0)} y1={sy(line.y0)} x2={sx(line.x1)} y2={sy(line.y1)} stroke={GUIDE} strokeWidth={1} strokeDasharray={line.dashed ? '3 2' : undefined} data-testid="design-dev-measure-line" />
+          <line key={index} x1={sx(line.x0)} y1={sy(line.y0)} x2={sx(line.x1)} y2={sy(line.y1)} stroke={GUIDE} strokeWidth={1} strokeDasharray={line.dashed ? '3 2' : undefined} data-testid="mockup-dev-measure-line" />
         ))}
       </svg>
       {lines.map((line, index) =>
         line.label ? (
-          <span key={index} className="design-dev-measure-label" style={labelAt(line, sx, sy)} data-testid="design-dev-measure-label">
+          <span key={index} className="mockup-dev-measure-label" style={labelAt(line, sx, sy)} data-testid="mockup-dev-measure-label">
             {line.label}
           </span>
         ) : null,
@@ -67,13 +67,13 @@ function labelAt(line: Line, sx: (x: number) => number, sy: (y: number) => numbe
 
 /** The distances from the selection to the layer under the pointer, asked as the pointer moves. */
 function useHoverDistances(root: React.RefObject<HTMLDivElement | null>, view: KitCanvasView) {
-  const { query, inspect, revision } = useDesignKit()
+  const { query, inspect, revision } = useMockupKit()
   const [answer, setAnswer] = useState<{ lines: Line[]; box: Rect | null } | null>(null)
   const latest = useRef({ view, selection: inspect.selection, area: inspect.area, revision })
   latest.current = { view, selection: inspect.selection, area: inspect.area, revision }
   useEffect(() => {
     const el = root.current
-    const cell = el?.closest('.design-canvas-cell') ?? el?.parentElement
+    const cell = el?.closest('.mockup-canvas-cell') ?? el?.parentElement
     if (!el || !cell) return undefined
     let busy = false
     let pending: { x: number; y: number } | null = null
@@ -197,22 +197,22 @@ function Callouts({ view, selection }: { view: KitCanvasView; selection: number[
             if (el) cards.current.set(key, el)
             else cards.current.delete(key)
           }}
-          className="design-dev-callout"
+          className="mockup-dev-callout"
           data-selected={selection.includes(id) || undefined}
           style={{ left: rect.left, top: rect.top }}
-          data-testid={`design-dev-callout-${a.id}-${a.index}`}
+          data-testid={`mockup-dev-callout-${a.id}-${a.index}`}
         >
-          <span className="design-dev-callout-bar" style={{ background: color }} />
+          <span className="mockup-dev-callout-bar" style={{ background: color }} />
           {a.category ? (
             <div>
-              <span className="design-dev-callout-pill" style={{ background: color }}>
+              <span className="mockup-dev-callout-pill" style={{ background: color }}>
                 {a.category.name}
               </span>
             </div>
           ) : null}
-          {a.label.trim() ? <div className="design-dev-callout-note">{a.label}</div> : null}
+          {a.label.trim() ? <div className="mockup-dev-callout-note">{a.label}</div> : null}
           {a.properties.map((p, k) => (
-            <div key={k} className="design-dev-callout-pinned">
+            <div key={k} className="mockup-dev-callout-pinned">
               <span>{p.label}</span>
               <span>
                 {p.color ? <Swatch color={p.color} /> : null}

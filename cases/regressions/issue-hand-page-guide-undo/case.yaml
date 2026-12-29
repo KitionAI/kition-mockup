@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-page-guide-undo
-feature: design.editor.canvas-input
+feature: mockup.editor.canvas-input
 intent: >-
   A ruler guide of the page moved by hand and undone was gone instead of back where it was (a frame's guide undid as it should, and so did the engine without
   its KDM state). A page keeps its guides in its kind and a frame in a field of the node, and both
@@ -13,11 +13,11 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:
-  - cargo-test: { package: kition-design-engine, filter: "kdm_tests::undoing_a_guide_move_through_the_kdm_state_puts_it_back" }
+  - cargo-test: { package: kition-mockup-engine, filter: "kdm_tests::undoing_a_guide_move_through_the_kdm_state_puts_it_back" }
 expected:
   - actual: out:cargo-test
     compare: exit

@@ -8,9 +8,9 @@
 
 use std::collections::BTreeSet;
 
-use kition_design_doc::{NodeId, NodeKind};
-use kition_design_engine::cmd::edit::{roots, z_sorted};
-use kition_design_engine::shapebuilder::Part;
+use kition_mockup_doc::{NodeId, NodeKind};
+use kition_mockup_engine::cmd::edit::{roots, z_sorted};
+use kition_mockup_engine::shapebuilder::Part;
 use serde_json::Value;
 
 use super::Rest;
@@ -199,7 +199,7 @@ fn outline_stroke(rest: &mut Rest<'_>, targets: &[NodeId]) {
         if !n.has_visible_stroke() {
             continue;
         }
-        let closed = kition_design_doc::geometry::is_closed(n);
+        let closed = kition_mockup_doc::geometry::is_closed(n);
         if closed {
             rest.need(node.0, &["fills"], false);
         }
@@ -389,7 +389,7 @@ pub(super) fn cleanup(rest: &mut Rest<'_>, edited: &[NodeId]) {
 /// regions: no other layer under the point is read (`canvas/shapebuilder.rs:87-130,200-360`).
 fn shape_builder(rest: &mut Rest<'_>, targets: &[NodeId], merge: bool) {
     let doc = rest.doc;
-    let shapes = kition_design_engine::shapebuilder::eligible(doc, targets);
+    let shapes = kition_mockup_engine::shapebuilder::eligible(doc, targets);
     let styled = styled_parts(rest, targets, merge);
     reset(rest);
     let mut groups: Vec<_> = roots(doc, targets).into_iter().map(|node| (node, 0)).collect();
@@ -438,11 +438,11 @@ fn shape_builder(rest: &mut Rest<'_>, targets: &[NodeId], merge: bool) {
 /// regions also produces an outlined remainder, styled from that stroke's source, for merge
 /// and remove alike. Use the engine's arrangement for both picks and remainder membership.
 fn styled_parts(rest: &Rest<'_>, targets: &[NodeId], merge: bool) -> Option<BTreeSet<Part>> {
-    use kition_design_engine::params::{f64_of, get};
+    use kition_mockup_engine::params::{f64_of, get};
 
-    let mut scratch = kition_design_engine::Session::empty();
+    let mut scratch = kition_mockup_engine::Session::empty();
     scratch.docs.push(rest.design.ds().ok()?.clone());
-    let arrangement = crate::no_files(|| kition_design_engine::shapebuilder::arrangement(&mut scratch, targets)).ok()?;
+    let arrangement = crate::no_files(|| kition_mockup_engine::shapebuilder::arrangement(&mut scratch, targets)).ok()?;
     let mut picked = Vec::new();
     let mut add = |index| {
         if index < arrangement.regions.len() && !picked.contains(&index) {
@@ -457,7 +457,7 @@ fn styled_parts(rest: &Rest<'_>, targets: &[NodeId], merge: bool) -> Option<BTre
     if let Some(Value::Array(points)) = get(rest.params, "points") {
         for point in points.iter().take(10_000) {
             if let (Some(x), Some(y)) = (point.get(0).and_then(f64_of), point.get(1).and_then(f64_of))
-                && let Some(index) = arrangement.region_at(kition_design_geom::Point::new(x, y))
+                && let Some(index) = arrangement.region_at(kition_mockup_geom::Point::new(x, y))
             {
                 add(index);
             }

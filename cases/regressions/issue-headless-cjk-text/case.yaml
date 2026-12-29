@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-headless-cjk-text
-feature: design.agent.act
+feature: mockup.agent.act
 intent: >-
   Chinese, Japanese and Korean text an agent sets is drawn as itself in the pictures the headless
   kit exports and in none of them as the missing-glyph box. The executable had no Chinese font, so a
@@ -14,7 +14,7 @@ source:
   license: owned
 input: []
 steps:
-  - cargo-test: { package: kition-design, test: cjk_text }
+  - cargo-test: { package: kition-mockup, test: cjk_text }
 expected:
   - actual: out:exit
     compare: exit

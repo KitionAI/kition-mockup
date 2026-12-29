@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { openHand } from './harness.mjs'
 
 const [browser = 'chromium', segment] = process.argv.slice(2)
-const { page, kit, designKit, inspect, run, node, view, settle, until, finish, mod } = await openHand('viewer', browser)
-const by = (id) => kit.getByTestId('design-' + id)
+const { page, kit, mockupKit, inspect, run, node, view, settle, until, finish, mod } = await openHand('viewer', browser)
+const by = (id) => kit.getByTestId('mockup-' + id)
 const surface = kit.getByTestId('kit-canvas-surface')
 const written = () => page.evaluate(() => ({
   files: [...window.devHost.files].map(([name, f]) => [name, f.version]),
@@ -20,20 +20,20 @@ try {
   const { id: frame } = await run('node.add', { kind: 'frame', parent: pageId, name: 'Poster', x: 0, y: 0, width: 400, height: 240 })
   const { id: title } = await run('text.add', { parent: frame, text, x: 20, y: 20, props: { fontFamily: 'Viewer fixture missing font' } })
   const { id: thread } = await run('comment.add', { body: 'Confirm the opening time', author: 'Designer', anchor: { page: String(pageId), ids: [String(title)] } })
-  assert.ok((await designKit(() => window.designKit.query('missingFonts'))).families.length)
-  await designKit(() => window.designKit.editor.save())
-  const bytes = await page.evaluate(() => Array.from(new Uint8Array(window.devHost.files.get('Sample.kdesign').bytes)))
+  assert.ok((await mockupKit(() => window.mockupKit.query('missingFonts'))).families.length)
+  await mockupKit(() => window.mockupKit.editor.save())
+  const bytes = await page.evaluate(() => Array.from(new Uint8Array(window.devHost.files.get('Sample.kmockup').bytes)))
   const url = new URL(page.url())
   url.searchParams.set('role', 'viewer')
   await page.goto(url.href)
   await page.waitForFunction(() => document.getElementById('status')?.textContent.includes(' open in '))
-  await page.evaluate(bytes => window.devHost.open('Viewer.kdesign', Uint8Array.from(bytes).buffer), bytes)
-  assert.ok(await until(() => designKit(() => window.designKit?.readOnly && window.designKit.editor.host.init.document.path === 'Viewer.kdesign' && window.designKit.canvas.current?.view())))
+  await page.evaluate(bytes => window.devHost.open('Viewer.kmockup', Uint8Array.from(bytes).buffer), bytes)
+  assert.ok(await until(() => mockupKit(() => window.mockupKit?.readOnly && window.mockupKit.editor.host.init.document.path === 'Viewer.kmockup' && window.mockupKit.canvas.current?.view())))
   await by('page-' + pageId).click()
   assert.ok(await until(async () => (await inspect()).page === pageId))
   const before = await written()
   assert.equal(before.dirty, false)
-  assert.deepEqual(before.files.find(([name]) => name === 'Viewer.kdesign'), ['Viewer.kdesign', 1])
+  assert.deepEqual(before.files.find(([name]) => name === 'Viewer.kmockup'), ['Viewer.kmockup', 1])
   const beforeNode = await node(title)
   const version = () => page.evaluate(() => window.devHost.connection().ai.version())
   const originalVersion = await version()
@@ -100,12 +100,12 @@ try {
     assert.deepEqual((await inspect()).pages.map(p => p.id), order)
     await by('page-' + empty).click()
     await by('comments').click()
-    await kit.locator(`[data-testid="design-comments-panel-thread"][data-thread="${thread}"]`).click()
+    await kit.locator(`[data-testid="mockup-comments-panel-thread"][data-thread="${thread}"]`).click()
     await by('comment-thread').waitFor()
     assert.match(await by('comment-thread').innerText(), /Confirm the opening time/)
     assert.equal(await by('comment-thread').locator('textarea').count(), 0)
     await absent('comments-panel-new')
-    const unread = await designKit(async id => (await window.designKit.query('comments', { page: 'all', author: 'dev-viewer' })).threads.find(t => t.id === String(id))?.unread, thread)
+    const unread = await mockupKit(async id => (await window.mockupKit.query('comments', { page: 'all', author: 'dev-viewer' })).threads.find(t => t.id === String(id))?.unread, thread)
     assert.equal(unread, true)
     await page.keyboard.press('Escape')
     await by('comments').click()
@@ -113,7 +113,7 @@ try {
     const row = by('layer-' + frame)
     await row.dblclick()
     assert.ok(await selected(frame))
-    await absent('layer-rename', 'layer-eye-' + frame, 'layer-lock-' + frame, 'design-panel')
+    await absent('layer-rename', 'layer-eye-' + frame, 'layer-lock-' + frame, 'mockup-panel')
     if (!(await by('layer-' + title).count())) await by('layer-toggle-' + frame).click()
     await by('layer-' + title).click()
     assert.ok(await selected(title))
@@ -143,7 +143,7 @@ try {
 
   if (!segment || segment === 'input') {
     await by('tool-move').click()
-    await designKit(() => window.designKit.viewTo('view.zoomFit'))
+    await mockupKit(() => window.mockupKit.viewTo('view.zoomFit'))
     const bounds = beforeNode.area
     const box = await surface.boundingBox()
     const v = await view()
@@ -158,7 +158,7 @@ try {
     if (browser === 'chromium') {
       await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
       await page.keyboard.press(mod + '+c')
-      assert.ok(await until(async () => await designKit(() => navigator.clipboard.readText()) === text))
+      assert.ok(await until(async () => await mockupKit(() => navigator.clipboard.readText()) === text))
     }
     await page.mouse.dblclick(x, y)
     await page.mouse.move(x, y)
@@ -177,7 +177,7 @@ try {
     await page.keyboard.press(mod + '+x')
     await settle()
     assert.equal(await kit.locator('.kui-toast, [role=dialog]').count(), 0)
-    const copied = await designKit(() => {
+    const copied = await mockupKit(() => {
       const data = new DataTransfer()
       document.querySelector('.kui-app').dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: data }))
       return data.getData('text/plain')

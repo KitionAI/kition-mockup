@@ -2,9 +2,9 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_color::{Color, Paint};
-use kition_design_doc::{Document, NodeKind, PrintSettings};
-use kition_design_pdf::{PdfOptions, export_pdf};
+use kition_mockup_color::{Color, Paint};
+use kition_mockup_doc::{Document, NodeKind, PrintSettings};
+use kition_mockup_pdf::{PdfOptions, export_pdf};
 use std::io::Read;
 
 /// Every zlib stream of `pdf`, inflated and joined.

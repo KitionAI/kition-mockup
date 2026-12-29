@@ -12,10 +12,10 @@ import { openHand } from './harness.mjs'
 
 const which = process.argv[2] ?? 'chromium'
 // The editor's autosave off: item 30 saves with Cmd+S, which saves only an edit that waits.
-const hand = await openHand('hand-first-ten-minutes', which, { init: () => window.localStorage.setItem('kit.design.autosave', 'off') })
-const { page, kit, designKit, step, until, finish, mod, inspect, run, query, node, view, toPage, toDoc, viewAt, settle, surface } = hand
+const hand = await openHand('hand-first-ten-minutes', which, { init: () => window.localStorage.setItem('kit.mockup.autosave', 'off') })
+const { page, kit, mockupKit, step, until, finish, mod, inspect, run, query, node, view, toPage, toDoc, viewAt, settle, surface } = hand
 /** The undo stack's labels, newest first, all of them (the harness's helper gives the last 50). */
-const undoStack = () => designKit(() => window.designKit.invoke('query', 'history', JSON.stringify({ limit: 1000 })).then((text) => JSON.parse(text).undo ?? []))
+const undoStack = () => mockupKit(() => window.mockupKit.invoke('query', 'history', JSON.stringify({ limit: 1000 })).then((text) => JSON.parse(text).undo ?? []))
 const mac = mod === 'Meta'
 const shots = process.env.HAND_SHOTS ?? null
 if (shots) mkdirSync(shots, { recursive: true })
@@ -33,7 +33,7 @@ const parentOf = (n) => String(n?.parent && typeof n.parent === 'object' ? n.par
 const children = async (id) => ((await query('node', { id, depth: 1 })).children ?? []).map((c) => c.id)
 const overlays = async () => {
   const zoom = (await view()).zoom
-  const state = await designKit((zoom) => window.designKit.editor.session.tool('toolState', [0, 0, '{}', zoom]), zoom)
+  const state = await mockupKit((zoom) => window.mockupKit.editor.session.tool('toolState', [0, 0, '{}', zoom]), zoom)
   return state?.overlays ?? []
 }
 
@@ -178,12 +178,12 @@ const docBox = async (b) => {
 }
 /** Whether document box `b` is inside the view. */
 const inView = async (b) => {
-  const [v, area] = await designKit(() => [window.designKit.canvas.current.view(), window.designKit.inspect.area])
+  const [v, area] = await mockupKit(() => [window.mockupKit.canvas.current.view(), window.mockupKit.inspect.area])
   const left = area.x + v.x
   const top = area.y + v.y
   return b.x >= left - 1 && b.y >= top - 1 && b.x + b.w <= left + v.width / v.zoom + 1 && b.y + b.h <= top + v.height / v.zoom + 1
 }
-const focused = () => designKit(() => {
+const focused = () => mockupKit(() => {
   const el = document.activeElement
   return `${el?.tagName ?? ''} ${el?.closest('[data-testid]')?.getAttribute('data-testid') ?? ''}`
 })
@@ -199,14 +199,14 @@ try {
     const status = await page.locator('#status').innerText()
     check('Cmd+N goes to the host', /host shortcut/i.test(status) && /N$/i.test(status.trim()), status)
     const before = (await inspect()).pages.length
-    await press(kit.getByTestId('design-pages-add'))
+    await press(kit.getByTestId('mockup-pages-add'))
     await until(async () => (await inspect()).pages.length === before + 1, 40)
     // A new page starts with its name being edited; Enter keeps the name it was given.
     await key('Enter')
     const now = await inspect()
     const here = now.pages.find((p) => String(p.id) === String(now.page))
     check('a blank page, nothing on it', now.pages.length === before + 1 && here?.layers === 0, JSON.stringify(here))
-    const hint = await kit.locator('.design-layers-empty').innerText().catch(() => '')
+    const hint = await kit.locator('.mockup-layers-empty').innerText().catch(() => '')
     check('the Layers panel says to press F or R', /\(F\)/.test(hint) && /\(R\)/.test(hint), hint)
     await quiet(() => viewAt(1, 300, 250))
   })
@@ -227,7 +227,7 @@ try {
   // 2. F and a preset: the frame beside the one there, the view on it, Move, selected.
   await item(2, 'A phone frame from a preset', 2, async () => {
     await key('f')
-    const preset = kit.getByTestId('design-design-frame-preset-iPhone 16')
+    const preset = kit.getByTestId('mockup-design-frame-preset-iPhone 16')
     check('the Frame tool lists the presets', (await preset.count()) === 1)
     await press(preset)
     const [id] = await selection()
@@ -383,15 +383,15 @@ try {
       before: async () => {
         // The size pill under the selection comes with the canvas chrome.
         const zoom = (await view()).zoom
-        const chrome = await designKit((zoom) => window.designKit.invoke('chrome', zoom).then((text) => JSON.parse(text)), zoom).catch(() => null)
+        const chrome = await mockupKit((zoom) => window.mockupKit.invoke('chrome', zoom).then((text) => JSON.parse(text)), zoom).catch(() => null)
         label = /120\D+100/.test(chrome?.sizeLabel?.text ?? '')
       },
     })
     const b = await box(M1)
     check('the corner handle resizes', near(b.x, 100) && near(b.y, 250) && near(b.w, 120) && near(b.h, 100), show(b))
     check('the size label under it follows during the drag', label)
-    const w = await kit.getByTestId('design-design-width').locator('input').inputValue()
-    const h = await kit.getByTestId('design-design-height').locator('input').inputValue()
+    const w = await kit.getByTestId('mockup-design-width').locator('input').inputValue()
+    const h = await kit.getByTestId('mockup-design-height').locator('input').inputValue()
     check('the panel\'s W and H follow', w === '120' && h === '100', `${w} x ${h}`)
     await quiet(() => undo())
     await quiet(() => drag({ x: 200, y: 330 }, { x: 240, y: 335 }, { held: ['Shift'] }))
@@ -408,18 +408,18 @@ try {
   await item(12, 'Exact size', 3, async () => {
     await quiet(moveSetup)
     await quiet(() => select([M1]))
-    await field('design-design-width', '200')
+    await field('mockup-design-width', '200')
     check('200 sets the width', near((await box(M1)).w, 200, 0.01), show(await box(M1)))
-    await quiet(() => field('design-design-width', '+20'))
+    await quiet(() => field('mockup-design-width', '+20'))
     check('+20 adds 20', near((await box(M1)).w, 220, 0.01), show(await box(M1)))
-    await quiet(() => field('design-design-width', '*2'))
+    await quiet(() => field('mockup-design-width', '*2'))
     check('*2 doubles it', near((await box(M1)).w, 440, 0.01), show(await box(M1)))
     await quiet(async () => {
-      await kit.getByTestId('design-design-width').locator('input').first().click()
+      await kit.getByTestId('mockup-design-width').locator('input').first().click()
       await page.keyboard.press('Tab')
       await settle(200)
     })
-    check('Tab goes to H', (await focused()).includes('design-design-height'), await focused())
+    check('Tab goes to H', (await focused()).includes('mockup-design-height'), await focused())
     await quiet(async () => {
       await page.keyboard.press('Escape')
       await undo(3)
@@ -472,7 +472,7 @@ try {
     await key(`Shift+${mod}+z`)
     check('Shift+Cmd+Z does it again', near((await box(M1)).x, 130, 0.01), show(await box(M1)))
     await quiet(() => undo())
-    await quiet(() => field('design-design-width', '150'))
+    await quiet(() => field('mockup-design-width', '150'))
     await quiet(() => page.keyboard.press('Escape'))
     await key(`${mod}+z`)
     check('one step takes a field back', near((await box(M1)).w, 100, 0.01), show(await box(M1)))
@@ -519,14 +519,14 @@ try {
   await item(16, 'Change the fill', '2–3', async () => {
     await quiet(paintSetup)
     const undoDepth = (await undoStack()).length
-    await field('design-fill-0-hex', 'FF0000')
+    await field('mockup-fill-0-hex', 'FF0000')
     check('the hex sets the fill', JSON.stringify((await node(P)).fills?.[0]?.color) === '{"rgb":"#FF0000"}', JSON.stringify((await node(P)).fills))
     check('one undo step', (await undoStack()).length === undoDepth + 1, JSON.stringify((await undoStack()).slice(0, 2)))
     await quiet(async () => {
       await select([P])
-      await press(kit.getByTestId('design-fill-0-swatch'))
+      await press(kit.getByTestId('mockup-fill-0-swatch'))
     })
-    const sv = kit.getByTestId('design-color-picker-sv')
+    const sv = kit.getByTestId('mockup-color-picker-sv')
     await until(async () => (await sv.count()) === 1, 30)
     const area = await sv.boundingBox()
     const depth = (await undoStack()).length
@@ -549,10 +549,10 @@ try {
   // 17. The Stroke section's +: a stroke, with its weight and its position.
   await item(17, 'Add a stroke', 1, async () => {
     await quiet(paintSetup)
-    await press(kit.getByTestId('design-stroke-add'))
+    await press(kit.getByTestId('mockup-stroke-add'))
     const n = await node(P)
     check('a stroke', (n.strokes?.length ?? 0) === 1, JSON.stringify(n.strokes))
-    check('its weight and position can be set', (await kit.getByTestId('design-stroke-weight').count()) > 0 && (await kit.getByTestId('design-stroke-align').count()) > 0)
+    check('its weight and position can be set', (await kit.getByTestId('mockup-stroke-weight').count()) > 0 && (await kit.getByTestId('mockup-stroke-align').count()) > 0)
   })
 
   // 18. The radius handle inside a corner, or the Corner radius field.
@@ -563,7 +563,7 @@ try {
     await drag({ x: 107, y: 107 }, { x: 121, y: 121 }, { steps: 10 })
     const r = (await node(P)).cornerRadius ?? 0
     check('dragging the handle inside a corner rounds every corner', r > 5, JSON.stringify([r, (await node(P)).topLeftRadius]))
-    await quiet(() => field('design-design-radius', '8'))
+    await quiet(() => field('mockup-design-radius', '8'))
     check('the Corner radius field sets it', (await node(P)).cornerRadius === 8, JSON.stringify((await node(P)).cornerRadius))
     await quiet(() => page.keyboard.press('Escape'))
   })
@@ -572,7 +572,7 @@ try {
   await item(19, 'Add a drop shadow', 1, async () => {
     await quiet(paintSetup)
     await quiet(() => select([P]))
-    await press(kit.getByTestId('design-effect-add'))
+    await press(kit.getByTestId('mockup-effect-add'))
     const e = (await node(P)).effects?.[0]
     check('a drop shadow X 0 Y 4 blur 4 black 25 %', e?.kind === 'dropShadow' && JSON.stringify(e.offset) === '{"x":0,"y":4}' && e.radius === 4 && JSON.stringify(e.color) === '{"alpha":0.25,"rgb":"#000000"}', JSON.stringify(e))
   })
@@ -658,22 +658,22 @@ try {
     await quiet(arrangeSetup)
     await quiet(() => select([]))
     await quiet(() => run('layer.expandAll', {}).catch(() => undefined))
-    const row = kit.locator(`[data-row-id='${K[2]}'] .design-layer-name`)
+    const row = kit.locator(`[data-row-id='${K[2]}'] .mockup-layer-name`)
     await until(async () => (await row.count()) === 1, 30)
     counted()
     await row.dblclick()
-    await until(async () => (await kit.getByTestId('design-layer-rename').count()) === 1, 30)
+    await until(async () => (await kit.getByTestId('mockup-layer-rename').count()) === 1, 30)
     await type('Third')
     await key('Enter')
     check('the row\'s name is the layer\'s new name', (await node(K[2])).name === 'Third', (await node(K[2])).name)
     await quiet(async () => {
       await row.dblclick()
-      await until(async () => (await kit.getByTestId('design-layer-rename').count()) === 1, 30)
+      await until(async () => (await kit.getByTestId('mockup-layer-rename').count()) === 1, 30)
       await page.keyboard.type('Third again')
       await page.keyboard.press('Tab')
       await settle(300)
     })
-    const next = await kit.getByTestId('design-layer-rename').locator('input').inputValue().catch(() => kit.getByTestId('design-layer-rename').inputValue().catch(() => null))
+    const next = await kit.getByTestId('mockup-layer-rename').locator('input').inputValue().catch(() => kit.getByTestId('mockup-layer-rename').inputValue().catch(() => null))
     check('Tab saves it and renames the next row', (await node(K[2])).name === 'Third again' && next === (await node(K[1])).name, `${(await node(K[2])).name}, field ${next}`)
     await quiet(async () => {
       await page.keyboard.press('Escape')
@@ -693,7 +693,7 @@ try {
     await dragPx({ x: from.x + 120, y: from.y + from.height / 2 }, { x: to.x + 120, y: to.y + 4 }, {
       steps: 12,
       before: async () => {
-        line = await kit.locator('.design-layer-row:is([data-drop="before"], [data-drop="after"])').count()
+        line = await kit.locator('.mockup-layer-row:is([data-drop="before"], [data-drop="after"])').count()
       },
     })
     check('a drop line shows', line === 1, `${line}`)
@@ -742,7 +742,7 @@ try {
   // 25. The padding band dragged on the canvas, or the panel's field.
   await item(25, 'Gap and padding', '1–3', async () => {
     await quiet(autoLayoutSetup)
-    const zone = kit.getByTestId('design-al-padding-3')
+    const zone = kit.getByTestId('mockup-al-padding-3')
     await until(async () => (await zone.count()) === 1, 40)
     const z = await zone.boundingBox()
     const at = { x: z.x + z.width / 2, y: z.y + z.height / 2 }
@@ -750,7 +750,7 @@ try {
     await dragPx(at, { x: at.x + 12, y: at.y }, { steps: 8 })
     const after = (await node(AL)).layout?.padding?.left ?? 0
     check('dragging the left padding band sets it', near(after, before + 12, 0.5), `${before} -> ${after}`)
-    await quiet(() => field('design-design-gap', '24'))
+    await quiet(() => field('mockup-design-gap', '24'))
     check('the gap field sets the gap', (await node(AL)).layout?.gap === 24, JSON.stringify((await node(AL)).layout))
     await quiet(() => page.keyboard.press('Escape'))
   })
@@ -764,7 +764,7 @@ try {
       await run('node.set', { id: AL, props: { sizingH: 'fixed', width: 400 } })
       await settle(200)
     })
-    await press(kit.getByTestId('design-design-sizingH'))
+    await press(kit.getByTestId('mockup-design-sizingH'))
     await press(kit.locator('.kui-layer [role="menu"]').getByText('Hug contents').first())
     check('Hug contents from the W menu', (await node(AL)).sizing?.horizontal === 'hug', JSON.stringify((await node(AL)).sizing))
     await quiet(async () => {
@@ -905,8 +905,8 @@ try {
       await select([C])
     })
     const before = await page.evaluate(() => [...window.devHost.files.keys()])
-    await press(kit.getByTestId('design-design-export-add'))
-    await press(kit.getByTestId('design-design-export-run'))
+    await press(kit.getByTestId('mockup-design-export-add'))
+    await press(kit.getByTestId('mockup-design-export-run'))
     await until(async () => (await page.evaluate(() => [...window.devHost.files.keys()])).length > before.length, 60)
     const written = await page.evaluate((before) => {
       const out = []
@@ -919,12 +919,12 @@ try {
       return out
     }, before)
     check('Export writes a 1x PNG through the host', written.length === 1 && written[0].png && /\.png$/i.test(written[0].path) && written[0].w === 120 && written[0].h === 90, JSON.stringify(written))
-    const saved = await page.evaluate(() => window.devHost.files.get('Sample.kdesign')?.version ?? 0)
+    const saved = await page.evaluate(() => window.devHost.files.get('Sample.kmockup')?.version ?? 0)
     await quiet(() => page.locator('#kit').click({ position: { x: 700, y: 400 } }).catch(() => undefined))
     await quiet(() => select([C]))
     await key(`${mod}+s`, 600)
-    await until(async () => (await page.evaluate(() => window.devHost.files.get('Sample.kdesign')?.version ?? 0)) > saved, 60)
-    check('Cmd+S saves through the host', (await page.evaluate(() => window.devHost.files.get('Sample.kdesign')?.version ?? 0)) > saved)
+    await until(async () => (await page.evaluate(() => window.devHost.files.get('Sample.kmockup')?.version ?? 0)) > saved, 60)
+    check('Cmd+S saves through the host', (await page.evaluate(() => window.devHost.files.get('Sample.kmockup')?.version ?? 0)) > saved)
   })
 
   // 32. The pen: clicks add points, a press dragged out a curve, a click on the first closes it.
@@ -980,16 +980,16 @@ try {
     })
     const layers = (await inspect()).layers
     await key(`${mod}+k`)
-    check('Cmd+K opens the Actions palette', (await kit.getByTestId('design-actions-palette').count()) === 1)
+    check('Cmd+K opens the Actions palette', (await kit.getByTestId('mockup-actions-palette').count()) === 1)
     await type('Duplicate')
     await key('Enter', 400)
-    check('Enter runs the command', (await inspect()).layers === layers + 1 && (await kit.getByTestId('design-actions-palette').count()) === 0, `${(await inspect()).layers - layers} more`)
+    check('Enter runs the command', (await inspect()).layers === layers + 1 && (await kit.getByTestId('mockup-actions-palette').count()) === 0, `${(await inspect()).layers - layers} more`)
     await quiet(async () => {
       await page.keyboard.press('Escape')
       await page.keyboard.press(`${mod}+/`)
       await settle(300)
     })
-    check('Cmd+/ opens it too', (await kit.getByTestId('design-actions-palette').count()) === 1)
+    check('Cmd+/ opens it too', (await kit.getByTestId('mockup-actions-palette').count()) === 1)
     await quiet(async () => {
       await page.keyboard.press('Escape')
       await settle(200)
@@ -1007,10 +1007,10 @@ try {
       await select([])
       await viewAt(1, 250, 150)
     })
-    await press(kit.getByTestId('design-tab-prototype'))
+    await press(kit.getByTestId('mockup-tab-prototype'))
     await click(100, 150)
     check('the frame selected in Prototype', ids(await selection()) === ids([HOME]), JSON.stringify(await selection()))
-    const handle = kit.getByTestId(`design-proto-handle-${HOME}`)
+    const handle = kit.getByTestId(`mockup-proto-handle-${HOME}`)
     await until(async () => (await handle.count()) === 1, 40)
     const hb = await handle.boundingBox()
     const target = await toPage(400, 150)
@@ -1028,15 +1028,15 @@ try {
     const links = (await node(HOME)).interactions ?? []
     check('dragging the + handle to the other frame links them', links.some((it) => String(it.actions?.[0]?.dest) === String(NEXT)), JSON.stringify(links))
     await quiet(async () => {
-      if ((await kit.getByTestId('design-proto-editor').count()) === 1) await kit.getByTestId('design-proto-editor-close').click()
+      if ((await kit.getByTestId('mockup-proto-editor').count()) === 1) await kit.getByTestId('mockup-proto-editor-close').click()
       await settle(200)
     })
     await key(`${mod}+Alt+Enter`, 600)
-    check('Alt+Cmd+Enter presents', await until(async () => (await kit.getByTestId('design-proto-present').count()) === 1, 40))
+    check('Alt+Cmd+Enter presents', await until(async () => (await kit.getByTestId('mockup-proto-present').count()) === 1, 40))
     await quiet(async () => {
       await page.keyboard.press('Escape')
-      await until(async () => (await kit.getByTestId('design-proto-present').count()) === 0, 30)
-      await kit.getByTestId('design-tab-design').click().catch(() => undefined)
+      await until(async () => (await kit.getByTestId('mockup-proto-present').count()) === 0, 30)
+      await kit.getByTestId('mockup-tab-design').click().catch(() => undefined)
       await settle(200)
     })
   })
@@ -1087,12 +1087,12 @@ try {
     await quiet(() => select([]))
     const row = kit.locator(`[data-row-id='${H[1]}']`)
     await row.hover()
-    await quiet(() => press(kit.getByTestId(`design-layer-eye-${H[1]}`)))
+    await quiet(() => press(kit.getByTestId(`mockup-layer-eye-${H[1]}`)))
     check('the row\'s eye hides it', (await node(H[1])).hidden === true)
-    await quiet(() => press(kit.getByTestId(`design-layer-eye-${H[1]}`)))
+    await quiet(() => press(kit.getByTestId(`mockup-layer-eye-${H[1]}`)))
     const rows = await Promise.all([2, 1, 0].map((i) => kit.locator(`[data-row-id='${H[i]}']`).boundingBox()))
     await kit.locator(`[data-row-id='${H[2]}']`).hover()
-    const eye = await kit.getByTestId(`design-layer-eye-${H[2]}`).boundingBox()
+    const eye = await kit.getByTestId(`mockup-layer-eye-${H[2]}`).boundingBox()
     await quiet(async () => {
       await page.mouse.move(eye.x + eye.width / 2, eye.y + eye.height / 2)
       await page.mouse.down()

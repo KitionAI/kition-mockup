@@ -1,4 +1,4 @@
-//! Paint and effects behaviour through commands (the rules of `kition_design_render`'s paint and
+//! Paint and effects behaviour through commands (the rules of `kition_mockup_render`'s paint and
 //! effects suites that involve edits or exports): the eyedropper, blend modes and effects set
 //! through commands, and how the SVG and PDF exports carry isolating groups and shadows that hide
 //! behind their layer.
@@ -8,8 +8,8 @@ use serde_json::{Value, json};
 use crate::Session;
 use crate::params::id_of;
 use crate::tools::{PointerEvent, PointerKind, ToolId};
-use kition_design_color::BlendMode;
-use kition_design_doc::{EffectKind, NodeId};
+use kition_mockup_color::BlendMode;
+use kition_mockup_doc::{EffectKind, NodeId};
 
 fn id(v: Value) -> NodeId {
     id_of(&v["id"]).unwrap()
@@ -28,7 +28,7 @@ fn set(s: &mut Session, node: NodeId, props: Value) {
 }
 
 fn svg(s: &Session, ids: &[NodeId]) -> String {
-    kition_design_svg::export_svg(s.doc().unwrap(), ids, &kition_design_svg::SvgOptions::default()).unwrap()
+    kition_mockup_svg::export_svg(s.doc().unwrap(), ids, &kition_mockup_svg::SvgOptions::default()).unwrap()
 }
 
 #[test]
@@ -117,7 +117,7 @@ fn exports_isolate_normal_groups_and_hide_shadows_behind_their_layer() {
     assert!(!out.contains("<g clip-path") && out.contains("mix-blend-mode:multiply\" clip-path=\"url(#"), "{out}");
     set(&mut s, g, json!({"blend": "normal"}));
     assert!(svg(&s, &[g]).contains("isolation:isolate"));
-    assert!(kition_design_pdf::export_nodes_pdf(s.doc().unwrap(), &[g]).is_ok());
+    assert!(kition_mockup_pdf::export_nodes_pdf(s.doc().unwrap(), &[g]).is_ok());
     // A translucent layer's drop shadow is cut out by what the layer covers: the shadow's
     // filter composites it "out" of an image of the layer's outline.
     let r = rect(&mut s, None, (200.0, 0.0, 40.0, 40.0), "#FF0000");
@@ -136,7 +136,7 @@ fn exports_isolate_normal_groups_and_hide_shadows_behind_their_layer() {
     set(&mut s, r, json!({"effects": []}));
     set(&mut s, grp, json!({"effects": [{"kind": "dropShadow", "offset": {"x": 10, "y": 0}, "radius": 0, "spread": 0}]}));
     assert!(svg(&s, &[grp]).contains("in2=\"SourceAlpha\" operator=\"out\""));
-    assert!(kition_design_pdf::export_nodes_pdf(s.doc().unwrap(), &[grp]).is_ok());
+    assert!(kition_mockup_pdf::export_nodes_pdf(s.doc().unwrap(), &[grp]).is_ok());
     // The shadow's filter region reaches as far as the shadow (a share of a small layer's box
     // would cut it off).
     let small = rect(&mut s, None, (400.0, 0.0, 10.0, 10.0), "#000000");

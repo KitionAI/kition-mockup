@@ -8,8 +8,8 @@
 
 use std::sync::Arc;
 
-use kition_design_doc::{Document, EffectKind, NodeId, NodeKind};
-use kition_design_geom::Rect;
+use kition_mockup_doc::{Document, EffectKind, NodeId, NodeKind};
+use kition_mockup_geom::Rect;
 use tiny_skia::{IntRect, Pixmap, PixmapPaint, Transform};
 
 use crate::{Options, View, draw, render_view};
@@ -48,7 +48,7 @@ struct Frame {
     magnified_image_pixels: bool,
     skip: Vec<NodeId>,
     solo: Option<NodeId>,
-    background: Option<kition_design_color::Color>,
+    background: Option<kition_mockup_color::Color>,
     dots: Option<crate::Dots>,
     scale: u64,
     /// The view's top-left in device pixels (page origin × scale).
@@ -76,7 +76,7 @@ fn sensitive(doc: &Document) -> Sensitive {
         .nodes()
         .flat_map(|n| n.fills.iter().chain(&n.strokes))
         .filter_map(|p| match &p.kind {
-            kition_design_color::PaintKind::Pattern(pt) => Some(NodeId(pt.source)),
+            kition_mockup_color::PaintKind::Pattern(pt) => Some(NodeId(pt.source)),
             _ => None,
         })
         .collect();
@@ -147,7 +147,7 @@ impl Retained {
             self.last = None;
             return None;
         };
-        let fonts = kition_design_text::layout_generation();
+        let fonts = kition_mockup_text::layout_generation();
         let mut work = Work::Full;
         let mut sens = None;
         if let Some(last) = self.last.take()

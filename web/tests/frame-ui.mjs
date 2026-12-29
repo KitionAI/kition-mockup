@@ -31,7 +31,7 @@ const until = async (check, tries = 60) => {
 }
 const kit = page.frameLocator('#kit')
 const frame = () => page.frames().find((f) => f !== page.mainFrame())
-const designKit = (body, arg) => frame().evaluate(body, arg)
+const mockupKit = (body, arg) => frame().evaluate(body, arg)
 const MENUS = ['File', 'Edit', 'View', 'Object', 'Text', 'Arrange', 'Vector', 'Preferences', 'Libraries', 'Help']
 /** Words a Chinese menu may keep in Latin letters: format and colour space names, and keys. */
 const LATIN_OK = /^(CSS|SVG|PNG|JPG|WebP|PDF|XML|Android|fig|sRGB|Esc)$/
@@ -43,7 +43,7 @@ const closeMenus = async () => {
 const open = async (query) => {
   await page.goto(`${origin}/dev.html?${query}`)
   await page.waitForFunction(() => document.getElementById('status')?.textContent?.includes(' open in '), null, { timeout: 90000 })
-  await until(async () => (await designKit(() => Boolean(window.designKit?.canvas.current?.view()))) === true, 120)
+  await until(async () => (await mockupKit(() => Boolean(window.mockupKit?.canvas.current?.view()))) === true, 120)
   await page.waitForTimeout(800)
 }
 /** The rows of the menu `menu` shows (the last one open): label, icon markup, check, submenu, id. */
@@ -92,23 +92,23 @@ try {
 
   // G-UI1: the top bar's right side is comments, the save state, Ask Agent and More; the right
   // panel has no Share button (it was always disabled) and no people menu (no live sessions).
-  step('the top bar has Comments, Saved, Ask Agent and More', (await kit.getByTestId('design-comments').count()) === 1 && (await kit.getByTestId('design-save-state').getAttribute('data-state')) === 'saved' && (await kit.getByTestId('design-ask-agent').count()) === 1 && (await kit.getByTestId('design-more').count()) === 1)
-  step('no Undo, Export or Share in the top bar', (await kit.locator('.kui-frame-top [data-testid="design-undo"], .kui-frame-top [data-testid="design-export"]').count()) === 0)
-  step('no Share button and no people menu in the right panel', (await kit.getByTestId('design-share').count()) === 0 && (await kit.getByTestId('design-people').count()) === 0)
-  step('Present sits in the right panel\'s tab row', (await kit.locator('.design-right-tabs [data-testid="design-present"]').count()) === 1)
+  step('the top bar has Comments, Saved, Ask Agent and More', (await kit.getByTestId('mockup-comments').count()) === 1 && (await kit.getByTestId('mockup-save-state').getAttribute('data-state')) === 'saved' && (await kit.getByTestId('mockup-ask-agent').count()) === 1 && (await kit.getByTestId('mockup-more').count()) === 1)
+  step('no Undo, Export or Share in the top bar', (await kit.locator('.kui-frame-top [data-testid="mockup-undo"], .kui-frame-top [data-testid="mockup-export"]').count()) === 0)
+  step('no Share button and no people menu in the right panel', (await kit.getByTestId('mockup-share').count()) === 0 && (await kit.getByTestId('mockup-people').count()) === 0)
+  step('Present sits in the right panel\'s tab row', (await kit.locator('.mockup-right-tabs [data-testid="mockup-present"]').count()) === 1)
 
   // G-UI2: File: the kit's rows in Chinese with their ellipses, no second Rename, formats translated.
-  await kit.getByTestId('design-menu-File').click()
+  await kit.getByTestId('mockup-menu-File').click()
   const file = kit.locator('[role="menu"]').first()
   await file.locator('[role^="menuitem"]').first().waitFor()
   const fileRows = await rowsOf(file)
   const fileText = fileRows.map((row) => row.text).join(' | ')
-  step('File has its save state first', (await kit.getByTestId('design-file-status').count()) === 1)
+  step('File has its save state first', (await kit.getByTestId('mockup-file-status').count()) === 1)
   step('File lists Place image…, Save to version history… and Color profile… in Chinese', ['置入图片…', '保存到版本历史…', '颜色配置文件…'].every((label) => fileText.includes(label)), fileText)
   step('File has no Rename of its own (the host renames the file)', (await kit.locator('[data-kit-ui-id="command:file.rename"]').count()) === 0, fileText)
   await kit.locator('[data-kit-ui-id="menu:File/Export"]').hover()
-  await kit.getByTestId('design-file-export-fig').waitFor()
-  const formats = await kit.locator('[data-testid^="design-file-export-"]').allTextContents()
+  await kit.getByTestId('mockup-file-export-fig').waitFor()
+  const formats = await kit.locator('[data-testid^="mockup-file-export-"]').allTextContents()
   step('File › Export names its formats in Chinese', formats.some((text) => text.includes('实验性')) && !formats.some((text) => /experimental|Vector Drawable/.test(text)), formats.join(', '))
   await closeMenus()
 
@@ -129,7 +129,7 @@ try {
     }
   }
   for (const menu of MENUS) {
-    await kit.getByTestId(`design-menu-${menu}`).click()
+    await kit.getByTestId(`mockup-menu-${menu}`).click()
     const top = kit.locator('[role="menu"]').first()
     await top.locator('[role^="menuitem"]').first().waitFor()
     const rows = await rowsOf(top)
@@ -140,7 +140,7 @@ try {
       await inner.locator('[role^="menuitem"]').first().waitFor()
       check(sub.id.replace('menu:', ''), await rowsOf(inner))
       await closeMenus()
-      await kit.getByTestId(`design-menu-${menu}`).click()
+      await kit.getByTestId(`mockup-menu-${menu}`).click()
       await top.locator('[role^="menuitem"]').first().waitFor()
     }
     await closeMenus()
@@ -153,23 +153,23 @@ try {
   // modes (Draw, Design, Prototype, Inspect) do not look like tools.
   const icons = new Map()
   const tips = new Map()
-  for (const button of await kit.locator('[data-testid="design-toolbar"] [data-testid^="design-tool-"]').all()) {
+  for (const button of await kit.locator('[data-testid="mockup-toolbar"] [data-testid^="mockup-tool-"]').all()) {
     icons.set(await button.getAttribute('data-tool') ?? await button.getAttribute('data-testid'), await button.evaluate((element) => element.querySelector('svg')?.innerHTML ?? ''))
     tips.set(await button.getAttribute('data-tool'), await button.getAttribute('data-tip'))
   }
-  for (const caret of await kit.locator('[data-testid^="design-caret-"]').all()) {
+  for (const caret of await kit.locator('[data-testid^="mockup-caret-"]').all()) {
     await caret.click()
-    const flyout = kit.locator('[data-testid^="design-flyout-"][role="menu"], [role="menu"]').last()
-    await flyout.locator('[data-testid^="design-flyout-tool-"]').first().waitFor()
-    for (const item of await flyout.locator('[data-testid^="design-flyout-tool-"]').all()) {
-      const id = (await item.getAttribute('data-testid')).slice('design-flyout-tool-'.length)
+    const flyout = kit.locator('[data-testid^="mockup-flyout-"][role="menu"], [role="menu"]').last()
+    await flyout.locator('[data-testid^="mockup-flyout-tool-"]').first().waitFor()
+    for (const item of await flyout.locator('[data-testid^="mockup-flyout-tool-"]').all()) {
+      const id = (await item.getAttribute('data-testid')).slice('mockup-flyout-tool-'.length)
       // A checked row draws a check mark: the toolbar's button shows that tool's icon.
       if ((await item.getAttribute('aria-checked')) !== 'true') icons.set(id, await item.evaluate((element) => element.querySelector('svg')?.innerHTML ?? ''))
     }
     await closeMenus()
   }
   const modes = new Map()
-  for (const mode of await kit.locator('[data-testid^="design-mode-"]').all()) modes.set(await mode.getAttribute('data-testid'), await mode.evaluate((element) => element.querySelector('svg')?.innerHTML ?? ''))
+  for (const mode of await kit.locator('[data-testid^="mockup-mode-"]').all()) modes.set(await mode.getAttribute('data-testid'), await mode.evaluate((element) => element.querySelector('svg')?.innerHTML ?? ''))
   const byIcon = new Map()
   for (const [id, icon] of [...icons, ...modes]) byIcon.set(icon, [...(byIcon.get(icon) ?? []), id])
   const shared = [...byIcon.values()].filter((ids) => ids.length > 1)
@@ -177,8 +177,8 @@ try {
   step('a tool says its name and key', tips.get('move') === '移动  V', JSON.stringify(tips.get('move')))
 
   // G-UI6: a status badge stays over its own frame: the next frame's name is not covered.
-  const view = await designKit(() => window.designKit.canvas.current.view())
-  const labels = await designKit(async (zoom) => JSON.parse(await window.designKit.invoke('chrome', zoom)).labels, view.zoom)
+  const view = await mockupKit(() => window.mockupKit.canvas.current.view())
+  const labels = await mockupKit(async (zoom) => JSON.parse(await window.mockupKit.invoke('chrome', zoom)).labels, view.zoom)
   const surface = await kit.getByTestId('kit-canvas-surface').boundingBox()
   const screen = (x, y) => [surface.x + (x - view.x) * view.zoom, surface.y + (y - view.y) * view.zoom]
   const marked = labels.find((label) => label.kind === 'frame' && label.status)
@@ -197,21 +197,21 @@ try {
   } else step('the sample has a frame marked Ready for dev beside another', false, JSON.stringify(labels.map((label) => [label.name, label.status?.label])))
 
   // G-UI7: an edit saves itself; the top bar says Saved again and offers no Save button.
-  const version = () => page.evaluate(() => window.devHost.files.get('Sample.kdesign')?.version ?? 0)
+  const version = () => page.evaluate(() => window.devHost.files.get('Sample.kmockup')?.version ?? 0)
   const before = await version()
-  await designKit(() => window.designKit.run('shape.rectangle', { x: 0, y: -3000, width: 40, height: 40, props: { name: 'Saved by itself' } }))
+  await mockupKit(() => window.mockupKit.run('shape.rectangle', { x: 0, y: -3000, width: 40, height: 40, props: { name: 'Saved by itself' } }))
   step('an edit saves without Save', await until(async () => (await version()) > before, 80), `version ${before} → ${await version()}`)
-  step('and the top bar says Saved', await until(async () => (await kit.getByTestId('design-save-state').getAttribute('data-state')) === 'saved', 40))
-  step('no Save button left', (await kit.getByTestId('design-save').count()) === 0)
+  step('and the top bar says Saved', await until(async () => (await kit.getByTestId('mockup-save-state').getAttribute('data-state')) === 'saved', 40))
+  step('no Save button left', (await kit.getByTestId('mockup-save').count()) === 0)
 
   // G-UI8: Classic: File opens the File menu, and Undo and Redo come first in the ribbon.
   await open('locale=zh-CN&modes=classic')
   await kit.getByTestId('ribbon-tab-File').click()
-  step('Classic: File opens the File menu', await until(async () => (await kit.getByTestId('design-file-status').count()) === 1))
+  step('Classic: File opens the File menu', await until(async () => (await kit.getByTestId('mockup-file-status').count()) === 1))
   await closeMenus()
   await kit.getByTestId('ribbon-tab-Object').click()
-  const undo = await kit.getByTestId('design-undo').boundingBox()
-  const first = await kit.locator('.kui-ribbon-body [data-testid^="design-cmd-"]').first().boundingBox()
+  const undo = await kit.getByTestId('mockup-undo').boundingBox()
+  const first = await kit.locator('.kui-ribbon-body [data-testid^="mockup-cmd-"]').first().boundingBox()
   step('Classic: Undo comes first in the ribbon', Boolean(undo && first && undo.x < first.x), JSON.stringify([undo?.x, first?.x]))
   step('no page errors', errors.length === 0, errors.join(' | '))
 } catch (error) {

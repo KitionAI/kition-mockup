@@ -1,17 +1,17 @@
 format: 1
 id: regressions/issue-design-outside-writers
-feature: design.agent.ids
+feature: mockup.agent.ids
 intent: Independent file rewrites refuse necessary conflicts and permit unrelated edits across scalar, name, point and structural addresses.
 layer: gate
 dimension: ai
 source:
   kind: synthetic
-  from: Kition Design regression suite
+  from: Kition Mockup regression suite
   license: Apache-2.0
 input: []
 steps:
   - cargo-test:
-      package: kition-design
+      package: kition-mockup
       test: outside
 expected:
   - actual: out:cargo-test

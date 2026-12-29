@@ -4,9 +4,9 @@
 
 use std::fmt::Write as _;
 
-use kition_design_color::Color;
-use kition_design_geom::BezPath;
-use kition_design_geom::kurbo::PathEl;
+use kition_mockup_color::Color;
+use kition_mockup_geom::BezPath;
+use kition_mockup_geom::kurbo::PathEl;
 
 use crate::model::{Fill, GradKind, GroupItem, Item, ItemKind, NativeStroke, PathItem};
 

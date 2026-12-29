@@ -1,7 +1,7 @@
 //! Boards: presets (each placed as board objects in one undo step) and tables (made from auto
 //! layout frames, edited by rows and columns, typed into with the text tools, synced live).
 
-use kition_design_doc::{BoardItem, NodeId, NodeKind};
+use kition_mockup_doc::{BoardItem, NodeId, NodeKind};
 use serde_json::{Value, json};
 
 use crate::board_tests::{board, id, node};
@@ -129,7 +129,7 @@ fn a_table_is_auto_layout_frames_with_a_header_and_column_lines() {
     assert!(s.execute("board.table", &json!({"rows": 50, "columns": 20})).is_ok(), "the largest table");
     // It saves and reopens.
     let doc = s.doc().unwrap();
-    let (back, _) = kition_design_format::from_json(&kition_design_format::to_json(doc).unwrap().to_string()).unwrap();
+    let (back, _) = kition_mockup_format::from_json(&kition_mockup_format::to_json(doc).unwrap().to_string()).unwrap();
     assert_eq!(back.node(t).unwrap().board, Some(BoardItem::Table));
 }
 

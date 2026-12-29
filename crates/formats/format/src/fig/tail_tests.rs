@@ -2,8 +2,8 @@
 //! have (sticky notes, shapes with text, connectors, tables) and variable prototype actions, on
 //! fixtures built in code with the parent module's helpers.
 
-use kition_design_doc::proto::Action;
-use kition_design_doc::{HandleMirroring, StrokeCap, StrokeJoin, WindingRule};
+use kition_mockup_doc::proto::Action;
+use kition_mockup_doc::{HandleMirroring, StrokeCap, StrokeJoin, WindingRule};
 
 use super::super::network::{self, Network, Region, Segment, Vertex};
 use super::*;
@@ -264,7 +264,7 @@ fn tail_canvas() -> Vec<u8> {
     canvas(&schema(), &tail_message())
 }
 
-fn network_of<'d>(doc: &'d kition_design_doc::Document, name: &str) -> &'d kition_design_doc::VectorNetwork {
+fn network_of<'d>(doc: &'d kition_mockup_doc::Document, name: &str) -> &'d kition_mockup_doc::VectorNetwork {
     match &named(doc, name).kind {
         NodeKind::Vector { network } => network,
         k => panic!("{name} is {k:?}"),
@@ -360,14 +360,14 @@ fn other_layer_kinds_import_as_the_closest_layers() {
     // A shape with text: its outline as a vector (with the paint), then the text.
     let bubble = named(&doc, "Bubble");
     assert!(bubble.fills.is_empty());
-    let kids: Vec<&kition_design_doc::Node> = bubble.children.iter().map(|c| doc.node(*c).unwrap()).collect();
+    let kids: Vec<&kition_mockup_doc::Node> = bubble.children.iter().map(|c| doc.node(*c).unwrap()).collect();
     assert!(matches!(kids[0].kind, NodeKind::Vector { .. }) && kids[0].fills.len() == 1);
     assert_eq!(text_of(bubble.children[1]), "Hi");
     // A connector from a free point to the centre of a sibling, with its end cap.
     let link = named(&doc, "Link");
     let world = doc.world_transform(link.id);
     let ends: Vec<(f64, f64)> =
-        network_of(&doc, "Link").vertices.iter().map(|v| world * kition_design_doc::geom::Point::new(v.x, v.y)).map(|p| (p.x, p.y)).collect();
+        network_of(&doc, "Link").vertices.iter().map(|v| world * kition_mockup_doc::geom::Point::new(v.x, v.y)).map(|p| (p.x, p.y)).collect();
     assert_eq!(ends, [(0.0, 300.0), (450.0, 50.0)]);
     assert_eq!(link.stroke.cap_end, StrokeCap::TriangleArrow);
     // A table: a frame.

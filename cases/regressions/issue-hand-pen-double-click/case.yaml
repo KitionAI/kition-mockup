@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-pen-double-click
-feature: design.editor.vector-editing
+feature: mockup.editor.vector-editing
 intent: >-
   A double-click with the pen put a second point on top of the last one (its second press added an
   anchor where the first had) and ended the path with the pen still chosen, the layer not in edit
@@ -16,7 +16,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:

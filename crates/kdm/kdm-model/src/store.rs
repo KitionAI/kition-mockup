@@ -10,7 +10,7 @@
 //!   copy's local id, with its library, asset and version) is one `LibraryCopy` object of
 //!   `Design.libraryCopies`, named by its kind and local id, so records taken at once are all kept.
 
-use kition_design_doc::{Document, ImportedComponent, ImportedRecord, Libraries, Node, NodeId};
+use kition_mockup_doc::{Document, ImportedComponent, ImportedRecord, Libraries, Node, NodeId};
 use serde_json::{Map, Value};
 
 use crate::KdmResult;

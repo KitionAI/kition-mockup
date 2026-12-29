@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-version-history-escape
-feature: design.editor.keyboard
+feature: mockup.editor.keyboard
 intent: >-
   Escape closes the version history panel, and the layers come back. The engine's own Escape
   comes first (a drawing tool goes back to Move), and the panel's fields, a menu or a dialog over
@@ -11,7 +11,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-27
+  from: Kition Mockup hand walkthrough 2026-11-27
   license: owned
 input: []
 steps:

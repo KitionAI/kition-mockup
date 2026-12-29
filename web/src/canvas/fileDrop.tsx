@@ -2,20 +2,20 @@
  * Files dragged onto the canvas: while files
  * are over it, the canvas shows a hint ("Drop to import", or "Drop to open" for a document);
  * images and SVG files dropped are imported with their top-left where they land, each one undo
- * step (`image.place`, `file.import`). A document (`.kdesign`, `.fig`, …) is the host's to open:
+ * step (`image.place`, `file.import`). A document (`.kmockup`, `.fig`, …) is the host's to open:
  * the editor says so and leaves it. The bytes are the dropped `File`'s, which the page was given;
  * no file is read or written behind the host's back. A file dropped anywhere else on the page is
  * stopped, so the browser does not open it in place of the editor.
  */
 import { useEffect, useState, type RefObject } from 'react'
 import { toast } from '@kition/tessera/ui'
-import type { DesignKit } from '../kit/context'
+import type { MockupKit } from '../kit/context'
 import { importSvg, placeImage } from '../menus/clipboard'
 import { refusedInDevMode } from '../menus/invoke'
 import { own } from '../menus/strings'
 
 const IMAGES = ['mp4', 'mov', 'webm', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'tif', 'tiff']
-const DOCUMENTS = ['kdesign', 'fig', 'sketch', 'json', 'penpot', 'jam']
+const DOCUMENTS = ['kmockup', 'fig', 'sketch', 'json', 'penpot', 'jam']
 
 type Hint = 'import' | 'open' | null
 
@@ -32,31 +32,31 @@ function hintFor(event: DragEvent): Hint {
 }
 
 /** Imports dropped `files` with their top-left at page point `at`. */
-async function importDropped(designKit: DesignKit, files: File[], at: { x: number; y: number } | null) {
+async function importDropped(mockupKit: MockupKit, files: File[], at: { x: number; y: number } | null) {
   for (const file of files) {
     const type = extension(file.name)
     if (DOCUMENTS.includes(type)) {
-      toast.info(own(designKit, 'drop.document', { name: file.name }))
+      toast.info(own(mockupKit, 'drop.document', { name: file.name }))
       continue
     }
-    if (refusedInDevMode(designKit)) return
-    if (type === 'svg' || file.type === 'image/svg+xml') await importSvg(designKit, await file.text(), file.name, at)
-    else if (IMAGES.includes(type) || file.type.startsWith('image/')) await placeImage(designKit, file, stem(file.name), at)
-    else toast.info(own(designKit, 'drop.unsupported', { name: file.name }))
+    if (refusedInDevMode(mockupKit)) return
+    if (type === 'svg' || file.type === 'image/svg+xml') await importSvg(mockupKit, await file.text(), file.name, at)
+    else if (IMAGES.includes(type) || file.type.startsWith('image/')) await placeImage(mockupKit, file, stem(file.name), at)
+    else toast.info(own(mockupKit, 'drop.unsupported', { name: file.name }))
   }
 }
 
 /** The page point under client point (`x`, `y`) on the canvas, or null off it. */
-function pageAt(designKit: DesignKit, x: number, y: number) {
+function pageAt(mockupKit: MockupKit, x: number, y: number) {
   const surface = document.querySelector('[data-testid="kit-canvas-surface"]')?.getBoundingClientRect()
-  const view = designKit.canvas.current?.view()
+  const view = mockupKit.canvas.current?.view()
   if (!surface || !view || !(view.zoom > 0)) return null
-  const area = designKit.inspect.area
+  const area = mockupKit.inspect.area
   return { x: area.x + view.x + (x - surface.left) / view.zoom, y: area.y + view.y + (y - surface.top) / view.zoom }
 }
 
 /** Takes files dropped on `root` (the canvas); answers the hint to show while they are over it. */
-export function useFileDrop(root: RefObject<HTMLElement | null>, designKit: DesignKit): Hint {
+export function useFileDrop(root: RefObject<HTMLElement | null>, mockupKit: MockupKit): Hint {
   const [hint, setHint] = useState<Hint>(null)
   useEffect(() => {
     const element = root.current
@@ -101,18 +101,18 @@ export function useFileDrop(root: RefObject<HTMLElement | null>, designKit: Desi
       document.removeEventListener('drop', away)
     }
   }, [root])
-  latestKit = designKit
+  latestKit = mockupKit
   return hint
 }
 
-let latestKit: DesignKit | null = null
+let latestKit: MockupKit | null = null
 
 /** The hint over the whole canvas while files are dragged over it. */
-export function DropHint({ hint, designKit }: { hint: Hint; designKit: DesignKit }) {
+export function DropHint({ hint, mockupKit }: { hint: Hint; mockupKit: MockupKit }) {
   if (!hint) return null
   return (
-    <div className="design-drop-hint" data-testid="design-drop-hint">
-      <span>{own(designKit, hint === 'open' ? 'drop.open' : 'drop.import')}</span>
+    <div className="mockup-drop-hint" data-testid="mockup-drop-hint">
+      <span>{own(mockupKit, hint === 'open' ? 'drop.open' : 'drop.import')}</span>
     </div>
   )
 }

@@ -1,7 +1,7 @@
 //! The command bridge to each document's Kition KDM state (engine contract 2; Kition's
 //! `docs/features/kdm.md` section 4), the design of Kition Vector's.
 //!
-//! A document's KDM state ([`DesignSession`]) is its shared source of truth; [`DocState::doc`] is the
+//! A document's KDM state ([`MockupSession`]) is its shared source of truth; [`DocState::doc`] is the
 //! engine's own view of it. Commands, tools and keys run exactly as before on the in-memory
 //! [`Document`]; at the end of every top-level call ([`Session::execute`], a committed
 //! interaction, a group, and the tool events the binding forwards through
@@ -33,12 +33,12 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
-use kition_design_collab::{Change, KdmState, Mode, Prop, diff};
-use kition_design_kdm::DesignSession;
-use kition_design_kdm::file::{self, Entries, FileBase};
-use kition_design_kdm::kition_kit::kdm::{ActorId, Origin, OriginKind, UndoScope, Version};
-use kition_design_kdm::kition_kit::session::{MemoryBlobs, SavedState, TextEdit as Edit};
-use kition_design_kdm::text::{Rejoined, Splices, canonical, rejoin};
+use kition_mockup_collab::{Change, KdmState, Mode, Prop, diff};
+use kition_mockup_kdm::MockupSession;
+use kition_mockup_kdm::file::{self, Entries, FileBase};
+use kition_mockup_kdm::kition_kit::kdm::{ActorId, Origin, OriginKind, UndoScope, Version};
+use kition_mockup_kdm::kition_kit::session::{MemoryBlobs, SavedState, TextEdit as Edit};
+use kition_mockup_kdm::text::{Rejoined, Splices, canonical, rejoin};
 
 use super::*;
 
@@ -72,7 +72,7 @@ impl std::fmt::Debug for FileState {
 
 impl FileState {
     /// The design's file holds a design no save gave ([`SavedState::took_in`]).
-    fn took_in(&mut self, kdm: &DesignSession, same: bool) {
+    fn took_in(&mut self, kdm: &MockupSession, same: bool) {
         self.given.take();
         self.state.took_in(kdm.kdm_state(), same);
     }
@@ -111,7 +111,7 @@ fn no_kdm_state() -> EngineError {
 /// stays below 2^53), avoiding the spaces `doc` already uses.
 fn client_for(doc: &Document, actor: ActorId) -> u32 {
     const SPACES: u64 = (1 << 21) - 2;
-    let used: HashSet<u32> = doc.ids().map(|id| kition_design_doc::ids::space_of(id.0)).collect();
+    let used: HashSet<u32> = doc.ids().map(|id| kition_mockup_doc::ids::space_of(id.0)).collect();
     let mut client = u32::try_from(actor.get() % SPACES + 1).unwrap_or(1);
     for _ in 0..SPACES {
         if !used.contains(&client) {
@@ -159,7 +159,7 @@ pub struct PausedTyping {
 #[derive(Debug)]
 pub struct Link {
     /// The KDM state; `None` until the bridge makes it, and again after a reset.
-    pub(crate) kdm: Option<DesignSession>,
+    pub(crate) kdm: Option<MockupSession>,
     /// The committed document as last written to (or read from) the KDM state.
     pub(crate) synced: Arc<Document>,
     pub(crate) resets: u64,
@@ -307,7 +307,7 @@ fn let_go(stack: &mut Vec<HistoryEntry>, scope: UndoScope, mut steps: u32) {
 
 impl DocState {
     /// The document's KDM state, if it has one.
-    pub fn kdm(&self) -> Option<&DesignSession> {
+    pub fn kdm(&self) -> Option<&MockupSession> {
         self.link.kdm.as_ref()
     }
 
@@ -362,7 +362,7 @@ impl DocState {
 
     /// The KDM state's view as the document: with what the file keeps for itself (the published
     /// library) and the editing person's own current page from `local`.
-    fn view_of(kdm: &DesignSession, local: &Document) -> Arc<Document> {
+    fn view_of(kdm: &MockupSession, local: &Document) -> Arc<Document> {
         let mut d = (**kdm.document()).clone();
         d.published = local.published.clone();
         d.current_page = local.current_page;
@@ -378,7 +378,7 @@ impl DocState {
     }
 
     /// The document's KDM state is `kdm` now, which holds `document`, the one committed.
-    fn hold(&mut self, mut kdm: DesignSession, document: Arc<Document>) {
+    fn hold(&mut self, mut kdm: MockupSession, document: Arc<Document>) {
         kdm.set_undo_limit(crate::doc_state::UNDO_STEPS);
         self.link.saved = FileState::default();
         self.link.saved.took_in(&kdm, Arc::ptr_eq(&document, &self.saved_doc));
@@ -398,7 +398,7 @@ impl DocState {
         if self.link.refused.as_ref().is_some_and(|r| Arc::ptr_eq(r, &current)) {
             return false;
         }
-        let from_file = self.link.file.take().and_then(|entries| match file::open(&entries, kition_design_kdm::blobs_of(&current)) {
+        let from_file = self.link.file.take().and_then(|entries| match file::open(&entries, kition_mockup_kdm::blobs_of(&current)) {
             Ok((mut kdm, base)) => {
                 let import = Origin::new(OriginKind::Import, "file").with_label("file");
                 match kdm.record(&import, &current) {
@@ -414,7 +414,7 @@ impl DocState {
                 None
             }
         });
-        let made = from_file.or_else(|| match DesignSession::create(&current, &Origin::system("create")) {
+        let made = from_file.or_else(|| match MockupSession::create(&current, &Origin::system("create")) {
             Ok(kdm) => Some((kdm, None)),
             Err(error) => {
                 log::warn!("the document can't be held in a KDM state: {error}");
@@ -1002,7 +1002,7 @@ impl Session {
             self.sync_all_kdm();
         } else {
             paused.typing.created = false;
-            paused.typing.splices = Splices::new(text.map_or(0, kition_design_doc::TextData::char_count));
+            paused.typing.splices = Splices::new(text.map_or(0, kition_mockup_doc::TextData::char_count));
             self.commit_interaction()?;
         }
         let ds = self.ds_mut()?;
@@ -1012,7 +1012,7 @@ impl Session {
             paused.base = ds.committed();
             paused.before = paused.base.clone();
         }
-        paused.since = ds.kdm().map(DesignSession::version);
+        paused.since = ds.kdm().map(MockupSession::version);
         Ok(Some(paused))
     }
 
@@ -1056,7 +1056,7 @@ impl Session {
     }
 
     /// The active document's KDM state, if it has one (never makes one).
-    pub fn kdm(&self) -> Option<&DesignSession> {
+    pub fn kdm(&self) -> Option<&MockupSession> {
         self.ds().ok()?.kdm()
     }
 
@@ -1070,7 +1070,7 @@ impl Session {
         Some(self.kdm()?.doc_id().to_string())
     }
 
-    fn active_kdm(&mut self) -> Result<&mut DesignSession> {
+    fn active_kdm(&mut self) -> Result<&mut MockupSession> {
         let origin = self.origin();
         let ds = self.ds_mut()?;
         ds.sync_kdm(&origin);
@@ -1101,8 +1101,8 @@ impl Session {
     }
 
     /// The images the active design names, as asset references: the host's assets
-    /// ([`DesignSession::assets`]).
-    pub fn assets(&mut self) -> Result<Vec<kition_design_kdm::asset::AssetRef>> {
+    /// ([`MockupSession::assets`]).
+    pub fn assets(&mut self) -> Result<Vec<kition_mockup_kdm::asset::AssetRef>> {
         Ok(self.active_kdm()?.assets())
     }
 
@@ -1162,9 +1162,9 @@ impl Session {
 
     /// An ordered acknowledgement changes the history cursor only. On receive the open edit goes on
     /// over the new committed scene before the canvas shows it.
-    pub fn import_live(&mut self, request: kition_design_kdm::kition_kit::kdm::live_port::LiveRequest) -> Result<bool> {
-        use kition_design_kdm::kition_kit::kdm::live_port::LiveRequest;
-        let start = matches!(request, LiveRequest::Start(_)) && !self.kdm().is_some_and(DesignSession::ordered);
+    pub fn import_live(&mut self, request: kition_mockup_kdm::kition_kit::kdm::live_port::LiveRequest) -> Result<bool> {
+        use kition_mockup_kdm::kition_kit::kdm::live_port::LiveRequest;
+        let start = matches!(request, LiveRequest::Start(_)) && !self.kdm().is_some_and(MockupSession::ordered);
         let edit = if matches!(request, LiveRequest::Receive(..)) { self.ds()?.open_edit()? } else { Vec::new() };
         let kdm = self.active_kdm()?;
         let before = kdm.version();
@@ -1240,7 +1240,7 @@ impl Session {
     /// `comments`, outside both undo scopes. A document that was clean stays clean. Errs, changing
     /// nothing, without a KDM state, when a restoration names no message, or while a gesture or a
     /// preview is open.
-    pub fn restore_comments(&mut self, restorations: &[kition_design_kdm::kition_kit::comments::Restoration]) -> Result<()> {
+    pub fn restore_comments(&mut self, restorations: &[kition_mockup_kdm::kition_kit::comments::Restoration]) -> Result<()> {
         if restorations.is_empty() {
             return Ok(());
         }
@@ -1318,7 +1318,7 @@ impl Session {
     /// KDM state of the same KDM document under a fresh actor, and makes it active: clean, with an
     /// empty history.
     pub fn open_snapshot(&mut self, snapshot: &[u8], blobs: MemoryBlobs) -> Result<usize> {
-        let kdm = DesignSession::open(snapshot, &[], blobs).map_err(kdm_error)?;
+        let kdm = MockupSession::open(snapshot, &[], blobs).map_err(kdm_error)?;
         let mut ds = DocState::new((**kdm.document()).clone(), None);
         ds.link.client = client_for(&ds.doc, kdm.kdm_state().actor());
         let opened = ds.doc.clone();
@@ -1338,8 +1338,8 @@ impl Session {
         let ds = self.ds_mut()?;
         let current = ds.committed();
         let mut all = blobs;
-        all.0.extend(kition_design_kdm::blobs_of(&current).0);
-        let mut kdm = DesignSession::open(snapshot, &[], all).map_err(kdm_error)?;
+        all.0.extend(kition_mockup_kdm::blobs_of(&current).0);
+        let mut kdm = MockupSession::open(snapshot, &[], all).map_err(kdm_error)?;
         if !kdm.adopt_equal(&current) {
             kdm.record(&Origin::new(OriginKind::Import, "file").with_label("file"), &current).map_err(kdm_error)?;
         }
@@ -1360,8 +1360,8 @@ impl Session {
         let ds = self.ds_mut()?;
         let current = ds.committed();
         let mut all = blobs;
-        all.0.extend(kition_design_kdm::blobs_of(&current).0);
-        let kdm = DesignSession::open(snapshot, &[], all).map_err(kdm_error)?;
+        all.0.extend(kition_mockup_kdm::blobs_of(&current).0);
+        let kdm = MockupSession::open(snapshot, &[], all).map_err(kdm_error)?;
         ds.link.client = client_for(kdm.document(), kdm.kdm_state().actor());
         ds.hold(kdm, current);
         ds.link.file = None;

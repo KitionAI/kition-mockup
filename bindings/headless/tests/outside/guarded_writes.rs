@@ -1,15 +1,15 @@
 //! Independent writers save between observation and guarded mutation.
 use super::*;
 
-fn rewrite(f: &Fixture, edit: impl FnOnce(&mut DesignDocument) -> Value) -> Value {
-    let mut writer = DesignDocument::open(FILE, &f.bytes()).unwrap();
+fn rewrite(f: &Fixture, edit: impl FnOnce(&mut MockupDocument) -> Value) -> Value {
+    let mut writer = MockupDocument::open(FILE, &f.bytes()).unwrap();
     let out = edit(&mut writer);
     std::fs::write(f.workspace.path().join(FILE), writer.save_file(None).unwrap()).unwrap();
     out
 }
 
 fn library(f: &Fixture, path: &str) -> Value {
-    let mut lib = DesignDocument::create(path, 100, 100).unwrap();
+    let mut lib = MockupDocument::create(path, 100, 100).unwrap();
     let main = lib.inspect().unwrap()["tree"][0]["id"].clone();
     lib.execute("component.add", json!({"ids":[main]})).unwrap();
     lib.execute("node.add", json!({"kind":"rectangle","parent":main,"width":10,"height":10})).unwrap();
@@ -27,7 +27,7 @@ fn library(f: &Fixture, path: &str) -> Value {
 
 fn update_library(f: &Fixture, path: &str) {
     let bytes = std::fs::read(f.workspace.path().join(path)).unwrap();
-    let mut lib = DesignDocument::open(path, &bytes).unwrap();
+    let mut lib = MockupDocument::open(path, &bytes).unwrap();
     let main = lib.inspect().unwrap()["tree"][0]["id"].clone();
     lib.execute("node.set", json!({"id":main,"props":{"width":120}})).unwrap();
     lib.execute("library.publish", json!({})).unwrap();
@@ -40,15 +40,15 @@ async fn library_refresh_swap_and_prune_are_refused_to_an_agent() {
     // the agent's library write is refused naming the kept way.
     for change in ["main", "user", "prune", "swap", "unrelated", "prune-unrelated", "swap-unrelated"] {
         let f = Fixture::new(Guard::Premise);
-        let lib = library(&f, "Library.kdesign");
-        let other = library(&f, "Other.kdesign");
-        update_library(&f, "Library.kdesign");
+        let lib = library(&f, "Library.kmockup");
+        let other = library(&f, "Other.kmockup");
+        update_library(&f, "Library.kmockup");
         let basis = f.basis().await;
         match change {
             "main" => {
-                let mut file = kition_design_format::load_with_kdm_state(&f.bytes()).unwrap();
-                file.doc.get_mut(kition_design_doc::NodeId(lib["main"].as_u64().unwrap())).unwrap().width += 50.0;
-                let bytes = kition_design_format::save_edited(&file).unwrap();
+                let mut file = kition_mockup_format::load_with_kdm_state(&f.bytes()).unwrap();
+                file.doc.get_mut(kition_mockup_doc::NodeId(lib["main"].as_u64().unwrap())).unwrap().width += 50.0;
+                let bytes = kition_mockup_format::save_edited(&file).unwrap();
                 std::fs::write(f.workspace.path().join(FILE), bytes).unwrap();
             }
             "user" | "swap" => f.colleague(&[("node.set", json!({"id":lib["instance"],"props":{"width":130}}))]),
@@ -66,9 +66,9 @@ async fn library_refresh_swap_and_prune_are_refused_to_an_agent() {
 }
 
 fn board_file(f: &Fixture) {
-    let mut file = kition_design_format::load_with_kdm_state(&f.bytes()).unwrap();
-    file.doc.kind = kition_design_doc::FileKind::Board;
-    let bytes = kition_design_format::save_edited(&file).unwrap();
+    let mut file = kition_mockup_format::load_with_kdm_state(&f.bytes()).unwrap();
+    file.doc.kind = kition_mockup_doc::FileKind::Board;
+    let bytes = kition_mockup_format::save_edited(&file).unwrap();
     std::fs::write(f.workspace.path().join(FILE), bytes).unwrap();
 }
 
@@ -84,8 +84,8 @@ async fn audited_families_are_refused_to_an_agent() {
         for necessary in [true, false] {
             let f = Fixture::new(Guard::Premise);
             let d: Vec<u64> = {
-                let doc = DesignDocument::open(FILE, &f.bytes()).unwrap();
-                doc.session().doc().unwrap().get(kition_design_doc::NodeId(f.destination)).unwrap().children.iter().map(|c| c.0).collect()
+                let doc = MockupDocument::open(FILE, &f.bytes()).unwrap();
+                doc.session().doc().unwrap().get(kition_mockup_doc::NodeId(f.destination)).unwrap().children.iter().map(|c| c.0).collect()
             };
             if matches!(case, "board.tableEdit" | "board.vote") {
                 board_file(&f);
@@ -211,9 +211,9 @@ async fn propagated_writes_hold_sources_and_report_targets_and_resource_setters_
                     json!({})
                 }
             });
-            let doc = DesignDocument::open(FILE, &f.bytes()).unwrap();
+            let doc = MockupDocument::open(FILE, &f.bytes()).unwrap();
             let kids =
-                |id: u64| doc.session().doc().unwrap().get(kition_design_doc::NodeId(id)).unwrap().children.iter().map(|c| c.0).collect::<Vec<_>>();
+                |id: u64| doc.session().doc().unwrap().get(kition_mockup_doc::NodeId(id)).unwrap().children.iter().map(|c| c.0).collect::<Vec<_>>();
             let copy = if family == "component" { kids(f.instance).first().copied() } else { None };
             let d = kids(f.destination);
             let basis = f.basis().await;
@@ -298,9 +298,9 @@ async fn propagated_writes_hold_sources_and_report_targets_and_resource_setters_
 #[tokio::test(flavor = "multi_thread")]
 async fn accepting_updates_after_a_library_only_change_is_refused_to_an_agent() {
     let f = Fixture::new(Guard::Premise);
-    let lib = library(&f, "Library.kdesign");
+    let lib = library(&f, "Library.kmockup");
     let basis = f.basis().await;
-    update_library(&f, "Library.kdesign");
+    update_library(&f, "Library.kmockup");
     let steps = json!([{"command":"library.acceptUpdates","params":{"ids":[lib["link"]]}}]);
     refused_to_agent(&f, &basis, steps, &kept("library.acceptUpdates")).await;
     f.shutdown().await;

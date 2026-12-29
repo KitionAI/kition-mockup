@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Kition Design is now Kition Mockup: the kit is `kit.mockup`, its files end in `.kmockup`, and an
+  agent's tools start with `mockup_`. It does not open `.kdesign` files.
+
 ## 0.2.2026122821
 
 - An arrow pressed right after a click on empty canvas pans the view.
@@ -14,7 +17,7 @@
 ## 0.2.2026122801
 
 - An agent is told to name a picture by its path in the workspace, which is what it gives; the refusal said the design's folder.
-- Text is drawn in the fonts installed on the computer, when the program that hosts Design lends them: Microsoft YaHei, Times New Roman and others Design does not bring were drawn in Inter. The font list offers them too, and a text box sized before its font came takes the right size.
+- Text is drawn in the fonts installed on the computer, when the program that hosts Mockup lends them: Microsoft YaHei, Times New Roman and others Mockup does not bring were drawn in Inter. The font list offers them too, and a text box sized before its font came takes the right size.
 - An agent comments on a design as on every other file: it adds a thread to a layer, answers, changes its own words, resolves and opens it again, moves it, and deletes one comment or the whole thread; it writes as itself, and its list says when the layer a thread was on is gone, with the name of the place. Deleting the first comment of a thread leaves the answers.
 - An agent exports a prototype as a movie of more than 48 MB: it arrives whole. The export never ended.
 - Undo goes back over your newest thousand edits; it stopped after a hundred.
@@ -36,9 +39,9 @@
 - When someone else deleted the layer your last step changed, Undo takes back the step before it. It did nothing, and a later Undo or Redo could go one step too far.
 - A double-click with the pen adds no extra point after more than 100 edits either.
 - Looking at an older version, or resting the pointer on a text style, no longer writes what is shown into the design, for you or for the others in it. What you type while a style is tried on stays.
-- A design file that a newer Kition Design saved is refused with that reason. An older stored state opened in its place, and the next save wrote it over the file. A published library that this version cannot read stays in the file as it is, and the editor says so.
+- A design file that a newer Kition Mockup saved is refused with that reason. An older stored state opened in its place, and the next save wrote it over the file. A published library that this version cannot read stays in the file as it is, and the editor says so.
 - When another program saves the file of an open design, the design takes all of it, the comments and pictures too. The next save wrote the old ones back.
-- Save as Kition design waits until every image is kept, and says why when one is not. The new file could open without its images. A design that keeps changing while it is read is not saved, and the editor says so.
+- Save as Kition mockup waits until every image is kept, and says why when one is not. The new file could open without its images. A design that keeps changing while it is read is not saved, and the editor says so.
 - Replace changes the match that is shown, or none. When none is shown yet, or you selected something else since, it shows the first one. It changed one you were not looking at.
 - `edit.replace` with ids on several pages replaces on all of them; it answered success after the first one's page. A change to any other layer of those pages no longer refuses it.
 - A width an agent sets alone leaves an automatic height automatic. One `node.set` is one step to undo, however many layers it names, and changes nothing when one of them is refused.
@@ -47,7 +50,7 @@
 
 ## 0.2.2026122601
 
-- A host's steps through the tools (`origin: "system"`) take the parameters and ids `design_commands` lists, on a file that is open too, and answer the same ids. The kit read them as its editor's own calls and refused what the guide shows, such as `node.add`.
+- A host's steps through the tools (`origin: "system"`) take the parameters and ids `mockup_commands` lists, on a file that is open too, and answer the same ids. The kit read them as its editor's own calls and refused what the guide shows, such as `node.add`.
 - The summary of a design says what is in it (`2 pages, 40 layers`). It was the size of the picture.
 - The editor reads the Chinese and Korean fonts once a design has such text, not each time a design
   opens: 5.9 MB less to load for a design without it, 2 MB less for one with Chinese.
@@ -55,10 +58,10 @@
 ## 0.2.8
 
 - A picture an agent placed is there the next time the design is opened: the headless kit has no host
-  that keeps the pictures, so the `.kdesign` it saves carries them (`assets/<sha256>`), a design
+  that keeps the pictures, so the `.kmockup` it saves carries them (`assets/<sha256>`), a design
   opened from such a file saves as one again, and an agent's draft travels with its pictures.
   Before, the file only named them, and the picture was gone after a restart.
-- Every `fix` `design_check` gives an agent is a step `design_run` takes as it is; most named commands
+- Every `fix` `mockup_check` gives an agent is a step `mockup_run` takes as it is; most named commands
   only the person's editor has. A finding only the person can repair (a prototype flow, a variable, an
   unused style) has no `fix`, nor has a missing picture when no editor is open: the editor may have it.
 - `edit.replace` replaces in the layers `ids` names only, and its `count` is how many matches it
@@ -73,15 +76,15 @@
 - Undo is offered while the pen draws the first path of a session, whose anchors it takes back.
 - `node.set` with a `frame` of a place alone (`x`, `y`) no longer fixes the size of a text or a frame
   that sizes itself.
-- A `.kdesign` whose content is a host's snapshot (it has a `version`) is refused as damaged.
-- A `design_run` that fails after a change puts the editor state back on the design it opens again:
+- A `.kmockup` whose content is a host's snapshot (it has a `version`) is refused as damaged.
+- A `mockup_run` that fails after a change puts the editor state back on the design it opens again:
   the answer no longer ends with "could not be put back".
 - What a refused command names instead is a thing to use, or "nothing" with the reason, and only
   commands an agent is offered.
 - An agent's `comment.add` says that the thread goes at `anchor`, which it requires; `instance.add` and
   `image.place` say what `frame` gives.
-- `design_check` and `design_inspect` list a stored value the schema does not allow as the warning
-  `design.invalid-value`, with its object, what is stored and what is expected; the file still opens
+- `mockup_check` and `mockup_inspect` list a stored value the schema does not allow as the warning
+  `mockup.invalid-value`, with its object, what is stored and what is expected; the file still opens
   and saves the same bytes. A tool call with an argument the tool does not have is refused.
 
 ## 0.2.7
@@ -129,16 +132,16 @@
   not in the file) opens itself when a design names a font the editor lacks. The schema's unused
   `Design` derived values (`history`, `versionIds`, `snapshots`, `branches`) are gone.
 - A `.fig` or `.sketch` file opens as an import and is never edited in place: its File menu offers
-  Save as Kition design, which writes the design as a `.kdesign` beside it (engine extra
+  Save as Kition mockup, which writes the design as a `.kmockup` beside it (engine extra
   `nativeFile`) and asks the host to open that file in this tab. Exporting to `.fig` stays an
   export.
-- The `.kdesign` file is the shared native container: a stored `mimetype`
-  (`application/vnd.kition.design+zip`) first, then `meta.json` (`format: "kition.design"`) and
+- The `.kmockup` file is the shared native container: a stored `mimetype`
+  (`application/vnd.kition.mockup+zip`) first, then `meta.json` (`format: "kition.mockup"`) and
   `content.json`; entries this build does not know are written back by every save. Files of the old
   layout (`kdm/` entries, `images/`, `library/document.json`) are refused as damaged. The samples
   are rewritten in the new layout with the same content.
 - Images are references to the host's assets: an `Image` object is `{ key, asset:
-  "kition-asset:<sha256>", mime, size }` and no replica, change, `.kdesign` or published library
+  "kition-asset:<sha256>", mime, size }` and no replica, change, `.kmockup` or published library
   holds image bytes (no `images/` or `library/images/` entries). The editor keeps every image in
   the host's asset store and hands the engine the bytes it lacks (engine `assets`, `assetBytes`,
   `wantedAssets`, `addAsset`); an image placed, pasted, dropped or chosen as a fill is kept first,

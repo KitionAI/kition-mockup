@@ -1,7 +1,7 @@
 //! Command-level round trips: a realistic edit made only with commands survives saving the
-//! `.kdesign` file and opening it again, both from a path (`file.saveAs`, then `file.open {path}`, as
+//! `.kmockup` file and opening it again, both from a path (`file.saveAs`, then `file.open {path}`, as
 //! the desktop does) and from bytes (the kit's save, then `file.open {name, data}`, as the web
-//! editor does). The whole document is compared with [`kition_design_kdm::same_content`], which leaves
+//! editor does). The whole document is compared with [`kition_mockup_kdm::same_content`], which leaves
 //! out only what the file keeps for itself (the published library), the pictures' bytes (the host
 //! keeps those) and the editing person's own state (the current page, the id counter).
 //!
@@ -9,7 +9,7 @@
 //! and reopens in between as well.
 
 use base64::Engine as _;
-use kition_design_doc::NodeId;
+use kition_mockup_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -38,7 +38,7 @@ impl OwnDir {
         use std::sync::atomic::{AtomicUsize, Ordering};
         static MADE: AtomicUsize = AtomicUsize::new(0);
         let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-        let name = format!("kition-design-roundtrip-{}-{since}-{}-{case}", std::process::id(), MADE.fetch_add(1, Ordering::Relaxed));
+        let name = format!("kition-mockup-roundtrip-{}-{since}-{}-{case}", std::process::id(), MADE.fetch_add(1, Ordering::Relaxed));
         let dir = std::env::temp_dir().join(name);
         // Not `create_dir_all`: a directory that is there already is someone else's.
         std::fs::create_dir(&dir).unwrap();
@@ -74,7 +74,7 @@ fn first_difference(a: &Value, b: &Value, at: &str) -> Option<String> {
 /// Every layer of `before` is in `after`, and its text reads the same letter by letter and paragraph
 /// by paragraph. `same_content` puts the texts of both through the conversion the file is written
 /// with, so it would not see what that conversion loses.
-fn assert_layers_kept(before: &kition_design_doc::Document, after: &kition_design_doc::Document, how: &str) {
+fn assert_layers_kept(before: &kition_mockup_doc::Document, after: &kition_mockup_doc::Document, how: &str) {
     for was in before.nodes() {
         let now = after.node(was.id).unwrap_or_else(|| panic!("{how} lost the layer {} ({})", was.id, was.name));
         let (Some(text), Some(read)) = (was.kind.text(), now.kind.text()) else { continue };
@@ -88,11 +88,11 @@ fn assert_layers_kept(before: &kition_design_doc::Document, after: &kition_desig
     }
 }
 
-fn assert_same(before: &kition_design_doc::Document, after: &Session, how: &str) {
+fn assert_same(before: &kition_mockup_doc::Document, after: &Session, how: &str) {
     let after = after.doc().unwrap();
     assert_layers_kept(before, after, how);
-    if !kition_design_kdm::same_content(before, after) {
-        let comparable = |d: &kition_design_doc::Document| {
+    if !kition_mockup_kdm::same_content(before, after) {
+        let comparable = |d: &kition_mockup_doc::Document| {
             let mut d = d.clone();
             d.current_page = None;
             d.published = None;
@@ -113,11 +113,11 @@ fn survives_save_and_reopen(s: &mut Session, case: &str) {
     let bytes = crate::cmd::file::file_bytes(s.ds().unwrap()).unwrap();
     let mut from_bytes = Session::empty();
     let data = base64::engine::general_purpose::STANDARD.encode(&bytes);
-    ok(&mut from_bytes, "file.open", json!({"name": format!("{name}.kdesign"), "data": data}));
+    ok(&mut from_bytes, "file.open", json!({"name": format!("{name}.kmockup"), "data": data}));
     assert_same(&before, &from_bytes, "saving to bytes and opening them");
 
     let dir = OwnDir::new(case);
-    let path = dir.file(&format!("{name}.kdesign"));
+    let path = dir.file(&format!("{name}.kmockup"));
     ok(s, "file.saveAs", json!({"path": path}));
     let mut from_path = Session::empty();
     ok(&mut from_path, "file.open", json!({"path": path}));
@@ -222,13 +222,13 @@ fn reopened(s: &Session) -> Session {
     let bytes = crate::cmd::file::file_bytes(s.ds().unwrap()).unwrap();
     let mut again = Session::empty();
     let data = base64::engine::general_purpose::STANDARD.encode(&bytes);
-    ok(&mut again, "file.open", json!({"name": format!("{name}.kdesign"), "data": data}));
+    ok(&mut again, "file.open", json!({"name": format!("{name}.kmockup"), "data": data}));
     again
 }
 
 /// A layer as the document stores it, for what the inspect readout leaves out (flips, line ends,
 /// image fills, layout tracks).
-fn stored(s: &Session, id: NodeId) -> kition_design_doc::Node {
+fn stored(s: &Session, id: NodeId) -> kition_mockup_doc::Node {
     s.doc().unwrap().node(id).unwrap().clone()
 }
 
@@ -238,14 +238,14 @@ fn rect(s: &mut Session, x: f64, y: f64, w: f64, h: f64) -> NodeId {
 
 /// Whether the fill of vector `id` covers page point (`x`, `y`).
 fn filled_at(s: &Session, id: NodeId, x: f64, y: f64) -> bool {
-    let local = s.doc().unwrap().world_transform(id).inverse() * kition_design_doc::geom::Point::new(x, y);
+    let local = s.doc().unwrap().world_transform(id).inverse() * kition_mockup_doc::geom::Point::new(x, y);
     network_of(s, id).fill_contains(local)
 }
 
 /// The name and pixel size of the picture that image fill `index` of layer `id` shows.
 fn picture_of(s: &Session, id: NodeId, index: usize) -> (String, u32, u32) {
     let layer = stored(s, id);
-    let Some(kition_design_color::PaintKind::Image(paint)) = layer.fills.get(index).map(|f| &f.kind) else { panic!("{:?}", layer.fills) };
+    let Some(kition_mockup_color::PaintKind::Image(paint)) = layer.fills.get(index).map(|f| &f.kind) else { panic!("{:?}", layer.fills) };
     let picture = s.doc().unwrap().images.get(&paint.image).unwrap_or_else(|| panic!("no picture {}", paint.image));
     (paint.image.clone(), picture.pixel_width, picture.pixel_height)
 }
@@ -277,7 +277,7 @@ fn shape_primitives_survive_save_and_reopen() {
     let line = inspect(&s, l);
     assert_eq!((line["kind"].clone(), line["width"].as_f64(), line["rotation"].as_f64()), (json!("line"), Some(150.0), Some(45.0)), "{line}");
     assert_eq!(box_of(&s, a), ("line".into(), 90.0, 0.0));
-    assert_eq!(stored(&s, a).stroke.cap_end, kition_design_doc::StrokeCap::LineArrow, "an arrow is a line ending in an arrowhead");
+    assert_eq!(stored(&s, a).stroke.cap_end, kition_mockup_doc::StrokeCap::LineArrow, "an arrow is a line ending in an arrowhead");
     survives_save_and_reopen(&mut s, "shape-primitives");
 }
 
@@ -296,7 +296,7 @@ fn frames_groups_masks_and_sections_survive_save_and_reopen() {
     ok(&mut s, "frame.swapOrientation", json!({"ids": [slide]}));
     assert_eq!((inspect(&s, slide)["width"].as_f64(), inspect(&s, slide)["height"].as_f64()), (Some(768.0), Some(1024.0)));
     ok(&mut s, "object.setThumbnail", json!({"id": slide}));
-    assert_eq!(inspect(&s, slide)["pluginData"]["kition-design.thumbnail"], "true", "{}", inspect(&s, slide));
+    assert_eq!(inspect(&s, slide)["pluginData"]["kition-mockup.thumbnail"], "true", "{}", inspect(&s, slide));
 
     // Group, then ungroup: the group goes and its layers stay on the page.
     let page = s.page().unwrap();
@@ -411,8 +411,8 @@ fn object_menu_edits_survive_save_and_reopen() {
     assert!(!s.doc().unwrap().contains(shape));
     let pixels = stored(&s, raster);
     assert!(
-        matches!(pixels.kind, kition_design_doc::NodeKind::Rectangle)
-            && matches!(pixels.fills.first().map(|f| &f.kind), Some(kition_design_color::PaintKind::Image(_))),
+        matches!(pixels.kind, kition_mockup_doc::NodeKind::Rectangle)
+            && matches!(pixels.fills.first().map(|f| &f.kind), Some(kition_mockup_color::PaintKind::Image(_))),
         "{}",
         inspect(&s, raster)
     );
@@ -590,7 +590,7 @@ fn nudges_moves_rotations_and_resizes_survive_save_and_reopen() {
 
 #[test]
 fn auto_layout_and_layout_grids_survive_save_and_reopen() {
-    use kition_design_doc::{GridKind, GridTrack, LayoutMode};
+    use kition_mockup_doc::{GridKind, GridTrack, LayoutMode};
     let mut s = Session::new();
     let layout = |s: &Session, f: NodeId| stored(s, f).layout;
 
@@ -655,7 +655,7 @@ fn auto_layout_and_layout_grids_survive_save_and_reopen() {
 
 #[test]
 fn boolean_groups_and_shape_builder_survive_save_and_reopen() {
-    use kition_design_doc::{BoolOp, NodeKind};
+    use kition_mockup_doc::{BoolOp, NodeKind};
     let mut s = Session::new();
     let square = |s: &mut Session, x: f64, y: f64, fill: &str| {
         node(&ok(s, "shape.rectangle", json!({"x": x, "y": y, "width": 10, "height": 10, "props": {"fill": {"rgb": fill}}})))
@@ -726,13 +726,13 @@ fn text_layer(s: &mut Session, text: &str, x: f64, y: f64) -> NodeId {
 }
 
 /// A text layer's text as the document stores it (styles, runs, paragraphs, path).
-fn text_data(s: &Session, id: NodeId) -> kition_design_doc::TextData {
+fn text_data(s: &Session, id: NodeId) -> kition_mockup_doc::TextData {
     stored(s, id).kind.text().cloned().unwrap_or_else(|| panic!("{id} is not text"))
 }
 
-fn network_of(s: &Session, id: NodeId) -> kition_design_doc::VectorNetwork {
+fn network_of(s: &Session, id: NodeId) -> kition_mockup_doc::VectorNetwork {
     match stored(s, id).kind {
-        kition_design_doc::NodeKind::Vector { network } => network,
+        kition_mockup_doc::NodeKind::Vector { network } => network,
         _ => panic!("{id} is not a vector"),
     }
 }
@@ -770,7 +770,7 @@ fn near(a: Option<(f64, f64)>, b: (f64, f64)) -> bool {
 
 #[test]
 fn fills_and_strokes_survive_save_and_reopen() {
-    use kition_design_color::{Paint, PaintKind, PatternTile};
+    use kition_mockup_color::{Paint, PaintKind, PatternTile};
     fn hexes(paints: &[Paint]) -> Vec<String> {
         paints.iter().map(|p| p.solid_color().map(|c| c.to_hex()).unwrap_or_default()).collect()
     }
@@ -894,7 +894,7 @@ fn shadows_blurs_and_effects_survive_save_and_reopen() {
 
 #[test]
 fn character_styles_survive_save_and_reopen() {
-    use kition_design_doc::{LetterSpacing, LineHeight, TextCase, TextDecoration};
+    use kition_mockup_doc::{LetterSpacing, LineHeight, TextCase, TextDecoration};
     let mut s = Session::new();
     let style = |s: &Session, id: NodeId| text_data(s, id).style_at(0).clone();
 
@@ -980,7 +980,7 @@ fn character_styles_survive_save_and_reopen() {
 
 #[test]
 fn paragraphs_lists_and_text_on_paths_survive_save_and_reopen() {
-    use kition_design_doc::{ListStyle, TextAlignH, TextAutoResize};
+    use kition_mockup_doc::{ListStyle, TextAlignH, TextAutoResize};
     let mut s = Session::new();
     let lists = |s: &Session, id: NodeId| -> Vec<(ListStyle, u8)> {
         let td = text_data(s, id);
@@ -1044,7 +1044,7 @@ fn paragraphs_lists_and_text_on_paths_survive_save_and_reopen() {
 
 #[test]
 fn typed_text_and_list_levels_survive_save_and_reopen() {
-    use kition_design_doc::ListStyle;
+    use kition_mockup_doc::ListStyle;
     let mut s = Session::new();
     let t = text_layer(&mut s, "One", 0.0, 0.0);
 
@@ -1102,7 +1102,7 @@ fn typed_text_and_list_levels_survive_save_and_reopen() {
 fn fitted_text_and_font_reads_survive_save_and_reopen() {
     // Index the system fonts first (as the text.fit tests do), so a scan started elsewhere cannot
     // change text.fonts between the two reads below.
-    kition_design_text::scan_system_fonts();
+    kition_mockup_text::scan_system_fonts();
     let mut s = Session::new();
     // text.fit: a fixed-width headline that cannot fit one line even at the floor takes the floor.
     let headline = node(&ok(
@@ -1142,7 +1142,7 @@ fn fitted_text_and_font_reads_survive_save_and_reopen() {
 
 #[test]
 fn placed_and_adjusted_images_and_presets_survive_save_and_reopen() {
-    use kition_design_color::{ImageFilters, PaintKind};
+    use kition_mockup_color::{ImageFilters, PaintKind};
     let mut s = Session::new();
     let filters = |s: &Session, id: NodeId| -> Vec<ImageFilters> {
         stored(s, id)
@@ -1200,8 +1200,8 @@ fn placed_and_adjusted_images_and_presets_survive_save_and_reopen() {
 
 #[test]
 fn vector_paths_survive_save_and_reopen() {
-    use kition_design_doc::geom::Point;
-    use kition_design_doc::{NodeKind, WindingRule};
+    use kition_mockup_doc::geom::Point;
+    use kition_mockup_doc::{NodeKind, WindingRule};
     let mut s = Session::new();
     let counts = |s: &Session, id: NodeId| {
         let n = network_of(s, id);
@@ -1276,7 +1276,7 @@ fn vector_paths_survive_save_and_reopen() {
 
 #[test]
 fn vector_point_edits_survive_save_and_reopen() {
-    use kition_design_doc::{HandleMirroring, NodeKind, StrokeCap, StrokeJoin};
+    use kition_mockup_doc::{HandleMirroring, NodeKind, StrokeCap, StrokeJoin};
     let mut s = Session::new();
 
     // vector.edit.begin turns a rectangle into a vector.
@@ -1386,8 +1386,8 @@ fn vector_point_edits_survive_save_and_reopen() {
 
 #[test]
 fn vector_pen_cuts_erasing_fills_and_width_points_survive_save_and_reopen() {
-    use kition_design_doc::HandleMirroring;
-    use kition_design_doc::geom::Point;
+    use kition_mockup_doc::HandleMirroring;
+    use kition_mockup_doc::geom::Point;
     let mut s = Session::new();
 
     // Paint bucket: a square split by a diagonal; clicking the top-right triangle unfills it.
@@ -1510,7 +1510,7 @@ fn first_fill(s: &Session, id: NodeId) -> String {
 /// The main component instance `id` shows.
 fn main_component(s: &Session, id: NodeId) -> NodeId {
     match stored(s, id).kind {
-        kition_design_doc::NodeKind::Instance { component, .. } => component,
+        kition_mockup_doc::NodeKind::Instance { component, .. } => component,
         _ => panic!("{id} is not an instance"),
     }
 }
@@ -1523,7 +1523,7 @@ fn component_from_frame(s: &mut Session, name: &str, x: f64, y: f64, w: f64, h: 
 
 #[test]
 fn components_variants_and_properties_survive_save_and_reopen() {
-    use kition_design_doc::{NodeKind, PropDef};
+    use kition_mockup_doc::{NodeKind, PropDef};
     let mut s = Session::new();
     let names = |s: &Session, id: NodeId| -> Vec<String> { stored(s, id).children.iter().map(|c| stored(s, *c).name).collect() };
     let place = |s: &Session, id: NodeId| {
@@ -1629,7 +1629,7 @@ fn components_variants_and_properties_survive_save_and_reopen() {
 
 #[test]
 fn instance_overrides_resets_detaching_and_restored_mains_survive_save_and_reopen() {
-    use kition_design_doc::NodeKind;
+    use kition_mockup_doc::NodeKind;
     let mut s = Session::new();
     let f = node(&ok(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 200, "height": 100, "name": "Card"})));
     let bg = node(&ok(
@@ -1736,7 +1736,7 @@ fn instances_slots_swaps_and_properties_survive_save_and_reopen() {
     assert_eq!(main_component(&s, a), card);
     ok(&mut s, "instance.setProperties", json!({"ids": [a], "properties": {"Title": "Hello"}}));
     assert!(
-        matches!(&stored(&s, a).kind, kition_design_doc::NodeKind::Instance { props, .. } if props.get("Title") == Some(&json!("Hello"))),
+        matches!(&stored(&s, a).kind, kition_mockup_doc::NodeKind::Instance { props, .. } if props.get("Title") == Some(&json!("Hello"))),
         "{}",
         inspect(&s, a)
     );
@@ -1861,7 +1861,7 @@ fn shared_styles_survive_save_and_reopen() {
 
 #[test]
 fn variable_collections_modes_and_bindings_survive_save_and_reopen() {
-    use kition_design_doc::VariableValue;
+    use kition_mockup_doc::VariableValue;
     let mut s = Session::new();
     let var = |s: &Session, name: &str| s.doc().unwrap().variables.get(name).cloned().unwrap_or_else(|| panic!("no variable {name}"));
     let has = |s: &Session, name: &str| s.doc().unwrap().variables.get(name).is_some();
@@ -1952,10 +1952,10 @@ fn variable_collections_modes_and_bindings_survive_save_and_reopen() {
 
 #[test]
 fn extended_collection_overrides_and_imported_variables_survive_save_and_reopen() {
-    use kition_design_doc::VariableValue;
+    use kition_mockup_doc::VariableValue;
     // A library file, made in the test, that publishes a "Theme" collection.
     let dir = OwnDir::new("theme-library");
-    let lib_path = dir.file("theme.kdesign");
+    let lib_path = dir.file("theme.kmockup");
     let mut lib = Session::new();
     ok(&mut lib, "variable.addCollection", json!({"name": "Theme", "modes": ["Light", "Dark"]}));
     ok(
@@ -2011,7 +2011,7 @@ fn extended_collection_overrides_and_imported_variables_survive_save_and_reopen(
 
 #[test]
 fn pages_survive_save_and_reopen() {
-    use kition_design_doc::NodeKind;
+    use kition_mockup_doc::NodeKind;
     let mut s = Session::new();
     let background = |s: &Session, p: NodeId| match stored(s, p).kind {
         NodeKind::Page { background, .. } => background.to_hex(),
@@ -2093,8 +2093,8 @@ fn guides_survive_save_and_reopen() {
 
 #[test]
 fn prototype_interactions_flows_and_conditionals_survive_save_and_reopen() {
-    use kition_design_doc::NodeKind;
-    use kition_design_doc::proto::{Action, DeviceRotation, Flow};
+    use kition_mockup_doc::NodeKind;
+    use kition_mockup_doc::proto::{Action, DeviceRotation, Flow};
     let mut s = Session::new();
     let interactions = |s: &Session, id: NodeId| serde_json::to_value(&stored(s, id).interactions).unwrap();
     let home = node(&ok(&mut s, "frame.add", json!({"x": 0, "y": 0, "width": 375, "height": 812, "name": "Home"})));
@@ -2225,7 +2225,7 @@ fn prototype_interactions_flows_and_conditionals_survive_save_and_reopen() {
 
 #[test]
 fn board_stickies_shapes_connectors_stamps_and_ink_survive_save_and_reopen() {
-    use kition_design_doc::{BoardItem, BoardShape, End, Routing, Side, Stamp, StrokeCap};
+    use kition_mockup_doc::{BoardItem, BoardShape, End, Routing, Side, Stamp, StrokeCap};
     let mut s = Session::new();
     ok(&mut s, "file.newBoard", json!({"name": "Ideas"}));
     let item = |s: &Session, id: NodeId| stored(s, id).board.unwrap_or_else(|| panic!("{id} is not a board object"));
@@ -2278,7 +2278,7 @@ fn board_stickies_shapes_connectors_stamps_and_ink_survive_save_and_reopen() {
     assert!(matches!(item(&s, stamp), BoardItem::Stamp { stamp: Stamp::Heart, .. }));
     let ink = node(&ok(&mut s, "board.ink", json!({"points": [[0, 800], [100, 850], [200, 800]], "highlighter": true, "color": {"rgb": "#FF6600"}})));
     let drawn = stored(&s, ink);
-    assert_eq!((drawn.board, drawn.blend), (Some(BoardItem::Ink), kition_design_color::BlendMode::Multiply));
+    assert_eq!((drawn.board, drawn.blend), (Some(BoardItem::Ink), kition_mockup_color::BlendMode::Multiply));
     assert!(drawn.opacity < 1.0, "{}", drawn.opacity);
     assert_eq!(line_colors(&s, ink), ["FF6600"]);
     assert_eq!(page_points(&s, ink), [(0.0, 800.0), (100.0, 850.0), (200.0, 800.0)]);
@@ -2299,7 +2299,7 @@ fn board_stickies_shapes_connectors_stamps_and_ink_survive_save_and_reopen() {
 
 #[test]
 fn board_tables_presets_timers_and_votes_survive_save_and_reopen() {
-    use kition_design_doc::{BoardItem, BoardTimer, NodeKind, VoteScope};
+    use kition_mockup_doc::{BoardItem, BoardTimer, NodeKind, VoteScope};
     let mut s = Session::new();
     ok(&mut s, "file.newBoard", json!({"name": "Retro"}));
     let texts = |s: &Session, r: &Value| -> Vec<Vec<String>> {

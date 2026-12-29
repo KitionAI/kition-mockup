@@ -1,4 +1,4 @@
-//! Plugins from a server's plugin directory (`kition-design-server`): listing it, installing and updating
+//! Plugins from a server's plugin directory (`kition-mockup-server`): listing it, installing and updating
 //! plugins from it, and publishing and unpublishing them with the server's key. See
 //! `docs/plugins.md` and `docs/server.md`.
 //!
@@ -12,11 +12,11 @@
 
 use std::cmp::Ordering;
 
-pub use kition_design_collab::message::PluginEntry;
-use kition_design_collab::message::{PluginReply, PluginReq};
-pub use kition_design_plugin::bundle;
-pub use kition_design_plugin::bundle::newer as newer_version;
-use kition_design_plugin::bundle::{Asset, Bundle, MAX_ASSETS, check_asset_name, compare_versions, newer, sha256_hex};
+pub use kition_mockup_collab::message::PluginEntry;
+use kition_mockup_collab::message::{PluginReply, PluginReq};
+pub use kition_mockup_plugin::bundle;
+pub use kition_mockup_plugin::bundle::newer as newer_version;
+use kition_mockup_plugin::bundle::{Asset, Bundle, MAX_ASSETS, check_asset_name, compare_versions, newer, sha256_hex};
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;
@@ -215,7 +215,7 @@ fn bundle_from_disk(cmd: &str, path: &str) -> Result<Bundle> {
     if crate::file_access::is_dir(&file) {
         file.push(MANIFEST_FILE);
     }
-    let text = String::from_utf8(read_file(&file, kition_design_plugin::manifest::MAX_MANIFEST_BYTES)?)
+    let text = String::from_utf8(read_file(&file, kition_mockup_plugin::manifest::MAX_MANIFEST_BYTES)?)
         .map_err(|_| bad(cmd, "the manifest isn't UTF-8 text"))?;
     let m = Manifest::parse(&text).map_err(|e| bad(cmd, e))?;
     let wasm = module_file(&file, &m)?;
@@ -247,7 +247,7 @@ fn bundle_from_disk(cmd: &str, _path: &str) -> Result<Bundle> {
 /// Publish a plugin folder (or an installed plugin) as a new version (needs the server's key).
 fn publish(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "plugin.directory.publish";
-    let server = string(p, "server").ok_or_else(|| bad(cmd, "`server` required: ws://host:port/?key=… (`kition-design-server key` prints it)"))?;
+    let server = string(p, "server").ok_or_else(|| bad(cmd, "`server` required: ws://host:port/?key=… (`kition-mockup-server key` prints it)"))?;
     let bundle = match (string(p, "path"), string(p, "plugin")) {
         (Some(path), _) => bundle_from_disk(cmd, &path)?,
         (None, Some(id)) => {
@@ -262,7 +262,7 @@ fn publish(s: &mut Session, p: &Value) -> Result<Value> {
             }
         }
         (None, None) => {
-            return Err(bad(cmd, "pass `path` (a plugin folder or its kition-design-plugin.json) or `plugin` (an installed plugin's id)"));
+            return Err(bad(cmd, "pass `path` (a plugin folder or its kition-mockup-plugin.json) or `plugin` (an installed plugin's id)"));
         }
     };
     // Checked here too, for a clear message before anything is sent.
@@ -304,7 +304,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "plugin.directory.publish",
             "Publish plugin to directory",
-            "{path (a plugin folder or its kition-design-plugin.json) | plugin (an installed plugin's id), server (ws://host:port/?key=…)} → {published: entry, server}",
+            "{path (a plugin folder or its kition-mockup-plugin.json) | plugin (an installed plugin's id), server (ws://host:port/?key=…)} → {published: entry, server}",
             false,
             publish
         ),

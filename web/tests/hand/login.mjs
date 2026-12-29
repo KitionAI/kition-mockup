@@ -104,7 +104,7 @@ const textIn = async (parent) => (await kids(parent)).find((k) => k.kind === 'te
 try {
   // 1. A page of its own, the view at 75 %.
   const before = (await inspect()).pages.length
-  await press(T('design-pages-add'))
+  await press(T('mockup-pages-add'))
   await key('Enter') // a new page opens its name for typing; Enter keeps "Page N"
   expect('a new page', (await inspect()).pages.length === before + 1)
   actions += 1
@@ -126,10 +126,10 @@ try {
   // 3. Auto layout: Shift+A, vertical, padding 24, gap 16; the screen keeps its size.
   await key('Shift+a')
   expect('Shift+A gives the empty screen auto layout at its size', (await node(SCREEN)).layout?.mode !== undefined && (await node(SCREEN)).width === 375 && (await node(SCREEN)).height === 812, JSON.stringify([(await node(SCREEN)).layout, (await node(SCREEN)).width, (await node(SCREEN)).height]))
-  await press(T('design-design-direction-vertical'))
-  await field('design-design-paddingHorizontal', 24)
-  await field('design-design-paddingVertical', 24)
-  await field('design-design-gap', 16)
+  await press(T('mockup-design-direction-vertical'))
+  await field('mockup-design-paddingHorizontal', 24)
+  await field('mockup-design-paddingVertical', 24)
+  await field('mockup-design-gap', 16)
   const layout = (await node(SCREEN)).layout
   expect('vertical, padding 24, gap 16', layout?.mode === 'vertical' && JSON.stringify(layout.padding) === '{"bottom":24,"left":24,"right":24,"top":24}' && layout.gap === 16, JSON.stringify(layout))
 
@@ -143,7 +143,7 @@ try {
   const title = TITLE !== undefined ? await node(TITLE) : null
   expect('the title is a text in the screen, still selected after Escape', title?.kind === 'text' && title.characters === 'Welcome back' && parentOf(title) === String(SCREEN), JSON.stringify(title && [title.kind, title.characters, parentOf(title)]))
   expect('the new text is dark on the white screen', JSON.stringify(title?.fills?.[0]?.color) !== '{"rgb":"#FFFFFF"}', JSON.stringify(title?.fills))
-  await field('design-font-size', 28)
+  await field('mockup-font-size', 28)
   expect('the keys are the canvas\'s after the font size', await selected(TITLE))
   await key(`${mod}+b`)
   expect('28 px, bold', (await node(TITLE)).fontSize === 28 && /Bold/.test((await node(TITLE)).fontStyle ?? ''), JSON.stringify([(await node(TITLE)).fontSize, (await node(TITLE)).fontStyle]))
@@ -155,22 +155,22 @@ try {
   await drag({ x: 480, y: 0 }, { x: 807, y: 48 })
   const INPUT = (await selection())[0]
   expect('the input frame is 327 x 48', (await node(INPUT)).kind === 'frame' && (await node(INPUT)).width === 327 && (await node(INPUT)).height === 48, JSON.stringify(await box(INPUT)))
-  await press(T('design-stroke-add'))
-  await field('design-design-radius', 8)
+  await press(T('mockup-stroke-add'))
+  await field('mockup-design-radius', 8)
   await key('t')
   await click(500, 20)
   await type('Placeholder')
   await key('Escape')
   const PH = (await selection())[0]
   expect('the placeholder is a text in the input, selected', (await node(PH)).characters === 'Placeholder' && parentOf(await node(PH)) === String(INPUT))
-  await field('design-fill-0-hex', '888888')
+  await field('mockup-fill-0-hex', '888888')
   await clickAt(await label(INPUT))
   expect('the input\'s label selects it', await selected(INPUT), JSON.stringify(await selection()))
   await key('Shift+a')
   const inn = await node(INPUT)
   expect('Shift+A keeps the stroked input 327 x 48', inn.layout?.mode === 'horizontal' && inn.width === 327 && inn.height === 48, JSON.stringify([inn.layout, inn.width, inn.height]))
-  await field('design-design-paddingHorizontal', 16)
-  await press(T('design-design-align-cell-0-1'))
+  await field('mockup-design-paddingHorizontal', 16)
+  await press(T('mockup-design-align-cell-0-1'))
   await key(`${mod}+r`)
   await type('Input')
   await key('Enter')
@@ -204,7 +204,7 @@ try {
     const b = await box(id)
     await click(b.x + b.w - 20, b.y + b.h / 2)
     expect('a click on the instance selects it', await selected(id), JSON.stringify(await selection()))
-    await press(T('design-design-sizingH'))
+    await press(T('mockup-design-sizingH'))
     await press(menuItem('Fill container'))
   }
   expect('both instances fill the width', (await Promise.all(instances.map(node))).every((n) => n.sizing?.horizontal === 'fill'))
@@ -216,8 +216,8 @@ try {
   await key('f')
   await drag({ x: 480, y: 200 }, { x: 807, y: 248 })
   const BTN = (await selection())[0]
-  await field('design-fill-0-hex', '2563EB')
-  await field('design-design-radius', 8)
+  await field('mockup-fill-0-hex', '2563EB')
+  await field('mockup-design-radius', 8)
   await key('t')
   await click(600, 220)
   await type('Sign in')
@@ -228,26 +228,26 @@ try {
   expect('the button\'s label selects it', await selected(BTN), JSON.stringify(await selection()))
   await key('Shift+a')
   expect('Shift+A keeps the button 327 x 48', (await node(BTN)).width === 327 && (await node(BTN)).height === 48, JSON.stringify(await box(BTN)))
-  await press(T('design-design-align-cell-1-1'))
+  await press(T('mockup-design-align-cell-1-1'))
   await key(`${mod}+r`)
   await type('LoginButton')
   await key('Enter')
   await key(`${mod}+Alt+k`)
-  await press(T('design-design-add-variant'))
+  await press(T('mockup-design-add-variant'))
   const SET = parentOf(await node(BTN))
   const variants = await kids(SET)
   expect('Add variant makes a set of two', variants.length === 2, JSON.stringify(variants.map((v) => v.name)))
   const PRESSED = variants.find((v) => String(v.id) !== String(BTN))?.id
   expect('the new variant is selected', PRESSED !== undefined && (await selected(PRESSED)), JSON.stringify(await selection()))
-  await field('design-fill-0-hex', '1D4ED8')
+  await field('mockup-fill-0-hex', '1D4ED8')
   await clickAt(await label(SET))
   expect('the set\'s label selects it', await selected(SET), JSON.stringify(await selection()))
   actions += 2
-  await T('design-design-properties').locator('input').first().click()
+  await T('mockup-design-properties').locator('input').first().click()
   await page.keyboard.type('State', { delay: 10 })
   await page.keyboard.press('Enter')
   await settle(300)
-  const chips = await T('design-design-properties').locator('[data-testid*="-value-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))
+  const chips = await T('mockup-design-properties').locator('[data-testid*="-value-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))
   actions += 2
   await T(chips[1]).dblclick()
   await settle(300)
@@ -263,14 +263,14 @@ try {
   const BUTTON = (await selection())[0]
   const bn = BUTTON !== undefined ? await node(BUTTON) : null
   expect('Alt+drag of the Default variant drops an instance into the screen', bn?.kind === 'instance' && parentOf(bn) === String(SCREEN), JSON.stringify(bn && [bn.kind, bn.name, parentOf(bn)]))
-  await press(T('design-design-sizingH'))
+  await press(T('mockup-design-sizingH'))
   await press(menuItem('Fill container'))
 
   // 8. Everything centred: the screen by its label, the middle cell of the alignment grid.
   await click(900, 900)
   await clickAt(await label(SCREEN))
   expect('the screen\'s label selects it', await selected(SCREEN), JSON.stringify(await selection()))
-  await press(T('design-design-align-cell-1-1'))
+  await press(T('mockup-design-align-cell-1-1'))
   const away = await toPage(900, 900)
   await page.mouse.move(away.x, away.y)
   if (shots) {
@@ -280,8 +280,8 @@ try {
 
   // 9. Export: the Export section's + and Export.
   const files = await page.evaluate(() => [...window.devHost.files.keys()])
-  await press(T('design-design-export-add'))
-  await press(T('design-design-export-run'))
+  await press(T('mockup-design-export-add'))
+  await press(T('mockup-design-export-run'))
   await until(async () => (await page.evaluate(() => [...window.devHost.files.keys()])).length > files.length, 60)
 
   // What was made.

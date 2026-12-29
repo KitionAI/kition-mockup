@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-draft-merge-person-step
-feature: design.collab.containers
+feature: mockup.collab.containers
 intent: >-
   A merged draft is one undo step of the person who accepts it, even when an agent made the draft
   (KitModel M12a; the host passes the agent's origin to `mergeChanges`). The KDM state recorded the
@@ -17,7 +17,7 @@ source:
 input: []
 steps:
   - cargo-test:
-      package: kition-design-kit
+      package: kition-mockup-kit
       test: collab
 expected:
   - actual: out:cargo-test

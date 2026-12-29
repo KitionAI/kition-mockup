@@ -7,7 +7,7 @@
 
 use std::sync::LazyLock;
 
-use kition_design_doc::*;
+use kition_mockup_doc::*;
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;
@@ -45,7 +45,7 @@ pub fn find_category<'a>(list: &'a [AnnotationCategory], key: &str) -> Option<&'
 }
 
 fn category_json(c: &AnnotationCategory) -> Value {
-    json!({"id": c.id, "name": c.name, "color": kition_design_color::kdm::json(c.color)})
+    json!({"id": c.id, "name": c.name, "color": kition_mockup_color::kdm::json(c.color)})
 }
 
 /// A property an annotation can pin: its id, its label and where Dev Mode's property list shows it
@@ -157,8 +157,8 @@ pub fn annotation_json(doc: &Document, id: NodeId, index: usize, a: &Annotation)
                 o["token"] = json!(t);
             }
             // `value` is the text the annotation shows; `color` is the colour itself.
-            if let Some(c) = v.and_then(|v| v.color).as_deref().and_then(kition_design_color::Color::parse_css) {
-                o["color"] = kition_design_color::kdm::json(c);
+            if let Some(c) = v.and_then(|v| v.color).as_deref().and_then(kition_mockup_color::Color::parse_css) {
+                o["color"] = kition_mockup_color::kdm::json(c);
             }
             o
         })
@@ -385,11 +385,11 @@ pub fn specs() -> Vec<CommandSpec> {
             let color = match category_color(cmd, p)? {
                 Some(c) => c,
                 None => {
-                    let used = |c: &kition_design_color::Color| list.iter().any(|x| x.color.to_hex() == c.to_hex());
+                    let used = |c: &kition_mockup_color::Color| list.iter().any(|x| x.color.to_hex() == c.to_hex());
                     let fallback = AnnotationCategory::COLORS
                         .get(list.len() % AnnotationCategory::COLORS.len())
                         .copied()
-                        .unwrap_or(kition_design_color::Color::BLACK);
+                        .unwrap_or(kition_mockup_color::Color::BLACK);
                     AnnotationCategory::COLORS.iter().find(|c| !used(c)).copied().unwrap_or(fallback)
                 }
             };
@@ -464,7 +464,7 @@ fn category_name(cmd: &str, list: &[AnnotationCategory], editing: Option<usize>,
 }
 
 /// `color` from params, opaque.
-fn category_color(cmd: &str, p: &Value) -> crate::Result<Option<kition_design_color::Color>> {
+fn category_color(cmd: &str, p: &Value) -> crate::Result<Option<kition_mockup_color::Color>> {
     match get(p, "color") {
         Some(v) => Ok(Some(crate::params::color_res(cmd, "color", v)?.with_alpha(1.0))),
         None => Ok(None),

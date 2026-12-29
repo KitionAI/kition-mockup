@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-package-fonts
-feature: design.editor.input-method
+feature: mockup.editor.input-method
 intent: >-
   A design loads the Chinese, Arabic and Korean fonts the kit brings when it has such text, each on its
   own (engine contract E9c; every design loaded two, 5.8 MB, before it opened, and drew Arabic as boxes). The engine names the file
@@ -16,9 +16,9 @@ source:
   license: owned
 input: []
 steps:
-  - cargo-test: { package: kition-design-text, test: package_fonts }
-  - cargo-test: { package: kition-design-text, filter: "package::tests::a_font_to_come_measures_as_its_file_does" }
-  - cargo-test: { package: kition-design-kit, test: package_fonts }
+  - cargo-test: { package: kition-mockup-text, test: package_fonts }
+  - cargo-test: { package: kition-mockup-text, filter: "package::tests::a_font_to_come_measures_as_its_file_does" }
+  - cargo-test: { package: kition-mockup-kit, test: package_fonts }
 expected:
   - actual: out:exit
     compare: exit

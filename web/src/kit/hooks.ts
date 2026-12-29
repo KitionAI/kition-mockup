@@ -6,19 +6,19 @@
 import { useCallback, useMemo, useRef } from 'react'
 import type { NumberEdit } from '../ui/math'
 import { fieldActions, type FieldActions, type FieldDrag } from '../ui/fields'
-import { useDesignKit, useQuery, type Interaction } from './context'
-import type { DesignInspect } from './types'
+import { useMockupKit, useQuery, type Interaction } from './context'
+import type { MockupInspect } from './types'
 
-export { useDesignKit, useQuery, useTools, useView, type Interaction } from './context'
+export { useMockupKit, useQuery, useTools, useView, type Interaction } from './context'
 
 /** The engine's `inspect()` (document, page, selection, tool, editing modes); re-renders on every change. */
-export function useInspect(): DesignInspect {
-  return useDesignKit().inspect
+export function useInspect(): MockupInspect {
+  return useMockupKit().inspect
 }
 
 /** The selected layer ids, and helpers to change the selection. */
 export function useSelection() {
-  const { inspect, run } = useDesignKit()
+  const { inspect, run } = useMockupKit()
   const ids = inspect.selection
   return useMemo(
     () => ({
@@ -37,7 +37,7 @@ export function useSelection() {
 
 /** `run(command, params)`: an engine command; answers its parsed result, or null when it failed (a toast says why). */
 export function useRun() {
-  return useDesignKit().run
+  return useMockupKit().run
 }
 
 /**
@@ -45,7 +45,7 @@ export function useRun() {
  * Each is one undo step when the binding has the interaction extras.
  */
 export function useInteraction(): (label: string) => Interaction {
-  return useDesignKit().interaction
+  return useMockupKit().interaction
 }
 
 /** The View and Preferences toggles that are on (`query('checked')`), as a set of command ids. */
@@ -61,7 +61,7 @@ export function useChecked(): ReadonlySet<string> {
  * each); without it a relative edit applies to 0.
  */
 export function useNumberProp(ids: readonly number[], prop: string, label: string, valueOf?: (id: number) => number | null): FieldActions {
-  const { run, interaction } = useDesignKit()
+  const { run, interaction } = useMockupKit()
   const latest = useRef({ ids, valueOf })
   latest.current = { ids, valueOf }
   const perLayer = useCallback((apply: (value: number) => number) => {

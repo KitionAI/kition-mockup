@@ -4,7 +4,7 @@
  */
 import { getAsset, hostKeepsAssets, putAsset, type HostConnection, type KitEngine } from '@kition/base/editor'
 import { toast } from '@kition/tessera/ui'
-import { DesignAssets, keepImage, type AssetStore, type DesignImage } from './assets'
+import { MockupAssets, keepImage, type AssetStore, type MockupImage } from './assets'
 import { own } from '../menus/strings'
 
 /** The host's asset services as an `AssetStore`. */
@@ -12,17 +12,17 @@ export function hostAssetStore(host: HostConnection): AssetStore {
   return { keeps: () => hostKeepsAssets(host), put: (bytes, mime, name) => putAsset(host, bytes, mime, name), get: (ref) => getAsset(host, ref) }
 }
 
-const documents = new WeakMap<object, DesignAssets>()
+const documents = new WeakMap<object, MockupAssets>()
 
 /**
  * The images of the engine's document `doc` in the host's store. One for all who ask, so what the
  * background kept, or is sending, a save does not send again.
  */
-export function documentAssets(host: HostConnection, doc: Pick<KitEngine, 'invoke'>): DesignAssets {
+export function documentAssets(host: HostConnection, doc: Pick<KitEngine, 'invoke'>): MockupAssets {
   let assets = documents.get(doc)
   if (!assets) {
-    assets = new DesignAssets(hostAssetStore(host), {
-      assets: async () => JSON.parse(await doc.invoke<string>('assets')) as DesignImage[],
+    assets = new MockupAssets(hostAssetStore(host), {
+      assets: async () => JSON.parse(await doc.invoke<string>('assets')) as MockupImage[],
       bytes: (ref) => doc.invoke<Uint8Array>('assetBytes', ref),
       wanted: async () => JSON.parse(await doc.invoke<string>('wantedAssets')) as string[],
       give: (ref, bytes) => doc.invoke<boolean>('addAsset', ref, bytes),
@@ -37,9 +37,9 @@ export function documentAssets(host: HostConnection, doc: Pick<KitEngine, 'invok
  * may be placed. Where the host keeps no assets it is refused with a notice (K4), never written
  * into the file instead.
  */
-export async function keepPlacedImage(designKit: { editor: { host: HostConnection }; strings: { locale: string } }, bytes: Uint8Array, name?: string): Promise<boolean> {
+export async function keepPlacedImage(mockupKit: { editor: { host: HostConnection }; strings: { locale: string } }, bytes: Uint8Array, name?: string): Promise<boolean> {
   try {
-    await keepImage(hostAssetStore(designKit.editor.host), bytes, own(designKit, 'asset.unavailable'), name)
+    await keepImage(hostAssetStore(mockupKit.editor.host), bytes, own(mockupKit, 'asset.unavailable'), name)
     return true
   } catch (error) {
     toast.info(error instanceof Error ? error.message : String(error))

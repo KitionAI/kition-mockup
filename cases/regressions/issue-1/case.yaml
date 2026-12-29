@@ -1,19 +1,19 @@
 format: 1
 id: regressions/issue-1
-feature: design.variable.bound
+feature: mockup.variable.bound
 intent: >-
   A colour bound with the documented field alias fill counts as bound for the check (no
-  design.unbound-color for it); node.get shows the variable modes set on a layer (variableModes,
+  mockup.unbound-color for it); node.get shows the variable modes set on a layer (variableModes,
   collection and mode names); variable.list gives every colour value as the shared colour object
   (`{"rgb": "#RRGGBB"}`).
 layer: gate
 source:
   kind: issue
-  from: Kition Design regression suite
+  from: Kition Mockup regression suite
   license: owned
 input: []
 steps:
-  - cargo-test: { package: kition-design-kit, test: answer_shapes, filter: issue_1_variables }
+  - cargo-test: { package: kition-mockup-kit, test: answer_shapes, filter: issue_1_variables }
 expected:
   - actual: out:cargo-test
     compare: exit

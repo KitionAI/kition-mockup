@@ -2,8 +2,8 @@
 //! morphology filter), negative spread and inner shadows cut with masks; layers without one outline
 //! keep the morphology filter. Every export stays valid SVG.
 
-use kition_design_color::{Color, Paint};
-use kition_design_doc::{Document, Effect, EffectKind, NodeId, NodeKind, Shadow};
+use kition_mockup_color::{Color, Paint};
+use kition_mockup_doc::{Document, Effect, EffectKind, NodeId, NodeKind, Shadow};
 
 use super::*;
 

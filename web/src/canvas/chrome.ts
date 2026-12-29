@@ -6,13 +6,13 @@
  */
 import type { RasterDecoration } from '@kition/base/editor'
 import { Component, drawIcon, EyeOff } from '@kition/tessera/icons'
-import type { DesignChrome } from '../kit/types'
+import type { MockupChrome } from '../kit/types'
 
 export const PINK = '#f2488c'
 export const FONT = 'Inter, "Droid Sans Fallback", ui-sans-serif, system-ui, sans-serif'
-/** The editor's semibold weight (`--design-semibold`, app.css), so canvas labels match the panels. */
+/** The editor's semibold weight (`--mockup-semibold`, app.css), so canvas labels match the panels. */
 export function semibold() {
-  return getComputedStyle(document.documentElement).getPropertyValue('--design-semibold').trim() || '500'
+  return getComputedStyle(document.documentElement).getPropertyValue('--mockup-semibold').trim() || '500'
 }
 
 /** The theme colours the chrome takes (2.5 §0.1): read from the CSS tokens. */
@@ -22,15 +22,15 @@ export function readTheme(): ChromeTheme {
   const css = getComputedStyle(document.documentElement)
   const get = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback
   return {
-    textSecondary: get('--design-text-secondary', '#6e6e6e'),
-    textTertiary: get('--design-text-tertiary', '#8a8a8a'),
-    text: get('--design-text', '#1e1e1e'),
-    hover: get('--design-hover', '#f5f5f5'),
-    panel: get('--design-panel', '#ffffff'),
-    border: get('--design-border', '#e6e6e6'),
+    textSecondary: get('--mockup-text-secondary', '#6e6e6e'),
+    textTertiary: get('--mockup-text-tertiary', '#8a8a8a'),
+    text: get('--mockup-text', '#1e1e1e'),
+    hover: get('--mockup-hover', '#f5f5f5'),
+    panel: get('--mockup-panel', '#ffffff'),
+    border: get('--mockup-border', '#e6e6e6'),
     /* A selected section's label: the accent, and the text on it. */
-    accent: get('--design-accent-line', '#00875f'),
-    accentOn: get('--design-accent-on', '#ffffff'),
+    accent: get('--mockup-accent-line', '#00875f'),
+    accentOn: get('--mockup-accent-on', '#ffffff'),
   }
 }
 
@@ -78,7 +78,7 @@ const fmt = (value: number) => String(Math.round(value * 100) / 100)
  * layout grids, frame labels) is kit-editor's `decorateUnder`, the `over` part (auto layout bands,
  * the size pill, ruler guides and rulers) its `decorate`.
  */
-export function chromeDecoration(chrome: DesignChrome, theme: ChromeTheme, hot: ZoneKey, part: 'under' | 'over', hiddenGuide: { owner: number; index: number } | null = null): RasterDecoration {
+export function chromeDecoration(chrome: MockupChrome, theme: ChromeTheme, hot: ZoneKey, part: 'under' | 'over', hiddenGuide: { owner: number; index: number } | null = null): RasterDecoration {
   return (context, toScreen, view) => {
     const zoom = view.zoom
     const sb = semibold()

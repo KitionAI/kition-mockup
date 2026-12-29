@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-paste-external
-feature: design.editor.system-clipboard
+feature: mockup.editor.system-clipboard
 intent: >-
   Cmd+V pastes what is on the system clipboard: with SVG text copied in another app it pasted the
   rectangle copied earlier in the editor, and nothing the editor copied reached
@@ -16,7 +16,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:

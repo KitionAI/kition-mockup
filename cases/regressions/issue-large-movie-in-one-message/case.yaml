@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-large-movie-in-one-message
-feature: design.prototype.movie
+feature: mockup.prototype.movie
 intent: >-
   An agent exports a prototype as a movie of more than 48 MB: it arrives whole. In one message it
   was longer than one may be, and the export never ended.
@@ -13,7 +13,7 @@ source:
   license: owned
 input: []
 steps:
-  - cargo-test: { package: kition-design, test: large_movie }
+  - cargo-test: { package: kition-mockup, test: large_movie }
 expected:
   - { actual: "out:steps", compare: exit, value: 0 }
 since: "2026-12-26"

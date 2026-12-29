@@ -10,16 +10,16 @@ use serde_json::{Value, json};
 use crate::Session;
 use crate::params::id_of;
 
-fn frame(s: &mut Session, x: f64) -> kition_design_doc::NodeId {
+fn frame(s: &mut Session, x: f64) -> kition_mockup_doc::NodeId {
     id_of(&s.execute("frame.add", &json!({"x": x, "y": 0, "width": 200, "height": 300})).unwrap()["id"]).unwrap()
 }
 
-fn layer(s: &Session, id: kition_design_doc::NodeId) -> Value {
+fn layer(s: &Session, id: kition_mockup_doc::NodeId) -> Value {
     serde_json::to_value(s.doc().unwrap().node(id).unwrap()).unwrap()
 }
 
 /// `command` with `params` is refused, the error says each of `words`, and layer `id` is as it was.
-fn refused(s: &mut Session, id: kition_design_doc::NodeId, command: &str, params: Value, words: &[&str]) {
+fn refused(s: &mut Session, id: kition_mockup_doc::NodeId, command: &str, params: Value, words: &[&str]) {
     let before = layer(s, id);
     let e = s.execute(command, &params).expect_err(&format!("{command} {params} is refused")).to_string();
     for w in words {

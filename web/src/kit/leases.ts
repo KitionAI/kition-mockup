@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { colourOf, kitLeases, withObjectLease, type HostConnection, type KitEngine, type KitSession } from '@kition/base/editor'
 import { HeldEdit, installLeases, leaseDispatch, leaseHolds, scopeFor, type LeaseKit } from './leaseDispatch'
-import type { DesignInspect } from './types'
+import type { MockupInspect } from './types'
 
-type Session = KitSession<DesignInspect>
+type Session = KitSession<MockupInspect>
 
 const KIT: LeaseKit = { kitLeases, withObjectLease, colourOf }
 
@@ -39,7 +39,7 @@ export function useRenameLease(host: HostConnection, doc: KitEngine | null) {
   return { open, finish }
 }
 
-export function useDesignLeases(host: HostConnection, session: Session, t: (key: string, values?: Record<string, string | number>) => string) {
+export function useMockupLeases(host: HostConnection, session: Session, t: (key: string, values?: Record<string, string | number>) => string) {
   const doc = session.doc
   const available = host.init.capabilities.includes('lease')
   const holds = useMemo(() => leaseHolds(), [doc])
@@ -59,7 +59,7 @@ export function useDesignLeases(host: HostConnection, session: Session, t: (key:
   const { run, tool } = session
   const dispatch = useMemo(() => {
     if (!available || !doc) return null
-    const now = () => (doc.info.inspected as DesignInspect | undefined)?.editing
+    const now = () => (doc.info.inspected as MockupInspect | undefined)?.editing
     return leaseDispatch(host, { doc, run, tool }, now, holds, t, KIT)
   }, [available, doc, host, holds, run, tool, t])
   return {

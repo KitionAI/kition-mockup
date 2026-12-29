@@ -30,21 +30,21 @@ const licence = (name) => lock.files.find((file) => file.path === name)?.license
 const absent = [CHINESE, KOREAN, ARABIC].flatMap((name) => [name, licence(name)]).filter((file) => !file || !fileAt(file) || !fs.existsSync(fileAt(file)))
 step('every font is in the package, with its licence', absent.length === 0, absent.join(', '))
 
-const { default: prepare, DesignDocument } = await import(pathToFileURL(path.join(engineDir, 'kition_design_kit.js')).href)
-await prepare({ module_or_path: fs.readFileSync(path.join(engineDir, 'kition_design_kit_bg.wasm')) })
+const { default: prepare, MockupDocument } = await import(pathToFileURL(path.join(engineDir, 'kition_mockup_kit.js')).href)
+await prepare({ module_or_path: fs.readFileSync(path.join(engineDir, 'kition_mockup_kit_bg.wasm')) })
 
 /** What the engine asked for, in order; `without` files are told as ones that cannot be read. */
 const asked = []
 const give = (doc, without) => {
   for (const file of JSON.parse(doc.packageResources())) {
     asked.push(file)
-    DesignDocument.addPackageResource(file, without.includes(file) ? new Uint8Array(0) : fs.readFileSync(fileAt(file)))
+    MockupDocument.addPackageResource(file, without.includes(file) ? new Uint8Array(0) : fs.readFileSync(fileAt(file)))
   }
 }
 
 /** `text` in a new text layer, as an export draws it; the engine gets the fonts it asks for before, as in the editor. */
 function picture(text, without = []) {
-  const doc = DesignDocument.create('Fonts.kdesign', 400, 300)
+  const doc = MockupDocument.create('Fonts.kmockup', 400, 300)
   const params = JSON.stringify({ text, x: 20, y: 20 })
   doc.commandFonts('text.add', params)
   give(doc, without)
@@ -57,7 +57,7 @@ const same = (a, b) => Buffer.compare(a, b) === 0
 
 /** The width a new text layer keeps in the design, and whether its command waited for a font. */
 function stored(text) {
-  const doc = DesignDocument.create('First.kdesign', 400, 300)
+  const doc = MockupDocument.create('First.kmockup', 400, 300)
   const params = JSON.stringify({ text, x: 20, y: 20 })
   const waits = JSON.parse(doc.commandFonts('text.add', params)).length > 0
   give(doc, [])

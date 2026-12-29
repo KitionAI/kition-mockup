@@ -2,8 +2,8 @@
 
 use std::sync::{LazyLock, Mutex};
 
-use kition_design_doc::{Document, ListStyle, Node, NodeId, NodeKind, TextData};
-use kition_design_kdm::text::Splices;
+use kition_mockup_doc::{Document, ListStyle, Node, NodeId, NodeKind, TextData};
+use kition_mockup_kdm::text::Splices;
 
 use crate::{EngineError, Preedit, Result, Session, TextEdit};
 
@@ -251,7 +251,7 @@ fn edit_if(s: &mut Session, f: impl FnOnce(&mut TextData, &mut TextEdit) -> bool
     crate::normalize(doc, &before);
     ds.text_edit = Some(te);
     ds.revision += 1;
-    if ds.kdm().is_some_and(kition_design_kdm::DesignSession::ordered) {
+    if ds.kdm().is_some_and(kition_mockup_kdm::MockupSession::ordered) {
         s.commit_interaction()?;
         s.begin_interaction("Edit text")?;
         if let Some(te) = s.ds_mut()?.text_edit.as_mut() {
@@ -488,7 +488,7 @@ pub fn key(s: &mut Session, key: &str, shift: bool, word: bool, line: bool) -> R
                     } else if word {
                         word_left(&chars, a)
                     } else {
-                        kition_design_text::backspace_step(&t.characters, a)
+                        kition_mockup_text::backspace_step(&t.characters, a)
                     };
                     (from, a)
                 } else {
@@ -497,7 +497,7 @@ pub fn key(s: &mut Session, key: &str, shift: bool, word: bool, line: bool) -> R
                     } else if word {
                         word_right(&chars, a)
                     } else {
-                        kition_design_text::grapheme_step(&t.characters, a, true).min(n)
+                        kition_mockup_text::grapheme_step(&t.characters, a, true).min(n)
                     };
                     (a, to)
                 };
@@ -512,7 +512,7 @@ pub fn key(s: &mut Session, key: &str, shift: bool, word: bool, line: bool) -> R
     let layout = {
         let doc = s.doc()?;
         let node = doc.get(te.id)?;
-        kition_design_text::layout_node(node).map(|(l, _)| l)
+        kition_mockup_text::layout_node(node).map(|(l, _)| l)
     };
     let (a, b) = range(&te);
     // Without Shift, a selection collapses first: plain arrows stop at its edge, word/line moves
@@ -532,7 +532,7 @@ pub fn key(s: &mut Session, key: &str, shift: bool, word: bool, line: bool) -> R
         // Plain arrows move on screen through right-to-left runs, by char elsewhere.
         "Left" | "Right" => match layout.as_ref().and_then(|l| l.visual_step(cur, key == "Right")) {
             Some(i) => i.min(n),
-            None => kition_design_text::grapheme_step(&t.characters, cur, key == "Right").min(n),
+            None => kition_mockup_text::grapheme_step(&t.characters, cur, key == "Right").min(n),
         },
         "Home" if line => 0,
         "End" if line => n,

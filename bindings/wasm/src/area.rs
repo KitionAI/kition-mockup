@@ -7,8 +7,8 @@
 //! is that size at the canvas origin. One document pixel is one canvas unit, so a rendered
 //! document pixel is a canvas unit square.
 
-use kition_design_doc::{Document, NodeId};
-use kition_design_geom::{Point, Rect};
+use kition_mockup_doc::{Document, NodeId};
+use kition_mockup_geom::{Point, Rect};
 use serde_json::{Value, json};
 
 /// Space around the content, in canvas units (room for frame labels and for drawing next to it).

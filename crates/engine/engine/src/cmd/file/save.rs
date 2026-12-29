@@ -4,22 +4,22 @@ use super::open::remember;
 use super::*;
 
 /// Thumbnail PNG of the first page's content (a `.fig` export's `thumbnail.png`, the binding's
-/// `thumbnail` extra); never part of a `.kdesign`.
+/// `thumbnail` extra); never part of a `.kmockup`.
 pub fn thumbnail(doc: &Document) -> Option<Vec<u8>> {
     let page = doc.first_page()?;
     let b = doc.page_content_bounds(page)?;
     let scale = (400.0 / b.width().max(b.height()).max(1.0)).min(2.0);
-    let view = kition_design_render::View {
+    let view = kition_mockup_render::View {
         origin: (b.x0, b.y0),
         scale,
         width: (b.width() * scale).ceil().max(1.0) as u32,
         height: (b.height() * scale).ceil().max(1.0) as u32,
     };
-    let pix = kition_design_render::render_view(doc, page, &view, &Default::default())?;
-    kition_design_render::encode_png(&pix).ok()
+    let pix = kition_mockup_render::render_view(doc, page, &view, &Default::default())?;
+    kition_mockup_render::encode_png(&pix).ok()
 }
 
-/// The `.kdesign` file for a document: its content, its published library and the entries kept
+/// The `.kmockup` file for a document: its content, its published library and the entries kept
 /// from its file (no history; image bytes only in a package).
 pub fn file_bytes(ds: &DocState) -> Result<Vec<u8>> {
     FileSnapshot::of(ds)?.encode()
@@ -73,7 +73,7 @@ impl FileSnapshot {
 
     /// The file's bytes.
     pub fn encode(&self) -> Result<Vec<u8>> {
-        kition_design_format::save_as(&self.encoded.doc, &self.kdm_state, &self.kept, self.package).map_err(|e| EngineError::Other(e.to_string()))
+        kition_mockup_format::save_as(&self.encoded.doc, &self.kdm_state, &self.kept, self.package).map_err(|e| EngineError::Other(e.to_string()))
     }
 
     /// Write `bytes` (this snapshot's [`encode`](Self::encode)) to the document's file: it is saved
@@ -112,7 +112,7 @@ pub(super) fn color_profile(s: &mut Session, p: &Value) -> Result<Value> {
         s.request_ui("dialog.colorProfile", json!({}));
         return Ok(json!({"profile": s.doc()?.color_profile.id(), "changed": false}));
     };
-    let profile = kition_design_color::ColorProfile::parse(&name).ok_or_else(|| bad(cmd, "profile: srgb or displayP3"))?;
+    let profile = kition_mockup_color::ColorProfile::parse(&name).ok_or_else(|| bad(cmd, "profile: srgb or displayP3"))?;
     let convert = bool_opt(p, "convert")?.unwrap_or(true);
     let changed = s.doc()?.color_profile != profile && s.doc_mut()?.set_color_profile(profile, convert);
     Ok(json!({"profile": profile.id(), "changed": changed}))
@@ -153,7 +153,7 @@ fn save_to(s: &mut Session, path: Option<String>) -> Result<Value> {
     let bytes = snapshot.encode().inspect_err(|_| ds.save_dropped())?;
     let Some(path) = path else {
         // The download can still be refused: the caller marks the file saved once it was delivered.
-        let name = format!("{}.kdesign", ds.doc.name);
+        let name = format!("{}.kmockup", ds.doc.name);
         return Ok(json!({"name": name, "bytes": bytes.len(), "data": base64::engine::general_purpose::STANDARD.encode(&bytes)}));
     };
     write(&path, &bytes).inspect_err(|_| ds.save_dropped())?;
@@ -204,7 +204,7 @@ pub(super) fn save_as(s: &mut Session, p: &Value) -> Result<Value> {
     match string(p, "path") {
         Some(mut path) => {
             if ext(&path).is_empty() {
-                path.push_str(".kdesign");
+                path.push_str(".kmockup");
             }
             save_to(s, Some(path))
         }

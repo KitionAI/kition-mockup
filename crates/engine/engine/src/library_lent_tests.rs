@@ -30,7 +30,7 @@ impl LibraryFiles for Files {
     fn read(&self, path: &str) -> Result<LentLibrary, String> {
         let files = self.files.lock().unwrap();
         let bytes = files.get(path).ok_or_else(|| format!("{path} is not in the workspace"))?;
-        Ok(LentLibrary { stamp: kition_design_format::image_hash(bytes), bytes: Arc::new(bytes.clone()) })
+        Ok(LentLibrary { stamp: kition_mockup_format::image_hash(bytes), bytes: Arc::new(bytes.clone()) })
     }
 }
 
@@ -50,7 +50,7 @@ fn library_versions(colors: &[&str]) -> Vec<Vec<u8>> {
     for color in colors {
         ex(&mut s, "node.set", json!({"id": c, "props": {"fill": {"rgb": color}}}));
         ex(&mut s, "library.publish", json!({}));
-        out.push(kition_design_format::save_bytes(s.doc().unwrap()).unwrap());
+        out.push(kition_mockup_format::save_bytes(s.doc().unwrap()).unwrap());
     }
     out
 }
@@ -67,23 +67,23 @@ fn lending(files: &Arc<Files>) -> Session {
 
 #[test]
 fn lent_paths_stay_in_the_workspace() {
-    assert_eq!(lent_path("Design System.kdesign").unwrap(), "Design System.kdesign");
-    assert_eq!(lent_path(" ./libs/../libs/Icons.kdesign ").unwrap(), "libs/Icons.kdesign");
-    assert_eq!(lent_path("../shared/Icons.KDESIGN").unwrap(), "../shared/Icons.KDESIGN");
-    assert_eq!(lent_path("/libraries/Icons.kdesign").unwrap(), "/libraries/Icons.kdesign");
+    assert_eq!(lent_path("Design System.kmockup").unwrap(), "Design System.kmockup");
+    assert_eq!(lent_path(" ./libs/../libs/Icons.kmockup ").unwrap(), "libs/Icons.kmockup");
+    assert_eq!(lent_path("../shared/Icons.KMOCKUP").unwrap(), "../shared/Icons.KMOCKUP");
+    assert_eq!(lent_path("/libraries/Icons.kmockup").unwrap(), "/libraries/Icons.kmockup");
     for bad in [
         "",
         "Icons.png",
         "libs/",
-        "/../Icons.kdesign",
-        r"C:\libs\Icons.kdesign",
-        "C:/libs/Icons.kdesign",
-        "https://example.com/Icons.kdesign",
-        "//host/share/Icons.kdesign",
-        r"\\host\share\Icons.kdesign",
-        "file:///Icons.kdesign",
-        "a\u{0}b.kdesign",
-        ".kdesign",
+        "/../Icons.kmockup",
+        r"C:\libs\Icons.kmockup",
+        "C:/libs/Icons.kmockup",
+        "https://example.com/Icons.kmockup",
+        "//host/share/Icons.kmockup",
+        r"\\host\share\Icons.kmockup",
+        "file:///Icons.kmockup",
+        "a\u{0}b.kmockup",
+        ".kmockup",
     ] {
         assert!(lent_path(bad).is_err(), "{bad:?} must be refused");
     }
@@ -92,45 +92,45 @@ fn lent_paths_stay_in_the_workspace() {
 #[test]
 fn a_lent_library_is_added_by_its_workspace_path_and_placed() {
     let files = Arc::new(Files::default());
-    files.put("libraries/Design System.kdesign", library_bytes("#0000ff"));
+    files.put("libraries/Design System.kmockup", library_bytes("#0000ff"));
     let mut s = lending(&files);
-    let added = ex(&mut s, "library.add", json!({"path": "./libraries/Design System.kdesign"}));
-    assert_eq!(added["path"], "libraries/Design System.kdesign", "kept relative to the document's folder");
+    let added = ex(&mut s, "library.add", json!({"path": "./libraries/Design System.kmockup"}));
+    assert_eq!(added["path"], "libraries/Design System.kmockup", "kept relative to the document's folder");
     let doc = s.doc().unwrap();
-    assert_eq!(doc.libraries.enabled[0].path, "libraries/Design System.kdesign");
+    assert_eq!(doc.libraries.enabled[0].path, "libraries/Design System.kmockup");
     let lib = added["id"].as_str().unwrap().to_string();
     let placed = ex(&mut s, "library.place", json!({"library": lib, "component": "Button", "x": 0, "y": 0}));
     assert!(placed["component"].is_u64(), "{placed}");
     // An absolute path of a computer is not a workspace path.
     let e = s.execute("library.add", &json!({"path": "/Users/alice/Design System.png"})).unwrap_err();
-    assert!(e.to_string().contains(".kdesign"), "{e}");
+    assert!(e.to_string().contains(".kmockup"), "{e}");
 }
 
 #[test]
 fn a_lent_library_is_parsed_again_only_when_it_changed() {
     let files = Arc::new(Files::default());
     let mut versions = library_versions(&["#0000ff", "#ff0000"]);
-    files.put("Kit.kdesign", versions.remove(0));
+    files.put("Kit.kmockup", versions.remove(0));
     let mut s = lending(&files);
-    let id = ex(&mut s, "library.add", json!({"path": "Kit.kdesign"}))["id"].as_str().unwrap().to_string();
+    let id = ex(&mut s, "library.add", json!({"path": "Kit.kmockup"}))["id"].as_str().unwrap().to_string();
     ex(&mut s, "library.place", json!({"library": id, "component": "Button"}));
-    let first = s.load_library("Kit.kdesign").unwrap();
+    let first = s.load_library("Kit.kmockup").unwrap();
     // A copy of the session (a panel's scratch session) shares what was parsed.
     let mut scratch = Session::new();
     scratch.libraries = s.libraries.clone();
-    assert!(Arc::ptr_eq(&first, &scratch.load_library("Kit.kdesign").unwrap()), "the same stamp reads the parsed library");
+    assert!(Arc::ptr_eq(&first, &scratch.load_library("Kit.kmockup").unwrap()), "the same stamp reads the parsed library");
     assert_eq!(ex(&mut s, "library.updates", json!({}))["count"], 0);
     // The library file is published again: the update shows and is accepted.
-    files.put("Kit.kdesign", versions.remove(0));
+    files.put("Kit.kmockup", versions.remove(0));
     let updates = ex(&mut s, "library.updates", json!({}));
     assert_eq!(updates["count"], 1, "{updates}");
     let accepted = ex(&mut s, "library.acceptUpdates", json!({}));
     assert_eq!(accepted["components"], 1, "{accepted}");
     assert_eq!(ex(&mut s, "library.updates", json!({}))["count"], 0);
     // A missing file is an error naming it, and the copies stay.
-    files.remove("Kit.kdesign");
+    files.remove("Kit.kmockup");
     let listed = ex(&mut s, "library.list", json!({}));
-    assert!(listed["libraries"][0]["error"].as_str().unwrap().contains("Kit.kdesign"), "{listed}");
+    assert!(listed["libraries"][0]["error"].as_str().unwrap().contains("Kit.kmockup"), "{listed}");
     assert!(!s.doc().unwrap().libraries.components.is_empty());
 }
 
@@ -140,25 +140,25 @@ fn a_lent_library_is_parsed_again_only_when_it_changed() {
 fn two_copies_of_one_component_count_as_one_update() {
     let files = Arc::new(Files::default());
     let mut versions = library_versions(&["#0000ff", "#ff0000"]);
-    files.put("Kit.kdesign", versions.remove(0));
+    files.put("Kit.kmockup", versions.remove(0));
     let mut s = lending(&files);
-    let id = ex(&mut s, "library.add", json!({"path": "Kit.kdesign"}))["id"].as_str().unwrap().to_string();
+    let id = ex(&mut s, "library.add", json!({"path": "Kit.kmockup"}))["id"].as_str().unwrap().to_string();
     ex(&mut s, "library.place", json!({"library": id, "component": "Button"}));
     // A second copy of the same component, with its own record, as a merge of two placements
     // leaves it.
     let doc = s.doc_mut().unwrap();
     let first = doc.libraries.components[0].clone();
     let store = doc.library_store().unwrap();
-    let layers: Vec<kition_design_doc::Node> = doc.subtree(first.root).into_iter().filter_map(|i| doc.node(i).cloned()).collect();
+    let layers: Vec<kition_mockup_doc::Node> = doc.subtree(first.root).into_iter().filter_map(|i| doc.node(i).cloned()).collect();
     let map: std::collections::BTreeMap<_, _> = layers.iter().map(|n| (n.id, doc.alloc_id())).collect();
     doc.paste_nodes(&layers, &map, first.root, store, None).unwrap();
-    let second = kition_design_doc::ImportedComponent {
+    let second = kition_mockup_doc::ImportedComponent {
         root: map[&first.root],
         ids: first.ids.iter().map(|(lib, local)| (*lib, map[local])).collect(),
         ..first.clone()
     };
     doc.libraries_mut().components.push(second.clone());
-    files.put("Kit.kdesign", versions.remove(0));
+    files.put("Kit.kmockup", versions.remove(0));
     let updates = ex(&mut s, "library.updates", json!({}));
     assert_eq!(updates["count"], 1, "the component, not each copy: {updates}");
     assert_eq!(updates["libraries"][0]["components"].as_array().unwrap().len(), 1, "{updates}");
@@ -170,9 +170,9 @@ fn two_copies_of_one_component_count_as_one_update() {
 
 #[test]
 fn lent_libraries_never_reach_the_file_system() {
-    let dir = std::env::temp_dir().join(format!("kition-design-lent-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("kition-mockup-lent-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("Kit.kdesign");
+    let file = dir.join("Kit.kmockup");
     std::fs::write(&file, library_bytes("#0000ff")).unwrap();
     let files = Arc::new(Files::default());
     let mut s = lending(&files);

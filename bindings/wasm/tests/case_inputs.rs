@@ -1,4 +1,4 @@
-//! The `.kdesign` inputs of the `design.agent.*` eval cases are the designs `examples/inputs.rs`
+//! The `.kmockup` inputs of the `design.agent.*` eval cases are the designs `examples/inputs.rs`
 //! makes with the kit's own commands: each committed file holds the content the generator writes
 //! (object for object; the document id and the object ids are new in every build), and each is the
 //! design its case describes.
@@ -11,9 +11,9 @@ mod inputs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::diagnostics::Severity;
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Map, Value, json};
 
 fn repo() -> PathBuf {
@@ -50,10 +50,10 @@ fn without_ids(content: &Value) -> Value {
 }
 
 /// Each layer's key, name, kind and parent key, in tree order.
-fn layers(doc: &DesignDocument) -> Vec<(u64, String, String, Option<u64>)> {
+fn layers(doc: &MockupDocument) -> Vec<(u64, String, String, Option<u64>)> {
     let d = doc.session().doc().unwrap();
     let mut out = Vec::new();
-    let mut stack: Vec<kition_design_doc::NodeId> = d.pages.iter().rev().copied().collect();
+    let mut stack: Vec<kition_mockup_doc::NodeId> = d.pages.iter().rev().copied().collect();
     while let Some(id) = stack.pop() {
         let node = d.node(id).unwrap();
         let kind = serde_json::to_value(&node.kind).unwrap()["kind"].as_str().unwrap().to_owned();
@@ -63,12 +63,12 @@ fn layers(doc: &DesignDocument) -> Vec<(u64, String, String, Option<u64>)> {
     out
 }
 
-fn codes(doc: &DesignDocument) -> Vec<String> {
+fn codes(doc: &MockupDocument) -> Vec<String> {
     doc.check().into_iter().map(|diagnostic| diagnostic.code).collect()
 }
 
 /// The codes of the errors the check reports.
-fn errors(doc: &DesignDocument) -> Vec<String> {
+fn errors(doc: &MockupDocument) -> Vec<String> {
     doc.check().into_iter().filter(|diagnostic| diagnostic.severity == Severity::Error).map(|diagnostic| diagnostic.code).collect()
 }
 
@@ -77,9 +77,9 @@ fn eval_case_inputs_are_the_designs_their_cases_describe() {
     for (path, made) in inputs::files().unwrap() {
         let committed = std::fs::read(repo().join("cases").join(path)).unwrap_or_else(|error| panic!("{path}: {error}"));
         assert_eq!(without_ids(&content(&committed)), without_ids(&content(&made)), "cases/{path} is the design examples/inputs.rs makes");
-        let doc = DesignDocument::open("Input.kdesign", &committed).unwrap_or_else(|error| panic!("{path}: {error}"));
+        let doc = MockupDocument::open("Input.kmockup", &committed).unwrap_or_else(|error| panic!("{path}: {error}"));
         let tree = layers(&doc);
-        if path.starts_with("design.agent.context/") {
+        if path.starts_with("mockup.agent.context/") {
             let box_ = 0x1E_F1E2_0000_0001_u64;
             assert_eq!(
                 tree,
@@ -95,13 +95,13 @@ fn eval_case_inputs_are_the_designs_their_cases_describe() {
             );
             assert_eq!((box_, box_ + 1, box_ + 2), (8_710_202_266_222_593, 8_710_202_266_222_594, 8_710_202_266_222_595));
             let d = doc.session().doc().unwrap();
-            let size = |id: u64| d.node(kition_design_doc::NodeId(id)).map(|n| (n.width, n.height)).unwrap();
+            let size = |id: u64| d.node(kition_mockup_doc::NodeId(id)).map(|n| (n.width, n.height)).unwrap();
             assert_eq!((size(2), size(box_), size(box_ + 2)), ((400.0, 300.0), (160.0, 100.0), (320.0, 200.0)), "{path}");
             assert_eq!(errors(&doc), Vec::<String>::new(), "{path}");
-        } else if path.starts_with("design.agent.recover/") {
+        } else if path.starts_with("mockup.agent.recover/") {
             assert_eq!(tree[2].0, 3, "{path}: the case's text is layer 3");
-            assert!(tree[2].1.starts_with("Kition Design lays this sentence out"), "{path}: {tree:?}");
-            assert!(codes(&doc).iter().any(|code| code == "design.text-overflow"), "{path}");
+            assert!(tree[2].1.starts_with("Kition Mockup lays this sentence out"), "{path}: {tree:?}");
+            assert!(codes(&doc).iter().any(|code| code == "mockup.text-overflow"), "{path}");
         } else {
             let names: Vec<&str> = tree.iter().map(|layer| layer.1.as_str()).collect();
             assert_eq!(names, ["Page 1", "Frame 1", "Rectangle", "Ellipse", "Rectangle"], "{path}");

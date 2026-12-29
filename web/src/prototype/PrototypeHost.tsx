@@ -8,7 +8,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useDesignKit, useSelection } from '../kit/hooks'
+import { useMockupKit, useSelection } from '../kit/hooks'
 import { useUiRequest } from '../kit/requests'
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, PlayIcon, RotateCcwIcon, XIcon } from '@kition/tessera/icons/react'
 import { Button, IconButton, ContextMenu, useLayer } from '@kition/tessera/ui'
@@ -73,22 +73,22 @@ export function PrototypeHost() {
 
 /** The flow picker (flow name or "Flows", a menu of flows with their descriptions). */
 function FlowPicker({ flows, current, onPick }: { flows: PlayerFlow[]; current: PlayerFlow | null; onPick: (flow: PlayerFlow) => void }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const button = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   if (!flows.length) return null
   const items: MenuEntry[] = flows.flatMap((flow) => [
-    { label: flow.name, checked: current?.start === flow.start, onSelect: () => onPick(flow), testId: `design-proto-player-flow-${flow.start}` },
-    ...(flow.description?.trim() ? [{ type: 'custom' as const, render: () => <div className="design-proto-flow-menu-description">{flow.description}</div> }] : []),
+    { label: flow.name, checked: current?.start === flow.start, onSelect: () => onPick(flow), testId: `mockup-proto-player-flow-${flow.start}` },
+    ...(flow.description?.trim() ? [{ type: 'custom' as const, render: () => <div className="mockup-proto-flow-menu-description">{flow.description}</div> }] : []),
   ])
   return (
     <>
-      <Button ref={button} size="2xs" variant="ghost" className="design-proto-flow-picker" aria-haspopup="menu" aria-expanded={open} data-tip={current?.description?.trim() || t('Flows')} onClick={() => setOpen((now) => !now)} data-testid="design-proto-player-flows">
+      <Button ref={button} size="2xs" variant="ghost" className="mockup-proto-flow-picker" aria-haspopup="menu" aria-expanded={open} data-tip={current?.description?.trim() || t('Flows')} onClick={() => setOpen((now) => !now)} data-testid="mockup-proto-player-flows">
         <span>{current?.name ?? t('Flows')}</span>
         <ChevronDownIcon size={17} />
       </Button>
       {open ? <ContextMenu anchor={button.current} minWidth={240} portal returnFocus={menuReturn} onClose={() => setOpen(false)}>{menuRows(items)}</ContextMenu> : null}
-      <span className="design-proto-crumb-sep">/</span>
+      <span className="mockup-proto-crumb-sep">/</span>
     </>
   )
 }
@@ -116,7 +116,7 @@ function usePlaying() {
 
 /** The floating preview pane: 320 × 600 at the canvas's top right, resizable; it follows the selected top-level frame. */
 function PreviewPane({ start: first }: { start: number | null }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const tree = useTree()
   const selection = useSelection()
   const [start, setStart] = useState(first)
@@ -129,7 +129,7 @@ function PreviewPane({ start: first }: { start: number | null }) {
   const box = useRef<HTMLDivElement>(null)
   useLayer(true, box)
   useLayoutEffect(() => {
-    const canvas = document.querySelector('.design-canvas-cell')?.getBoundingClientRect()
+    const canvas = document.querySelector('.mockup-canvas-cell')?.getBoundingClientRect()
     if (canvas) setAt({ left: Math.max(canvas.left, canvas.right - 336), top: canvas.top + 16 })
   }, [])
   // Selecting another top-level frame restarts the pane there.
@@ -153,24 +153,24 @@ function PreviewPane({ start: first }: { start: number | null }) {
   }
   const s = playing.s
   return createPortal(
-    <div ref={box} className="design-proto-pane design-layer" style={at ?? { left: -9999, top: -9999 }} role="dialog" aria-label={t('Open prototype preview')} data-testid="design-proto-pane" onPointerEnter={() => setHot(true)} onPointerLeave={() => setHot(false)}>
-      <div className="design-proto-pane-bar" onPointerDown={drag}>
-        <div className="design-proto-crumbs">
+    <div ref={box} className="mockup-proto-pane mockup-layer" style={at ?? { left: -9999, top: -9999 }} role="dialog" aria-label={t('Open prototype preview')} data-testid="mockup-proto-pane" onPointerEnter={() => setHot(true)} onPointerLeave={() => setHot(false)}>
+      <div className="mockup-proto-pane-bar" onPointerDown={drag}>
+        <div className="mockup-proto-crumbs">
           <FlowPicker flows={s?.flows ?? []} current={s?.flow ?? null} onPick={(f) => playing.api?.restart(f.start)} />
-          <span className="design-proto-crumb-name" data-testid="design-proto-pane-frame">{s?.name ?? ''}</span>
+          <span className="mockup-proto-crumb-name" data-testid="mockup-proto-pane-frame">{s?.name ?? ''}</span>
         </div>
-        <IconButton size="2xs" icon={RotateCcwIcon} label={t('Restart')} data-tip={t('Restart')} onClick={() => playing.api?.restart()} data-testid="design-proto-pane-restart" tooltip="none" />
-        <IconButton size="2xs" icon={PlayIcon} label={t('Present')} data-tip={t('Present')} onClick={() => void run('proto.present', s?.current != null ? { start: s.current } : start != null ? { start } : {})} data-testid="design-proto-pane-present" tooltip="none" />
-        <IconButton size="2xs" icon={XIcon} label={t('Close preview')} data-tip={t('Close preview')} onClick={() => void run('proto.closePreview', {})} data-testid="design-proto-pane-close" tooltip="none" />
+        <IconButton size="2xs" icon={RotateCcwIcon} label={t('Restart')} data-tip={t('Restart')} onClick={() => playing.api?.restart()} data-testid="mockup-proto-pane-restart" tooltip="none" />
+        <IconButton size="2xs" icon={PlayIcon} label={t('Present')} data-tip={t('Present')} onClick={() => void run('proto.present', s?.current != null ? { start: s.current } : start != null ? { start } : {})} data-testid="mockup-proto-pane-present" tooltip="none" />
+        <IconButton size="2xs" icon={XIcon} label={t('Close preview')} data-tip={t('Close preview')} onClick={() => void run('proto.closePreview', {})} data-testid="mockup-proto-pane-close" tooltip="none" />
       </div>
-      <div ref={area} className="design-proto-pane-area" style={{ background: s?.background }}>
+      <div ref={area} className="mockup-proto-pane-area" style={{ background: s?.background }}>
         {start != null && size.width > 0 ? (
-          <Player start={start} width={size.width} height={size.height} hotspotHints deviceFrame scaleMode="fit" pane keys={hot} onState={onState} testId="design-proto-pane-player" />
+          <Player start={start} width={size.width} height={size.height} hotspotHints deviceFrame scaleMode="fit" pane keys={hot} onState={onState} testId="mockup-proto-pane-player" />
         ) : (
-          <div className="design-proto-player-empty">{t('Select a frame to preview it')}</div>
+          <div className="mockup-proto-player-empty">{t('Select a frame to preview it')}</div>
         )}
       </div>
-      <svg className="design-proto-pane-grip" viewBox="0 0 12 12" aria-hidden="true">
+      <svg className="mockup-proto-pane-grip" viewBox="0 0 12 12" aria-hidden="true">
         <path d="M9 11L11 9M5 11L11 5M1 11L11 1" stroke="currentColor" strokeWidth="1" fill="none" />
       </svg>
     </div>,
@@ -188,7 +188,7 @@ const SCALE_LABELS: Record<Scale, [string, string]> = {
 
 /** The full-window presenter: top bar, the player, the bottom navigation bar. */
 function Presenter({ start, options: shown }: { start: number | null; options: Options }) {
-  const { t, run, readOnly } = useDesignKit()
+  const { t, run, readOnly } = useMockupKit()
   const proto = usePrototype()
   const [playing, onState] = usePlaying()
   const [menu, setMenu] = useState<'options' | 'device' | 'scale' | null>(null)
@@ -231,7 +231,7 @@ function Presenter({ start, options: shown }: { start: number | null; options: O
   // Escape closes the open thread, else the presenter, even with a menu open (but not over the link notice).
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || document.querySelector('.design-proto-notice')) return
+      if (event.key !== 'Escape' || document.querySelector('.mockup-proto-notice')) return
       event.preventDefault()
       event.stopPropagation()
       if (openCommentRef.current != null) openThread(null)
@@ -256,7 +256,7 @@ function Presenter({ start, options: shown }: { start: number | null; options: O
     return true
   }
   const scaleLabel = (id: Scale) => t(SCALE_LABELS[id][device ? 1 : 0])
-  const scaleItems = (testIds: boolean): MenuEntry[] => scales.map((id) => ({ label: scaleLabel(id), checked: shown.scale === id, onSelect: () => setOptions({ scale: id }), testId: testIds ? `design-proto-present-scale-${id}` : undefined }))
+  const scaleItems = (testIds: boolean): MenuEntry[] => scales.map((id) => ({ label: scaleLabel(id), checked: shown.scale === id, onSelect: () => setOptions({ scale: id }), testId: testIds ? `mockup-proto-present-scale-${id}` : undefined }))
   const hasColors = device?.finish != null
   const optionItems: MenuEntry[] = device
     ? [
@@ -268,8 +268,8 @@ function Presenter({ start, options: shown }: { start: number | null; options: O
           { label: t('Fixed size'), checked: !responsive, onSelect: () => void run('proto.settings', { responsive: false }) },
           { type: 'separator' as const },
         ] : []),
-        { label: t('Show device frame'), checked: shown.deviceFrame, onSelect: () => setOptions({ deviceFrame: !shown.deviceFrame }), testId: 'design-proto-present-device-frame' },
-        { label: t('Show hotspot hints'), checked: shown.hotspotHints, onSelect: () => setOptions({ hotspotHints: !shown.hotspotHints }), testId: 'design-proto-present-hints' },
+        { label: t('Show device frame'), checked: shown.deviceFrame, onSelect: () => setOptions({ deviceFrame: !shown.deviceFrame }), testId: 'mockup-proto-present-device-frame' },
+        { label: t('Show hotspot hints'), checked: shown.hotspotHints, onSelect: () => setOptions({ hotspotHints: !shown.hotspotHints }), testId: 'mockup-proto-present-hints' },
         { label: t('Restart'), checked: false, shortcut: 'R', onSelect: restart },
       ]
     : [
@@ -282,53 +282,53 @@ function Presenter({ start, options: shown }: { start: number | null; options: O
             setOptions({ scale: id })
             if (responsive) void run('proto.settings', { responsive: false })
           },
-          testId: `design-proto-present-scale-${id}`,
+          testId: `mockup-proto-present-scale-${id}`,
         })),
         ...(responsive ? [] : [{ label: t('Next size option'), checked: false, shortcut: 'Z', onSelect: nextScale }]),
         { type: 'separator' },
-        ...(hasColors ? [{ label: t('Show device frame'), checked: shown.deviceFrame, onSelect: () => setOptions({ deviceFrame: !shown.deviceFrame }), testId: 'design-proto-present-device-frame' }] : []),
-        { label: t('Show hotspot hints'), checked: shown.hotspotHints, onSelect: () => setOptions({ hotspotHints: !shown.hotspotHints }), testId: 'design-proto-present-hints' },
+        ...(hasColors ? [{ label: t('Show device frame'), checked: shown.deviceFrame, onSelect: () => setOptions({ deviceFrame: !shown.deviceFrame }), testId: 'mockup-proto-present-device-frame' }] : []),
+        { label: t('Show hotspot hints'), checked: shown.hotspotHints, onSelect: () => setOptions({ hotspotHints: !shown.hotspotHints }), testId: 'mockup-proto-present-hints' },
         { label: t('Restart'), checked: false, shortcut: 'R', onSelect: restart },
       ]
   const deviceItems: MenuEntry[] = [
     { label: t('No device'), checked: !device, onSelect: () => void run('proto.settings', { device: 'None', responsive: false }) },
     { type: 'separator' },
-    ...DEVICES.map((d) => ({ label: `${d.name}  ${d.width}×${d.height}`, checked: settings?.device === d.name, onSelect: () => void run('proto.settings', { device: d.name, responsive: true }), testId: `design-proto-present-device-${d.name}` })),
+    ...DEVICES.map((d) => ({ label: `${d.name}  ${d.width}×${d.height}`, checked: settings?.device === d.name, onSelect: () => void run('proto.settings', { device: d.name, responsive: true }), testId: `mockup-proto-present-device-${d.name}` })),
     { type: 'separator' },
     { label: t(CUSTOM_DEVICE), checked: settings?.device === CUSTOM_DEVICE, onSelect: () => void run('proto.settings', { device: CUSTOM_DEVICE, responsive: true }) },
   ]
   return createPortal(
-    <div className="design-proto-present" role="dialog" aria-label={t('Present')} data-testid="design-proto-present">
-      <div className="design-proto-present-main">
-        <div className="design-proto-present-bar">
-          <span className="design-proto-present-thumb">{thumb ? <img src={thumb} alt="" /> : null}</span>
-          <div className="design-proto-crumbs">
+    <div className="mockup-proto-present" role="dialog" aria-label={t('Present')} data-testid="mockup-proto-present">
+      <div className="mockup-proto-present-main">
+        <div className="mockup-proto-present-bar">
+          <span className="mockup-proto-present-thumb">{thumb ? <img src={thumb} alt="" /> : null}</span>
+          <div className="mockup-proto-crumbs">
             <FlowPicker
               flows={s?.flows ?? []}
               current={s?.flow ?? null}
               onPick={(f) => playing.api?.restart(f.start)}
             />
-            <span className="design-proto-crumb-name" data-testid="design-proto-present-frame">{s?.name ?? ''}</span>
+            <span className="mockup-proto-crumb-name" data-testid="mockup-proto-present-frame">{s?.name ?? ''}</span>
           </div>
-          <div className="design-proto-present-actions">
-            <Button variant="ghost" size="2xs" onClick={close} data-testid="design-proto-present-close">
+          <div className="mockup-proto-present-actions">
+            <Button variant="ghost" size="2xs" onClick={close} data-testid="mockup-proto-present-close">
               {t('Close')}
             </Button>
-            <Button variant="ghost" size="2xs" onClick={restart} data-testid="design-proto-present-restart">
+            <Button variant="ghost" size="2xs" onClick={restart} data-testid="mockup-proto-present-restart">
               {t('Restart')}
             </Button>
-            <Button ref={optionsButton} variant="ghost" size="2xs" aria-expanded={menu === 'options'} onClick={() => setMenu(menu === 'options' ? null : 'options')} data-testid="design-proto-present-options">
+            <Button ref={optionsButton} variant="ghost" size="2xs" aria-expanded={menu === 'options'} onClick={() => setMenu(menu === 'options' ? null : 'options')} data-testid="mockup-proto-present-options">
               {t('Options')}
             </Button>
-            <Button variant="ghost" size="2xs" pressed={comments} data-tip={t('Show comments (Shift+C)')} onClick={toggleComments} data-testid="design-proto-present-comments">
+            <Button variant="ghost" size="2xs" pressed={comments} data-tip={t('Show comments (Shift+C)')} onClick={toggleComments} data-testid="mockup-proto-present-comments">
               {t('Comments')}
             </Button>
-            <Button variant="ghost" size="2xs" pressed={shown.inspect} data-tip={t('Inspect the layer under the pointer: size, colours, typography')} onClick={() => setOptions({ inspect: !shown.inspect })} data-testid="design-proto-present-inspect-button">
+            <Button variant="ghost" size="2xs" pressed={shown.inspect} data-tip={t('Inspect the layer under the pointer: size, colours, typography')} onClick={() => setOptions({ inspect: !shown.inspect })} data-testid="mockup-proto-present-inspect-button">
               {t('Inspect')}
             </Button>
           </div>
         </div>
-        <div ref={area} className="design-proto-present-area" style={{ background: s?.background }}>
+        <div ref={area} className="mockup-proto-present-area" style={{ background: s?.background }}>
           {start != null && size.width > 0 ? (
             <Player
               start={start}
@@ -348,32 +348,32 @@ function Presenter({ start, options: shown }: { start: number | null; options: O
                   {comments ? <PresentComments s={state} scale={scale} /> : null}
                 </>
               )}
-              testId="design-proto-present-player"
+              testId="mockup-proto-present-player"
             />
           ) : null}
         </div>
       </div>
       {/* Centred on the window, as upstream's navigation area (the Inspect panel included). */}
-      <div className="design-proto-present-nav">
-        <IconButton size="2xs" icon={ChevronLeftIcon} iconSize={21} className="design-proto-nav-step" disabled={index <= 0} label={t('Previous frame')} tooltip="none" data-tip={t('Previous frame')} onClick={() => step(-1)} data-testid="design-proto-present-prev" />
-        <span className="design-proto-nav-count" data-testid="design-proto-present-count">{index >= 0 ? `${index + 1} / ${frames.length}` : `– / ${frames.length}`}</span>
-        <IconButton size="2xs" icon={ChevronRightIcon} iconSize={21} className="design-proto-nav-step" disabled={index < 0 || index >= frames.length - 1} label={t('Next frame')} tooltip="none" data-tip={t('Next frame')} onClick={() => step(1)} data-testid="design-proto-present-next" />
-        <span className="design-proto-nav-separator" />
-        {!readOnly && <Button ref={deviceButton} size="2xs" variant="ghost" className="design-proto-nav-menu" aria-haspopup="menu" aria-expanded={menu === 'device'} onClick={() => setMenu(menu === 'device' ? null : 'device')} data-testid="design-proto-present-device">
+      <div className="mockup-proto-present-nav">
+        <IconButton size="2xs" icon={ChevronLeftIcon} iconSize={21} className="mockup-proto-nav-step" disabled={index <= 0} label={t('Previous frame')} tooltip="none" data-tip={t('Previous frame')} onClick={() => step(-1)} data-testid="mockup-proto-present-prev" />
+        <span className="mockup-proto-nav-count" data-testid="mockup-proto-present-count">{index >= 0 ? `${index + 1} / ${frames.length}` : `– / ${frames.length}`}</span>
+        <IconButton size="2xs" icon={ChevronRightIcon} iconSize={21} className="mockup-proto-nav-step" disabled={index < 0 || index >= frames.length - 1} label={t('Next frame')} tooltip="none" data-tip={t('Next frame')} onClick={() => step(1)} data-testid="mockup-proto-present-next" />
+        <span className="mockup-proto-nav-separator" />
+        {!readOnly && <Button ref={deviceButton} size="2xs" variant="ghost" className="mockup-proto-nav-menu" aria-haspopup="menu" aria-expanded={menu === 'device'} onClick={() => setMenu(menu === 'device' ? null : 'device')} data-testid="mockup-proto-present-device">
           <span>{`${device ? device.name : t('No device')}    `}</span>
           <ChevronDownIcon size={17} />
         </Button>}
         {responsive && !device ? null : (
-          <Button ref={scaleButton} size="2xs" variant="ghost" className="design-proto-nav-menu" aria-haspopup="menu" aria-expanded={menu === 'scale'} onClick={() => setMenu(menu === 'scale' ? null : 'scale')} data-testid="design-proto-present-scale">
+          <Button ref={scaleButton} size="2xs" variant="ghost" className="mockup-proto-nav-menu" aria-haspopup="menu" aria-expanded={menu === 'scale'} onClick={() => setMenu(menu === 'scale' ? null : 'scale')} data-testid="mockup-proto-present-scale">
             <span>{`${scaleLabel(shown.scale)}    `}</span>
             <ChevronDownIcon size={17} />
           </Button>
         )}
       </div>
       {shown.inspect ? <PresentInspectPanel inspected={inspect.inspected} /> : null}
-      {menu === 'options' ? <ContextMenu anchor={optionsButton.current} align="end" offset={1} minWidth={220} portal returnFocus={menuReturn} onClose={() => setMenu(null)} testId="design-proto-present-options-menu">{menuRows(optionItems)}</ContextMenu> : null}
-      {menu === 'device' ? <ContextMenu anchor={deviceButton.current} side="above" flip={false} minWidth={212} portal returnFocus={menuReturn} onClose={() => setMenu(null)} testId="design-proto-present-device-menu">{menuRows(deviceItems)}</ContextMenu> : null}
-      {menu === 'scale' ? <ContextMenu anchor={scaleButton.current} side="above" flip={false} minWidth={200} portal returnFocus={menuReturn} onClose={() => setMenu(null)} testId="design-proto-present-scale-menu">{menuRows(scaleItems(false))}</ContextMenu> : null}
+      {menu === 'options' ? <ContextMenu anchor={optionsButton.current} align="end" offset={1} minWidth={220} portal returnFocus={menuReturn} onClose={() => setMenu(null)} testId="mockup-proto-present-options-menu">{menuRows(optionItems)}</ContextMenu> : null}
+      {menu === 'device' ? <ContextMenu anchor={deviceButton.current} side="above" flip={false} minWidth={212} portal returnFocus={menuReturn} onClose={() => setMenu(null)} testId="mockup-proto-present-device-menu">{menuRows(deviceItems)}</ContextMenu> : null}
+      {menu === 'scale' ? <ContextMenu anchor={scaleButton.current} side="above" flip={false} minWidth={200} portal returnFocus={menuReturn} onClose={() => setMenu(null)} testId="mockup-proto-present-scale-menu">{menuRows(scaleItems(false))}</ContextMenu> : null}
     </div>,
     document.body,
   )

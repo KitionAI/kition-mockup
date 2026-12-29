@@ -1,6 +1,6 @@
 //! Widgets: layers on the canvas that a plugin draws (plugin API 3). A widget is a frame owned by
 //! its plugin: the plugin describes it ([`WidgetRender`]: frames with auto layout, text, shapes and
-//! images) and Kition Design builds the layers inside it, locked, so the widget moves as one layer.
+//! images) and Kition Mockup builds the layers inside it, locked, so the widget moves as one layer.
 //! Each widget keeps its plugin's id and a small state (a JSON object) in its own layer data, so it
 //! is saved, copied, undone, exported and synced in a live session like any layer. Clicking a part
 //! of it the plugin named as a target calls the plugin back with that state, in a fresh sandbox
@@ -12,12 +12,12 @@
 //! (actions, toggles, a colour from a few) shown while it's selected (`widget.menu`). See
 //! `docs/plugins.md`.
 
-use kition_design_color::{ImageScaleMode, Paint};
-use kition_design_doc::{Document, Node, NodeId, NodeKind, TextData};
-use kition_design_geom::{Affine, Point};
-use kition_design_plugin::widget::{MAX_IMAGE_BYTES, MAX_STATE_BYTES, check_menu, check_state, clean_field};
-use kition_design_plugin::{Instance, Manifest, RunOutput, WidgetKind, WidgetNode, WidgetRender};
-pub use kition_design_plugin::{MenuItem, MenuKind};
+use kition_mockup_color::{ImageScaleMode, Paint};
+use kition_mockup_doc::{Document, Node, NodeId, NodeKind, TextData};
+use kition_mockup_geom::{Affine, Point};
+use kition_mockup_plugin::widget::{MAX_IMAGE_BYTES, MAX_STATE_BYTES, check_menu, check_state, clean_field};
+use kition_mockup_plugin::{Instance, Manifest, RunOutput, WidgetKind, WidgetNode, WidgetRender};
+pub use kition_mockup_plugin::{MenuItem, MenuKind};
 use serde_json::{Map, Value, json};
 
 use crate::cmd::CommandSpec;
@@ -25,17 +25,17 @@ use crate::params::{get, id, num, string};
 use crate::plugins::{InstalledPlugin, call_plugin, installed, limits, module_of, plugin_error};
 use crate::{Result, Session, bad, spec};
 
-/// Layer data Kition Design keeps for widgets starts with this; plugins can't write it.
-pub const DATA_PREFIX: &str = "kition-design.widget";
+/// Layer data Kition Mockup keeps for widgets starts with this; plugins can't write it.
+pub const DATA_PREFIX: &str = "kition-mockup.widget";
 /// On a widget's own layer: its plugin's id, and its state (JSON).
-const PLUGIN: &str = "kition-design.widget";
-const STATE: &str = "kition-design.widget.state";
+const PLUGIN: &str = "kition-mockup.widget";
+const STATE: &str = "kition-mockup.widget.state";
 /// On a widget's own layer: its property menu (JSON).
-const MENU: &str = "kition-design.widget.menu";
+const MENU: &str = "kition-mockup.widget.menu";
 /// On a layer inside a widget: the name its plugin gets when it's clicked.
-const TARGET: &str = "kition-design.widget.target";
+const TARGET: &str = "kition-mockup.widget.target";
 /// On a text layer inside a widget: the name of the editable field it is.
-const FIELD: &str = "kition-design.widget.field";
+const FIELD: &str = "kition-mockup.widget.field";
 /// Images in a widget are at most this many pixels on a side.
 const MAX_IMAGE_SIDE: u32 = 4096;
 
@@ -205,7 +205,7 @@ fn add(doc: &mut Document, parent: NodeId, d: &WidgetNode, cmd: &str) -> Result<
         if bytes.len() > MAX_IMAGE_BYTES {
             return Err(bad(cmd, format!("an image is larger than {} KB", MAX_IMAGE_BYTES / 1024)));
         }
-        let (hash, iw, ih) = kition_design_format::add_image(doc, bytes).map_err(|e| bad(cmd, e.to_string()))?;
+        let (hash, iw, ih) = kition_mockup_format::add_image(doc, bytes).map_err(|e| bad(cmd, e.to_string()))?;
         if iw > MAX_IMAGE_SIDE || ih > MAX_IMAGE_SIDE {
             return Err(bad(cmd, format!("an image is larger than {MAX_IMAGE_SIDE} pixels on a side")));
         }
@@ -221,7 +221,7 @@ fn add(doc: &mut Document, parent: NodeId, d: &WidgetNode, cmd: &str) -> Result<
 /// A widget colour (the description's `#RRGGBB` / `#RRGGBBAA`, checked by [`WidgetRender::parse`]) as
 /// the colour object `node.set` takes: the one place the widget format's colours are converted.
 fn paint(hex: &str) -> Value {
-    kition_design_color::Color::from_hex(hex).map(kition_design_color::kdm::json).unwrap_or(Value::Null)
+    kition_mockup_color::Color::from_hex(hex).map(kition_mockup_color::kdm::json).unwrap_or(Value::Null)
 }
 
 /// `node.set` properties for described layer `d` (validated already); `root`: the widget itself,

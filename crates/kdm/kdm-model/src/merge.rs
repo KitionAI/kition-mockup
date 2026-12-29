@@ -27,8 +27,8 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use kition_design_doc::{ImportedComponent, NodeId};
 use kition_kit::kdm::{NodeRef, ObjectId, TreeEntry, Tx};
+use kition_mockup_doc::{ImportedComponent, NodeId};
 use serde_json::{Map, Value, json};
 
 use crate::fields::{NODE_REGISTERS, node_fields, node_from_lenient};

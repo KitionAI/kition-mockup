@@ -8,7 +8,7 @@
  * `openVariablePicker` (the `variablePicker.open` UI request).
  */
 import { useLayoutEffect, useRef, useState } from 'react'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { dispatchUiRequests } from '../kit/requests'
 import { VariableIcon } from '@kition/tessera/icons/react'
 import { colorCss } from './swatch'
@@ -76,19 +76,19 @@ export function VariableList({ label, groups, onPick }: { label: string; groups:
   return (
     <ListBox
       label={label}
-      className="design-var-list"
+      className="mockup-var-list"
       selectionFollowsFocus={false}
       selected={[]}
       onSelect={(_keys, { key }) => key && onPick(key)}
-      groups={groups.map((group) => ({ key: group.key, label: group.label, className: 'design-var-group', testId: group.testId, data: group.data }))}
+      groups={groups.map((group) => ({ key: group.key, label: group.label, className: 'mockup-var-group', testId: group.testId, data: group.data }))}
       rows={groups.flatMap((group) =>
         group.rows.map((row) => ({
           key: row.key,
           label: row.name,
           group: group.key,
-          lead: row.swatch ? <span className="design-left-swatch" style={{ background: row.swatch }} /> : <VariableIcon size={12} />,
-          trailing: row.value ? <span className="design-var-row-value">{row.value}</span> : undefined,
-          className: 'design-var-row',
+          lead: row.swatch ? <span className="mockup-left-swatch" style={{ background: row.swatch }} /> : <VariableIcon size={12} />,
+          trailing: row.value ? <span className="mockup-var-row-value">{row.value}</span> : undefined,
+          className: 'mockup-var-row',
           testId: row.testId,
         })),
       )}
@@ -105,7 +105,7 @@ export function variableRow(vars: Variables, variable: Variable, t: (key: string
 export function VariablePicker({ request, onClose }: { request: VariablePickerRequest; onClose: () => void }) {
   // Closed, the keyboard is the editor's again (its search had it).
   useKeyboardReturn()
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const vars = useVariables()
   const [query, setQuery] = useState('')
   const panel = useRef<HTMLDivElement>(null)
@@ -144,23 +144,23 @@ export function VariablePicker({ request, onClose }: { request: VariablePickerRe
   const loaded = answer != null || last.current != null
 
   return (
-    <div ref={panel} className="design-dark-popover design-var-picker design-layer" style={at} role="dialog" aria-label={t('Variables')} data-testid="design-variable-picker" onKeyDown={layer.onKeyDown}>
-      <div className="design-dark-popover-title">{t('Variables')}</div>
-      <TextInput size="2xs" className="design-dark-search" value={query} placeholder={t('Search')} aria-label={t('Search')} autoFocus spellCheck={false} onChange={(event) => setQuery(event.target.value)} data-testid="design-variable-picker-search" />
-      <div className="design-dark-popover-scroll" style={{ maxHeight: 280 }}>
+    <div ref={panel} className="mockup-dark-popover mockup-var-picker mockup-layer" style={at} role="dialog" aria-label={t('Variables')} data-testid="mockup-variable-picker" onKeyDown={layer.onKeyDown}>
+      <div className="mockup-dark-popover-title">{t('Variables')}</div>
+      <TextInput size="2xs" className="mockup-dark-search" value={query} placeholder={t('Search')} aria-label={t('Search')} autoFocus spellCheck={false} onChange={(event) => setQuery(event.target.value)} data-testid="mockup-variable-picker-search" />
+      <div className="mockup-dark-popover-scroll" style={{ maxHeight: 280 }}>
         <VariableList
           label={t('Variables')}
           groups={groups.map((group) => ({
             key: `${group.library?.id ?? ''}/${group.collection}`,
             label: group.library ? `${group.library.name} · ${group.name}` : group.name,
-            testId: `design-variable-picker-group-${group.collection}`,
+            testId: `mockup-variable-picker-group-${group.collection}`,
             data: { library: group.library?.id },
             rows: group.variables.map((v) => ({
               key: `${group.library?.id ?? ''}|${v.id}`,
               name: v.name,
               swatch: v.swatch,
               value: v.display ? (v.kind === 'boolean' ? t(v.display === 'true' ? 'True' : v.display === 'false' ? 'False' : v.display) : v.display) : undefined,
-              testId: `design-variable-pick-${v.id}`,
+              testId: `mockup-variable-pick-${v.id}`,
             })),
           }))}
           onPick={(key) => {
@@ -169,7 +169,7 @@ export function VariablePicker({ request, onClose }: { request: VariablePickerRe
           }}
         />
       </div>
-      {loaded && groups.length === 0 ? <div className="design-dark-caption" style={{ fontSize: 11 }}>{t(anyOfKind ? none[0] : none[1])}</div> : null}
+      {loaded && groups.length === 0 ? <div className="mockup-dark-caption" style={{ fontSize: 11 }}>{t(anyOfKind ? none[0] : none[1])}</div> : null}
     </div>
   )
 }

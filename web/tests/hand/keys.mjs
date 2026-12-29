@@ -51,29 +51,29 @@ try {
   await page.waitForFunction(() => document.getElementById('status')?.textContent?.includes(' open in '), null, { timeout: 60000 })
   const kit = page.frameLocator('#kit')
   const frame = () => page.frames().find((f) => f !== page.mainFrame())
-  const designKit = (body, arg) => frame().evaluate(body, arg)
-  const inspect = () => designKit(() => window.designKit.inspect)
-  const run = (command, params = {}) => designKit(([command, params]) => window.designKit.run(command, params), [command, params])
-  const node = (id) => designKit((id) => window.designKit.query('node', { id }), id)
-  const view = () => designKit(() => window.designKit.canvas.current.view())
+  const mockupKit = (body, arg) => frame().evaluate(body, arg)
+  const inspect = () => mockupKit(() => window.mockupKit.inspect)
+  const run = (command, params = {}) => mockupKit(([command, params]) => window.mockupKit.run(command, params), [command, params])
+  const node = (id) => mockupKit((id) => window.mockupKit.query('node', { id }), id)
+  const view = () => mockupKit(() => window.mockupKit.canvas.current.view())
   /** The tool as the engine has it and as the toolbar shows it. */
-  const tool = () => designKit(() => ({ engine: window.designKit.inspect.tool, shown: window.designKit.tools.active }))
+  const tool = () => mockupKit(() => ({ engine: window.mockupKit.inspect.tool, shown: window.mockupKit.tools.active }))
   const toolIs = async (id) => {
     const now = await tool()
     return now.engine === id && now.shown === id
   }
-  const focused = () => designKit(() => {
+  const focused = () => mockupKit(() => {
     const at = document.activeElement
     return at ? `${at.tagName.toLowerCase()}${at.getAttribute('data-testid') ? `[${at.getAttribute('data-testid')}]` : ''}.${String(at.className).split(' ')[0]}` : 'none'
   })
-  await until(async () => (await designKit(() => Boolean(window.designKit?.canvas.current?.view()))) === true, 300)
-  await until(async () => (await designKit(() => window.designKit.tools.tools.length)) > 0, 100)
+  await until(async () => (await mockupKit(() => Boolean(window.mockupKit?.canvas.current?.view()))) === true, 300)
+  await until(async () => (await mockupKit(() => window.mockupKit.tools.tools.length)) > 0, 100)
   await page.waitForTimeout(800)
   const mod = (await page.evaluate(() => /Mac|iPhone|iPad/i.test(navigator.platform))) ? 'Meta' : 'Control'
   const surface = await kit.getByTestId('kit-canvas-surface').boundingBox()
   /** A document point (page coordinates) on the browser page. */
   const toPage = async (x, y) => {
-    const [v, area] = await designKit(() => [window.designKit.canvas.current.view(), window.designKit.inspect.area])
+    const [v, area] = await mockupKit(() => [window.mockupKit.canvas.current.view(), window.mockupKit.inspect.area])
     return { x: surface.x + (x - area.x - v.x) * v.zoom, y: surface.y + (y - area.y - v.y) * v.zoom }
   }
   const centre = async (id) => {
@@ -113,7 +113,7 @@ try {
   await part('keys after a panel field', async () => {
     await page.keyboard.press('Escape')
     await selectRect()
-    await typeInField('design-design-x', '80')
+    await typeInField('mockup-design-x', '80')
     await until(async () => (await x()) === 80)
     step('a typed X commits on Enter', (await x()) === 80, String(await x()))
     await page.keyboard.press('r')
@@ -121,12 +121,12 @@ try {
     await page.keyboard.press('Escape')
     await until(() => toolIs('move'), 40)
     await selectRect()
-    await typeInField('design-design-x', '90')
+    await typeInField('mockup-design-x', '90')
     await until(async () => (await x()) === 90)
     await page.keyboard.press(`${mod}+z`)
     step('Cmd+Z after Enter in a field undoes the typed value', await until(async () => (await x()) === 80, 40), `x ${await x()}, focus ${await focused()}`)
     await selectRect()
-    await typeInField('design-design-x', '100')
+    await typeInField('mockup-design-x', '100')
     await until(async () => (await x()) === 100)
     const layers = (await inspect()).layers
     await page.keyboard.press('Delete')
@@ -134,7 +134,7 @@ try {
     await page.keyboard.press(`${mod}+z`)
     await until(async () => (await inspect()).layers === layers)
     await selectRect()
-    await typeInField('design-design-x', '120', 'Escape')
+    await typeInField('mockup-design-x', '120', 'Escape')
     await page.keyboard.press('r')
     step('R after Escape in a field picks the Rectangle tool', await until(() => toolIs('rectangle'), 40), `${JSON.stringify(await tool())}, focus ${await focused()}`)
     await page.keyboard.press('Escape')
@@ -144,20 +144,20 @@ try {
   // Cmd+F still opens Find (the editor frame's find bar) after a field had the keyboard.
   await part('Cmd+F', async () => {
     await selectRect()
-    await typeInField('design-design-x', '80')
+    await typeInField('mockup-design-x', '80')
     await page.keyboard.press(`${mod}+f`)
-    step('Cmd+F after Enter in a field opens Find', await until(async () => (await kit.getByTestId('design-find-bar').count()) === 1, 40), `focus ${await focused()}`)
+    step('Cmd+F after Enter in a field opens Find', await until(async () => (await kit.getByTestId('mockup-find-bar').count()) === 1, 40), `focus ${await focused()}`)
     await page.keyboard.press('Escape')
-    await until(async () => (await kit.getByTestId('design-find-bar').count()) === 0)
+    await until(async () => (await kit.getByTestId('mockup-find-bar').count()) === 0)
   })
 
   // The Actions palette closed with Escape leaves the keyboard to the canvas.
   await part('palette', async () => {
     await page.mouse.click(empty.x, empty.y)
     await page.keyboard.press(`${mod}+k`)
-    await until(async () => (await kit.getByTestId('design-actions-palette').count()) === 1)
+    await until(async () => (await kit.getByTestId('mockup-actions-palette').count()) === 1)
     await page.keyboard.press('Escape')
-    await until(async () => (await kit.getByTestId('design-actions-palette').count()) === 0)
+    await until(async () => (await kit.getByTestId('mockup-actions-palette').count()) === 0)
     await page.keyboard.press('r')
     step('R after the Actions palette closed with Escape picks the Rectangle tool', await until(() => toolIs('rectangle'), 40), `${JSON.stringify(await tool())}, focus ${await focused()}`)
     await page.keyboard.press('v')
@@ -170,31 +170,31 @@ try {
     await page.keyboard.press('c')
     await until(() => toolIs('comment'), 40)
     await page.mouse.click(empty.x - 40, empty.y + 60)
-    await until(async () => (await kit.getByTestId('design-comment-draft-text-input').count()) === 1)
+    await until(async () => (await kit.getByTestId('mockup-comment-draft-text-input').count()) === 1)
     await page.keyboard.type('Looks good')
     await page.keyboard.press(`${mod}+Enter`)
-    await until(async () => (await kit.getByTestId('design-comment-draft').count()) === 0)
+    await until(async () => (await kit.getByTestId('mockup-comment-draft').count()) === 0)
     await page.waitForTimeout(300)
     await page.keyboard.press('v')
     step('V after posting a comment picks Move', await until(() => toolIs('move'), 40), `${JSON.stringify(await tool())}, focus ${await focused()}`)
     await page.keyboard.press('c')
     await until(() => toolIs('comment'), 40)
     await page.mouse.click(empty.x - 40, empty.y + 140)
-    await until(async () => (await kit.getByTestId('design-comment-draft-text-input').count()) === 1)
+    await until(async () => (await kit.getByTestId('mockup-comment-draft-text-input').count()) === 1)
     await page.keyboard.type('Second note')
     await page.keyboard.press(`${mod}+Enter`)
-    await until(async () => (await kit.getByTestId('design-comment-draft').count()) === 0)
+    await until(async () => (await kit.getByTestId('mockup-comment-draft').count()) === 0)
     await page.waitForTimeout(300)
     // The thread the post opened closes first (as with any open thread), then the tool goes.
     await page.keyboard.press('Escape')
-    step('Escape after posting a comment closes the thread it opened', await until(async () => (await kit.getByTestId('design-comment-thread').count()) === 0, 40), `focus ${await focused()}`)
+    step('Escape after posting a comment closes the thread it opened', await until(async () => (await kit.getByTestId('mockup-comment-thread').count()) === 0, 40), `focus ${await focused()}`)
     await page.keyboard.press('Escape')
     step('and the next Escape leaves the Comment tool', await until(() => toolIs('move'), 40), `${JSON.stringify(await tool())}, focus ${await focused()}`)
   })
 
   // Escape after a click on a toolbar button goes back to Move.
   await part('Escape after a toolbar click', async () => {
-    await kit.getByTestId('design-tool-shape').click()
+    await kit.getByTestId('mockup-tool-shape').click()
     await until(async () => (await tool()).engine !== 'move', 40)
     const chosen = (await tool()).engine
     await page.keyboard.press('Escape')
@@ -203,9 +203,9 @@ try {
 
   // The toolbar shows the tool a command chose (a panel's or an agent's tool.*), not only its own.
   await part('toolbar', async () => {
-    await designKit(() => void window.designKit.editor.run('tool.ellipse'))
+    await mockupKit(() => void window.mockupKit.editor.run('tool.ellipse'))
     step('the toolbar follows the tool a command chose', await until(() => toolIs('ellipse'), 40), JSON.stringify(await tool()))
-    const pressed = await kit.getByTestId('design-tool-shape').getAttribute('aria-pressed')
+    const pressed = await kit.getByTestId('mockup-tool-shape').getAttribute('aria-pressed')
     step('and its button shows pressed', pressed === 'true', String(pressed))
     await page.keyboard.press('v')
     await until(() => toolIs('move'), 40)
@@ -214,16 +214,16 @@ try {
   // A clicked layer row keeps the arrows (the list moves) and leaves the tool letters to the tools.
   await part('keys on a layer row', async () => {
     await page.keyboard.press('Escape')
-    const rows = await kit.locator('.design-layer-row').evaluateAll((els) => els.filter((el) => el.offsetParent && el.style.visibility !== 'hidden').map((el) => Number(el.getAttribute('data-row-id'))))
+    const rows = await kit.locator('.mockup-layer-row').evaluateAll((els) => els.filter((el) => el.offsetParent && el.style.visibility !== 'hidden').map((el) => Number(el.getAttribute('data-row-id'))))
     const first = rows[0]
-    await kit.locator(`[data-row-id='${first}'] .design-layer-name`).click()
+    await kit.locator(`[data-row-id='${first}'] .mockup-layer-name`).click()
     await until(async () => JSON.stringify((await inspect()).selection) === JSON.stringify([first]))
     const before = (await node(first)).area
     await page.keyboard.press('r')
     step('R on a clicked layer row picks the Rectangle tool', await until(() => toolIs('rectangle'), 40), `${JSON.stringify(await tool())}, focus ${await focused()}`)
     await page.keyboard.press('v')
     await until(() => toolIs('move'), 40)
-    await kit.locator(`[data-row-id='${first}'] .design-layer-name`).click()
+    await kit.locator(`[data-row-id='${first}'] .mockup-layer-name`).click()
     await page.keyboard.press('ArrowDown')
     const moved = await until(async () => (await inspect()).selection[0] !== first, 30)
     const after = (await node(first)).area
@@ -239,7 +239,7 @@ try {
     await page.mouse.click(at.x, at.y)
     await until(async () => JSON.stringify((await inspect()).selection) === JSON.stringify([id]))
     await page.keyboard.press(`${mod}+r`)
-    await until(async () => (await kit.getByTestId('design-layer-rename').count()) === 1)
+    await until(async () => (await kit.getByTestId('mockup-layer-rename').count()) === 1)
     await page.keyboard.type('Screen')
     await page.keyboard.press('Enter')
     await until(async () => (await node(id)).name === 'Screen')
@@ -252,34 +252,34 @@ try {
   // Renaming a layer, Tab saves the name and goes on renaming the next row; Shift+Tab the row before.
   await part('Tab while renaming', async () => {
     await page.keyboard.press('Escape')
-    const rows = await kit.locator('.design-layer-row').evaluateAll((els) => els.filter((el) => el.offsetParent && el.style.visibility !== 'hidden').map((el) => Number(el.getAttribute('data-row-id'))))
+    const rows = await kit.locator('.mockup-layer-row').evaluateAll((els) => els.filter((el) => el.offsetParent && el.style.visibility !== 'hidden').map((el) => Number(el.getAttribute('data-row-id'))))
     const [first, second] = rows
     const names = [(await node(first)).name, (await node(second)).name]
-    await kit.locator(`[data-row-id='${first}'] .design-layer-name`).dblclick()
-    await until(async () => (await kit.getByTestId('design-layer-rename').count()) === 1)
+    await kit.locator(`[data-row-id='${first}'] .mockup-layer-name`).dblclick()
+    await until(async () => (await kit.getByTestId('mockup-layer-rename').count()) === 1)
     await page.keyboard.type('Renamed one')
     await page.keyboard.press('Tab')
     await page.waitForTimeout(400)
-    const field = kit.getByTestId('design-layer-rename')
+    const field = kit.getByTestId('mockup-layer-rename')
     const next = (await field.count()) === 1 ? await field.inputValue() : null
-    step('Tab saves the name and renames the next row', (await node(first)).name === 'Renamed one' && next === names[1] && (await focused()).includes('design-layer-rename'), `first ${(await node(first)).name}, field ${next}, focus ${await focused()}`)
+    step('Tab saves the name and renames the next row', (await node(first)).name === 'Renamed one' && next === names[1] && (await focused()).includes('mockup-layer-rename'), `first ${(await node(first)).name}, field ${next}, focus ${await focused()}`)
     await page.keyboard.type('Renamed two')
     await page.keyboard.press('Shift+Tab')
     await page.waitForTimeout(400)
     const back = (await field.count()) === 1 ? await field.inputValue() : null
     step('Shift+Tab saves it and goes back a row', (await node(second)).name === 'Renamed two' && back === 'Renamed one', `second ${(await node(second)).name}, field ${back}`)
     await page.keyboard.press('Escape')
-    await until(async () => (await kit.getByTestId('design-layer-rename').count()) === 0)
+    await until(async () => (await kit.getByTestId('mockup-layer-rename').count()) === 0)
     for (const [id, name] of [[first, names[0]], [second, names[1]]]) await run('object.rename', { ids: [id], name })
   })
 
   // A new page starts with its name to type; Enter keeps it and adds no second page.
   await part('new page name', async () => {
-    const pages = async () => (await designKit(() => window.designKit.query('pages'))).pages
+    const pages = async () => (await mockupKit(() => window.mockupKit.query('pages'))).pages
     const count = (await pages()).length
     const was = (await inspect()).page
-    await kit.getByTestId('design-pages-add').click()
-    const opened = await until(async () => (await kit.getByTestId('design-page-rename').count()) === 1 && (await focused()).includes('design-page-rename'), 40)
+    await kit.getByTestId('mockup-pages-add').click()
+    const opened = await until(async () => (await kit.getByTestId('mockup-page-rename').count()) === 1 && (await focused()).includes('mockup-page-rename'), 40)
     step('a new page opens its name for typing', opened, `focus ${await focused()}`)
     await page.keyboard.type('Login')
     await page.keyboard.press('Enter')
@@ -291,7 +291,7 @@ try {
     step('after Enter the keys are the canvas\'s again', await until(() => toolIs('rectangle'), 40), `${JSON.stringify(await tool())}, focus ${await focused()}`)
     await page.keyboard.press('v')
     await until(() => toolIs('move'), 40)
-    const before = new Set((await designKit(() => window.designKit.query('pages'))).pages.slice(0, count).map((p) => p.id))
+    const before = new Set((await mockupKit(() => window.mockupKit.query('pages'))).pages.slice(0, count).map((p) => p.id))
     if ((await inspect()).page !== was) await run('page.select', { id: was })
     for (const p of await pages()) if (!before.has(p.id)) await run('page.delete', { id: p.id })
     await page.waitForTimeout(400)
@@ -350,13 +350,13 @@ try {
     // Hold the release so the tool still owns the keys when Right is pressed.
     await page.mouse.move(empty.x, empty.y)
     await page.mouse.down()
-    step('the press starts a marquee', await until(() => designKit(() => {
-      const { tools, inspect } = window.designKit
+    step('the press starts a marquee', await until(() => mockupKit(() => {
+      const { tools, inspect } = window.mockupKit
       return tools.answers.get()?.busy && inspect.selection.length === 0 && inspect.tool === 'move'
     })))
     const start = await view()
-    await designKit(() => {
-      const doc = window.designKit.doc
+    await mockupKit(() => {
+      const doc = window.mockupKit.doc
       const tool = doc.tool
       const hold = { waiting: false }
       const gate = new Promise((resolve) => {
@@ -376,10 +376,10 @@ try {
     })
     try {
       await page.mouse.up()
-      step('the release is still waiting', await until(() => designKit(() => window.arrowHold.waiting)))
+      step('the release is still waiting', await until(() => mockupKit(() => window.arrowHold.waiting)))
       await page.keyboard.press('ArrowRight')
     } finally {
-      await designKit(() => {
+      await mockupKit(() => {
         window.arrowHold.release()
         delete window.arrowHold
       })
@@ -397,9 +397,9 @@ try {
   await part('arrows pan', async () => {
     await page.mouse.click(empty.x, empty.y)
     await until(async () => (await inspect()).selection.length === 0)
-    const edits = () => designKit(async () => ({
-      dirty: window.designKit.editor.session.dirty,
-      undo: JSON.parse(await window.designKit.invoke('query', 'history', '{}')).undo,
+    const edits = () => mockupKit(async () => ({
+      dirty: window.mockupKit.editor.session.dirty,
+      undo: JSON.parse(await window.mockupKit.invoke('query', 'history', '{}')).undo,
     }))
     const before = await edits()
     const start = await view()
@@ -417,10 +417,10 @@ try {
 
   // Escape closes the Local variables window, and the keyboard is the canvas's after it.
   await part('Escape closes Local variables', async () => {
-    await kit.getByTestId('design-rail-variables').click()
-    await until(async () => (await kit.getByTestId('design-variables').count()) === 1)
+    await kit.getByTestId('mockup-rail-variables').click()
+    await until(async () => (await kit.getByTestId('mockup-variables').count()) === 1)
     await page.keyboard.press('Escape')
-    step('Escape closes the Local variables window', await until(async () => (await kit.getByTestId('design-variables').count()) === 0, 30))
+    step('Escape closes the Local variables window', await until(async () => (await kit.getByTestId('mockup-variables').count()) === 0, 30))
     await page.keyboard.press('r')
     step('then R picks the Rectangle tool', await until(() => toolIs('rectangle'), 40), `${JSON.stringify(await tool())}, focus ${await focused()}`)
     await page.keyboard.press('Escape')
@@ -435,18 +435,18 @@ try {
     await until(async () => (await view()).zoom !== before.zoom || (await view()).x !== before.x, 30)
     await page.waitForTimeout(400)
     const labelAt = async (id) => {
-      const chrome = await designKit(async () => JSON.parse(await window.designKit.invoke('chrome', window.designKit.canvas.current.view().zoom)))
+      const chrome = await mockupKit(async () => JSON.parse(await window.mockupKit.invoke('chrome', window.mockupKit.canvas.current.view().zoom)))
       const label = chrome.labels.find((l) => l.id === id)
       if (!label) return null
       const [a, , c] = label.quad
       const v = await view()
       return { x: surface.x + ((a[0] + c[0]) / 2 - v.x) * v.zoom, y: surface.y + ((a[1] + c[1]) / 2 - v.y) * v.zoom, name: label.name }
     }
-    const doc = await designKit(() => window.designKit.query('document', { depth: 1 }))
+    const doc = await mockupKit(() => window.mockupKit.query('document', { depth: 1 }))
     const target = doc.pages[0].children.find((c) => c.kind === 'frame')
     const at = await labelAt(target.id)
     await page.mouse.dblclick(at.x, at.y)
-    const field = kit.getByTestId('design-label-rename')
+    const field = kit.getByTestId('mockup-label-rename')
     step('a double-click on a frame label opens a field over it', await until(async () => (await field.count()) === 1, 40), `label at ${Math.round(at.x)},${Math.round(at.y)}`)
     step('holding the name', (await field.inputValue().catch(() => null)) === target.name)
     await page.keyboard.type('Login')
@@ -471,12 +471,12 @@ try {
   await part('F8', async () => {
     await page.mouse.click(empty.x, empty.y)
     await page.keyboard.press('Control+Shift+Slash')
-    await until(async () => (await kit.getByTestId('design-shortcuts').count()) === 1)
-    await kit.getByTestId('design-shortcuts-search').fill('Select with a box')
+    await until(async () => (await kit.getByTestId('mockup-shortcuts').count()) === 1)
+    await kit.getByTestId('mockup-shortcuts-search').fill('Select with a box')
     await page.waitForTimeout(400)
-    step('the shortcuts dialog lists no keyboard marquee', (await kit.getByTestId('design-shortcut').count()) === 0, String(await kit.getByTestId('design-shortcut').count()))
+    step('the shortcuts dialog lists no keyboard marquee', (await kit.getByTestId('mockup-shortcut').count()) === 0, String(await kit.getByTestId('mockup-shortcut').count()))
     await page.keyboard.press('Escape')
-    await until(async () => (await kit.getByTestId('design-shortcuts').count()) === 0)
+    await until(async () => (await kit.getByTestId('mockup-shortcuts').count()) === 0)
   })
 
   // regressions/issue-hand-shortcuts-board-tools: in a design file the shortcuts dialog
@@ -484,11 +484,11 @@ try {
   await part('board tools', async () => {
     await page.mouse.click(empty.x, empty.y)
     await page.keyboard.press('Control+Shift+Slash')
-    await until(async () => (await kit.getByTestId('design-shortcuts').count()) === 1)
+    await until(async () => (await kit.getByTestId('mockup-shortcuts').count()) === 1)
     const rows = async (q) => {
-      await kit.getByTestId('design-shortcuts-search').fill(q)
+      await kit.getByTestId('mockup-shortcuts-search').fill(q)
       await page.waitForTimeout(300)
-      return kit.getByTestId('design-shortcut').count()
+      return kit.getByTestId('mockup-shortcut').count()
     }
     const sticky = await rows('Sticky')
     const marker = await rows('Marker')
@@ -496,7 +496,7 @@ try {
     step('the shortcuts dialog of a design file lists no whiteboard tool', sticky === 0 && marker === 0, `sticky ${sticky}, marker ${marker}`)
     step('and still lists the design tools', pen > 0, `pen ${pen}`)
     await page.keyboard.press('Escape')
-    await until(async () => (await kit.getByTestId('design-shortcuts').count()) === 0)
+    await until(async () => (await kit.getByTestId('mockup-shortcuts').count()) === 0)
     const before = (await inspect()).tool
     await page.mouse.click(empty.x, empty.y)
     await page.keyboard.press('q')
@@ -512,16 +512,16 @@ try {
     await run('select.set', { ids: [frame.id] })
     await page.waitForTimeout(300)
     await page.keyboard.press('Shift+Space')
-    step('Shift+Space opens the preview of the selected frame', await until(async () => (await kit.getByTestId('design-proto-pane-frame').count()) === 1, 40), `${await kit.getByTestId('design-proto-pane-frame').count()} preview panes`)
-    await kit.getByTestId('design-proto-pane-close').click().catch(() => undefined)
-    await until(async () => (await kit.getByTestId('design-proto-pane-frame').count()) === 0, 20)
+    step('Shift+Space opens the preview of the selected frame', await until(async () => (await kit.getByTestId('mockup-proto-pane-frame').count()) === 1, 40), `${await kit.getByTestId('mockup-proto-pane-frame').count()} preview panes`)
+    await kit.getByTestId('mockup-proto-pane-close').click().catch(() => undefined)
+    await until(async () => (await kit.getByTestId('mockup-proto-pane-frame').count()) === 0, 20)
   })
 
   // regressions/issue-hand-f6-regions: F6 and Shift+F6 move the keyboard between the
   // regions from the canvas too, where the keyboard is the editor's root after a click; Escape
   // brings it back to the canvas.
   await part('F6', async () => {
-    const region = () => designKit(() => document.activeElement?.closest('[data-design-region]')?.getAttribute('data-design-region') ?? 'canvas')
+    const region = () => mockupKit(() => document.activeElement?.closest('[data-mockup-region]')?.getAttribute('data-mockup-region') ?? 'canvas')
     await page.mouse.click(empty.x, empty.y)
     await page.waitForTimeout(200)
     await page.keyboard.press('F6')
@@ -544,25 +544,25 @@ try {
       }
       return null
     }
-    return find((await designKit((expanded) => window.designKit.query('layers', { expanded }), expanded)).rows) ?? []
+    return find((await mockupKit((expanded) => window.mockupKit.query('layers', { expanded }), expanded)).rows) ?? []
   }
   /** Opens a layer row by its disclosure triangle, unless it is open. */
   const openRow = async (id) => {
-    const toggle = kit.getByTestId(`design-layer-toggle-${id}`)
+    const toggle = kit.getByTestId(`mockup-layer-toggle-${id}`)
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
     await until(async () => (await toggle.getAttribute('aria-expanded')) === 'true', 20)
   }
   /** The page's top-level layers that hold others, top row first. */
-  const framesWithLayers = async () => (await designKit(() => window.designKit.query('layers', { expanded: [] }))).rows.filter((r) => r.hasChildren).map((r) => r.id)
+  const framesWithLayers = async () => (await mockupKit(() => window.mockupKit.query('layers', { expanded: [] }))).rows.filter((r) => r.hasChildren).map((r) => r.id)
 
   // Alt+L from the canvas: every layer row closes except those leading to the selection.
   // It can look broken: after a deep selection the rows still open were that selection's
   // ancestors, which the command keeps open on purpose.
   await part('Alt+L', async () => {
-    const opened = async (id) => (await kit.getByTestId(`design-layer-toggle-${id}`).getAttribute('aria-expanded')) === 'true'
+    const opened = async (id) => (await kit.getByTestId(`mockup-layer-toggle-${id}`).getAttribute('aria-expanded')) === 'true'
     const tops = await framesWithLayers()
     await page.mouse.click(empty.x, empty.y)
-    for (const id of tops.slice(0, 2)) if (!(await opened(id))) await kit.getByTestId(`design-layer-toggle-${id}`).click()
+    for (const id of tops.slice(0, 2)) if (!(await opened(id))) await kit.getByTestId(`mockup-layer-toggle-${id}`).click()
     await page.mouse.click(empty.x, empty.y)
     await page.waitForTimeout(200)
     await page.keyboard.press('Alt+l')
@@ -576,17 +576,17 @@ try {
     const child = (await kidsOf([outer], outer)).find((r) => r.hasChildren).id
     const deep = (await kidsOf([outer, child], child))[0].id
     await openRow(outer)
-    await until(async () => (await kit.getByTestId(`design-layer-${child}`).count()) === 1, 40)
+    await until(async () => (await kit.getByTestId(`mockup-layer-${child}`).count()) === 1, 40)
     await openRow(child)
-    await until(async () => (await kit.getByTestId(`design-layer-${deep}`).count()) === 1, 40)
+    await until(async () => (await kit.getByTestId(`mockup-layer-${deep}`).count()) === 1, 40)
     await openRow(other)
-    await kit.getByTestId(`design-layer-${deep}`).click()
+    await kit.getByTestId(`mockup-layer-${deep}`).click()
     await page.keyboard.press('Escape')
     await page.waitForTimeout(200)
     const before = JSON.stringify((await inspect()).selection)
     await page.keyboard.press('Alt+l')
     step('Alt+L on a nested selection closes the other rows', await until(async () => !(await opened(other)), 40), `focus ${await focused()}, selection ${before}`)
-    step('and keeps the rows leading to the selection open', (await opened(outer)) && (await opened(Number(child))) && (await kit.getByTestId(`design-layer-${deep}`).count()) === 1 && JSON.stringify((await inspect()).selection) === `[${deep}]`, before)
+    step('and keeps the rows leading to the selection open', (await opened(outer)) && (await opened(Number(child))) && (await kit.getByTestId(`mockup-layer-${deep}`).count()) === 1 && JSON.stringify((await inspect()).selection) === `[${deep}]`, before)
     await page.mouse.click(empty.x, empty.y)
     await page.keyboard.press('Alt+l')
     await until(closed, 20)
@@ -596,10 +596,10 @@ try {
   // panel. The engine's own Escape comes first (a drawing tool goes back to Move), the panel's
   // fields and menus keep theirs; closed, the layers are back and the keyboard is the canvas's.
   await part('version history', async () => {
-    const panel = kit.getByTestId('design-version-history')
+    const panel = kit.getByTestId('mockup-version-history')
     await page.mouse.click(empty.x, empty.y)
     await page.keyboard.press(`${mod}+k`)
-    await until(async () => (await kit.getByTestId('design-actions-palette').count()) === 1)
+    await until(async () => (await kit.getByTestId('mockup-actions-palette').count()) === 1)
     await page.keyboard.type('Show version history')
     await page.waitForTimeout(400)
     await page.keyboard.press('Enter')
@@ -610,7 +610,7 @@ try {
     step('Escape with the Rectangle tool goes back to Move and keeps the panel', (await until(() => toolIs('move'), 40)) && (await panel.count()) === 1, `${JSON.stringify(await tool())}, ${await panel.count()} panels`)
     await page.keyboard.press('Escape')
     step('the next Escape closes the version history', await until(async () => (await panel.count()) === 0, 40), `${await panel.count()} panels, focus ${await focused()}`)
-    step('and the layers are back', await until(async () => (await kit.locator('.design-layer-row').count()) > 0, 20))
+    step('and the layers are back', await until(async () => (await kit.locator('.mockup-layer-row').count()) > 0, 20))
     await page.keyboard.press('r')
     step('the keyboard is the canvas\'s after it (R)', await until(() => toolIs('rectangle'), 40), `${JSON.stringify(await tool())}, focus ${await focused()}`)
     await page.keyboard.press('Escape')
@@ -626,25 +626,25 @@ try {
     await page.mouse.click(empty.x, empty.y)
     const kids = (await kidsOf([outer], outer)).slice(0, 3).map((r) => r.id)
     await openRow(outer)
-    await until(async () => (await kit.getByTestId(`design-layer-${kids[2]}`).count()) === 1, 40)
+    await until(async () => (await kit.getByTestId(`mockup-layer-${kids[2]}`).count()) === 1, 40)
     const [first, , third] = kids
     const viewBefore = await view()
-    await kit.getByTestId(`design-layer-${first}`).locator('.design-layer-icon').dblclick()
+    await kit.getByTestId(`mockup-layer-${first}`).locator('.mockup-layer-icon').dblclick()
     await page.waitForTimeout(300)
     step('a double-click on a row\'s icon selects its layer', await until(async () => JSON.stringify((await inspect()).selection) === `[${first}]`, 40), JSON.stringify((await inspect()).selection))
-    step('and opens no name field', (await kit.getByTestId('design-layer-rename').count()) === 0)
+    step('and opens no name field', (await kit.getByTestId('mockup-layer-rename').count()) === 0)
     const centred = async () => {
       const b = (await node(first)).area
       const at = await toPage(b.x + b.width / 2, b.y + b.height / 2)
       return Math.abs(at.x - (surface.x + surface.width / 2)) < 24 && Math.abs(at.y - (surface.y + surface.height / 2)) < 24
     }
     step('and zooms to it (its centre in the canvas\'s centre)', await until(centred, 40), `${JSON.stringify(viewBefore)} -> ${JSON.stringify(await view())}`)
-    await kit.getByTestId(`design-layer-${third}`).click({ modifiers: ['Shift'] })
+    await kit.getByTestId(`mockup-layer-${third}`).click({ modifiers: ['Shift'] })
     step('Shift+click after it selects the range from that row', await until(async () => (await inspect()).selection.length === 3, 40), JSON.stringify((await inspect()).selection))
-    await kit.getByTestId(`design-layer-${first}`).locator('.design-layer-name').dblclick()
-    step('a double-click on the name still renames', await until(async () => (await kit.getByTestId('design-layer-rename').count()) === 1, 40))
+    await kit.getByTestId(`mockup-layer-${first}`).locator('.mockup-layer-name').dblclick()
+    step('a double-click on the name still renames', await until(async () => (await kit.getByTestId('mockup-layer-rename').count()) === 1, 40))
     await page.keyboard.press('Escape')
-    await until(async () => (await kit.getByTestId('design-layer-rename').count()) === 0, 20)
+    await until(async () => (await kit.getByTestId('mockup-layer-rename').count()) === 0, 20)
     await page.mouse.click(empty.x, empty.y)
   })
 
@@ -655,15 +655,15 @@ try {
     const k = target.frameLocator('#kit')
     const out = []
     for (const [bar, main] of [['Edit', 'edit'], ['Object', 'object'], ['Arrange', 'arrange']]) {
-      await k.getByTestId(`design-menu-${bar}`).click()
+      await k.getByTestId(`mockup-menu-${bar}`).click()
       await target.waitForTimeout(400)
-      const shown = await k.locator('[role="menu"]').last().evaluate((m) => Object.fromEntries([...m.querySelectorAll('[data-testid^="design-cmd-"]')].map((r) => [r.getAttribute('data-testid').slice('design-cmd-'.length), r.querySelector('kbd')?.textContent ?? ''])))
+      const shown = await k.locator('[role="menu"]').last().evaluate((m) => Object.fromEntries([...m.querySelectorAll('[data-testid^="mockup-cmd-"]')].map((r) => [r.getAttribute('data-testid').slice('mockup-cmd-'.length), r.querySelector('kbd')?.textContent ?? ''])))
       await target.keyboard.press('Escape')
       await target.waitForTimeout(200)
-      await k.getByTestId('design-main-menu-button').click()
-      await k.getByTestId(`design-main-menu-${main}`).hover()
+      await k.getByTestId('mockup-main-menu-button').click()
+      await k.getByTestId(`mockup-main-menu-${main}`).hover()
       await target.waitForTimeout(400)
-      const wanted = await k.getByTestId(`design-main-menu-${main}-menu`).evaluate((m) => Object.fromEntries([...m.querySelectorAll('[data-testid^="design-menu-"]')].map((r) => [r.getAttribute('data-testid').slice('design-menu-'.length), r.querySelector('kbd')?.textContent ?? ''])))
+      const wanted = await k.getByTestId(`mockup-main-menu-${main}-menu`).evaluate((m) => Object.fromEntries([...m.querySelectorAll('[data-testid^="mockup-menu-"]')].map((r) => [r.getAttribute('data-testid').slice('mockup-menu-'.length), r.querySelector('kbd')?.textContent ?? ''])))
       await target.keyboard.press('Escape')
       await target.waitForTimeout(200)
       for (const [id, keys] of Object.entries(shown)) if (id in wanted && wanted[id] !== keys) out.push(`${id}: ${keys} vs ${wanted[id]}`)
@@ -681,10 +681,10 @@ try {
     const other = await otherContext.newPage()
     await other.goto(`${origin}/dev.html?locale=en-US`)
     await other.waitForFunction(() => document.getElementById('status')?.textContent?.includes(' open in '), null, { timeout: 60000 })
-    await other.frameLocator('#kit').getByTestId('design-menu-Edit').waitFor({ timeout: 60000 })
+    await other.frameLocator('#kit').getByTestId('mockup-menu-Edit').waitFor({ timeout: 60000 })
     await other.waitForTimeout(1500)
     const there = await menuKeys(other)
-    const sample = await other.frameLocator('#kit').getByTestId('design-main-menu-button').count()
+    const sample = await other.frameLocator('#kit').getByTestId('mockup-main-menu-button').count()
     step(`and so on a page that reports ${platform}`, there.length === 0 && sample === 1, there.slice(0, 6).join('; '))
     await otherContext.close()
   })

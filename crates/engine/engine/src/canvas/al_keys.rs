@@ -18,9 +18,9 @@
 //! Children ignoring auto layout, and children of frames without it, nudge as usual (the caller
 //! handles those).
 
-use kition_design_doc::{AutoLayout, Document, LayoutMode, NodeId};
-use kition_design_geom::Point;
-use kition_design_layout::{GridCell, flow_children, grid_place};
+use kition_mockup_doc::{AutoLayout, Document, LayoutMode, NodeId};
+use kition_mockup_geom::Point;
+use kition_mockup_layout::{GridCell, flow_children, grid_place};
 
 use crate::Result;
 use crate::components::structure_locked;

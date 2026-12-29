@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-chinese-glyphs
-feature: design.editor.input-method
+feature: mockup.editor.input-method
 intent: >-
   Chinese typed into a text on the canvas shows as Chinese. A new text starts in Inter, which has
   no Chinese; in a page there are no system fonts, and Droid Sans Fallback, the face the editor
@@ -12,11 +12,11 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:
-  - cargo-test: { package: kition-design-text, filter: "fontdb::tests::the_web_builds_chinese_face_is_a_fallback" }
+  - cargo-test: { package: kition-mockup-text, filter: "fontdb::tests::the_web_builds_chinese_face_is_a_fallback" }
 expected:
   - actual: out:cargo-test
     compare: exit

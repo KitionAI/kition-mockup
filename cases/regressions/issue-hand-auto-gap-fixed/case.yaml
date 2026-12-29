@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-auto-gap-fixed
-feature: design.editor.auto-layout-handles
+feature: mockup.editor.auto-layout-handles
 intent: >-
   A gap set while the auto layout's gap was Auto (space between, evenly or around) changed nothing
   on screen (gap analysis, section F): the Design panel's gap field and the canvas's gap band wrote
@@ -14,7 +14,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:

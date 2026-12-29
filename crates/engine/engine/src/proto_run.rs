@@ -5,9 +5,9 @@
 
 use std::collections::HashMap;
 
-use kition_design_doc::proto::{Action, ConditionalBlock, Expr, Interaction};
-use kition_design_doc::{Document, NodeId, NodeKind, VariableType, VariableValue};
-use kition_design_geom::Rect;
+use kition_mockup_doc::proto::{Action, ConditionalBlock, Expr, Interaction};
+use kition_mockup_doc::{Document, NodeId, NodeKind, VariableType, VariableValue};
+use kition_mockup_geom::Rect;
 use serde_json::Value;
 
 use crate::cmd::styles::apply_bindings;

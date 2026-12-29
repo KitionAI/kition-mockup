@@ -40,7 +40,7 @@ const slowDrags = () => {
 
 const which = process.argv[2] ?? 'chromium'
 const hand = await openHand('hand-vector', which, { init: slowDrags })
-const { page, kit, designKit, step, until, part, finish, mod, inspect, query, node, toPage, viewAt, settle, undoStack } = hand
+const { page, kit, mockupKit, step, until, part, finish, mod, inspect, query, node, toPage, viewAt, settle, undoStack } = hand
 
 const near = (a, b, within = 1) => Math.abs(a - b) <= within
 const selection = async () => (await inspect()).selection
@@ -83,7 +83,7 @@ try {
   let open = null
   await part('setup', async () => {
     const { pages, page: first } = await inspect()
-    await kit.getByTestId('design-pages-add').click()
+    await kit.getByTestId('mockup-pages-add').click()
     await until(async () => (await inspect()).pages.length === pages.length + 1 && (await inspect()).page !== first, 60)
     await settle()
     await viewAt(1, 500, 350)
@@ -204,21 +204,21 @@ try {
       const now = await inspect()
       step(`keys ${key} picks the ${tool} tool in edit mode`, (await editTool()) === tool && now.editing === 'vector' && now.vectorEdit?.id === id, JSON.stringify([await editTool(), now.editing, now.tool]))
     }
-    step('keys Shift+E leaves the Design tab shown', (await kit.getByTestId('design-design-panel').count()) === 1, '')
+    step('keys Shift+E leaves the Design tab shown', (await kit.getByTestId('mockup-design-panel').count()) === 1, '')
     const layers = await selection()
     await press(`${mod}+a`)
     const state = await edited()
     step('keys Cmd+A selects every point, not the layers', state?.overlay?.selectedVertices?.length === state?.network?.vertices.length && JSON.stringify(await selection()) === JSON.stringify(layers), JSON.stringify([state?.overlay?.selectedVertices, await selection()]))
     // The toolbar's buttons show the keys that work, and pick the same tools.
     const tips = {}
-    for (const tool of ['move', 'pen', 'paint', 'lasso', 'cut', 'eraser', 'width']) tips[tool] = await kit.getByTestId(`design-vector-tool-${tool}`).getAttribute('data-tip').catch(() => null)
+    for (const tool of ['move', 'pen', 'paint', 'lasso', 'cut', 'eraser', 'width']) tips[tool] = await kit.getByTestId(`mockup-vector-tool-${tool}`).getAttribute('data-tip').catch(() => null)
     // The tip is the label, two spaces, then the key ("Lasso  Q", "Eraser  ⇧E" on a Mac).
     const shown = (tool, key) => typeof tips[tool] === 'string' && (tips[tool].split('  ')[1] ?? '').toUpperCase().includes(key)
     step('keys the toolbar shows the tools\' keys', shown('move', 'V') && shown('pen', 'P') && shown('paint', 'B') && shown('lasso', 'Q') && shown('cut', 'X') && shown('eraser', 'E') && shown('width', 'W'), JSON.stringify(tips))
-    await kit.getByTestId('design-vector-tool-paint').click()
+    await kit.getByTestId('mockup-vector-tool-paint').click()
     await until(async () => (await editTool()) === 'paint', 20)
     step('keys the paint bucket button picks the paint bucket', (await editTool()) === 'paint', String(await editTool()))
-    await kit.getByTestId('design-vector-tool-width').click()
+    await kit.getByTestId('mockup-vector-tool-width').click()
     await until(async () => (await editTool()) === 'width', 20)
     step('keys the variable width button picks variable width', (await editTool()) === 'width', String(await editTool()))
     await press('v')
@@ -266,13 +266,13 @@ try {
     await click(v0.x, v0.y)
     await until(async () => JSON.stringify((await edited())?.overlay?.selectedVertices) === '[0]', 20)
     step('panel one point picked', JSON.stringify((await edited())?.overlay?.selectedVertices) === '[0]' && (await inspect()).editing === 'vector', JSON.stringify((await edited())?.overlay?.selectedVertices))
-    step('panel no size for a single point', (await kit.getByTestId('design-vector-w').count()) === 0, '')
-    const x = kit.getByTestId('design-vector-x').locator('input')
+    step('panel no size for a single point', (await kit.getByTestId('mockup-vector-w').count()) === 0, '')
+    const x = kit.getByTestId('mockup-vector-x').locator('input')
     await until(async () => (await x.count()) === 1, 30)
     const box = await query('vectorBounds')
     const shown = Number(await x.inputValue().catch(() => 'NaN'))
     step('panel the selected point\'s X shows', near(shown, box?.x ?? NaN, 0.01), JSON.stringify([shown, box]))
-    step('panel corner radius and mirroring show', (await kit.getByTestId('design-vector-radius').count()) === 1 && (await kit.getByTestId('design-vector-mirroring').count()) === 1, '')
+    step('panel corner radius and mirroring show', (await kit.getByTestId('mockup-vector-radius').count()) === 1 && (await kit.getByTestId('mockup-vector-mirroring').count()) === 1, '')
     const undo = (await undoStack()).length
     const before = (await edited()).overlay.vertices
     await x.click()
@@ -304,7 +304,7 @@ try {
     const a = await toPage(100, 500)
     await page.mouse.move(a.x, a.y)
     await page.mouse.down()
-    await designKit(() => {
+    await mockupKit(() => {
       window.__drags.sent = 0
       window.__drags.slow = true
     })
@@ -316,7 +316,7 @@ try {
     await page.waitForTimeout(150)
     await page.mouse.up()
     await settle(800)
-    const sent = await designKit(() => {
+    const sent = await mockupKit(() => {
       window.__drags.slow = false
       return window.__drags.sent
     })

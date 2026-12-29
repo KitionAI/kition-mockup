@@ -4,8 +4,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use kition_design_doc::NodeId;
 use kition_kit::kdm::{NodeRef, ObjectId};
+use kition_mockup_doc::NodeId;
 
 /// The prefix of a page's id (`page:12`) in `Node.key`, the id every tool answers and takes.
 pub const PAGE: &str = "page:";

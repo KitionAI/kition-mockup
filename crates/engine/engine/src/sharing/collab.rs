@@ -1,11 +1,11 @@
-//! The engine's side of real-time collaboration (`kition_design_collab`): its normalize pass as the
+//! The engine's side of real-time collaboration (`kition_mockup_collab`): its normalize pass as the
 //! recompute hook, and `collab.diff`, which shows the change batch an edit syncs as.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use kition_design_collab::{KdmState, Recompute, diff, message};
-use kition_design_doc::{Document, NodeId};
+use kition_mockup_collab::{KdmState, Recompute, diff, message};
+use kition_mockup_doc::{Document, NodeId};
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;

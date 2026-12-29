@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-ime-keys
-feature: design.editor.input-method
+feature: mockup.editor.input-method
 intent: >-
   Typing Chinese on the canvas with an input method: the composition shows at the caret,
   underlined; Escape, Enter, the arrows and Backspace pressed while composing (key code 229) are
@@ -14,7 +14,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:

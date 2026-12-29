@@ -1,7 +1,7 @@
 //! Opening a native file: an intact one opens without a message (a file holds no image bytes to
 //! damage; images are the host's assets).
 
-use kition_design_doc::Document;
+use kition_mockup_doc::Document;
 use serde_json::json;
 
 use crate::Session;
@@ -14,12 +14,12 @@ const PNG: [u8; 67] = [
 ];
 
 fn file(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("kition-design-open-issues-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("kition-mockup-open-issues-{}-{name}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut d = Document::new("Pics");
-    kition_design_format::add_image(&mut d, PNG.to_vec()).unwrap();
-    let bytes = kition_design_format::save_bytes(&d).unwrap();
-    let path = dir.join("pics.kdesign");
+    kition_mockup_format::add_image(&mut d, PNG.to_vec()).unwrap();
+    let bytes = kition_mockup_format::save_bytes(&d).unwrap();
+    let path = dir.join("pics.kmockup");
     std::fs::write(&path, bytes).unwrap();
     path
 }

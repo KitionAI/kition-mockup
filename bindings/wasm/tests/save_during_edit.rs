@@ -7,17 +7,17 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use kition_design_kit::DesignDocument;
 use kition_kit::kdm::Origin;
 use kition_kit::tools::{KitTools, PointerAction, PointerButton, ToolMods, ToolPointer};
 use kition_kit::{CallContext, KitDocument};
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
-const NAME: &str = "Design.kdesign";
+const NAME: &str = "Design.kmockup";
 
 /// A saved design with a text "one" in its frame, and the text's id.
-fn design() -> (DesignDocument, Value) {
-    let mut doc = DesignDocument::create(NAME, 400, 300).unwrap();
+fn design() -> (MockupDocument, Value) {
+    let mut doc = MockupDocument::create(NAME, 400, 300).unwrap();
     doc.execute("text.add", json!({ "text": "one", "x": 40, "y": 40, "props": { "fontSize": 16 } })).unwrap();
     let id = doc.inspect().unwrap()["selection"][0].clone();
     save(&mut doc);
@@ -25,49 +25,49 @@ fn design() -> (DesignDocument, Value) {
 }
 
 /// Saves as the editor does: the file's bytes, then the mark that they were written.
-fn save(doc: &mut DesignDocument) -> Vec<u8> {
+fn save(doc: &mut MockupDocument) -> Vec<u8> {
     let bytes = doc.save_file(None).unwrap();
     doc.mark_saved();
     bytes
 }
 
-fn characters(doc: &DesignDocument, id: &Value) -> String {
+fn characters(doc: &MockupDocument, id: &Value) -> String {
     doc.query("node", &json!({ "id": id })).unwrap()["characters"].as_str().unwrap().to_owned()
 }
 
-fn size(doc: &DesignDocument, id: &Value) -> f64 {
-    let id = kition_design_doc::NodeId(id.as_u64().unwrap());
+fn size(doc: &MockupDocument, id: &Value) -> f64 {
+    let id = kition_mockup_doc::NodeId(id.as_u64().unwrap());
     match &doc.session().ds().unwrap().doc.node(id).unwrap().kind {
-        kition_design_doc::NodeKind::Text(text) => text.style.font_size,
+        kition_mockup_doc::NodeKind::Text(text) => text.style.font_size,
         other => panic!("{other:?}"),
     }
 }
 
-fn name_of(doc: &DesignDocument, id: &Value) -> String {
-    doc.session().ds().unwrap().doc.node(kition_design_doc::NodeId(id.as_u64().unwrap())).unwrap().name.clone()
+fn name_of(doc: &MockupDocument, id: &Value) -> String {
+    doc.session().ds().unwrap().doc.node(kition_mockup_doc::NodeId(id.as_u64().unwrap())).unwrap().name.clone()
 }
 
 /// The text in `file`.
 fn text_in(file: &[u8], id: &Value) -> String {
-    characters(&DesignDocument::open(NAME, file).unwrap(), id)
+    characters(&MockupDocument::open(NAME, file).unwrap(), id)
 }
 
-fn layers(doc: &DesignDocument) -> u64 {
+fn layers(doc: &MockupDocument) -> u64 {
     doc.inspect().unwrap()["layers"].as_u64().unwrap()
 }
 
-fn rect(doc: &mut DesignDocument, x: f64) -> Value {
+fn rect(doc: &mut MockupDocument, x: f64) -> Value {
     doc.execute("shape.rectangle", json!({ "x": x, "y": 150, "width": 30, "height": 30 })).unwrap();
     doc.inspect().unwrap()["selection"][0].clone()
 }
 
-fn x_of(doc: &DesignDocument, id: &Value) -> f64 {
+fn x_of(doc: &MockupDocument, id: &Value) -> f64 {
     let ds = doc.session().ds().unwrap();
-    ds.doc.world_bounds(kition_design_doc::NodeId(id.as_u64().unwrap())).unwrap().x0
+    ds.doc.world_bounds(kition_mockup_doc::NodeId(id.as_u64().unwrap())).unwrap().x0
 }
 
-fn peer(doc: &mut DesignDocument) -> DesignDocument {
-    DesignDocument::open_with_kdm_state(NAME, &[], &doc.snapshot().unwrap(), &[]).unwrap()
+fn peer(doc: &mut MockupDocument) -> MockupDocument {
+    MockupDocument::open_with_kdm_state(NAME, &[], &doc.snapshot().unwrap(), &[]).unwrap()
 }
 
 fn png(level: u8) -> Vec<u8> {
@@ -79,7 +79,7 @@ fn png(level: u8) -> Vec<u8> {
 }
 
 /// The design with `characters` in its text.
-fn holding(characters: &str) -> (DesignDocument, Value) {
+fn holding(characters: &str) -> (MockupDocument, Value) {
     let (mut doc, id) = design();
     doc.execute("node.set", json!({ "ids": [id], "props": { "characters": characters } })).unwrap();
     save(&mut doc);
@@ -87,33 +87,33 @@ fn holding(characters: &str) -> (DesignDocument, Value) {
 }
 
 /// The font size of each letter.
-fn sizes(doc: &DesignDocument, id: &Value) -> Vec<f64> {
-    let node = kition_design_doc::NodeId(id.as_u64().unwrap());
+fn sizes(doc: &MockupDocument, id: &Value) -> Vec<f64> {
+    let node = kition_mockup_doc::NodeId(id.as_u64().unwrap());
     let design = doc.session().ds().unwrap().doc.clone();
     let text = design.node(node).unwrap().kind.text().unwrap();
     (0..text.char_count()).map(|i| text.style_at(i).font_size).collect()
 }
 
 /// Selects the letters from `anchor` to `caret` of the text being typed in.
-fn select(doc: &mut DesignDocument, anchor: usize, caret: usize) {
+fn select(doc: &mut MockupDocument, anchor: usize, caret: usize) {
     doc.execute("text.edit.caret", json!({ "index": anchor })).unwrap();
     doc.execute("text.edit.caret", json!({ "index": caret, "extend": true })).unwrap();
 }
 
 /// The two ends of the selection in the text being typed in: where it began, and the text cursor.
-fn selected(doc: &DesignDocument) -> (u64, u64) {
+fn selected(doc: &MockupDocument) -> (u64, u64) {
     let edit = doc.inspect().unwrap()["textEdit"].clone();
     (edit["anchor"].as_u64().unwrap(), edit["caret"].as_u64().unwrap())
 }
 
 /// `to` takes in what `from` did since.
-fn send(from: &mut DesignDocument, to: &mut DesignDocument) {
+fn send(from: &mut MockupDocument, to: &mut MockupDocument) {
     let since = to.version().unwrap();
     to.import_changes(&from.export_changes(&since).unwrap()).unwrap();
 }
 
 /// How many steps `scope` has to undo.
-fn steps(doc: &DesignDocument, scope: &str) -> usize {
+fn steps(doc: &MockupDocument, scope: &str) -> usize {
     doc.query("history", &json!({ "scope": scope })).unwrap()["undo"].as_array().unwrap().len()
 }
 
@@ -136,7 +136,7 @@ fn undo_while_typing_takes_back_only_the_words_and_redo_restores_them() {
 
 #[test]
 fn undo_while_typing_the_first_edit_can_bring_the_new_layer_back() {
-    let mut doc = DesignDocument::create(NAME, 400, 300).unwrap();
+    let mut doc = MockupDocument::create(NAME, 400, 300).unwrap();
     let before = layers(&doc);
     doc.select_tool("text", 1.0).unwrap();
     for action in [PointerAction::Down, PointerAction::Up] {
@@ -160,7 +160,7 @@ fn undo_while_typing_the_first_edit_can_bring_the_new_layer_back() {
 fn redo_while_typing_keeps_the_words() {
     let (mut doc, id) = design();
     let before = steps(&doc, "person");
-    let type_in = |doc: &mut DesignDocument, words: &str| {
+    let type_in = |doc: &mut MockupDocument, words: &str| {
         doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
         if !words.is_empty() {
             KitTools::text(doc, words, 1.0).unwrap();
@@ -198,7 +198,7 @@ impl Agent {
         Self { origin: Origin::agent("agent:test"), state: None }
     }
 
-    fn run_on(&mut self, doc: &mut DesignDocument, page: Option<u64>, command: &str, params: Value) -> Result<Value, String> {
+    fn run_on(&mut self, doc: &mut MockupDocument, page: Option<u64>, command: &str, params: Value) -> Result<Value, String> {
         let person = doc.editor_state();
         if let Some(state) = &self.state {
             doc.restore_editor_state(state).unwrap();
@@ -211,12 +211,12 @@ impl Agent {
         answer
     }
 
-    fn run(&mut self, doc: &mut DesignDocument, command: &str, params: Value) -> Result<Value, String> {
+    fn run(&mut self, doc: &mut MockupDocument, command: &str, params: Value) -> Result<Value, String> {
         self.run_on(doc, None, command, params)
     }
 
     /// Moves layer `id` 50 px to the right.
-    fn moves(&mut self, doc: &mut DesignDocument, id: &Value) -> Result<Value, String> {
+    fn moves(&mut self, doc: &mut MockupDocument, id: &Value) -> Result<Value, String> {
         self.run(doc, "node.transform", json!({ "ids": [format!("shape:{id}")], "dx": 50 }))
     }
 }
@@ -251,7 +251,7 @@ fn a_gesture_held_during_a_save_is_unsaved_until_it_is_written() {
         assert!(doc.begin_interaction("Scrub").unwrap());
         doc.execute("node.set", json!({ "ids": [shape], "props": { "x": 90.0 } })).unwrap();
         let during = save(&mut doc);
-        assert_eq!(x_of(&DesignDocument::open(NAME, &during).unwrap(), &shape), 40.0);
+        assert_eq!(x_of(&MockupDocument::open(NAME, &during).unwrap(), &shape), 40.0);
         assert!(doc.dirty());
         if cancel {
             assert!(doc.cancel_interaction().unwrap());
@@ -261,7 +261,7 @@ fn a_gesture_held_during_a_save_is_unsaved_until_it_is_written() {
         assert!(doc.commit_interaction().unwrap());
         assert!(doc.dirty());
         let after = save(&mut doc);
-        assert_eq!(x_of(&DesignDocument::open(NAME, &after).unwrap(), &shape), 90.0);
+        assert_eq!(x_of(&MockupDocument::open(NAME, &after).unwrap(), &shape), 90.0);
         assert!(!doc.dirty());
     }
 }
@@ -289,12 +289,12 @@ fn what_is_done_while_the_host_writes_the_file_is_unsaved() {
     assert!(doc.dirty());
     doc.mark_saved();
     assert!(doc.dirty(), "the same file again holds no more than it did");
-    assert_eq!(x_of(&DesignDocument::open(NAME, &given).unwrap(), &shape), 40.0);
+    assert_eq!(x_of(&MockupDocument::open(NAME, &given).unwrap(), &shape), 40.0);
     save(&mut doc);
     assert!(!doc.dirty());
 }
 
-/// A copy made for another place (Save as Kition design) is no save of the document.
+/// A copy made for another place (Save as Kition mockup) is no save of the document.
 #[test]
 fn a_copy_made_while_the_host_writes_the_file_counts_for_nothing() {
     let (mut doc, _) = design();
@@ -302,7 +302,7 @@ fn a_copy_made_while_the_host_writes_the_file_counts_for_nothing() {
     doc.save_file(None).unwrap();
     doc.execute("node.set", json!({ "ids": [shape], "props": { "x": 90.0 } })).unwrap();
     let copy = doc.copy_file().unwrap();
-    assert_eq!(x_of(&DesignDocument::open(NAME, &copy).unwrap(), &shape), 90.0);
+    assert_eq!(x_of(&MockupDocument::open(NAME, &copy).unwrap(), &shape), 90.0);
     doc.mark_saved();
     assert!(doc.dirty(), "the file the host wrote was made before the change");
 }
@@ -326,7 +326,7 @@ fn a_picture_arriving_during_an_edit_keeps_the_typing() {
     let picture = png(200);
     doc.execute("file.placeImage", json!({ "data": STANDARD.encode(&picture), "x": 10, "y": 10 })).unwrap();
     let file = save(&mut doc);
-    let mut doc = DesignDocument::open(NAME, &file).unwrap();
+    let mut doc = MockupDocument::open(NAME, &file).unwrap();
     let wanted = doc.wanted_assets();
     assert_eq!(wanted.len(), 1);
     doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
@@ -340,7 +340,7 @@ fn a_picture_arriving_during_an_edit_keeps_the_typing() {
     assert!(doc.dirty());
     assert_eq!(text_in(&save(&mut doc), &id), "one two three");
     // Nothing typed yet: the design is as saved once the bytes are in.
-    let mut doc = DesignDocument::open(NAME, &file).unwrap();
+    let mut doc = MockupDocument::open(NAME, &file).unwrap();
     doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
     assert!(doc.add_asset(&wanted[0], &picture).unwrap());
     assert!(!doc.dirty());
@@ -356,7 +356,7 @@ fn a_picture_arriving_while_a_new_text_is_typed_keeps_the_text() {
     let picture = png(120);
     doc.execute("file.placeImage", json!({ "data": STANDARD.encode(&picture), "x": 10, "y": 10 })).unwrap();
     let file = save(&mut doc);
-    let mut doc = DesignDocument::open(NAME, &file).unwrap();
+    let mut doc = MockupDocument::open(NAME, &file).unwrap();
     let wanted = doc.wanted_assets();
     let before = layers(&doc);
     doc.select_tool("text", 1.0).unwrap();
@@ -374,7 +374,7 @@ fn a_picture_arriving_while_a_new_text_is_typed_keeps_the_text() {
     assert_eq!(characters(&doc, &id), "New text");
     doc.execute("text.edit.end", json!({})).unwrap();
     assert!(doc.wanted_assets().is_empty());
-    let reopened = DesignDocument::open(NAME, &save(&mut doc)).unwrap();
+    let reopened = MockupDocument::open(NAME, &save(&mut doc)).unwrap();
     assert_eq!((characters(&reopened, &id), layers(&reopened)), ("New text".to_owned(), before + 1));
     assert!(doc.undo().unwrap().0);
     assert_eq!(layers(&doc), before, "one step of the person's");
@@ -386,7 +386,7 @@ fn a_picture_arriving_while_the_file_is_written_leaves_it_saved() {
     let (mut doc, _) = design();
     let picture = png(60);
     doc.execute("file.placeImage", json!({ "data": STANDARD.encode(&picture), "x": 10, "y": 10 })).unwrap();
-    let mut doc = DesignDocument::open(NAME, &save(&mut doc)).unwrap();
+    let mut doc = MockupDocument::open(NAME, &save(&mut doc)).unwrap();
     let wanted = doc.wanted_assets();
     rect(&mut doc, 40.0);
     doc.save_file(None).unwrap();
@@ -425,7 +425,7 @@ fn a_change_of_someone_else_during_an_edit_keeps_both() {
         doc.execute("text.edit.end", json!({})).unwrap();
         assert_eq!((characters(&doc, &id), size(&doc, &id), layers(&doc)), ("one two three".to_owned(), 16.0, before + 1));
         assert!(doc.dirty());
-        let reopened = DesignDocument::open(NAME, &save(&mut doc)).unwrap();
+        let reopened = MockupDocument::open(NAME, &save(&mut doc)).unwrap();
         assert_eq!((characters(&reopened, &id), x_of(&reopened, &theirs)), ("one two three".to_owned(), 200.0));
         assert!(doc.undo().unwrap().0);
         assert_eq!((characters(&doc, &id), layers(&doc)), ("one".to_owned(), before + 1), "the typing alone is one step");
@@ -542,11 +542,11 @@ fn a_version_shown_asks_for_its_own_pictures() {
     doc.execute("edit.delete", json!({})).unwrap();
     let file = save(&mut doc);
     let snapshot = doc.snapshot().unwrap();
-    let mut doc = DesignDocument::open_with_kdm_state(NAME, &file, &snapshot, &[]).unwrap();
+    let mut doc = MockupDocument::open_with_kdm_state(NAME, &file, &snapshot, &[]).unwrap();
     assert!(doc.wanted_assets().is_empty(), "the design itself uses no picture");
     doc.execute("version.preview", json!({ "snapshot": old })).unwrap();
     let wanted = doc.wanted_assets();
-    assert_eq!(wanted, [format!("kition-asset:{}", kition_design_format::image_hash(&picture))]);
+    assert_eq!(wanted, [format!("kition-asset:{}", kition_mockup_format::image_hash(&picture))]);
     let (w, h) = (doc.width(), doc.height());
     let blank = doc.render(0.0, 0.0, 1.0, w, h).unwrap();
     assert!(doc.add_asset(&wanted[0], &picture).unwrap(), "what is shown changes");
@@ -583,7 +583,7 @@ fn a_hovered_text_style_is_neither_saved_nor_relayed() {
     doc.execute("text.edit.end", json!({})).unwrap();
     assert!(doc.dirty());
     let after = save(&mut doc);
-    let reopened = DesignDocument::open(NAME, &after).unwrap();
+    let reopened = MockupDocument::open(NAME, &after).unwrap();
     assert_eq!((characters(&reopened, &id), size(&reopened, &id)), ("one two".to_owned(), 16.0));
 }
 
@@ -624,7 +624,7 @@ fn a_change_of_the_text_being_typed_keeps_both() {
         KitTools::text(&mut doc, " three", 1.0).unwrap();
         doc.execute("text.edit.end", json!({})).unwrap();
         assert_eq!((characters(&doc, &id), size(&doc, &id)), ("Big one two three".to_owned(), 40.0));
-        let reopened = DesignDocument::open(NAME, &save(&mut doc)).unwrap();
+        let reopened = MockupDocument::open(NAME, &save(&mut doc)).unwrap();
         assert_eq!((characters(&reopened, &id), size(&reopened, &id)), ("Big one two three".to_owned(), 40.0));
         assert_eq!(name_of(&reopened, &id), "Big one two three", "the name its characters give it");
         assert!(doc.undo().unwrap().0);
@@ -806,7 +806,7 @@ fn an_agents_change_while_a_text_is_typed_is_its_own_step() {
     assert_eq!((steps(&doc, "agent"), steps(&doc, "person")), (2, before + 1));
     send(&mut doc, &mut other);
     assert_eq!((x_of(&other, &shape), characters(&other, &id)), (140.0, "one two".to_owned()), "the others have both");
-    let during = DesignDocument::open(NAME, &save(&mut doc)).unwrap();
+    let during = MockupDocument::open(NAME, &save(&mut doc)).unwrap();
     assert_eq!((x_of(&during, &shape), characters(&during, &id)), (140.0, "one two".to_owned()), "and so has the file");
 
     KitTools::text(&mut doc, " three", 1.0).unwrap();
@@ -950,7 +950,7 @@ fn an_agents_edit_waits_for_a_composition_and_a_drag() {
     doc.execute("text.edit.end", json!({})).unwrap();
 
     doc.execute("select.set", json!({ "ids": [shape] })).unwrap();
-    let (x, y) = doc.area().to_doc(kition_design_geom::Point::new(105.0, 165.0));
+    let (x, y) = doc.area().to_doc(kition_mockup_geom::Point::new(105.0, 165.0));
     for (action, dx) in [(PointerAction::Down, 0.0), (PointerAction::Drag, 20.0), (PointerAction::Drag, 60.0)] {
         let mods = ToolMods::default();
         let at = ToolPointer { action, x: x + dx, y, mods, pressure: 1.0, zoom: 1.0, button: PointerButton::default(), clicks: 1 };
@@ -976,7 +976,7 @@ fn a_version_put_back_while_a_text_is_typed_is_its_own_step() {
     rect(&mut doc, 40.0);
     doc.execute("text.edit.begin", json!({ "id": id, "caret": 3 })).unwrap();
     KitTools::text(&mut doc, " two", 1.0).unwrap();
-    doc.restore_state(&saved, &kition_design_engine::kdm::local_person()).unwrap();
+    doc.restore_state(&saved, &kition_mockup_engine::kdm::local_person()).unwrap();
     assert_eq!((characters(&doc, &id), layers(&doc)), ("one".to_owned(), one));
     doc.execute("text.edit.end", json!({})).unwrap();
     assert!(doc.undo().unwrap().0);

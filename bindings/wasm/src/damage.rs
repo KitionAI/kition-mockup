@@ -2,7 +2,7 @@
 //! area of the page a canvas showing it before the event must draw again, so a drag repaints the
 //! dragged layer's old and new places instead of the whole view.
 //! It is found by comparing what the canvas draws before and after the event
-//! ([`kition_design_render::changed_area`]), so it holds for every tool, auto layout and instances
+//! ([`kition_mockup_render::changed_area`]), so it holds for every tool, auto layout and instances
 //! included; anything else that changes how the page draws (another page, outline mode, the focus
 //! view, new fonts, the document frame moving) repaints everything, and so does every edit in
 //! outline mode. A patch of a curved edge cut by the area's border can differ from the whole
@@ -12,10 +12,10 @@
 
 use std::sync::Arc;
 
-use kition_design_doc::{Document, NodeId};
 use kition_kit::tools::ToolDamage;
+use kition_mockup_doc::{Document, NodeId};
 
-use crate::{Area, DesignDocument};
+use crate::{Area, MockupDocument};
 
 /// What the canvas draws ([`crate::render`]): the document as shown (with the text being
 /// composed), its page and frame, and the view options that change pixels.
@@ -38,11 +38,11 @@ struct Look {
     fonts: u64,
 }
 
-impl DesignDocument {
+impl MockupDocument {
     /// What the canvas draws now; none without a document.
     pub(crate) fn shown(&self) -> Option<Shown> {
         let ds = self.session.ds().ok()?;
-        let doc = match kition_design_engine::textedit::preedit_doc(&self.session) {
+        let doc = match kition_mockup_engine::textedit::preedit_doc(&self.session) {
             Some((doc, _, _)) => Arc::new(doc),
             None => ds.doc.clone(),
         };
@@ -52,7 +52,7 @@ impl DesignDocument {
             bounds: ds.view.outline_bounds,
             outlined: if ds.view.outlines_selection { ds.selection.clone() } else { Vec::new() },
             solo: ds.focused(),
-            fonts: kition_design_text::layout_generation(),
+            fonts: kition_mockup_text::layout_generation(),
         };
         Some(Shown { doc, page: ds.page, area: self.area(), revision: ds.revision, look })
     }
@@ -77,7 +77,7 @@ fn between(before: &Shown, after: &Shown, zoom: f64) -> Option<ToolDamage> {
     }
     let zoom = if zoom.is_finite() && zoom > 0.0 { zoom } else { 1.0 };
     let changed =
-        if Arc::ptr_eq(&before.doc, &after.doc) { None } else { kition_design_render::changed_area(&before.doc, &after.doc, after.page, zoom)? };
+        if Arc::ptr_eq(&before.doc, &after.doc) { None } else { kition_mockup_render::changed_area(&before.doc, &after.doc, after.page, zoom)? };
     let Some(r) = changed else {
         // No pixel changed (a click that only selects): the smallest area, next to nothing to draw.
         return Some(ToolDamage { x0: 0.0, y0: 0.0, x1: 1.0, y1: 1.0 });

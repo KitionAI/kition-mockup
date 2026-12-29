@@ -116,25 +116,25 @@ fn setup(f: &Fixture, form: &str) -> Value {
             .clone();
         d.execute("component.addProperty", json!({"id":f.component,"name":"Swap","kind":"instanceSwap","default":mains[1]})).unwrap();
         let nodes = if form == "property-ref" { mains.clone() } else { vec![before, json!(f.instance), after] };
-        let gap = d.session().doc().unwrap().index_in_parent(kition_design_doc::NodeId(f.instance)).unwrap();
-        let source = d.session().doc().unwrap().get(kition_design_doc::NodeId(f.destination)).unwrap().children[0].0;
+        let gap = d.session().doc().unwrap().index_in_parent(kition_mockup_doc::NodeId(f.instance)).unwrap();
+        let source = d.session().doc().unwrap().get(kition_mockup_doc::NodeId(f.destination)).unwrap().children[0].0;
         json!({"nodes":nodes,"mains":mains,"references":references,"variables":variables,"collections":collections,"styles":styles,"alias":alias,"gap":gap,"source":source})
     })
 }
 
 fn change_file(f: &Fixture, s: &Value, form: &str, change: &str, side: usize) {
-    fn raw(d: &mut DesignDocument, edit: impl FnOnce(&mut kition_design_doc::Document)) {
-        let mut file = kition_design_format::load_with_kdm_state(&d.save_file(None).unwrap()).unwrap();
+    fn raw(d: &mut MockupDocument, edit: impl FnOnce(&mut kition_mockup_doc::Document)) {
+        let mut file = kition_mockup_format::load_with_kdm_state(&d.save_file(None).unwrap()).unwrap();
         edit(&mut file.doc);
-        let bytes = kition_design_format::save_edited(&file).unwrap();
-        *d = DesignDocument::open(FILE, &bytes).unwrap();
+        let bytes = kition_mockup_format::save_edited(&file).unwrap();
+        *d = MockupDocument::open(FILE, &bytes).unwrap();
     }
     rewrite(f, |d| {
         let node = &s["nodes"][side];
         let var = &s["variables"][side];
         let style = &s["styles"][side];
         let resource = matches!(form, "name" | "alias" | "style-name");
-        let run = |d: &mut DesignDocument, cmd: &str, p: Value| d.execute(cmd, p).unwrap_or_else(|e| panic!("{form}/{change}/{side}: {cmd}: {e}"));
+        let run = |d: &mut MockupDocument, cmd: &str, p: Value| d.execute(cmd, p).unwrap_or_else(|e| panic!("{form}/{change}/{side}: {cmd}: {e}"));
         match change {
             "same" | "other" | "rename" | "swap-names" if resource => {
                 if form == "style-name" {

@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use kition_design_doc::{Document, NodeId};
+use kition_mockup_doc::{Document, NodeId};
 
 use crate::change::{Change, Prop};
 use crate::history::{BACK, BatchKind, FWD, Notice, Step, Touches};

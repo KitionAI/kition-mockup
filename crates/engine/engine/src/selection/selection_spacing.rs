@@ -1,7 +1,7 @@
 //! Smart-selection spacing in page coordinates. Tracks contain aligned siblings (columns for
 //! horizontal spacing, rows for vertical spacing); moving a track preserves its internal layout.
-use kition_design_doc::{Document, NodeId, NodeKind};
-use kition_design_geom::Rect;
+use kition_mockup_doc::{Document, NodeId, NodeKind};
+use kition_mockup_geom::Rect;
 
 const EPS: f64 = 0.01;
 

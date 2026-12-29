@@ -2,8 +2,8 @@
 //! respond), device finishes and custom device sizes: the settings through `proto.settings`, saved
 //! in the file, and [`respond`] on a document.
 
-use kition_design_doc::proto::PrototypeSettings;
-use kition_design_doc::{Document, NodeId, NodeKind};
+use kition_mockup_doc::proto::PrototypeSettings;
+use kition_mockup_doc::{Document, NodeId, NodeKind};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -117,8 +117,8 @@ fn settings_are_saved_and_old_files_read_as_before() {
     ex(&mut s, "proto.settings", json!({"device": "Android Compact", "finish": "Green", "responsive": true}));
     ex(&mut s, "proto.settings", json!({"width": 800, "height": 600}));
     ex(&mut s, "proto.settings", json!({"device": "Android Compact", "finish": "Green"}));
-    let bytes = kition_design_format::save_bytes(s.doc().unwrap()).unwrap();
-    let (doc, _) = kition_design_format::load_bytes(&bytes).unwrap();
+    let bytes = kition_mockup_format::save_bytes(s.doc().unwrap()).unwrap();
+    let (doc, _) = kition_mockup_format::load_bytes(&bytes).unwrap();
     let NodeKind::Page { prototype, .. } = &doc.node(doc.pages[0]).unwrap().kind else { panic!("not a page") };
     assert_eq!(prototype, &settings(&s));
     assert!(prototype.responsive);

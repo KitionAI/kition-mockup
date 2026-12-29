@@ -1,7 +1,7 @@
 //! Image paints: adjustment presets, built in and saved in the file.
 
-use kition_design_color::{ImageFilters, PaintKind};
-use kition_design_doc::{Document, ImagePreset};
+use kition_mockup_color::{ImageFilters, PaintKind};
+use kition_mockup_doc::{Document, ImagePreset};
 use serde_json::{Value, json};
 
 use super::{CommandSpec, ok};

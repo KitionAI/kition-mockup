@@ -1,16 +1,16 @@
 //! A file that does not open beside the KDM state a host stored for it: the stored state stands in
-//! only for the file it was stored with. A file a newer Kition Design wrote, or one changed since,
+//! only for the file it was stored with. A file a newer Kition Mockup wrote, or one changed since,
 //! is refused with the reason, so nothing is saved over it (regressions/issue-newer-file-kept).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use std::io::{Read, Write};
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_mockup_kit::MockupDocument;
 use serde_json::json;
 
-const FILE: &str = "Shared.kdesign";
+const FILE: &str = "Shared.kmockup";
 
 /// `file` with entry `name` written as `change` makes it.
 fn with_entry(file: &[u8], name: &str, change: impl Fn(Vec<u8>) -> Vec<u8>) -> Vec<u8> {
@@ -29,13 +29,13 @@ fn with_entry(file: &[u8], name: &str, change: impl Fn(Vec<u8>) -> Vec<u8>) -> V
 
 /// A saved design: its file, and the KDM state a host stored with it.
 fn stored() -> (Vec<u8>, Vec<u8>, Vec<u8>) {
-    let mut doc = DesignDocument::create(FILE, 400, 300).unwrap();
+    let mut doc = MockupDocument::create(FILE, 400, 300).unwrap();
     doc.execute("shape.rectangle", json!({ "x": 20, "y": 20, "width": 30, "height": 30 })).unwrap();
     let file = doc.save_file(None).unwrap();
     (file, doc.snapshot().unwrap(), doc.blobs().unwrap())
 }
 
-fn refusal(opened: Result<DesignDocument, String>) -> String {
+fn refusal(opened: Result<MockupDocument, String>) -> String {
     match opened {
         Ok(_) => panic!("the stored state stands in for a file that is not its own"),
         Err(error) => error,
@@ -54,14 +54,14 @@ fn a_file_a_newer_design_wrote_is_refused_as_that() {
         });
         // The first reading says so, and the file is not read again to find out.
         let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &newer);
-        let read = kition_design_engine::Session::empty().execute("file.open", &json!({ "name": FILE, "data": data }));
-        assert!(matches!(read, Err(kition_design_engine::EngineError::NewerFile(_))), "{entry}: {read:?}");
+        let read = kition_mockup_engine::Session::empty().execute("file.open", &json!({ "name": FILE, "data": data }));
+        assert!(matches!(read, Err(kition_mockup_engine::EngineError::NewerFile(_))), "{entry}: {read:?}");
         for unchanged in [false, true] {
-            let error = refusal(DesignDocument::open_with_kdm_state_keeping(FILE, &newer, &snapshot, &blobs, unchanged));
-            assert!(error.contains("newer Kition Design"), "{entry}, unchanged {unchanged}: {error}");
+            let error = refusal(MockupDocument::open_with_kdm_state_keeping(FILE, &newer, &snapshot, &blobs, unchanged));
+            assert!(error.contains("newer Kition Mockup"), "{entry}, unchanged {unchanged}: {error}");
         }
-        let error = refusal(DesignDocument::open_with_kdm_state(FILE, &newer, &snapshot, &blobs));
-        assert!(error.contains("newer Kition Design"), "{entry}: {error}");
+        let error = refusal(MockupDocument::open_with_kdm_state(FILE, &newer, &snapshot, &blobs));
+        assert!(error.contains("newer Kition Mockup"), "{entry}: {error}");
     }
 }
 
@@ -69,10 +69,10 @@ fn a_file_a_newer_design_wrote_is_refused_as_that() {
 fn a_file_changed_since_that_does_not_open_is_refused() {
     let (file, snapshot, blobs) = stored();
     let damaged = with_entry(&file, "content.json", |_| b"not json".to_vec());
-    let alone = DesignDocument::open(FILE, &damaged).err().unwrap();
-    let error = refusal(DesignDocument::open_with_kdm_state_keeping(FILE, &damaged, &snapshot, &blobs, false));
+    let alone = MockupDocument::open(FILE, &damaged).err().unwrap();
+    let error = refusal(MockupDocument::open_with_kdm_state_keeping(FILE, &damaged, &snapshot, &blobs, false));
     assert_eq!(error, alone, "the reason is the file's own");
     // The file the state was stored with: the state holds what the damaged file had.
-    let doc = DesignDocument::open_with_kdm_state_keeping(FILE, &damaged, &snapshot, &blobs, true).unwrap();
-    assert_eq!(doc.inspect().unwrap()["layers"], DesignDocument::open(FILE, &file).unwrap().inspect().unwrap()["layers"]);
+    let doc = MockupDocument::open_with_kdm_state_keeping(FILE, &damaged, &snapshot, &blobs, true).unwrap();
+    assert_eq!(doc.inspect().unwrap()["layers"], MockupDocument::open(FILE, &file).unwrap().inspect().unwrap()["layers"]);
 }

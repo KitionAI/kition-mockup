@@ -12,8 +12,8 @@
 
 use std::collections::BTreeSet;
 
-use kition_design_doc::{Document, Node, NodeId, NodeKind, StyleKind, Variable, VariableValue};
-use kition_design_engine::cmd::lists::{BoundList, list_binding};
+use kition_mockup_doc::{Document, Node, NodeId, NodeKind, StyleKind, Variable, VariableValue};
+use kition_mockup_engine::cmd::lists::{BoundList, list_binding};
 use serde_json::{Value, json};
 
 use super::Rest;
@@ -125,7 +125,7 @@ impl<'r, 'a> Hold<'r, 'a> {
     }
 
     /// A variable and what resolving it reads: its collection's modes, the variables it aliases
-    /// and inherits from (`kition_design_doc` `Variables::resolve`).
+    /// and inherits from (`kition_mockup_doc` `Variables::resolve`).
     fn chain(&mut self, key: &str) {
         let doc = self.doc;
         let mut pending = vec![key.to_owned()];
@@ -149,7 +149,7 @@ impl<'r, 'a> Hold<'r, 'a> {
     }
 
     /// The modes `node` resolves variables in: its own, its ancestors' and an instance's main's
-    /// (`kition_design_doc` `Document::modes_for`, `inherited_modes`).
+    /// (`kition_mockup_doc` `Document::modes_for`, `inherited_modes`).
     fn modes(&mut self, node: NodeId) {
         let doc = self.doc;
         self.layer(node, &["bindings.varModes"], true);
@@ -315,7 +315,7 @@ fn register(key: &str) -> &'static str {
 }
 
 /// Whether resolving `variable` on `node` (in its modes) passes a variable and mode `at` takes:
-/// `at(variable, mode, the layer chose the mode)` (`kition_design_doc` `Variables::resolve`).
+/// `at(variable, mode, the layer chose the mode)` (`kition_mockup_doc` `Variables::resolve`).
 fn resolves(doc: &Document, node: NodeId, variable: &str, at: &dyn Fn(&Variable, &str, bool) -> bool) -> bool {
     let modes = doc.modes_for(node);
     let mut key = variable.to_owned();
@@ -1095,7 +1095,7 @@ fn import(h: &mut Hold<'_, '_>, params: &Value) {
         Some(Value::String(s)) => serde_json::from_str(s).ok(),
         other => other.cloned(),
     };
-    let Some((src, _)) = given.as_ref().and_then(kition_design_format::rest::read_variables) else { return };
+    let Some((src, _)) = given.as_ref().and_then(kition_mockup_format::rest::read_variables) else { return };
     // Matching is repeated after reload, including names that no longer match. The pinned SDK
     // cannot replay member-name selectors over object lists or scoped derived queries.
     h.need("design", &["~variableNames"], false);
@@ -1105,7 +1105,7 @@ fn import(h: &mut Hold<'_, '_>, params: &Value) {
             .variables
             .collections
             .iter()
-            .find(|x| x.name == c.name && x.extends.is_none() && !kition_design_engine::library::is_remote_collection(doc, &x.id))
+            .find(|x| x.name == c.name && x.extends.is_none() && !kition_mockup_engine::library::is_remote_collection(doc, &x.id))
         else {
             continue;
         };

@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-merge-repair-reads-text
-feature: design.collab.containers
+feature: mockup.collab.containers
 intent: >-
   The repair of a merged draft reads text (V12 copies the kept component copy's text), and a
   transaction could not read text, so the repair ran as a separate `system` step after the merge:
@@ -13,12 +13,12 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design, alignment with kition-sdk
+  from: Kition Mockup, alignment with kition-sdk
   license: owned
 input: []
 steps:
   - cargo-test:
-      package: kition-design-kit
+      package: kition-mockup-kit
       test: libraries
 expected:
   - actual: out:cargo-test

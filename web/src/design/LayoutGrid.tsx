@@ -5,7 +5,7 @@
  */
 import { useState } from 'react'
 import { dispatchUiRequests } from '../kit/requests'
-import { useDesignKit } from '../kit/hooks'
+import { useMockupKit } from '../kit/hooks'
 import { IconButton, MenuSelect, NumberField, TextInput } from '@kition/tessera/ui'
 import { committed, DROPDOWN, fieldProps, SectionHeader } from '../ui'
 import { useCommandField, useDesign } from './hooks'
@@ -27,7 +27,7 @@ const DEFAULTS: Record<LayoutGrid['kind'], LayoutGrid> = {
 const autoCount = (g: LayoutGrid) => g.count === 0 && g.align !== 'stretch'
 
 export function LayoutGridSection() {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const { nodes, ids } = useDesign()
   const [, redraw] = useState(0)
   if (!nodes.length || !nodes.every(isFrameLike)) return null
@@ -38,14 +38,14 @@ export function LayoutGridSection() {
   const write = (next: LayoutGrid[]) => void run('node.set', { ids, props: { grids: next } })
   const change = (i: number, f: (g: LayoutGrid) => LayoutGrid) => (list ? list.map((g, k) => (k === i ? f(g) : g)) : [])
   return (
-    <div data-testid="design-design-grids">
+    <div data-testid="mockup-design-grids">
       <SectionHeader
         title={t('Layout grid')}
         dim={empty}
         dimAction={1}
         actions={[
-          { icon: StylesIcon, label: t('Styles'), onClick: () => dispatchUiRequests([{ kind: 'stylePicker.open', data: { ids, slot: 'grid' } }]), testId: 'design-design-grid-styles' },
-          { icon: PlusIcon, label: t('Add layout grid'), onClick: () => void run('grid.add', { ids }), testId: 'design-design-grid-add' },
+          { icon: StylesIcon, label: t('Styles'), onClick: () => dispatchUiRequests([{ kind: 'stylePicker.open', data: { ids, slot: 'grid' } }]), testId: 'mockup-design-grid-styles' },
+          { icon: PlusIcon, label: t('Add layout grid'), onClick: () => void run('grid.add', { ids }), testId: 'mockup-design-grid-add' },
         ]}
       />
       {(list ?? [])
@@ -66,10 +66,10 @@ export function LayoutGridSection() {
                   else openGrids.add(i)
                   redraw((v) => v + 1)
                 }}
-                data-testid={`design-design-grid-${i}-settings`}
+                data-testid={`mockup-design-grid-${i}-settings`}
                 tooltip="none"
               />
-              <span className="design-d-grow">
+              <span className="mockup-d-grow">
                 <MenuSelect
                   {...DROPDOWN}
                   checks={false}
@@ -79,10 +79,10 @@ export function LayoutGridSection() {
                   menuWidth={220}
                   label={t('Layout grid')}
                   onChange={(kind) => write(change(i, () => DEFAULTS[kind]))}
-                  testId={`design-design-grid-${i}-kind`}
+                  testId={`mockup-design-grid-${i}-kind`}
                 />
               </span>
-              <IconButton size="2xs" icon={!g.hidden ? EyeIcon : EyeOffIcon} label={t('Toggle')} data-tip={t('Toggle')} onClick={() => write(change(i, (x) => ({ ...x, hidden: !x.hidden })))} data-testid={`design-design-grid-${i}-visible`} tooltip="none" />
+              <IconButton size="2xs" icon={!g.hidden ? EyeIcon : EyeOffIcon} label={t('Toggle')} data-tip={t('Toggle')} onClick={() => write(change(i, (x) => ({ ...x, hidden: !x.hidden })))} data-testid={`mockup-design-grid-${i}-visible`} tooltip="none" />
               <IconButton
                 size="2xs"
                 icon={MinusIcon}
@@ -92,7 +92,7 @@ export function LayoutGridSection() {
                   void run('grid.remove', { ids, index: i })
                   openGrids.delete(i)
                 }}
-                data-testid={`design-design-grid-${i}-remove`}
+                data-testid={`mockup-design-grid-${i}-remove`}
                 tooltip="none"
               />
             </Line>
@@ -104,7 +104,7 @@ export function LayoutGridSection() {
 }
 
 function GridSettings({ list, index, grid: g }: { list: LayoutGrid[]; index: number; grid: LayoutGrid }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const { nodes, ids } = useDesign()
   const set = (f: (x: LayoutGrid) => LayoutGrid) => ({ command: 'node.set', params: { ids, props: { grids: list.map((x, k) => (k === index ? f(x) : x)) } } })
   const apply = (f: (x: LayoutGrid) => LayoutGrid) => {
@@ -116,13 +116,13 @@ function GridSettings({ list, index, grid: g }: { list: LayoutGrid[]; index: num
   const gutter = useCommandField((v) => set((x) => ({ ...x, gutter: Math.max(0, v) })))
   const count = useCommandField((v) => set((x) => ({ ...x, count: Math.round(Math.min(1000, Math.max(x.align === 'stretch' ? 1 : 0, v))) })))
   const alpha = useCommandField((v) => set((x) => ({ ...x, color: colorJson({ ...(readColor(x.color) ?? BLACK), a: Math.min(1, Math.max(0, v / 100)) }) })))
-  const field = (name: string, value: number, actions: typeof size) => <BindableField ids={ids} nodes={nodes} field={`layoutGrids/${index}/${name}`} {...fieldProps(value)} label={t(name)} lead={false} width={COL} {...actions} testId={`design-design-grid-${index}-${name}`} />
+  const field = (name: string, value: number, actions: typeof size) => <BindableField ids={ids} nodes={nodes} field={`layoutGrids/${index}/${name}`} {...fieldProps(value)} label={t(name)} lead={false} width={COL} {...actions} testId={`mockup-design-grid-${index}-${name}`} />
   const cols = g.kind === 'columns'
   const names = cols ? ['Stretch', 'Left', 'Center', 'Right'] : ['Stretch', 'Top', 'Center', 'Bottom']
   const aligns = ['stretch', 'min', 'center', 'max'] as const
   const span = cols ? t('Width') : t('Height')
   return (
-    <div data-testid={`design-design-grid-${index}-panel`}>
+    <div data-testid={`mockup-design-grid-${index}-panel`}>
       {g.kind === 'grid' ? (
         <>
           <Sub a={t('Size')} />
@@ -132,7 +132,7 @@ function GridSettings({ list, index, grid: g }: { list: LayoutGrid[]; index: num
         <>
           <Sub a={t('Count')} b={t('Type')} />
           <Line>
-            <BindableField ids={ids} nodes={nodes} field={`layoutGrids/${index}/count`} {...fieldProps(autoCount(g) ? null : Math.max(1, g.count), { precision: 0 })} placeholder={g.align === 'stretch' ? '' : t('Auto')} label={t('Count')} lead={false} width={COL} {...count} testId={`design-design-grid-${index}-count`} />
+            <BindableField ids={ids} nodes={nodes} field={`layoutGrids/${index}/count`} {...fieldProps(autoCount(g) ? null : Math.max(1, g.count), { precision: 0 })} placeholder={g.align === 'stretch' ? '' : t('Auto')} label={t('Count')} lead={false} width={COL} {...count} testId={`mockup-design-grid-${index}-count`} />
             <MenuSelect
               {...DROPDOWN}
               value={aligns.includes(g.align) ? g.align : 'stretch'}
@@ -140,7 +140,7 @@ function GridSettings({ list, index, grid: g }: { list: LayoutGrid[]; index: num
               width={COL}
               label={t('Type')}
               onChange={(a) => apply((x) => ({ ...x, align: a, size: a !== 'stretch' && !(x.size > 0) ? 60 : x.size, count: a === 'stretch' ? Math.max(1, x.count) : x.count }))}
-              testId={`design-design-grid-${index}-align`}
+              testId={`mockup-design-grid-${index}-align`}
             />
           </Line>
           {g.align === 'stretch' ? (
@@ -176,7 +176,7 @@ function GridSettings({ list, index, grid: g }: { list: LayoutGrid[]; index: num
       )}
       <Sub a={t('Color')} />
       <Line>
-        <span className="design-d-swatch design-d-swatch-16" style={{ ['--swatch' as string]: 'transparent', backgroundImage: `linear-gradient(to right, #${hexOf(g.color)} 50%, ${cssColor(readColor(g.color) ?? BLACK)} 50%), repeating-conic-gradient(#d9d9d9 0 25%, #ffffff 0 50%)`, backgroundSize: 'auto, 6px 6px' }} />
+        <span className="mockup-d-swatch mockup-d-swatch-16" style={{ ['--swatch' as string]: 'transparent', backgroundImage: `linear-gradient(to right, #${hexOf(g.color)} 50%, ${cssColor(readColor(g.color) ?? BLACK)} 50%), repeating-conic-gradient(#d9d9d9 0 25%, #ffffff 0 50%)`, backgroundSize: 'auto, 6px 6px' }} />
         <TextInput
           size="2xs"
           value={hexOf(g.color)}
@@ -186,11 +186,11 @@ function GridSettings({ list, index, grid: g }: { list: LayoutGrid[]; index: num
             const c = parseHex(text)
             if (c) apply((x) => ({ ...x, color: colorJson({ ...c, a: alphaOf(x.color) }) }))
           }}
-          data-testid={`design-design-grid-${index}-hex`}
+          data-testid={`mockup-design-grid-${index}-hex`}
           mode="property"
           onDone={fieldDone}
         />
-        <NumberField {...fieldProps(Math.round(alphaOf(g.color) * 100), { suffix: '%' })} label={t('Opacity')} lead={false} width={56} min={0} max={100} {...alpha} testId={`design-design-grid-${index}-alpha`} />
+        <NumberField {...fieldProps(Math.round(alphaOf(g.color) * 100), { suffix: '%' })} label={t('Opacity')} lead={false} width={56} min={0} max={100} {...alpha} testId={`mockup-design-grid-${index}-alpha`} />
       </Line>
     </div>
   )

@@ -5,7 +5,7 @@
  * (`variable.setMode`). Library collections come under their library's name; choosing a mode of
  * one this file does not use yet copies it in (`library.setVariableMode`).
  */
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { MenuSelect } from '@kition/tessera/ui'
 import { DROPDOWN, SectionHeader, Separator } from '../ui'
 import { useDesign } from './hooks'
@@ -20,12 +20,12 @@ type ModeRow = { collection: string | null; key: string | null; name: string; li
 type ModeRows = { show: boolean; rows: ModeRow[] }
 
 export function VariableModesSection() {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const { ids } = useDesign()
   const answer = useQuery<ModeRows>('variable.modeRows', { ids })
   if (!answer?.show) return null
   return (
-    <div data-testid="design-design-variable-modes">
+    <div data-testid="mockup-design-variable-modes">
       <SectionHeader title={t('Variable modes')} />
       {answer.rows.map((row, i) => {
         const auto = t('Auto ({mode})', { mode: row.inherited?.name ?? '' })
@@ -39,7 +39,7 @@ export function VariableModesSection() {
           <div key={`${row.library?.id ?? ''}/${row.key ?? row.collection ?? row.name}`}>
             {heading}
             <Line>
-              <span className="design-d-mode-name" data-tip={row.library ? t('{name} (from {library})', { name: row.name, library: row.library.name }) : row.name}>
+              <span className="mockup-d-mode-name" data-tip={row.library ? t('{name} (from {library})', { name: row.name, library: row.library.name }) : row.name}>
                 {row.name}
               </span>
               <MenuSelect
@@ -47,14 +47,14 @@ export function VariableModesSection() {
                 value={row.mixed ? null : (row.own !== null && row.modes.some((m) => m.id === row.own) ? row.own : AUTO)}
                 mixed={row.mixed}
                 options={[
-                  { value: AUTO, label: auto, testId: `design-design-mode-${row.name}-auto` },
+                  { value: AUTO, label: auto, testId: `mockup-design-mode-${row.name}-auto` },
                   { separator: true },
-                  ...row.modes.map((mode) => ({ value: mode.id, label: mode.name, testId: `design-design-mode-${row.name}-${mode.name}` })),
+                  ...row.modes.map((mode) => ({ value: mode.id, label: mode.name, testId: `mockup-design-mode-${row.name}-${mode.name}` })),
                 ]}
-                width="calc(var(--design-col) * 1.3)"
+                width="calc(var(--mockup-col) * 1.3)"
                 menuWidth={180}
                 label={row.name}
-                testId={`design-design-mode-${row.name}`}
+                testId={`mockup-design-mode-${row.name}`}
                 onChange={(mode) => set(mode === AUTO ? null : mode)}
               />
             </Line>

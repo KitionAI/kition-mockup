@@ -1,6 +1,6 @@
 //! The agent's drafts without an open editor (KHP A12 to A15; kition-kits `drafts.rs`, the path
 //! `kition mcp` and `kition gateway` take): `kit.json` declares `agent.drafts`, so the kit offers
-//! the draft tools, and the `kition-design` executable holds the draft over the Kit Process
+//! the draft tools, and the `kition-mockup` executable holds the draft over the Kit Process
 //! Protocol. The draft forks from the file's KDM state (`model.export`, then `model.open`), takes
 //! the agent's commands while the file stays as it was, is compared object by object
 //! (`model.describe`) with both sides drawn, and is merged (`model.save` of the draft) or
@@ -9,14 +9,14 @@
 
 use std::path::PathBuf;
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kits::tools::{self, CallOptions};
 use kition_kits::{KitDefinition, KitManager, drafts};
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
 const ME: &str = "agent-me";
-const FILE: &str = "App.kdesign";
+const FILE: &str = "App.kmockup";
 
 fn kit() -> &'static KitDefinition {
     KitDefinition::from_manifest_text(include_str!("../../../kit.json")).unwrap()
@@ -24,7 +24,7 @@ fn kit() -> &'static KitDefinition {
 
 /// A design with pages `Home` and `Second`, saved with the person on `Home`.
 fn design() -> Vec<u8> {
-    let mut doc = DesignDocument::create(FILE, 800, 600).unwrap();
+    let mut doc = MockupDocument::create(FILE, 800, 600).unwrap();
     let home = doc.inspect().unwrap()["pages"][0]["id"].as_u64().unwrap();
     doc.execute("page.rename", json!({ "id": home, "name": "Home" })).unwrap();
     doc.execute("page.add", json!({ "name": "Second" })).unwrap();
@@ -34,7 +34,7 @@ fn design() -> Vec<u8> {
 
 /// The pages' names, by id, as a new engine reads `bytes`.
 fn page_names(bytes: &[u8]) -> Vec<(u64, String)> {
-    let inspected = DesignDocument::open(FILE, bytes).unwrap().inspect().unwrap();
+    let inspected = MockupDocument::open(FILE, bytes).unwrap().inspect().unwrap();
     inspected["pages"].as_array().unwrap().iter().map(|page| (page["id"].as_u64().unwrap(), page["name"].as_str().unwrap().to_owned())).collect()
 }
 
@@ -56,7 +56,7 @@ impl Drafts {
     fn new() -> Self {
         let workspace = tempfile::tempdir().unwrap();
         std::fs::write(workspace.path().join(FILE), design()).unwrap();
-        let kits = KitManager::new(Some(workspace.path().to_path_buf()), vec![(kit(), Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-design"))))])
+        let kits = KitManager::new(Some(workspace.path().to_path_buf()), vec![(kit(), Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-mockup"))))])
             .with_headless_drafts();
         Self { kits, workspace }
     }
@@ -67,10 +67,10 @@ impl Drafts {
 
     async fn ok(&self, action: &str, mut input: Value) -> Value {
         input["path"] = json!(FILE);
-        match tools::call_as(&self.kits, &format!("design_{action}"), &input, CallOptions::default(), ME).await {
+        match tools::call_as(&self.kits, &format!("mockup_{action}"), &input, CallOptions::default(), ME).await {
             Some(Ok(output)) => output.output,
-            Some(Err(error)) => panic!("design_{action}: {}", error.structured()),
-            None => panic!("design_{action} is no tool"),
+            Some(Err(error)) => panic!("mockup_{action}: {}", error.structured()),
+            None => panic!("mockup_{action} is no tool"),
         }
     }
 
@@ -80,13 +80,13 @@ impl Drafts {
             .await
     }
 
-    /// The page names `design_inspect` lists, of the draft or of the file.
+    /// The page names `mockup_inspect` lists, of the draft or of the file.
     async fn inspected_names(&self, draft: bool) -> Vec<(u64, String)> {
         let seen = self.ok("inspect", json!({ "draft": draft })).await;
         let pages = seen["details"]["pages"].as_array().unwrap_or_else(|| panic!("pages: {seen}"));
         pages
             .iter()
-            .map(|page| (kition_design_kdm::text_node(page["id"].as_str().unwrap()).unwrap().0, page["name"].as_str().unwrap().to_owned()))
+            .map(|page| (kition_mockup_kdm::text_node(page["id"].as_str().unwrap()).unwrap().0, page["name"].as_str().unwrap().to_owned()))
             .collect()
     }
 
@@ -98,7 +98,7 @@ impl Drafts {
 #[test]
 fn the_kit_offers_the_draft_tools() {
     let names = tools::tool_names(kit());
-    for tool in ["design_draft_ready", "design_draft_reopen"] {
+    for tool in ["mockup_draft_ready", "mockup_draft_reopen"] {
         assert!(names.iter().any(|name| name == tool), "{tool} in {names:?}");
     }
 }
@@ -160,7 +160,7 @@ async fn a_draft_forks_compares_merges_and_discards_through_the_headless_kit() {
 
     // A draft whose file another program changed since it forked is not merged over that change.
     f.rename_in_draft(home, "Late").await;
-    let mut colleague = DesignDocument::open(FILE, &f.file()).unwrap();
+    let mut colleague = MockupDocument::open(FILE, &f.file()).unwrap();
     colleague.execute("page.rename", json!({ "id": second, "name": "Theirs" })).unwrap();
     std::fs::write(f.workspace.path().join(FILE), colleague.save_file(Some(FILE)).unwrap()).unwrap();
     let changed = f.file();

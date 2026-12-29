@@ -1,23 +1,23 @@
-//! Kition Design as the performance mode drives it (kition-sdk `kition-convergence`, `KitAdapter`):
-//! KDM states are `DesignDocument`s edited through the engine's own commands.
+//! Kition Mockup as the performance mode drives it (kition-sdk `kition-convergence`, `KitAdapter`):
+//! KDM states are `MockupDocument`s edited through the engine's own commands.
 
 #![allow(dead_code, clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use std::sync::Arc;
 
 use kition_convergence::{Blobs, KitAdapter, Result, Rng, Script};
-use kition_design_doc::{Document, NodeId, NodeKind};
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::session::MemoryBlobs;
+use kition_mockup_doc::{Document, NodeId, NodeKind};
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
-pub const NAME: &str = "Design.kdesign";
+pub const NAME: &str = "Design.kmockup";
 
 /// The library files every KDM state is lent (synthetic: one component each), for the random
 /// edits that add and remove library links (`Design.libraries`) and place their components (the
 /// library store `Design.libraryStore` and the records `Design.libraryCopies`).
-pub const LIBRARIES: &[&str] = &["libraries/Buttons.kdesign", "libraries/Icons.kdesign"];
+pub const LIBRARIES: &[&str] = &["libraries/Buttons.kmockup", "libraries/Icons.kmockup"];
 
 fn library_files() -> &'static [Vec<u8>] {
     static FILES: std::sync::OnceLock<Vec<Vec<u8>>> = std::sync::OnceLock::new();
@@ -25,27 +25,27 @@ fn library_files() -> &'static [Vec<u8>] {
         LIBRARIES
             .iter()
             .map(|path| {
-                let name = path.trim_start_matches("libraries/").trim_end_matches(".kdesign");
-                let mut s = kition_design_engine::Session::with_document(Document::new(name));
-                let run = |s: &mut kition_design_engine::Session, cmd: &str, p: Value| s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd}: {e}"));
+                let name = path.trim_start_matches("libraries/").trim_end_matches(".kmockup");
+                let mut s = kition_mockup_engine::Session::with_document(Document::new(name));
+                let run = |s: &mut kition_mockup_engine::Session, cmd: &str, p: Value| s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd}: {e}"));
                 let f = run(&mut s, "frame.add", json!({ "x": 0, "y": 0, "width": 40, "height": 40, "name": name }))["id"].clone();
                 run(&mut s, "component.add", json!({ "ids": [f] }));
                 run(&mut s, "library.publish", json!({}));
-                kition_design_format::save_bytes(s.doc().unwrap()).unwrap()
+                kition_mockup_format::save_bytes(s.doc().unwrap()).unwrap()
             })
             .collect()
     })
 }
 
 /// Lends every KDM state the same library files, as an editor lends what it read from the host.
-fn lend_libraries(d: &mut DesignDocument) -> Result<()> {
+fn lend_libraries(d: &mut MockupDocument) -> Result<()> {
     for (path, bytes) in LIBRARIES.iter().zip(library_files()) {
         d.lend_library(path, Some(bytes)).map_err(err)?;
     }
     Ok(())
 }
 
-pub struct DesignKit;
+pub struct MockupKit;
 
 fn err(error: impl std::fmt::Display) -> String {
     error.to_string()
@@ -55,13 +55,13 @@ fn to_memory(blobs: &Blobs) -> MemoryBlobs {
     MemoryBlobs(blobs.iter().map(|(hash, bytes)| (hash.clone(), Arc::from(bytes.as_slice()))).collect())
 }
 
-fn doc(d: &DesignDocument) -> Arc<Document> {
+fn doc(d: &MockupDocument) -> Arc<Document> {
     d.session().ds().map(|ds| ds.doc.clone()).unwrap_or_default()
 }
 
 /// The layers of the current page's tree, pages left out, in id order (the same on every KDM state
 /// with the same state).
-fn layers(d: &DesignDocument) -> Vec<NodeId> {
+fn layers(d: &MockupDocument) -> Vec<NodeId> {
     let doc = doc(d);
     let Ok(page) = d.session().page() else { return Vec::new() };
     let mut out: Vec<NodeId> = doc.subtree(page).into_iter().filter(|id| *id != page).collect();
@@ -69,7 +69,7 @@ fn layers(d: &DesignDocument) -> Vec<NodeId> {
     out
 }
 
-fn named(d: &DesignDocument, name: &str) -> Option<NodeId> {
+fn named(d: &MockupDocument, name: &str) -> Option<NodeId> {
     let doc = doc(d);
     let mut found: Vec<NodeId> = doc.nodes().filter(|n| n.name == name && !n.is_page()).map(|n| n.id).collect();
     found.sort();
@@ -77,12 +77,12 @@ fn named(d: &DesignDocument, name: &str) -> Option<NodeId> {
 }
 
 /// The object a scripted step acts on: the layer named "Probe", else the first layer.
-fn probe(d: &DesignDocument) -> Option<NodeId> {
+fn probe(d: &MockupDocument) -> Option<NodeId> {
     named(d, "Probe").or_else(|| layers(d).first().copied())
 }
 
 /// The probe text: the text layer named "Title" and its characters.
-fn title(d: &DesignDocument) -> Option<(NodeId, String)> {
+fn title(d: &MockupDocument) -> Option<(NodeId, String)> {
     let id = named(d, "Title")?;
     match &doc(d).node(id)?.kind {
         NodeKind::Text(t) => Some((id, t.characters.clone())),
@@ -92,7 +92,7 @@ fn title(d: &DesignDocument) -> Option<(NodeId, String)> {
 
 /// Sets the probe text to `edit` of its characters (as Unicode scalar values) through the
 /// engine's `text.set`; the bridge writes the difference as text edits.
-fn edit_title(d: &mut DesignDocument, edit: impl FnOnce(&mut Vec<char>) -> bool) -> bool {
+fn edit_title(d: &mut MockupDocument, edit: impl FnOnce(&mut Vec<char>) -> bool) -> bool {
     let Some((id, characters)) = title(d) else { return false };
     let mut chars: Vec<char> = characters.chars().collect();
     if !edit(&mut chars) {
@@ -101,7 +101,7 @@ fn edit_title(d: &mut DesignDocument, edit: impl FnOnce(&mut Vec<char>) -> bool)
     run(d, "text.set", json!({ "id": id.0, "characters": chars.into_iter().collect::<String>() }))
 }
 
-fn frames(d: &DesignDocument) -> Vec<NodeId> {
+fn frames(d: &MockupDocument) -> Vec<NodeId> {
     let doc = doc(d);
     let Ok(page) = d.session().page() else { return Vec::new() };
     doc.node(page)
@@ -110,7 +110,7 @@ fn frames(d: &DesignDocument) -> Vec<NodeId> {
 }
 
 /// Runs a command; a refusal for the document's state is no step (`Ok(false)`).
-fn run(d: &mut DesignDocument, command: &str, params: Value) -> bool {
+fn run(d: &mut MockupDocument, command: &str, params: Value) -> bool {
     match d.execute(command, params.clone()) {
         Ok(_) => true,
         Err(e) => {
@@ -135,21 +135,21 @@ fn color(rng: &mut Rng) -> serde_json::Value {
     serde_json::json!({ "rgb": format!("#{:06x}", rng.next_u64() & 0xff_ffff) })
 }
 
-impl KitAdapter for DesignKit {
-    type Doc = DesignDocument;
+impl KitAdapter for MockupKit {
+    type Doc = MockupDocument;
 
     fn name(&self) -> &str {
-        "kit.design"
+        "kit.mockup"
     }
 
     fn schema(&self) -> &str {
-        kition_design_kdm::SCHEMA_JSON
+        kition_mockup_kdm::SCHEMA_JSON
     }
 
-    fn create(&self) -> Result<DesignDocument> {
-        let mut d = DesignDocument::create(NAME, 800, 600).map_err(err)?;
+    fn create(&self) -> Result<MockupDocument> {
+        let mut d = MockupDocument::create(NAME, 800, 600).map_err(err)?;
         let frame = layers(&d).first().copied().ok_or("no frame")?;
-        let add = |d: &mut DesignDocument, command: &str, params: Value, name: &str| -> Result<()> {
+        let add = |d: &mut MockupDocument, command: &str, params: Value, name: &str| -> Result<()> {
             let v = d.execute(command, params).map_err(err)?;
             let id = v["id"].as_u64().or_else(|| d.session().selection().first().map(|n| n.0)).ok_or("no id")?;
             d.execute("object.rename", json!({ "ids": [id], "name": name })).map_err(err)?;
@@ -163,43 +163,43 @@ impl KitAdapter for DesignKit {
         Ok(d)
     }
 
-    fn join(&self, snapshot: &[u8], blobs: &Blobs) -> Result<DesignDocument> {
+    fn join(&self, snapshot: &[u8], blobs: &Blobs) -> Result<MockupDocument> {
         // Changes and KDM states carry no image bytes: the joining editor is handed the host's assets.
-        let mut d = DesignDocument::open_with_kdm_state(NAME, &[], snapshot, &[])?;
+        let mut d = MockupDocument::open_with_kdm_state(NAME, &[], snapshot, &[])?;
         self.add_blobs(&mut d, blobs)?;
         lend_libraries(&mut d)?;
         Ok(d)
     }
 
-    fn version(&self, doc: &mut DesignDocument) -> Result<Vec<u8>> {
+    fn version(&self, doc: &mut MockupDocument) -> Result<Vec<u8>> {
         doc.version()
     }
 
-    fn export_changes(&self, doc: &mut DesignDocument, since: &[u8]) -> Result<Vec<u8>> {
+    fn export_changes(&self, doc: &mut MockupDocument, since: &[u8]) -> Result<Vec<u8>> {
         doc.export_changes(since)
     }
 
-    fn import_changes(&self, doc: &mut DesignDocument, bytes: &[u8]) -> Result<()> {
+    fn import_changes(&self, doc: &mut MockupDocument, bytes: &[u8]) -> Result<()> {
         doc.import_changes(bytes).map(|_| ())
     }
 
-    fn snapshot(&self, doc: &mut DesignDocument) -> Result<Vec<u8>> {
+    fn snapshot(&self, doc: &mut MockupDocument) -> Result<Vec<u8>> {
         doc.snapshot()
     }
 
-    fn state(&self, doc: &mut DesignDocument) -> Result<Value> {
+    fn state(&self, doc: &mut MockupDocument) -> Result<Value> {
         doc.state_json()
     }
 
-    fn undo(&self, doc: &mut DesignDocument) -> Result<bool> {
+    fn undo(&self, doc: &mut MockupDocument) -> Result<bool> {
         doc.undo().map(|(done, _)| done)
     }
 
-    fn redo(&self, doc: &mut DesignDocument) -> Result<bool> {
+    fn redo(&self, doc: &mut MockupDocument) -> Result<bool> {
         doc.redo().map(|(done, _)| done)
     }
 
-    fn random_edit(&self, d: &mut DesignDocument, rng: &mut Rng) -> Result<Option<String>> {
+    fn random_edit(&self, d: &mut MockupDocument, rng: &mut Rng) -> Result<Option<String>> {
         let all = layers(d);
         let pick = |rng: &mut Rng| rng.pick(&all).copied();
         let x = (rng.below(700)) as f64;
@@ -280,7 +280,7 @@ impl KitAdapter for DesignKit {
         })
     }
 
-    fn script(&self, d: &mut DesignDocument, step: &Script) -> Result<bool> {
+    fn script(&self, d: &mut MockupDocument, step: &Script) -> Result<bool> {
         Ok(match step {
             Script::SetField { slot: 0, value } => match probe(d) {
                 Some(id) => run(d, "node.set", json!({ "id": id.0, "props": { "opacity": f64::from(value % 100) / 100.0 } })),
@@ -344,20 +344,20 @@ impl KitAdapter for DesignKit {
     }
 
     /// The probe text layer's characters (paragraphs joined by `\n`): `Node.text` is a KDM `text`.
-    fn text(&self, d: &mut DesignDocument) -> Result<Option<String>> {
+    fn text(&self, d: &mut MockupDocument) -> Result<Option<String>> {
         Ok(title(d).map(|(_, characters)| characters))
     }
 
-    fn check_view(&self, d: &mut DesignDocument) -> Result<()> {
+    fn check_view(&self, d: &mut MockupDocument) -> Result<()> {
         let ds = d.session().ds().map_err(err)?;
         let kdm = ds.kdm().ok_or("no KDM state")?;
-        let (read, _) = kition_design_kdm::read_document(kdm.kdm_state(), kdm.blobs()).map_err(err)?;
-        if kition_design_kdm::same_content(&read, &ds.doc) { Ok(()) } else { Err("the view differs from its KDM state".into()) }
+        let (read, _) = kition_mockup_kdm::read_document(kdm.kdm_state(), kdm.blobs()).map_err(err)?;
+        if kition_mockup_kdm::same_content(&read, &ds.doc) { Ok(()) } else { Err("the view differs from its KDM state".into()) }
     }
 
     /// The image bytes this design's editor holds: what the host's asset store keeps for it
     /// (changes carry no bytes).
-    fn blobs(&self, d: &mut DesignDocument) -> Result<Blobs> {
+    fn blobs(&self, d: &mut MockupDocument) -> Result<Blobs> {
         let mut out = Blobs::new();
         for asset in d.assets()?.as_array().cloned().unwrap_or_default() {
             let Some(reference) = asset["asset"].as_str() else { continue };
@@ -370,26 +370,26 @@ impl KitAdapter for DesignKit {
     }
 
     /// Hands the design's editor the host's assets.
-    fn add_blobs(&self, d: &mut DesignDocument, blobs: &Blobs) -> Result<()> {
+    fn add_blobs(&self, d: &mut MockupDocument, blobs: &Blobs) -> Result<()> {
         for (hash, bytes) in blobs {
             d.add_asset(&format!("kition-asset:{hash}"), bytes)?;
         }
         Ok(())
     }
 
-    fn export_file(&self, d: &mut DesignDocument) -> Result<Option<Vec<u8>>> {
+    fn export_file(&self, d: &mut MockupDocument) -> Result<Option<Vec<u8>>> {
         d.save_file(None).map(Some)
     }
 
-    /// An example design with many layers (the dashboard example, `examples/dashboard.kdesign`), as a
+    /// An example design with many layers (the dashboard example, `examples/dashboard.kmockup`), as a
     /// person opens it.
-    fn large(&self) -> Result<Option<DesignDocument>> {
-        let bytes = include_bytes!("../../../../examples/dashboard.kdesign");
-        DesignDocument::open(NAME, bytes).map(Some)
+    fn large(&self) -> Result<Option<MockupDocument>> {
+        let bytes = include_bytes!("../../../../examples/dashboard.kmockup");
+        MockupDocument::open(NAME, bytes).map(Some)
     }
 
     /// One edit and the repaint of the view it causes (a 1440 × 900 window at 100%).
-    fn keystroke(&self, d: &mut DesignDocument, rng: &mut Rng) -> Result<()> {
+    fn keystroke(&self, d: &mut MockupDocument, rng: &mut Rng) -> Result<()> {
         self.random_edit(d, rng)?;
         let (w, h) = (d.width().min(1440), d.height().min(900));
         d.render(0.0, 0.0, 1.0, w, h).map(|_| ())

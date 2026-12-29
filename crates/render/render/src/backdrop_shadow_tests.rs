@@ -3,8 +3,8 @@
 //! shape, and the blur reads what lies under the layer with its own shadow there, so a shadow
 //! that shows behind transparent areas is seen, blurred, through the layer.
 
-use kition_design_color::{Color, Paint};
-use kition_design_doc::{Blur, Document, Effect, EffectKind, NodeId, NodeKind, Shadow};
+use kition_mockup_color::{Color, Paint};
+use kition_mockup_doc::{Blur, Document, Effect, EffectKind, NodeId, NodeKind, Shadow};
 
 use super::*;
 

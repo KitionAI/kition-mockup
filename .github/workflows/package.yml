@@ -1,11 +1,11 @@
 name: Package
 
-# Builds this kit's package on GitHub and publishes it on npm (@kition/design and
-# @kition/design-<platform>, as kition-base's tools/kit-npm.mjs `packageName` names them), with
+# Builds this kit's package on GitHub and publishes it on npm (@kition/mockup and
+# @kition/mockup-<platform>, as kition-base's tools/kit-npm.mjs `packageName` names them), with
 # Kition's reusable workflow (KitionAI/kition, .github/workflows/kit-package.yml; docs/kits.md,
 # section 4b, there). Only the owner starts it, by hand: gh workflow run package.yml
 # The input `scope` publishes to another npm scope for a rehearsal (for example @kitionstage, as
-# @kitionstage/design and @kitionstage/design-<platform>), with the secret NPM_TOKEN_STAGE; the
+# @kitionstage/mockup and @kitionstage/mockup-<platform>), with the secret NPM_TOKEN_STAGE; the
 # input `platforms` builds and publishes only the platforms it names.
 
 on:
@@ -30,7 +30,7 @@ jobs:
   package:
     uses: KitionAI/kition/.github/workflows/kit-package.yml@main
     with:
-      kit: design
+      kit: mockup
       scope: ${{ inputs.scope }}
       platforms: ${{ inputs.platforms }}
     secrets:

@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-shortcuts-board-tools
-feature: design.editor.keyboard
+feature: mockup.editor.keyboard
 intent: >-
   The Keyboard shortcuts dialog lists only keys that work in the open file. In a design file it
   listed the whiteboard's tools (Q sticky, B shape, X connector, M marker, U highlighter, E eraser,
@@ -10,7 +10,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough, the shortcuts dialog's keys pressed one by one
+  from: Kition Mockup hand walkthrough, the shortcuts dialog's keys pressed one by one
   license: owned
 input: []
 steps:

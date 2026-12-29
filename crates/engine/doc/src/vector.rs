@@ -1,8 +1,8 @@
 //! Vector networks: vertices joined by curved segments, any number of segments per vertex, plus
 //! filled regions made of closed loops.
 
-use kition_design_geom::kurbo::{CubicBez, ParamCurve, ParamCurveArclen, ParamCurveDeriv};
-use kition_design_geom::{BezPath, Point, Vec2};
+use kition_mockup_geom::kurbo::{CubicBez, ParamCurve, ParamCurveArclen, ParamCurveDeriv};
+use kition_mockup_geom::{BezPath, Point, Vec2};
 use serde::{Deserialize, Serialize};
 
 use crate::{StrokeCap, StrokeJoin};
@@ -67,9 +67,9 @@ impl Vertex {
 pub struct Segment {
     pub a: usize,
     pub b: usize,
-    #[serde(default, with = "kition_design_color::forms::xy")]
+    #[serde(default, with = "kition_mockup_color::forms::xy")]
     pub ta: (f64, f64),
-    #[serde(default, with = "kition_design_color::forms::xy")]
+    #[serde(default, with = "kition_mockup_color::forms::xy")]
     pub tb: (f64, f64),
 }
 
@@ -164,7 +164,7 @@ impl VectorNetwork {
 
     /// A network from a bezier path: each subpath becomes a chain (closed subpaths a loop + region).
     pub fn from_path(path: &BezPath) -> Self {
-        use kition_design_geom::kurbo::PathEl;
+        use kition_mockup_geom::kurbo::PathEl;
         let mut net = VectorNetwork::default();
         let mut loop_segs: Vec<usize> = Vec::new();
         let mut first_v: Option<usize> = None;
@@ -310,9 +310,9 @@ impl VectorNetwork {
     }
 
     /// Segment `i` as a cubic bezier.
-    pub fn cubic(&self, i: usize) -> Option<kition_design_geom::kurbo::CubicBez> {
+    pub fn cubic(&self, i: usize) -> Option<kition_mockup_geom::kurbo::CubicBez> {
         let (a, c1, c2, b) = self.seg_points(self.segments.get(i)?)?;
-        Some(kition_design_geom::kurbo::CubicBez::new(a, c1, c2, b))
+        Some(kition_mockup_geom::kurbo::CubicBez::new(a, c1, c2, b))
     }
 
     /// One closed loop of segments as a path.
@@ -325,7 +325,7 @@ impl VectorNetwork {
     /// Whether the rendered fill covers `p` (the renderer fills every region with one rule: even-odd
     /// when any region asks for it).
     pub fn fill_contains(&self, p: Point) -> bool {
-        use kition_design_geom::Shape;
+        use kition_mockup_geom::Shape;
         let path = self.fill_path();
         let w = path.winding(p);
         if self.regions.iter().any(|r| r.winding == WindingRule::EvenOdd) { w % 2 != 0 } else { w != 0 }
@@ -651,8 +651,8 @@ impl VectorNetwork {
     }
 
     /// Bounds of the curves.
-    pub fn bounds(&self) -> Option<kition_design_geom::Rect> {
-        use kition_design_geom::Shape;
+    pub fn bounds(&self) -> Option<kition_mockup_geom::Rect> {
+        use kition_mockup_geom::Shape;
         let p = self.stroke_path();
         if p.elements().is_empty() { None } else { Some(p.bounding_box()) }
     }

@@ -48,16 +48,16 @@ try {
   await page.goto(`${origin}/dev.html?locale=en-US`)
   await page.waitForFunction(() => document.getElementById('status')?.textContent?.includes(' open in '), null, { timeout: 60000 })
   const frame = () => page.frames().find((f) => f !== page.mainFrame())
-  const designKit = (body, arg) => frame().evaluate(body, arg)
-  await until(async () => (await designKit(() => Boolean(window.designKit?.canvas.current?.view()))) === true)
+  const mockupKit = (body, arg) => frame().evaluate(body, arg)
+  await until(async () => (await mockupKit(() => Boolean(window.mockupKit?.canvas.current?.view()))) === true)
   await page.waitForTimeout(800)
   const surface = await page.frameLocator('#kit').getByTestId('kit-canvas-surface').boundingBox()
 
   /** The view: zoom and the page point at the canvas's centre. */
   const viewAt = async (zoom, cx, cy) => {
-    await designKit(([zoom, cx, cy]) => {
-      const h = window.designKit.canvas.current
-      const area = window.designKit.inspect.area
+    await mockupKit(([zoom, cx, cy]) => {
+      const h = window.mockupKit.canvas.current
+      const area = window.mockupKit.inspect.area
       h.zoomTo(zoom)
       const v = h.view()
       h.panTo(cx - area.x - v.width / zoom / 2, cy - area.y - v.height / zoom / 2)
@@ -66,14 +66,14 @@ try {
   }
   /** A page point on the canvas, in canvas CSS pixels. */
   const onCanvas = (px, py) =>
-    designKit(([px, py]) => {
-      const v = window.designKit.canvas.current.view()
-      const area = window.designKit.inspect.area
+    mockupKit(([px, py]) => {
+      const v = window.mockupKit.canvas.current.view()
+      const area = window.mockupKit.inspect.area
       return { x: (px - area.x - v.x) * v.zoom, y: (py - area.y - v.y) * v.zoom }
     }, [px, py])
   /** The drawn canvas pixel at canvas CSS point (x, y). */
   const pixel = (x, y) =>
-    designKit(([x, y]) => {
+    mockupKit(([x, y]) => {
       const canvas = document.querySelector('[data-testid=kit-canvas-surface]')
       const ratio = canvas.width / canvas.clientWidth
       return Array.from(canvas.getContext('2d').getImageData(Math.floor(x * ratio), Math.floor(y * ratio), 1, 1).data)
@@ -81,19 +81,19 @@ try {
   /** The engine's overlays now (document pixels), asked with the pointer where it last went. */
   let pointer = { x: 0, y: 0 }
   const overlays = () =>
-    designKit(async ([px, py]) => {
-      const area = window.designKit.inspect.area
+    mockupKit(async ([px, py]) => {
+      const area = window.mockupKit.inspect.area
       const mods = JSON.stringify({ alt: false, shift: false, command: false, control: false, space: false })
-      return (await window.designKit.editor.session.tool('toolState', [px - area.x, py - area.y, mods, window.designKit.canvas.current.view().zoom])).overlays
+      return (await window.mockupKit.editor.session.tool('toolState', [px - area.x, py - area.y, mods, window.mockupKit.canvas.current.view().zoom])).overlays
     }, [pointer.x, pointer.y])
   const docToCanvas = (x, y) =>
-    designKit(([x, y]) => {
-      const v = window.designKit.canvas.current.view()
+    mockupKit(([x, y]) => {
+      const v = window.mockupKit.canvas.current.view()
       return { x: (x - v.x) * v.zoom, y: (y - v.y) * v.zoom }
     }, [x, y])
 
   // The selection: Search (an auto layout frame with a corner radius) at 160%.
-  await designKit(() => window.designKit.run('select.set', { ids: [86] }))
+  await mockupKit(() => window.mockupKit.run('select.set', { ids: [86] }))
   await viewAt(1.6, 196.5, 300)
   await until(async () => (await overlays()).some((o) => o.kind === 'handle'))
   await page.waitForTimeout(400)
@@ -135,7 +135,7 @@ try {
   await page.mouse.move(surface.x + 5, surface.y + surface.height - 5)
 
   // A marquee on empty canvas: the page green at 10% and a solid 1 px inside stroke.
-  await designKit(() => window.designKit.run('select.set', { ids: [] }))
+  await mockupKit(() => window.mockupKit.run('select.set', { ids: [] }))
   await viewAt(1, 600, 300)
   const a = await onCanvas(420, 100)
   const b = await onCanvas(520, 200)
@@ -162,8 +162,8 @@ try {
   await page.waitForTimeout(300)
 
   // Text editing: the caret in the theme's text colour, not the page's.
-  await designKit(() => window.designKit.run('select.set', { ids: [70] }))
-  await designKit(() => window.designKit.run('text.edit.begin', { id: 70, caret: 2 }))
+  await mockupKit(() => window.mockupKit.run('select.set', { ids: [70] }))
+  await mockupKit(() => window.mockupKit.run('text.edit.begin', { id: 70, caret: 2 }))
   await viewAt(4, 46, 27)
   const line = await until(async () => (await overlays()).some((o) => o.kind === 'line'))
   const caret = (await overlays()).find((o) => o.kind === 'line')
@@ -176,15 +176,15 @@ try {
     await page.waitForTimeout(100)
   }
   step('the caret is drawn in the theme text colour and blinks', line && Boolean(seen), hex(seen))
-  await designKit(() => window.designKit.run('text.edit.end', {}))
+  await mockupKit(() => window.mockupKit.run('text.edit.end', {}))
 
   // The rotation zone outside a corner shows upstream's drawn rotation cursor.
-  await designKit(() => window.designKit.run('select.set', { ids: [86] }))
+  await mockupKit(() => window.mockupKit.run('select.set', { ids: [86] }))
   await viewAt(1.6, 196.5, 300)
   const outside = await onCanvas(373 + 6, 131.8 - 6)
   await page.mouse.move(surface.x + outside.x - 4, surface.y + outside.y + 4)
   await page.mouse.move(surface.x + outside.x, surface.y + outside.y, { steps: 2 })
-  const rotate = await until(async () => (await designKit(() => getComputedStyle(document.querySelector('[data-testid=kit-canvas-surface]')).cursor)).startsWith('url('))
+  const rotate = await until(async () => (await mockupKit(() => getComputedStyle(document.querySelector('[data-testid=kit-canvas-surface]')).cursor)).startsWith('url('))
   step('the rotation zone shows the drawn rotation cursor', rotate)
 } catch (error) {
   failures += 1

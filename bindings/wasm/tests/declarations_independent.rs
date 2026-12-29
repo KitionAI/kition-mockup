@@ -54,8 +54,8 @@ mod typed;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
-use kition_design_kit::DesignDocument;
 use kition_kit::{CallContext, EditorState, KitCommand, KitDocument};
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
 /// A saved design and its roles (each a layer id or a resource's key).
@@ -63,7 +63,7 @@ type Fixture = (Vec<u8>, Vec<(&'static str, Value)>);
 
 /// The library file the design links (lent as the host lends it): component `Primary`, paint
 /// style `Lib Blue`, collection `Lib Tokens` (mode `Base`) with the number variable `space`.
-const LIBRARY: &str = "libraries/Buttons.kdesign";
+const LIBRARY: &str = "libraries/Buttons.kmockup";
 
 /// A 2 by 2 PNG.
 const PNG: &str = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP8z8DwnwEJMDGgAQBVBgICyX5rtAAAAABJRU5ErkJggg==";
@@ -71,7 +71,7 @@ const PNG: &str = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR4nGP8z
 fn library_bytes() -> &'static [u8] {
     static BYTES: OnceLock<Vec<u8>> = OnceLock::new();
     BYTES.get_or_init(|| {
-        let mut lib = DesignDocument::create("Buttons.kdesign", 320, 240).unwrap();
+        let mut lib = MockupDocument::create("Buttons.kmockup", 320, 240).unwrap();
         let mut ex = |c: &str, p: Value| lib.execute(c, p.clone()).unwrap_or_else(|e| panic!("library {c} {p}: {e}"));
         let f = ex("frame.add", json!({ "x": 0, "y": 0, "width": 80, "height": 32, "name": "Primary" }))["id"].clone();
         ex("component.add", json!({ "ids": [f] }));
@@ -89,12 +89,12 @@ fn id(answer: &Value) -> Value {
 
 /// A second library file, lent but not linked: component `Primary` (wider), paint style
 /// `Lib Blue`.
-const OTHER: &str = "libraries/Other.kdesign";
+const OTHER: &str = "libraries/Other.kmockup";
 
 fn other_bytes() -> &'static [u8] {
     static BYTES: OnceLock<Vec<u8>> = OnceLock::new();
     BYTES.get_or_init(|| {
-        let mut lib = DesignDocument::create("Other.kdesign", 320, 240).unwrap();
+        let mut lib = MockupDocument::create("Other.kmockup", 320, 240).unwrap();
         let mut ex = |c: &str, p: Value| lib.execute(c, p.clone()).unwrap_or_else(|e| panic!("other library {c} {p}: {e}"));
         let f = ex("frame.add", json!({ "x": 0, "y": 0, "width": 120, "height": 32, "name": "Primary" }))["id"].clone();
         ex("component.add", json!({ "ids": [f] }));
@@ -104,8 +104,8 @@ fn other_bytes() -> &'static [u8] {
     })
 }
 
-fn open(bytes: &[u8]) -> DesignDocument {
-    let mut doc = DesignDocument::open("Design.kdesign", bytes).unwrap();
+fn open(bytes: &[u8]) -> MockupDocument {
+    let mut doc = MockupDocument::open("Design.kmockup", bytes).unwrap();
     doc.lend_library(LIBRARY, Some(library_bytes())).unwrap();
     doc.lend_library(OTHER, Some(other_bytes())).unwrap();
     doc
@@ -140,7 +140,7 @@ pub fn fixture() -> &'static Fixture {
 }
 
 fn build() -> Fixture {
-    let mut d = DesignDocument::create("Design.kdesign", 1440, 1024).unwrap();
+    let mut d = MockupDocument::create("Design.kmockup", 1440, 1024).unwrap();
     d.lend_library(LIBRARY, Some(library_bytes())).unwrap();
     let default_frame = d.inspect().unwrap()["tree"][0]["id"].clone();
     let mut ex = |c: &str, p: Value| d.execute(c, p.clone()).unwrap_or_else(|e| panic!("{c} {p}: {e}"));
@@ -189,10 +189,10 @@ fn build() -> Fixture {
     let bytes = d.save_file(None).unwrap();
     let doc = open(&bytes);
     let ds = doc.session().ds().unwrap();
-    let node = |id: &Value| ds.doc.node(kition_design_doc::NodeId(id.as_u64().unwrap())).unwrap();
+    let node = |id: &Value| ds.doc.node(kition_mockup_doc::NodeId(id.as_u64().unwrap())).unwrap();
     let it = json!(node(&i).children[0].0);
     let lk = match &node(&li).kind {
-        kition_design_doc::NodeKind::Instance { component, .. } => json!(component.0),
+        kition_mockup_doc::NodeKind::Instance { component, .. } => json!(component.0),
         other => panic!("{other:?}"),
     };
     let modes: Vec<Value> = ds.doc.variables.collections.iter().find(|c| json!(c.id) == colors).unwrap().modes.iter().map(|m| json!(m.id)).collect();
@@ -237,11 +237,11 @@ fn build() -> Fixture {
     (bytes, roles)
 }
 
-/// A `.kdesign`'s content, base64: the snapshot a saved version of the file carries (a content
+/// A `.kmockup`'s content, base64: the snapshot a saved version of the file carries (a content
 /// opens as a snapshot).
 fn file_version(bytes: &[u8]) -> String {
-    let file = kition_design_format::load_with_kdm_state(bytes).unwrap();
-    let content = &file.kdm_state.iter().find(|(name, _)| name == kition_design_kdm::file::CONTENT).unwrap().1;
+    let file = kition_mockup_format::load_with_kdm_state(bytes).unwrap();
+    let content = &file.kdm_state.iter().find(|(name, _)| name == kition_mockup_kdm::file::CONTENT).unwrap().1;
     base64::Engine::encode(&base64::engine::general_purpose::STANDARD, content)
 }
 
@@ -249,16 +249,16 @@ fn file_version(bytes: &[u8]) -> String {
 fn fig_layers() -> &'static str {
     static FIG: OnceLock<String> = OnceLock::new();
     FIG.get_or_init(|| {
-        let mut session = kition_design_engine::Session::with_document(kition_design_doc::Document::new("Copied"));
+        let mut session = kition_mockup_engine::Session::with_document(kition_mockup_doc::Document::new("Copied"));
         session.execute("shape.rectangle", &json!({ "x": 0, "y": 0, "width": 20, "height": 20 })).unwrap();
-        let (bytes, _) = kition_design_format::fig::export(session.doc().unwrap(), None).unwrap();
+        let (bytes, _) = kition_mockup_format::fig::export(session.doc().unwrap(), None).unwrap();
         base64::Engine::encode(&base64::engine::general_purpose::STANDARD, bytes)
     })
 }
 
 /// `@var:<collection role>:<name>` in `text`: the variable of that name in the collection (one a
 /// step made), as a role.
-fn var_roles(doc: &DesignDocument, text: &str, roles: &mut Vec<(&'static str, Value)>) {
+fn var_roles(doc: &MockupDocument, text: &str, roles: &mut Vec<(&'static str, Value)>) {
     let Ok(ds) = doc.session().ds() else { return };
     for text in text.split('"').filter(|t| t.starts_with("@var:")) {
         let mut parts = text.splitn(3, ':').skip(1);
@@ -277,11 +277,11 @@ fn var_roles(doc: &DesignDocument, text: &str, roles: &mut Vec<(&'static str, Va
 const STEP_ROLES: [&str; 9] = ["$S1", "$S2", "$S3", "$S4", "$S5", "$S6", "$S7", "$S8", "$S9"];
 
 /// A generated instance layer whose source is named by a step: `@copy:<instance>:<source>`.
-fn copy_roles(doc: &DesignDocument, row: &Row, roles: &mut Vec<(&'static str, Value)>) {
+fn copy_roles(doc: &MockupDocument, row: &Row, roles: &mut Vec<(&'static str, Value)>) {
     let Ok(ds) = doc.session().ds() else { return };
     for (role, _, _) in row.holds {
         let Some((instance, source)) = role.strip_prefix("@copy:").and_then(|s| s.split_once(':')) else { continue };
-        let find = |name| roles.iter().find(|(role, _)| *role == name).and_then(|(_, value)| value.as_u64()).map(kition_design_doc::NodeId);
+        let find = |name| roles.iter().find(|(role, _)| *role == name).and_then(|(_, value)| value.as_u64()).map(kition_mockup_doc::NodeId);
         let (Some(instance), Some(source)) = (find(instance), find(source)) else { continue };
         // review: source identity alone is not an alias for the first
         // matching copy when several mirrors exist. Require the fixture to disambiguate.
@@ -407,7 +407,7 @@ fn is_layer(id: &Value) -> bool {
     id.as_u64().is_some()
         || id
             .as_str()
-            .is_some_and(|text| kition_design_kdm::text_node(text).is_some() || (!text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())))
+            .is_some_and(|text| kition_mockup_kdm::text_node(text).is_some() || (!text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())))
 }
 
 /// The fields a need holds, as the guard reads them: `frame` is a position field, so it is held
@@ -417,7 +417,7 @@ fn held_fields(fields: Option<&Vec<String>>, positions: Option<&Vec<String>>, la
     let frame = positions.is_none_or(|positions| positions.iter().any(|p| p == "frame" || p.starts_with("frame.")));
     let mut held: BTreeSet<String> = match fields {
         None if frame || !layer => return None,
-        None => kition_design_kdm::fields::NODE_FIELDS.iter().map(|r| (*r).to_owned()).collect(),
+        None => kition_mockup_kdm::fields::NODE_FIELDS.iter().map(|r| (*r).to_owned()).collect(),
         Some(fields) => fields.iter().cloned().collect(),
     };
     if layer {
@@ -440,7 +440,7 @@ fn held_fields(fields: Option<&Vec<String>>, positions: Option<&Vec<String>>, la
             held.insert("frame".to_owned());
         }
     }
-    if layer && kition_design_kdm::fields::NODE_FIELDS.iter().all(|r| held.contains(*r)) {
+    if layer && kition_mockup_kdm::fields::NODE_FIELDS.iter().all(|r| held.contains(*r)) {
         return None;
     }
     Some(held)
@@ -460,7 +460,7 @@ type Holds = BTreeMap<String, (Option<BTreeSet<String>>, bool)>;
 /// The role an id or key names (`design`: the design's root), else the value itself.
 fn name_of(value: &Value, roles: &[(&'static str, Value)]) -> String {
     let number =
-        value.as_str().and_then(|text| kition_design_kdm::text_node(text).map(|n| n.0).or_else(|| text.parse::<u64>().ok())).map(|n| json!(n));
+        value.as_str().and_then(|text| kition_mockup_kdm::text_node(text).map(|n| n.0).or_else(|| text.parse::<u64>().ok())).map(|n| json!(n));
     let value = number.as_ref().unwrap_or(value);
     roles
         .iter()
@@ -470,7 +470,7 @@ fn name_of(value: &Value, roles: &[(&'static str, Value)]) -> String {
 
 /// The object a name names, among the types a parameter declares: layers, styles, variables,
 /// collections, libraries.
-fn by_name(doc: &DesignDocument, name: &str, types: &[&str]) -> Option<Value> {
+fn by_name(doc: &MockupDocument, name: &str, types: &[&str]) -> Option<Value> {
     let ds = doc.session().ds().ok()?;
     let any = types.is_empty();
     let wants = |t: &str| any || types.contains(&t);
@@ -511,7 +511,7 @@ fn held(row: &Row, command: &KitCommand) -> Result<(BTreeSet<String>, Holds), St
     let (bytes, roles) = if row.board { board() } else { fixture() };
     let mut roles = roles.clone();
     roles.push(("@FIG", json!(fig_layers())));
-    let mut doc = if row.board { DesignDocument::open("Board.kdesign", bytes).unwrap() } else { open(bytes) };
+    let mut doc = if row.board { MockupDocument::open("Board.kmockup", bytes).unwrap() } else { open(bytes) };
     if !row.before.is_empty() {
         let steps: Value = serde_json::from_str(row.before).map_err(|e| format!("before {}: {e}", row.before))?;
         for (n, step) in steps.as_array().unwrap().iter().enumerate() {
@@ -602,7 +602,7 @@ fn held(row: &Row, command: &KitCommand) -> Result<(BTreeSet<String>, Holds), St
         }
         for premise in &under.premises {
             static SCHEMA: OnceLock<Value> = OnceLock::new();
-            let schema = SCHEMA.get_or_init(|| serde_json::from_str(kition_design_kdm::SCHEMA_JSON).unwrap());
+            let schema = SCHEMA.get_or_init(|| serde_json::from_str(kition_mockup_kdm::SCHEMA_JSON).unwrap());
             let ty = if is_layer(&premise.id) { "Node" } else { "Design" };
             for field in premise.fields.iter().flatten().filter_map(|field| field.strip_prefix('~')) {
                 let name = field.split('.').next().unwrap();
@@ -3450,16 +3450,16 @@ const ROWS: &[Row] = &[
     // library.add: the library FILE at the path (lent bytes: manifest id/name/version); this file's published id refuses; the existing link with that id compared (path, name) and kept (here nothing changes)
     r(
         "library.add",
-        r##"{"path": "libraries/Buttons.kdesign"}"##,
+        r##"{"path": "libraries/Buttons.kmockup"}"##,
         &[],
         "",
         &[("$Lib", "name,path", false), ("design", "libraries,~published", false)],
     ),
-    // library.swap: Other.kdesign linked by the step; prune(from) reads every node's mains/style links/bindings; A's copies in use ($LK via $LI) matched by name to TO's published assets (TO's file: "Primary" imported), $LI swapped (kind replaced, layers matched/overrides carried)
+    // library.swap: Other.kmockup linked by the step; prune(from) reads every node's mains/style links/bindings; A's copies in use ($LK via $LI) matched by name to TO's published assets (TO's file: "Primary" imported), $LI swapped (kind replaced, layers matched/overrides carried)
     // Reviewed after behavior tests: assets::library::prune follows reference membership, not
     // unrelated layer/resource contents; the same ~libraryUsage query guards acceptUpdates.
     s(
-        r##"[["library.add", {"path": "libraries/Other.kdesign"}]]"##,
+        r##"[["library.add", {"path": "libraries/Other.kmockup"}]]"##,
         "library.swap",
         r##"{"from": "Buttons", "to": "Other"}"##,
         &[],
@@ -6557,10 +6557,10 @@ const ROWS: &[Row] = &[
 pub fn board() -> &'static Fixture {
     static BOARD: OnceLock<Fixture> = OnceLock::new();
     BOARD.get_or_init(|| {
-        let mut session = kition_design_engine::Session::empty();
+        let mut session = kition_mockup_engine::Session::empty();
         session.execute("file.newBoard", &json!({ "name": "Board" })).unwrap();
-        let bytes = kition_design_format::save_bytes(session.doc().unwrap()).unwrap();
-        let mut d = DesignDocument::open("Board.kdesign", &bytes).unwrap();
+        let bytes = kition_mockup_format::save_bytes(session.doc().unwrap()).unwrap();
+        let mut d = MockupDocument::open("Board.kmockup", &bytes).unwrap();
         let page = d.inspect().unwrap()["page"].clone();
         let mut ex = |c: &str, p: Value| d.execute(c, p.clone()).unwrap_or_else(|e| panic!("{c} {p}: {e}"));
         let sticky = id(&ex("board.sticky", json!({ "x": 0, "y": 0, "text": "Idea", "color": {"preset": "yellow"} })));
@@ -6575,7 +6575,7 @@ pub fn board() -> &'static Fixture {
         let bytes = d.save_file(None).unwrap();
         let doc = d.session().doc().unwrap();
         let shape_text = doc
-            .get(kition_design_doc::NodeId(shape.as_u64().unwrap()))
+            .get(kition_mockup_doc::NodeId(shape.as_u64().unwrap()))
             .unwrap()
             .children
             .iter()
@@ -6593,7 +6593,7 @@ pub fn board() -> &'static Fixture {
             table_node["children"].as_array().unwrap().iter().find(|row| row.to_string().contains(&cell.to_string())).unwrap()["id"].clone()
         };
         let (row0, row1) = (row_of(&cells[0][0]), row_of(&cells[1][0]));
-        let cell_frame11 = doc.get(kition_design_doc::NodeId(cells[1][1].as_u64().unwrap())).unwrap().parent.unwrap();
+        let cell_frame11 = doc.get(kition_mockup_doc::NodeId(cells[1][1].as_u64().unwrap())).unwrap().parent.unwrap();
         let column_line = named(&table_node["children"], "Column line")[0].clone();
         let roles = vec![
             ("$BP", page),
@@ -6626,7 +6626,7 @@ fn board_roles() {
     for (role, value) in roles {
         println!("{role} {value}");
     }
-    let doc = DesignDocument::open("Board.kdesign", bytes).unwrap();
+    let doc = MockupDocument::open("Board.kmockup", bytes).unwrap();
     println!("{}", doc.inspect().unwrap()["tree"]);
 }
 
@@ -6645,15 +6645,15 @@ fn review_noop_text_paths_do_not_reflow_the_parent() {
     for command in ["format.alignLeft", "text.caseOriginal", "text.fit"] {
         let (bytes, roles) = fixture();
         let node = |role: &str| roles.iter().find(|(name, _)| *name == role).unwrap().1.as_u64().unwrap();
-        let (text, parent) = (kition_design_doc::NodeId(node("$T")), kition_design_doc::NodeId(node("$F")));
+        let (text, parent) = (kition_mockup_doc::NodeId(node("$T")), kition_mockup_doc::NodeId(node("$F")));
         let mut doc = open(bytes);
         if command == "text.fit" {
             doc.execute("node.set", json!({"id":text.0,"props":{"width":200}})).unwrap();
         }
-        let mut file = kition_design_format::load_with_kdm_state(&doc.save_file(None).unwrap()).unwrap();
+        let mut file = kition_mockup_format::load_with_kdm_state(&doc.save_file(None).unwrap()).unwrap();
         let width = file.doc.node(parent).unwrap().width;
         file.doc.get_mut(parent).unwrap().child_layout.min_w = Some(width + 100.0);
-        let bytes = kition_design_format::save_edited(&file).unwrap();
+        let bytes = kition_mockup_format::save_edited(&file).unwrap();
         let mut doc = open(&bytes);
         let before = doc.session().doc().unwrap().node(text).unwrap().kind.clone();
         let params = if command == "text.fit" { json!({"ids":[text.0],"maxLines":1,"minSize":4}) } else { json!({"ids":[text.0]}) };

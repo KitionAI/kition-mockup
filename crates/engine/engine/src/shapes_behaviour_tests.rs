@@ -7,8 +7,8 @@
 // The tables read best as tuples.
 #![allow(clippy::type_complexity)]
 
-use kition_design_doc::{BoolOp, Node, NodeId, NodeKind, StrokeCap, StrokeJoin, StrokeProps};
-use kition_design_geom::{BezPath, Point, Shape};
+use kition_mockup_doc::{BoolOp, Node, NodeId, NodeKind, StrokeCap, StrokeJoin, StrokeProps};
+use kition_mockup_geom::{BezPath, Point, Shape};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -47,7 +47,7 @@ fn draw(s: &mut Session, tool: ToolId, a: (f64, f64), b: (f64, f64), shift: bool
 
 /// A layer's box on the page: x, y, width, height (rotation ignored).
 fn bx(n: &Node) -> (f64, f64, f64, f64) {
-    let t = kition_design_geom::translation(n.transform);
+    let t = kition_mockup_geom::translation(n.transform);
     (t.x, t.y, n.width, n.height)
 }
 
@@ -121,8 +121,8 @@ fn lines_and_arrows_follow_the_modifier_rules() {
         let mut s = Session::new();
         let id = draw(&mut s, tool, a, b, shift, alt);
         let n = node(&s, id);
-        let p = kition_design_geom::translation(n.transform);
-        let rot = kition_design_geom::rotation_degrees(n.transform);
+        let p = kition_mockup_geom::translation(n.transform);
+        let rot = kition_mockup_geom::rotation_degrees(n.transform);
         assert!(near(p.x, start.0) && near(p.y, start.1), "{why}: starts at {p:?}");
         assert!((n.width - length).abs() < 1e-6, "{why}: length {}", n.width);
         assert!((rot.rem_euclid(360.0) - angle.rem_euclid(360.0)).abs() < 1e-6 || (rot - angle).abs() < 1e-6, "{why}: angle {rot}");
@@ -151,12 +151,12 @@ fn new_shapes_have_the_documented_defaults() {
     assert!(matches!(p.kind, NodeKind::Polygon { count: 3 }), "a new polygon is a triangle");
     let NodeKind::Star { count, inner_ratio } = st.kind else { panic!("star") };
     assert_eq!(count, 5, "a new star has five points");
-    assert_eq!(kition_design_geom::star_points(st.width, st.height, count, inner_ratio).len(), 10, "five points make ten sides");
+    assert_eq!(kition_mockup_geom::star_points(st.width, st.height, count, inner_ratio).len(), 10, "five points make ten sides");
     assert!((inner_ratio - 0.38).abs() < 1e-9, "silent: the default ratio is 38% (pinned)");
-    assert_eq!(node(&s, line).stroke.align, kition_design_doc::StrokeAlign::Center, "lines stroke on their centre");
-    assert_eq!(node(&s, rect).stroke.align, kition_design_doc::StrokeAlign::Inside, "most shapes stroke inside");
+    assert_eq!(node(&s, line).stroke.align, kition_mockup_doc::StrokeAlign::Center, "lines stroke on their centre");
+    assert_eq!(node(&s, rect).stroke.align, kition_mockup_doc::StrokeAlign::Inside, "most shapes stroke inside");
     // The polygon's first point is at the top centre.
-    let pts = kition_design_geom::polygon_points(p.width, p.height, 3);
+    let pts = kition_mockup_geom::polygon_points(p.width, p.height, 3);
     assert!(near(pts[0].x, p.width / 2.0) && near(pts[0].y, 0.0), "the polygon points up");
 }
 
@@ -185,7 +185,7 @@ fn corner_radius_follows_the_documented_rules() {
         let mut s = Session::new();
         let id = create(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": w, "height": h}));
         ex(&mut s, "node.set", json!({"ids": [id], "props": {"cornerRadius": radius}}));
-        let path = kition_design_doc::geometry::shape_path(&node(&s, id)).unwrap();
+        let path = kition_mockup_doc::geometry::shape_path(&node(&s, id)).unwrap();
         assert!((top_left_radius(&path) - want).abs() < 1e-6, "{why}: {}", top_left_radius(&path));
     }
     // Which layers take a radius, and which round each corner on its own.
@@ -204,7 +204,7 @@ fn corner_radius_follows_the_documented_rules() {
     let mut s = Session::new();
     let id = create(&mut s, "shape.polygon", json!({"x": 0, "y": 0, "width": 100, "height": 100, "props": {"pointCount": 4}}));
     ex(&mut s, "node.set", json!({"ids": [id], "props": {"cornerRadius": 1000}}));
-    let path = kition_design_doc::geometry::shape_path(&node(&s, id)).unwrap();
+    let path = kition_mockup_doc::geometry::shape_path(&node(&s, id)).unwrap();
     assert!(
         path.winding(Point::new(50.0, 50.0)) != 0 && path.bounding_box().width() > 50.0,
         "silent: a huge radius makes the polygon as round as it gets (pinned)"
@@ -224,14 +224,14 @@ fn corner_smoothing_follows_the_documented_rules() {
         let mut s = Session::new();
         let id = create(&mut s, cmd, json!({"x": 0, "y": 0, "width": 100, "height": 100}));
         ex(&mut s, "node.set", json!({"ids": [id], "props": {"cornerRadius": radius}}));
-        let round = kition_design_doc::geometry::shape_path(&node(&s, id)).unwrap().area().abs();
+        let round = kition_mockup_doc::geometry::shape_path(&node(&s, id)).unwrap().area().abs();
         ex(&mut s, "node.set", json!({"ids": [id], "props": {"cornerSmoothing": 0.6}}));
-        let smooth = kition_design_doc::geometry::shape_path(&node(&s, id)).unwrap().area().abs();
+        let smooth = kition_mockup_doc::geometry::shape_path(&node(&s, id)).unwrap().area().abs();
         assert!((smooth - round).abs() > 1.0, "{why}: {round} then {smooth}");
         ex(&mut s, "node.set", json!({"ids": [id], "props": {"cornerRadius": 0}}));
-        let sharp = kition_design_doc::geometry::shape_path(&node(&s, id)).unwrap();
+        let sharp = kition_mockup_doc::geometry::shape_path(&node(&s, id)).unwrap();
         ex(&mut s, "node.set", json!({"ids": [id], "props": {"cornerSmoothing": 0}}));
-        assert_eq!(sharp, kition_design_doc::geometry::shape_path(&node(&s, id)).unwrap(), "{why}: smoothing needs a radius");
+        assert_eq!(sharp, kition_mockup_doc::geometry::shape_path(&node(&s, id)).unwrap(), "{why}: smoothing needs a radius");
     }
     // (kind, takes smoothing, derivation)
     let doc_rows: Vec<(NodeKind, bool, &str)> = vec![
@@ -316,7 +316,7 @@ fn point_counts_and_star_ratios() {
         ex(&mut s, "node.set", json!({"ids": [id], "props": {"innerRadius": set}}));
         let NodeKind::Star { count, inner_ratio } = node(&s, id).kind else { panic!("star") };
         assert!((inner_ratio - want).abs() < 1e-9, "{why}");
-        let inner = kition_design_geom::star_points(100.0, 100.0, count, inner_ratio)[1];
+        let inner = kition_mockup_geom::star_points(100.0, 100.0, count, inner_ratio)[1];
         assert!(((inner - Point::new(50.0, 50.0)).hypot() - 50.0 * want).abs() < 1e-9, "{why}: inner points sit at the ratio");
     }
     assert!(s.execute("node.set", &json!({"ids": [id], "props": {"pointCount": "many"}})).is_err(), "junk counts are refused");
@@ -338,7 +338,7 @@ fn arcs_follow_sweep_start_and_ratio() {
         let mut s = Session::new();
         let id = create(&mut s, "shape.ellipse", json!({"x": 0, "y": 0, "width": 100, "height": 100}));
         ex(&mut s, "node.set", json!({"ids": [id], "props": {"arcSweep": sweep * 3.6, "arcInner": ratio}}));
-        let path = kition_design_doc::geometry::shape_path(&node(&s, id)).unwrap();
+        let path = kition_mockup_doc::geometry::shape_path(&node(&s, id)).unwrap();
         assert_eq!(path.winding(Point::new(p.0, p.1)) != 0, inside, "{why}");
     }
 }
@@ -351,12 +351,12 @@ fn v_tip_reach(deg: f64, props: &StrokeProps) -> f64 {
     path.move_to((100.0 * half.sin(), 100.0 * half.cos()));
     path.line_to((0.0, 0.0));
     path.line_to((-100.0 * half.sin(), 100.0 * half.cos()));
-    -kition_design_pathops::stroke_outline(&path, props, false).bounding_box().y0
+    -kition_mockup_pathops::stroke_outline(&path, props, false).bounding_box().y0
 }
 
 #[test]
 fn stroke_joins_miter_angle_and_caps() {
-    let base = StrokeProps { weight: 10.0, join: StrokeJoin::Miter, align: kition_design_doc::StrokeAlign::Center, ..Default::default() };
+    let base = StrokeProps { weight: 10.0, join: StrokeJoin::Miter, align: kition_mockup_doc::StrokeAlign::Center, ..Default::default() };
     assert!((base.miter_angle() - 28.955).abs() < 0.01, "the default miter angle is about 29°");
     // (corner angle, miter angle, join, derivation)
     let rows: Vec<(f64, f64, bool, &str)> = vec![
@@ -391,8 +391,8 @@ fn stroke_joins_miter_angle_and_caps() {
     sq.line_to((100.0, 100.0));
     sq.close_path();
     let arrows = StrokeProps { cap_end: StrokeCap::TriangleArrow, ..base.clone() };
-    let closed = kition_design_pathops::stroke_outline(&sq, &arrows, true).bounding_box();
-    let plain = kition_design_pathops::stroke_outline(&sq, &base, true).bounding_box();
+    let closed = kition_mockup_pathops::stroke_outline(&sq, &arrows, true).bounding_box();
+    let plain = kition_mockup_pathops::stroke_outline(&sq, &base, true).bounding_box();
     assert_eq!(closed, plain, "closed paths have no ends to cap");
 }
 
@@ -413,7 +413,7 @@ fn boolean_results_and_the_look_they_take() {
         let b = create(&mut s, "shape.rectangle", json!({"x": 50, "y": 50, "width": 100, "height": 100, "props": {"fill": {"rgb": "#0000FF"}}}));
         let g = create(&mut s, cmd, json!({"ids": [a, b]}));
         let gn = node(&s, g);
-        let (path, _) = kition_design_render::node_outline(s.doc().unwrap(), &gn).unwrap();
+        let (path, _) = kition_mockup_render::node_outline(s.doc().unwrap(), &gn).unwrap();
         let w = s.doc().unwrap().world_transform(g).inverse();
         for (p, want) in pts.iter().zip(inside) {
             assert_eq!(path.winding(w * *p) % 2 != 0, want, "{why}: at {p:?}");
@@ -434,7 +434,7 @@ fn boolean_results_and_the_look_they_take() {
     let a = create(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10}));
     let b = create(&mut s, "shape.rectangle", json!({"x": 50, "y": 50, "width": 10, "height": 10}));
     let g = create(&mut s, "bool.intersect", json!({"ids": [a, b]}));
-    let (path, _) = kition_design_render::node_outline(s.doc().unwrap(), &node(&s, g)).unwrap();
+    let (path, _) = kition_mockup_render::node_outline(s.doc().unwrap(), &node(&s, g)).unwrap();
     assert!(path.area().abs() < 1e-6, "no overlap, nothing to show");
 }
 
@@ -494,7 +494,7 @@ fn flatten_and_outline_stroke() {
     assert!(n.strokes.is_empty() && n.fills == before.strokes, "the stroke's paints fill the outline");
     assert_eq!(n.styles.fill, before.styles.stroke, "a stroke's colour style becomes the outline's fill style");
     assert_eq!(n.opacity, 0.5, "silent: the outline keeps the layer's opacity (fixed: it was lost)");
-    let (path, _) = kition_design_render::node_outline(s.doc().unwrap(), &n).unwrap();
+    let (path, _) = kition_mockup_render::node_outline(s.doc().unwrap(), &n).unwrap();
     assert!((path.bounding_box().height() - 10.0).abs() < 1e-6, "the outline is as thick as the stroke was");
 }
 

@@ -1,12 +1,12 @@
 //! `node.set`'s members for an agent: one name and one value form for each, the names and forms
-//! design_query reads in the layer's stored fields (`frame` aside: its stored form is a matrix,
-//! which an agent never writes; it writes the box below, as design_inspect lists it). Every value
+//! mockup_query reads in the layer's stored fields (`frame` aside: its stored form is a matrix,
+//! which an agent never writes; it writes the box below, as mockup_inspect lists it). Every value
 //! is checked against the kit's schema of the stored field before the engine sees it, and a
 //! second name or a second value form is refused, naming the one way.
 
 use std::sync::OnceLock;
 
-use kition_design_doc::{Document, NodeId};
+use kition_mockup_doc::{Document, NodeId};
 use serde_json::{Map, Value, json};
 
 use super::ids;
@@ -287,7 +287,7 @@ fn number(value: &Value, at: &str) -> Result<f64, String> {
 
 /// `{top, right, bottom, left}` as `(side, number)` pairs.
 fn sides(value: &Value, at: &str) -> Result<Vec<(&'static str, f64)>, String> {
-    named(value, &SIDES, at, "`{top, right, bottom, left}` in px, as design_query reads it")
+    named(value, &SIDES, at, "`{top, right, bottom, left}` in px, as mockup_query reads it")
 }
 
 /// An object of exactly the members `names`, as `(name, number)` pairs in that order.
@@ -433,7 +433,7 @@ const PROPS: &[(&str, &str)] = &[
 ];
 
 /// A list of paints in the engine's form: a pattern's `source`, the layer's id (`shape:<n>`) as
-/// design_query reads it, as the layer's number.
+/// mockup_query reads it, as the layer's number.
 fn engine_paints(doc: &Document, value: &Value, at: &str) -> Result<Value, String> {
     let mut value = value.clone();
     for (index, paint) in value.as_array_mut().into_iter().flatten().enumerate() {
@@ -472,13 +472,13 @@ fn same(a: &Value, b: &Value) -> bool {
     }
 }
 
-/// A layer's `kind` as design_query reads it (its stored register).
-fn stored_kind(node: &kition_design_doc::Node) -> Map<String, Value> {
+/// A layer's `kind` as mockup_query reads it (its stored register).
+fn stored_kind(node: &kition_mockup_doc::Node) -> Map<String, Value> {
     let mut node = node.clone();
-    if let kition_design_doc::NodeKind::Text(text) = &mut node.kind {
-        *text = kition_design_kdm::text::canonical(text);
+    if let kition_mockup_doc::NodeKind::Text(text) = &mut node.kind {
+        *text = kition_mockup_kdm::text::canonical(text);
     }
-    kition_design_kdm::fields::node_fields(&node, None)
+    kition_mockup_kdm::fields::node_fields(&node, None)
         .ok()
         .and_then(|fields| fields.into_iter().find(|(field, _)| *field == "kind"))
         .and_then(|(_, kind)| kind.as_object().cloned())
@@ -517,7 +517,7 @@ pub(crate) fn engine_set(doc: &Document, id: NodeId, given: &Map<String, Value>)
             "frame" => frame = Some(frame_of(value, &at).map_err(refuse)?),
             "fills" | "strokes" => {
                 let spec = json!({ "items": { "type": "PaintValue" } });
-                check(value, &spec, &at).map_err(|e| refuse(format!("{e}; a paint is written as design_query reads a fill's `paint`: {{\"kind\": \"solid\", \"color\": {{\"rgb\": \"#1F6F54\"}}}}, {{\"kind\": \"gradient\", \"shape\": \"linear\", \"stops\": [{{\"position\": 0, \"color\": …}}, …]}}")))?;
+                check(value, &spec, &at).map_err(|e| refuse(format!("{e}; a paint is written as mockup_query reads a fill's `paint`: {{\"kind\": \"solid\", \"color\": {{\"rgb\": \"#1F6F54\"}}}}, {{\"kind\": \"gradient\", \"shape\": \"linear\", \"stops\": [{{\"position\": 0, \"color\": …}}, …]}}")))?;
                 out.insert(key.clone(), engine_paints(doc, value, &at)?);
             }
             "effects" => {
@@ -567,7 +567,7 @@ pub(crate) fn engine_set(doc: &Document, id: NodeId, given: &Map<String, Value>)
                             }
                             _ => {
                                 return Err(refuse(format!(
-                                    "`{at}` is no member of corners: they are {{radii: {{topLeft, topRight, bottomRight, bottomLeft}}, smoothing?}}, as design_query reads them"
+                                    "`{at}` is no member of corners: they are {{radii: {{topLeft, topRight, bottomRight, bottomLeft}}, smoothing?}}, as mockup_query reads them"
                                 )));
                             }
                         }
@@ -631,7 +631,7 @@ pub(crate) fn engine_set(doc: &Document, id: NodeId, given: &Map<String, Value>)
                     }
                     let at = format!("{at}.{member}");
                     // A member of the kind no write sets (a text's base `style`), written as
-                    // design_query reads it, changes nothing.
+                    // mockup_query reads it, changes nothing.
                     if key == "kind"
                         && table.iter().all(|(m, _)| m != member)
                         && stored_kind(node).get(member.as_str()).is_some_and(|now| same(now, v))
@@ -698,7 +698,7 @@ fn capital(word: &str) -> String {
     chars.next().map(|first| first.to_ascii_uppercase().to_string() + chars.as_str()).unwrap_or_default()
 }
 
-/// `text.style`'s members: the mark names design_query reads in a text layer's `text`, each with
+/// `text.style`'s members: the mark names mockup_query reads in a text layer's `text`, each with
 /// the engine's name and the stored form it is checked against.
 const MARKS: &[(&str, &str, &str)] = &[
     ("fontFamily", "fontFamily", "string"),

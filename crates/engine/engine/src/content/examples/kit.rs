@@ -4,8 +4,8 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use kition_design_color::Color;
-use kition_design_doc::{Document, NodeId, NodeKind};
+use kition_mockup_color::Color;
+use kition_mockup_doc::{Document, NodeId, NodeKind};
 use serde_json::{Map, Value, json};
 
 use super::glyphs::Glyph;
@@ -32,7 +32,7 @@ fn hex_to_colors(v: &mut Value) {
         Value::String(t) => {
             let hex = t.strip_prefix('#').filter(|h| matches!(h.len(), 6 | 8) && h.chars().all(|c| c.is_ascii_hexdigit()));
             if let Some(c) = hex.and_then(Color::from_hex) {
-                *v = kition_design_color::kdm::json(c);
+                *v = kition_mockup_color::kdm::json(c);
             }
         }
         Value::Array(a) => a.iter_mut().for_each(hex_to_colors),

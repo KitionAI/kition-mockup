@@ -24,8 +24,8 @@ mod width_sides_tests;
 #[cfg(test)]
 mod width_tests;
 
-use kition_design_doc::*;
-use kition_design_geom::{Affine, Point, Rect, Vec2};
+use kition_mockup_doc::*;
+use kition_mockup_geom::{Affine, Point, Rect, Vec2};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -326,12 +326,12 @@ pub fn ensure_vector(doc: &mut Document, id: NodeId) -> Result<()> {
     if !n.kind.is_shape() && !matches!(n.kind, NodeKind::BooleanOp { .. }) {
         return Err(EngineError::Other(format!("{} layers can't be edited as vectors", n.kind.label())));
     }
-    let (path, rule) = kition_design_render::node_outline(doc, &n).ok_or_else(|| EngineError::Other("no outline".into()))?;
+    let (path, rule) = kition_mockup_render::node_outline(doc, &n).ok_or_else(|| EngineError::Other("no outline".into()))?;
     let mut net = VectorNetwork::from_path(&path);
     if matches!(n.kind, NodeKind::Line) {
         net.regions.clear();
     }
-    if rule == kition_design_render::FillRule::EvenOdd {
+    if rule == kition_mockup_render::FillRule::EvenOdd {
         for r in &mut net.regions {
             r.winding = WindingRule::EvenOdd;
         }
@@ -441,7 +441,7 @@ pub fn hit(doc: &Document, ve: &VectorEdit, p: Point, tol: f64) -> Option<VHit> 
         (_, Some((index, _))) => return Some(VHit::Vertex { index }),
         (None, None) => {}
     }
-    use kition_design_geom::kurbo::ParamCurveNearest;
+    use kition_mockup_geom::kurbo::ParamCurveNearest;
     let nearest_seg = (0..net.segments.len())
         .filter_map(|si| {
             let near = net.cubic(si)?.nearest(lp, 0.01);
@@ -1241,7 +1241,7 @@ pub fn paint_all(doc: &mut Document, id: NodeId, pts: &[Point]) -> Result<bool> 
     .ok_or_else(|| bad("vector.edit.paint", "click inside a closed area"))?;
     let n = doc.get_mut(id)?;
     if filled && n.fills.iter().all(|f| !f.visible) {
-        n.fills = vec![kition_design_color::Paint::solid(kition_design_color::Color::DEFAULT_SHAPE)];
+        n.fills = vec![kition_mockup_color::Paint::solid(kition_mockup_color::Color::DEFAULT_SHAPE)];
     }
     Ok(filled)
 }

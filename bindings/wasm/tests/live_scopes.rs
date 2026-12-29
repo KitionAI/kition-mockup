@@ -5,20 +5,20 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
-fn design() -> DesignDocument {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+fn design() -> MockupDocument {
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     doc.execute("shape.rectangle", json!({ "x": 40, "y": 40, "width": 120, "height": 80 })).unwrap();
     let bytes = doc.save_file(None).unwrap();
-    let doc = DesignDocument::open("Design.kdesign", &bytes).unwrap();
+    let doc = MockupDocument::open("Design.kmockup", &bytes).unwrap();
     assert!(doc.has_kdm_state());
     doc
 }
 
-fn scopes(doc: &DesignDocument, command: &str, params: Value) -> Vec<Value> {
+fn scopes(doc: &MockupDocument, command: &str, params: Value) -> Vec<Value> {
     doc.collaboration_scopes(&json!({ "command": command, "params": params })).unwrap().iter().map(|s| serde_json::from_str(s).unwrap()).collect()
 }
 

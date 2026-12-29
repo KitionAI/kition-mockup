@@ -1,30 +1,30 @@
 //! The seven comment commands as an agent runs them, in every kit alike (KitCommon CM-C2a), through
 //! kition-sdk's shared contract (`kition_headless::comments_ready`) against the backend
-//! `kition-design` serves: a thread on a layer, moved to another, and `orphaned` once its layer is
-//! gone, its pin where it was on the frame that held it (case `design.comment.threads/agent`).
+//! `kition-mockup` serves: a thread on a layer, moved to another, and `orphaned` once its layer is
+//! gone, its pin where it was on the frame that held it (case `mockup.comment.threads/agent`).
 #![allow(clippy::unwrap_used, clippy::panic)]
 
 use std::path::Path;
 use std::sync::Arc;
 
-use kition_design_kit::DesignDocument;
 use kition_headless::comments_ready::{self, CommentPlace, CommentPlaces, Comments, Orphan, Selection};
 use kition_headless::{FileIdentity, Headless, KitInfo};
 use kition_kit::comments::CommentMembers;
+use kition_mockup_kit::MockupDocument;
 use serde_json::json;
 
 const MANIFEST: &str = include_str!("../../../kit.json");
 
-/// The rectangle and the ellipse in the frame of `conformance/basic.kdesign`, by the numbers of
+/// The rectangle and the ellipse in the frame of `conformance/basic.kmockup`, by the numbers of
 /// their ids (`shape:<n>`).
 const RECTANGLE: u64 = 5_815_050_711_334_913;
 const ELLIPSE: u64 = 5_815_050_711_334_914;
 
-fn kit() -> Headless<DesignDocument> {
-    let info = KitInfo::from_manifest(MANIFEST, kition_design_kit::SANDBOXED, kition_design_kit::EDITOR_STATE).unwrap();
-    Headless::<DesignDocument>::with_kdm_state_port(info)
+fn kit() -> Headless<MockupDocument> {
+    let info = KitInfo::from_manifest(MANIFEST, kition_mockup_kit::SANDBOXED, kition_mockup_kit::EDITOR_STATE).unwrap();
+    Headless::<MockupDocument>::with_kdm_state_port(info)
         .with_comment_members()
-        .with_file_identity(FileIdentity::Embedded(Arc::new(kition_design::DesignFiles::new().unwrap())))
+        .with_file_identity(FileIdentity::Embedded(Arc::new(kition_mockup::MockupFiles::new().unwrap())))
 }
 
 fn places() -> CommentPlaces {
@@ -48,13 +48,13 @@ fn places() -> CommentPlaces {
 
 #[test]
 fn an_agents_comments_are_as_in_every_kit() {
-    kition_design_kit::serve_agents();
+    kition_mockup_kit::serve_agents();
     let repo = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
     let comments = Comments {
-        file: "basic.kdesign",
+        file: "basic.kmockup",
         places: |_| Ok(places()),
         select: Selection::Ids,
-        role: |doc: &mut DesignDocument, role| doc.set_comment_role(role),
+        role: |doc: &mut MockupDocument, role| doc.set_comment_role(role),
         undoes: true,
     };
     if let Err(failures) = comments_ready::check(MANIFEST, repo, kit, comments) {

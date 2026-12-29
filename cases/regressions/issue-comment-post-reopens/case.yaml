@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-comment-post-reopens
-feature: design.comment.threads
+feature: mockup.comment.threads
 intent: >-
   A posted comment opens its thread only when the person has done nothing since posting: the
   draft composer waited for the engine and the editor's refresh and then always opened the new
@@ -13,7 +13,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design CI on GitHub's Linux runners (web/tests/menus.mjs, WebKit)
+  from: Kition Mockup CI on GitHub's Linux runners (web/tests/menus.mjs, WebKit)
   license: owned
 input: []
 steps:

@@ -1,4 +1,4 @@
-// web/scripts/readme-shots.mjs: the README pictures of Kition Design (assets/readme/), taken with
+// web/scripts/readme-shots.mjs: the README pictures of Kition Mockup (assets/readme/), taken with
 // kition-base's shared runner (tools/readme-shots). Every shot opens the showcase sample "Sales
 // Analytics Dashboard" in the development host, in Classic display mode, and changes it only
 // through the editor and the engine's own commands.
@@ -18,7 +18,7 @@ const base = path.resolve(process.env.KITION_BASE ?? path.join(workspace, 'kitio
 const showcase = path.resolve(process.env.KITION_SHOWCASE ?? path.join(workspace, 'kition-showcase'))
 const { takeShots, sizeLines, sizeReport } = await import(pathToFileURL(path.join(base, 'tools/readme-shots/shots.mjs')).href)
 
-const sample = path.join(showcase, 'design', 'sales-analytics-dashboard', 'sales-analytics-dashboard.kdesign')
+const sample = path.join(showcase, 'mockup', 'sales-analytics-dashboard', 'sales-analytics-dashboard.kmockup')
 
 /** Waits until `check` answers true (every 100 ms, `tries` times). */
 const until = async (page, check, tries = 80) => {
@@ -29,11 +29,11 @@ const until = async (page, check, tries = 80) => {
   return false
 }
 
-/** The editor as development builds expose it (`window.designKit`, in the kit's frame). */
+/** The editor as development builds expose it (`window.mockupKit`, in the kit's frame). */
 function editor(page, frame) {
-  const run = (command, params = {}) => frame.evaluate(([c, p]) => window.designKit.run(c, p), [command, params])
-  const query = (name, params = {}) => frame.evaluate(([n, p]) => window.designKit.query(n, p), [name, params])
-  const selection = () => frame.evaluate(() => window.designKit.inspect.selection)
+  const run = (command, params = {}) => frame.evaluate(([c, p]) => window.mockupKit.run(c, p), [command, params])
+  const query = (name, params = {}) => frame.evaluate(([n, p]) => window.mockupKit.query(n, p), [name, params])
+  const selection = () => frame.evaluate(() => window.mockupKit.inspect.selection)
   /** The first layer named `name` (depth first) in the document query's tree, or in `within`'s. */
   const find = async (name, within = null) => {
     const walk = (nodes) => {
@@ -61,8 +61,8 @@ function editor(page, frame) {
     const right = Math.max(...boxes.map((b) => b.x + b.width))
     const bottom = Math.max(...boxes.map((b) => b.y + b.height))
     await frame.evaluate((area) => {
-      const at = window.designKit.inspect.area
-      window.designKit.canvas.current.show({ x0: area.x - at.x, y0: area.y - at.y, x1: area.x - at.x + area.width, y1: area.y - at.y + area.height })
+      const at = window.mockupKit.inspect.area
+      window.mockupKit.canvas.current.show({ x0: area.x - at.x, y0: area.y - at.y, x1: area.x - at.x + area.width, y1: area.y - at.y + area.height })
     }, { x: left - margin, y: top - margin, width: right - left + 2 * margin, height: bottom - top + 2 * margin })
     await page.waitForTimeout(400)
   }
@@ -74,8 +74,8 @@ const report = await takeShots({
   sample,
   query: { modes: 'classic,line,menus,focus' },
   ready: async (page, { frame }) => {
-    await until(page, async () => (await frame.evaluate(() => Boolean(window.designKit?.canvas.current?.view()))) === true, 600)
-    await frame.evaluate(() => window.designKit.viewTo('view.zoomFit'))
+    await until(page, async () => (await frame.evaluate(() => Boolean(window.mockupKit?.canvas.current?.view()))) === true, 600)
+    await frame.evaluate(() => window.mockupKit.viewTo('view.zoomFit'))
   },
   shots: [
     {
@@ -95,7 +95,7 @@ const report = await takeShots({
         const charts = await kit.find('Charts')
         await kit.show([top, charts])
         await kit.select([(await kit.find('KPIs')).id])
-        const gap = ui.getByTestId('design-al-gap-1')
+        const gap = ui.getByTestId('mockup-al-gap-1')
         await gap.waitFor()
         await gap.hover()
       },
@@ -117,7 +117,7 @@ const report = await takeShots({
         await kit.run('edit.delete', { ids: [(await kit.find('Status', row)).id] })
         const { id: instance } = await kit.run('instance.add', { component, parent: row.id })
         await kit.select([instance])
-        await ui.getByTestId('design-rail-assets').click()
+        await ui.getByTestId('mockup-rail-assets').click()
         await page.waitForTimeout(800)
       },
     },
@@ -127,8 +127,8 @@ const report = await takeShots({
       steps: async (page, { frame, kit: ui }) => {
         const kit = editor(page, frame)
         await kit.select([(await kit.find('M12')).id])
-        await ui.getByTestId('design-fill-0-swatch').click()
-        await ui.getByTestId('design-color-picker').waitFor()
+        await ui.getByTestId('mockup-fill-0-swatch').click()
+        await ui.getByTestId('mockup-color-picker').waitFor()
       },
     },
     {
@@ -152,8 +152,8 @@ const report = await takeShots({
         await kit.run('variable.bind', { ids: cards, field: 'cornerRadius', variable: radius })
         await kit.run('variable.bind', { ids: [kpis.id], field: 'gap', variable: gap })
         await kit.run('variable.bind', { ids: [(await kit.find('M12')).id], field: 'fill', variable: accent })
-        await ui.getByTestId('design-rail-variables').click()
-        await ui.getByTestId('design-variables').waitFor()
+        await ui.getByTestId('mockup-rail-variables').click()
+        await ui.getByTestId('mockup-variables').waitFor()
         await page.waitForTimeout(500)
       },
     },

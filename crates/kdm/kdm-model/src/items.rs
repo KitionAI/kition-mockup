@@ -13,7 +13,7 @@
 
 use std::collections::BTreeMap;
 
-use kition_design_doc::Node;
+use kition_mockup_doc::Node;
 use serde_json::Value;
 
 use crate::{KdmResult, kdm_err};
@@ -82,7 +82,7 @@ fn stored_paint(mut value: Value) -> Value {
     if value.get("kind").and_then(Value::as_str) == Some("pattern")
         && let Some(n) = value.get("source").and_then(Value::as_u64)
     {
-        value["source"] = Value::String(crate::ids::node_key(kition_design_doc::NodeId(n), false));
+        value["source"] = Value::String(crate::ids::node_key(kition_mockup_doc::NodeId(n), false));
     }
     value
 }
@@ -163,8 +163,8 @@ mod tests {
 
     #[test]
     fn binding_keys_name_items_only_when_the_item_is_there() {
-        let mut n = Node::new(kition_design_doc::NodeId(1), kition_design_doc::NodeKind::Rectangle, "r", 10.0, 10.0);
-        n.fills = vec![kition_design_doc::color::Paint::solid(kition_design_doc::color::Color::BLACK)];
+        let mut n = Node::new(kition_mockup_doc::NodeId(1), kition_mockup_doc::NodeKind::Rectangle, "r", 10.0, 10.0);
+        n.fills = vec![kition_mockup_doc::color::Paint::solid(kition_mockup_doc::color::Color::BLACK)];
         assert_eq!(item_key(&n, "fills/0/color"), Some(("fills", 0, "color")));
         assert_eq!(item_key(&n, "fills/0/stops/1/color"), Some(("fills", 0, "stops/1/color")));
         assert_eq!(item_key(&n, "fills/1/color"), None);

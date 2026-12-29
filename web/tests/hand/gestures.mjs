@@ -18,7 +18,7 @@ import { openHand } from './harness.mjs'
 
 const which = process.argv[2] ?? 'chromium'
 const hand = await openHand('hand-gestures', which)
-const { page, kit, designKit, step, until, part, finish, mod, inspect, run, node, toPage, viewAt, settle } = hand
+const { page, kit, mockupKit, step, until, part, finish, mod, inspect, run, node, toPage, viewAt, settle } = hand
 
 const near = (a, b, within = 1) => Math.abs(a - b) <= within
 const box = async (id) => {
@@ -60,7 +60,7 @@ try {
   let B = null
   await part('setup', async () => {
     const pages = (await inspect()).pages.length
-    await kit.getByTestId('design-pages-add').click()
+    await kit.getByTestId('mockup-pages-add').click()
     await until(async () => (await inspect()).pages.length === pages + 1 && (await inspect()).layers === 0, 60)
     await settle()
     await viewAt(1, 300, 200)
@@ -138,8 +138,8 @@ try {
     // B dragged 40 left and 3 down: its top comes 3 px from A's top and snaps to it.
     await drag({ x: 350, y: 140 }, { x: 310, y: 143 }, {
       before: async () => {
-        const zoom = (await designKit(() => window.designKit.canvas.current.view())).zoom
-        const state = await designKit((zoom) => window.designKit.editor.session.tool('toolState', [0, 0, '{}', zoom]), zoom)
+        const zoom = (await mockupKit(() => window.mockupKit.canvas.current.view())).zoom
+        const state = await mockupKit((zoom) => window.mockupKit.editor.session.tool('toolState', [0, 0, '{}', zoom]), zoom)
         guides = (state?.overlays ?? []).filter((o) => o.kind === 'line' && o.color[0] === 0xf2 && o.color[1] === 0x48 && o.color[2] === 0x22).length
       },
     })
@@ -152,8 +152,8 @@ try {
   await part('leave', async () => {
     // The engine's overlays now (the hover outline is a path; Alt's distances have number labels).
     const overlays = async () => {
-      const zoom = (await designKit(() => window.designKit.canvas.current.view())).zoom
-      const state = await designKit((zoom) => window.designKit.editor.session.tool('toolState', [0, 0, '{}', zoom]), zoom)
+      const zoom = (await mockupKit(() => window.mockupKit.canvas.current.view())).zoom
+      const state = await mockupKit((zoom) => window.mockupKit.editor.session.tool('toolState', [0, 0, '{}', zoom]), zoom)
       return state?.overlays ?? []
     }
     const count = async (kind) => (await overlays()).filter((o) => o.kind === kind).length
@@ -221,7 +221,7 @@ try {
     const gone = (await selection())[0]
     await page.keyboard.press('Backspace')
     await settle(300)
-    step('delete Delete removes the selected layer', (await inspect()).layers === layers - 1 && !(await designKit((id) => window.designKit.query('node', { id }).then(() => true, () => false), gone)), `${(await inspect()).layers} layers`)
+    step('delete Delete removes the selected layer', (await inspect()).layers === layers - 1 && !(await mockupKit((id) => window.mockupKit.query('node', { id }).then(() => true, () => false), gone)), `${(await inspect()).layers} layers`)
     await undo()
     step('delete Cmd+Z brings it back', (await inspect()).layers === layers, `${(await inspect()).layers} layers`)
   })
@@ -265,8 +265,8 @@ try {
   // it a copy.
   await part('modifier still', async () => {
     const overlays = async () => {
-      const zoom = (await designKit(() => window.designKit.canvas.current.view())).zoom
-      const state = await designKit((zoom) => window.designKit.editor.session.tool('toolState', [0, 0, '{}', zoom]), zoom)
+      const zoom = (await mockupKit(() => window.mockupKit.canvas.current.view())).zoom
+      const state = await mockupKit((zoom) => window.mockupKit.editor.session.tool('toolState', [0, 0, '{}', zoom]), zoom)
       return state?.overlays ?? []
     }
     const measured = async () => (await overlays()).filter((o) => o.kind === 'measure').length
@@ -401,12 +401,12 @@ try {
     await run('component.add', { ids: [second?.id ?? (await selection())[0]] })
     await run('page.select', { id: here })
     await settle()
-    await kit.getByTestId('design-rail-assets').click()
-    await until(async () => (await kit.locator('.design-asset-page').count()) >= 2, 60)
-    const labels = await kit.locator('.design-asset-tile .design-asset-label').allInnerTexts()
+    await kit.getByTestId('mockup-rail-assets').click()
+    await until(async () => (await kit.locator('.mockup-asset-page').count()) >= 2, 60)
+    const labels = await kit.locator('.mockup-asset-tile .mockup-asset-label').allInnerTexts()
     const pagesNamed = labels.filter((l) => /Button/.test(l))
     step('variant out of its set Assets shows the page of each of two same-named components', pagesNamed.some((l) => /Other/.test(l)) && pagesNamed.length >= 2 && pagesNamed.every((l) => / · /.test(l)), JSON.stringify(labels.slice(0, 12)))
-    await kit.getByTestId('design-rail-file').click().catch(() => undefined)
+    await kit.getByTestId('mockup-rail-file').click().catch(() => undefined)
     void other
   })
 
@@ -432,8 +432,8 @@ try {
     const escaped = await selection()
     const spot = await toPage(600, 1000)
     await page.mouse.click(spot.x, spot.y, { button: 'right' })
-    await until(async () => (await kit.getByTestId('design-context-menu').count()) === 1, 40)
-    await kit.getByTestId('design-clipboard-paste').click()
+    await until(async () => (await kit.getByTestId('mockup-context-menu').count()) === 1, 40)
+    await kit.getByTestId('mockup-clipboard-paste').click()
     await settle(400)
     const pasted = (await selection())[0]
     const n = pasted !== undefined ? await node(pasted) : null

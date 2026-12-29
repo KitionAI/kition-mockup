@@ -1,9 +1,9 @@
 //! Text on a path: each glyph of a laid-out text turned and moved onto the path, its baseline on
-//! the path at the point its advance centre falls on (see [`kition_design_doc::TextPath`]).
+//! the path at the point its advance centre falls on (see [`kition_mockup_doc::TextPath`]).
 
-use kition_design_doc::{TextAlignH, TextPath};
-use kition_design_geom::measure::{Polyline, polylines};
-use kition_design_geom::{Affine, Point, Vec2};
+use kition_mockup_doc::{TextAlignH, TextPath};
+use kition_mockup_geom::measure::{Polyline, polylines};
+use kition_mockup_geom::{Affine, Point, Vec2};
 
 use crate::TextLayout;
 

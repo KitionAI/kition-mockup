@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use kition_design_doc::{Document, NodeId, NodeKind};
+use kition_mockup_doc::{Document, NodeId, NodeKind};
 use serde_json::Value;
 
 use super::{FIG_SOURCE_FIELD, MAX_DEPTH};

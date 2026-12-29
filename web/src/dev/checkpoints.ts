@@ -1,15 +1,15 @@
 /**
  * Saved versions are the host's checkpoints (Kit UI protocol section 7m): labelled snapshots of the
- * design's KDM state the host keeps beside the file. Nothing about them is in the `.kdesign` or the
+ * design's KDM state the host keeps beside the file. Nothing about them is in the `.kmockup` or the
  * KDM state. The editor lists, names and deletes them with the host, and shows or restores one by
  * handing the engine its blobs and the snapshot the checkpoint carries (`version.preview`,
  * `version.restore`), from which the engine reads the design it holds.
  */
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { deleteCheckpoint, historyErrorReason, listCheckpoints, readCheckpoint, updateCheckpoint, type KitCheckpoint } from '@kition/base/editor'
-import { useDesignKit } from '../kit/hooks'
+import { useMockupKit } from '../kit/hooks'
 import { toBase64 } from '../menus/invoke'
-import type { DesignKit } from '../kit/context'
+import type { MockupKit } from '../kit/context'
 
 export type { KitCheckpoint }
 
@@ -17,8 +17,8 @@ export type { KitCheckpoint }
 export const CHECKPOINT_PAGE = 50
 
 /** Whether the host keeps saved versions: checkpoints, served with the KDM state. */
-export function hasCheckpoints(designKit: Pick<DesignKit, 'editor'>): boolean {
-  const capabilities = designKit.editor.host.init.capabilities
+export function hasCheckpoints(mockupKit: Pick<MockupKit, 'editor'>): boolean {
+  const capabilities = mockupKit.editor.host.init.capabilities
   return capabilities.includes('checkpoints') && capabilities.includes('kdm-state')
 }
 
@@ -28,7 +28,7 @@ export const ownCheckpoint = (checkpoint: KitCheckpoint) => checkpoint.origin ==
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 /** A host refusal in words: its reason (`not-found`, `too-long`, `read-only`, `conflict`), else the message. */
-export function refusal(t: DesignKit['t'], error: unknown): string {
+export function refusal(t: MockupKit['t'], error: unknown): string {
   switch (historyErrorReason(error)) {
     case 'not-found':
       return t('This version is no longer kept')
@@ -61,9 +61,9 @@ function subscribe(listener: () => void) {
 
 /** The document's saved versions (labelled checkpoints), newest first, `pages` pages of them. */
 export function useCheckpoints(enabled: boolean) {
-  const designKit = useDesignKit()
-  const { host, session } = designKit.editor
-  const available = hasCheckpoints(designKit)
+  const mockupKit = useMockupKit()
+  const { host, session } = mockupKit.editor
+  const available = hasCheckpoints(mockupKit)
   const changed = useSyncExternalStore(subscribe, () => generation)
   const [pages, setPages] = useState(1)
   const [state, setState] = useState<{ list: KitCheckpoint[]; more: boolean; error: string | null; loaded: boolean }>({ list: [], more: false, error: null, loaded: false })
@@ -86,13 +86,13 @@ export function useCheckpoints(enabled: boolean) {
         }
         if (current) setState({ list, more, error: null, loaded: true })
       } catch (error) {
-        if (current) setState((now) => ({ ...now, error: refusal(designKit.t, error), loaded: true }))
+        if (current) setState((now) => ({ ...now, error: refusal(mockupKit.t, error), loaded: true }))
       }
     })()
     return () => {
       current = false
     }
-    // `designKit.t` changes with the locale only; the list follows the document and its changes.
+    // `mockupKit.t` changes with the locale only; the list follows the document and its changes.
   }, [enabled, available, changed, pages, host, session.path])
   return { ...state, available, older: () => setPages((now) => now + 1) }
 }
@@ -104,44 +104,44 @@ export type LoadedCheckpoint = { checkpoint: KitCheckpoint; snapshot: string }
  * Reads checkpoint `id` from the host and gives the engine the blobs its snapshot needs; answers
  * the checkpoint as the host has it now and its snapshot. Throws the host's refusal.
  */
-export async function loadCheckpoint(designKit: DesignKit, id: string): Promise<LoadedCheckpoint> {
-  const read = await readCheckpoint(designKit.editor.host.files, designKit.editor.session.path, id)
-  if (!read) throw new Error(designKit.t('This host keeps no saved versions'))
-  if (read.blobs.byteLength > 0) await designKit.invoke('addBlobs', new Uint8Array(read.blobs))
+export async function loadCheckpoint(mockupKit: MockupKit, id: string): Promise<LoadedCheckpoint> {
+  const read = await readCheckpoint(mockupKit.editor.host.files, mockupKit.editor.session.path, id)
+  if (!read) throw new Error(mockupKit.t('This host keeps no saved versions'))
+  if (read.blobs.byteLength > 0) await mockupKit.invoke('addBlobs', new Uint8Array(read.blobs))
   return { checkpoint: read.checkpoint, snapshot: toBase64(new Uint8Array(read.snapshot)) }
 }
 
 /** Saves the design and records a saved version of it with the host (`saveCheckpoint`). */
-export async function saveVersion(designKit: DesignKit, label: string, description: string): Promise<KitCheckpoint | null> {
-  const saved = await designKit.editor.session.saveCheckpoint({ label, ...(description ? { description } : {}) })
+export async function saveVersion(mockupKit: MockupKit, label: string, description: string): Promise<KitCheckpoint | null> {
+  const saved = await mockupKit.editor.session.saveCheckpoint({ label, ...(description ? { description } : {}) })
   checkpointsChanged()
   return saved
 }
 
 /** Renames or redescribes one of the kit's saved versions (an empty description removes it). */
-export async function renameVersion(designKit: DesignKit, checkpoint: KitCheckpoint, label: string, description: string) {
-  const answer = await updateCheckpoint(designKit.editor.host.files, designKit.editor.session.path, checkpoint.id, { label, description })
+export async function renameVersion(mockupKit: MockupKit, checkpoint: KitCheckpoint, label: string, description: string) {
+  const answer = await updateCheckpoint(mockupKit.editor.host.files, mockupKit.editor.session.path, checkpoint.id, { label, description })
   checkpointsChanged()
   return answer
 }
 
 /** Deletes one of the kit's saved versions, by its id. */
-export async function deleteVersion(designKit: DesignKit, checkpoint: KitCheckpoint) {
+export async function deleteVersion(mockupKit: MockupKit, checkpoint: KitCheckpoint) {
   try {
-    await deleteCheckpoint(designKit.editor.host.files, designKit.editor.session.path, checkpoint.id)
+    await deleteCheckpoint(mockupKit.editor.host.files, mockupKit.editor.session.path, checkpoint.id)
   } finally {
     checkpointsChanged()
   }
 }
 
 /** Shows saved version `checkpoint` on the canvas (read-only). */
-export async function previewVersion(designKit: DesignKit, checkpoint: KitCheckpoint) {
-  const { checkpoint: now, snapshot } = await loadCheckpoint(designKit, checkpoint.id)
-  return designKit.run('version.preview', { snapshot, id: now.id, name: now.label ?? '', time: now.time })
+export async function previewVersion(mockupKit: MockupKit, checkpoint: KitCheckpoint) {
+  const { checkpoint: now, snapshot } = await loadCheckpoint(mockupKit, checkpoint.id)
+  return mockupKit.run('version.preview', { snapshot, id: now.id, name: now.label ?? '', time: now.time })
 }
 
 /** Gives the design the content saved version `id` (a checkpoint's id) holds, as one undoable edit. */
-export async function restoreVersion(designKit: DesignKit, id: string) {
-  const { snapshot } = await loadCheckpoint(designKit, id)
-  return designKit.run('version.restore', { snapshot })
+export async function restoreVersion(mockupKit: MockupKit, id: string) {
+  const { snapshot } = await loadCheckpoint(mockupKit, id)
+  return mockupKit.run('version.restore', { snapshot })
 }

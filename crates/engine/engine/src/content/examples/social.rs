@@ -2,7 +2,7 @@
 //! sizes by the same code. Wide sizes put the words beside the picture, tall ones above it; type
 //! and spacing scale with the frame.
 
-use kition_design_doc::NodeId;
+use kition_mockup_doc::NodeId;
 use serde_json::json;
 
 use super::glyphs;

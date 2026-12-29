@@ -1,11 +1,11 @@
-//! The `.kdesign` file: the Kition document file of kition-sdk's `KitModel` (M25 to M27), read and
+//! The `.kmockup` file: the Kition document file of kition-sdk's `KitModel` (M25 to M27), read and
 //! written by kition-sdk's `kition-container` for the design's format ([`DESIGN`]). A ZIP whose
 //! entries are, in this order,
 //!
 //! | Entry | Compression | Content |
 //! | --- | --- | --- |
-//! | `mimetype` | STORE, first, no extra field | the ASCII bytes `application/vnd.kition.design+zip` |
-//! | `meta.json` | DEFLATE | [`Meta`] (`format` `kition.design`, `formatVersion`, `kit` `kit.design`, `kdm`, `schemaVersion`, `docId`) |
+//! | `mimetype` | STORE, first, no extra field | the ASCII bytes `application/vnd.kition.mockup+zip` |
+//! | `meta.json` | DEFLATE | [`Meta`] (`format` `kition.mockup`, `formatVersion`, `kit` `kit.mockup`, `kdm`, `schemaVersion`, `docId`) |
 //! | `content.json` | DEFLATE (level 6) | the document's content: the KDM content encoding, its state and nothing else |
 //!
 //! A published file also holds its library, two entries this kit gives meaning to
@@ -16,7 +16,7 @@
 //! ([`crate::package_every_file`]). The file holds no history (rule M16b): no change
 //! log, no deleted content, no person's or agent's origin. Any other entry with a safe name is kept
 //! byte for byte and written back ([`Container::extra`]). This module knows bytes only: what
-//! `content.json` holds is the KDM's business (`kition_design_kdm::file` opens it).
+//! `content.json` holds is the KDM's business (`kition_mockup_kdm::file` opens it).
 //!
 //! The reader refuses, opening nothing and never panicking, what `kition-container` refuses
 //! (`not-a-design`: no stored `mimetype` first entry naming the design's media type, or a
@@ -30,17 +30,17 @@ use std::io::Cursor;
 
 pub use kition_container::{Container, ContainerError, FORMAT_VERSION, Format, MAX_ENTRIES, MAX_ENTRY_BYTES, MAX_META_RATIO, MAX_TOTAL_BYTES, Meta};
 
-/// The `.kdesign` file's media type (its stored `mimetype` entry).
-pub const MIME: &str = "application/vnd.kition.design+zip";
+/// The `.kmockup` file's media type (its stored `mimetype` entry).
+pub const MIME: &str = "application/vnd.kition.mockup+zip";
 /// `meta.json`'s `format`.
-pub const FORMAT: &str = kition_design_kdm::file::FORMAT;
+pub const FORMAT: &str = kition_mockup_kdm::file::FORMAT;
 
-/// Kition Design's file format.
+/// Kition Mockup's file format.
 pub const DESIGN: Format = Format {
     media_type: MIME,
     name: FORMAT,
-    kit: kition_design_kdm::KIT,
-    product: "Kition Design",
+    kit: kition_mockup_kdm::KIT,
+    product: "Kition Mockup",
     not_ours: "not-a-design",
     too_new: "newer-version",
 };
@@ -56,13 +56,13 @@ fn old_layout(name: &str) -> bool {
     name.starts_with("kdm/") || name.starts_with("images/") || name.starts_with("library/images/") || name == "library/document.json"
 }
 
-/// Whether `bytes` start like a `.kdesign` file: a ZIP whose first local entry is a stored
+/// Whether `bytes` start like a `.kmockup` file: a ZIP whose first local entry is a stored
 /// `mimetype` holding the design's media type (the ODF/EPUB check, without unzipping).
 pub fn is_container(bytes: &[u8]) -> bool {
     DESIGN.is_container(bytes)
 }
 
-/// Reads a `.kdesign` file's parts. Never writes, never panics on bad input.
+/// Reads a `.kmockup` file's parts. Never writes, never panics on bad input.
 pub fn read(bytes: &[u8]) -> Result<Container, ContainerError> {
     if !DESIGN.is_container(bytes) {
         // A ZIP of the earlier layout is a design file all the same: damaged, not another format.
@@ -78,7 +78,7 @@ pub fn read(bytes: &[u8]) -> Result<Container, ContainerError> {
     Ok(container)
 }
 
-/// Writes a `.kdesign` file: the entries in the order of the module docs, the others after them in
+/// Writes a `.kmockup` file: the entries in the order of the module docs, the others after them in
 /// their order (the published library's, then those this build does not know; an entry of the
 /// earlier layout left out). `meta.format`, `meta.formatVersion` and `meta.kit` are set here. The
 /// same parts give the same bytes (no entry carries a time).

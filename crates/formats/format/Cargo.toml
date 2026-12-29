@@ -1,19 +1,19 @@
 [package]
-name = "kition-design-format"
+name = "kition-mockup-format"
 version.workspace = true
 publish = false
 edition.workspace = true
 license.workspace = true
-description = "Kition Design native file format (.kdesign: kition-base's kition-container for the design's format, holding the document's content), image import helpers, REST API file JSON import and .fig import"
+description = "Kition Mockup native file format (.kmockup: kition-base's kition-container for the design's format, holding the document's content), image import helpers, REST API file JSON import and .fig import"
 
 [lints]
 workspace = true
 
 [dependencies]
 kition-container = { workspace = true }
-kition-design-doc = { workspace = true }
-kition-design-kdm = { workspace = true }
-kition-design-pathops = { workspace = true }
+kition-mockup-doc = { workspace = true }
+kition-mockup-kdm = { workspace = true }
+kition-mockup-pathops = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 zip = { workspace = true }

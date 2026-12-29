@@ -47,7 +47,7 @@ export function useCanvasOverlay(key: string, element: ReactNode | null) {
   )
 }
 
-/** Where DesignCanvas draws the registered layers. */
+/** Where MockupCanvas draws the registered layers. */
 export function CanvasOverlays() {
   const shown = useSyncExternalStore(subscribe, () => layers, () => layers)
   return (

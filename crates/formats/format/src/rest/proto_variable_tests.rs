@@ -3,10 +3,10 @@
 
 use super::tests::pointers;
 use super::*;
-use kition_design_doc::proto::{
+use kition_mockup_doc::proto::{
     Action, DeviceRotation, Direction, Easing, Overflow, OverlayPosition, PrototypeSettings, ScrollPosition, Transition, Trigger,
 };
-use kition_design_doc::{VariableType, VariableValue};
+use kition_mockup_doc::{VariableType, VariableValue};
 use serde_json::json;
 
 pub(super) const THEME: &str = "VariableCollectionId:1:1";
@@ -330,7 +330,7 @@ fn junk_in_prototypes_and_variables_never_panics() {
                 assert!(doc.validate().is_empty(), "{p} = {j}");
                 for n in doc.nodes() {
                     for it in &n.interactions {
-                        assert!(kition_design_doc::proto::walk(&it.actions).filter_map(Action::dest).all(|d| doc.contains(d)), "{p} = {j}");
+                        assert!(kition_mockup_doc::proto::walk(&it.actions).filter_map(Action::dest).all(|d| doc.contains(d)), "{p} = {j}");
                     }
                     assert!(n.bound.values().all(|v| doc.variables.get(v).is_some()), "{p} = {j}");
                 }

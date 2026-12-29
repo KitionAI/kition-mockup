@@ -5,15 +5,15 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::tools::{KitTools, PointerAction, PointerButton, ToolDamage, ToolMods, ToolPointer};
+use kition_mockup_kit::MockupDocument;
 use serde_json::json;
 
 /// A 400 × 300 design whose frame's top-left is document pixel (1000, 1000): a 100 × 80 rectangle
 /// at (20, 20), an ellipse with a drop shadow at (200, 40) and a rotated rectangle at (60, 160).
-fn design() -> DesignDocument {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+fn design() -> MockupDocument {
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     let rows = doc.query("layers", &json!({})).unwrap();
     let frame = rows["rows"].as_array().unwrap().iter().find(|r| r["kind"] == "frame").unwrap()["id"].clone();
     let fill = |hex: &str| json!({ "fills": [{ "kind": "solid", "color": { "rgb": hex } }] });
@@ -50,11 +50,11 @@ struct Frame {
 }
 
 impl Frame {
-    fn render(doc: &DesignDocument, x: i32, y: i32, k: i32, width: u32, height: u32) -> Self {
+    fn render(doc: &MockupDocument, x: i32, y: i32, k: i32, width: u32, height: u32) -> Self {
         Self { x, y, k, width, height, rgba: Self::pixels(doc, x, y, k, width, height) }
     }
 
-    fn pixels(doc: &DesignDocument, x: i32, y: i32, k: i32, width: u32, height: u32) -> Vec<u8> {
+    fn pixels(doc: &MockupDocument, x: i32, y: i32, k: i32, width: u32, height: u32) -> Vec<u8> {
         if k == 1 {
             doc.render(f64::from(x), f64::from(y), 1.0, width, height).unwrap()
         } else {
@@ -62,13 +62,13 @@ impl Frame {
         }
     }
 
-    fn whole(&self, doc: &DesignDocument) -> Vec<u8> {
+    fn whole(&self, doc: &MockupDocument) -> Vec<u8> {
         Self::pixels(doc, self.x, self.y, self.k, self.width, self.height)
     }
 
     /// Draws `damage` again (`RasterViewport.renderArea`: the frame pixels it touches, rounded out);
     /// the number of pixels drawn.
-    fn patch(&mut self, doc: &DesignDocument, damage: &ToolDamage) -> u64 {
+    fn patch(&mut self, doc: &MockupDocument, damage: &ToolDamage) -> u64 {
         let k = f64::from(self.k);
         let px = |v: f64, origin: i32, limit: u32| ((v - f64::from(origin)) / k).clamp(0.0, f64::from(limit));
         let (px0, py0) = (px(damage.x0, self.x, self.width).floor() as u32, px(damage.y0, self.y, self.height).floor() as u32);
@@ -92,7 +92,7 @@ impl Frame {
 /// is the whole render after it as the engine's retained renderer measures it (a few levels of
 /// anti-aliasing at most where a curved edge crosses the area's border); patched all along, the
 /// frame never drifts far from it. The pixels each patch drew.
-fn drag_patched(doc: &mut DesignDocument, at: (i32, i32, i32), size: (u32, u32), zoom: f64, steps: u32) -> Vec<u64> {
+fn drag_patched(doc: &mut MockupDocument, at: (i32, i32, i32), size: (u32, u32), zoom: f64, steps: u32) -> Vec<u64> {
     let (x, y, k) = at;
     let mut kept = Frame::render(doc, x, y, k, size.0, size.1);
     let mut drawn = Vec::new();
@@ -153,9 +153,9 @@ fn a_zoomed_out_area_is_drawn_straight_at_its_scale() {
         let (w, h) = (120_u32, 90_u32);
         let reduced = doc.render_area(940, 960, 940 + w as i32 * k, 960 + h as i32 * k, w, h).unwrap();
         let scale = 1.0 / f64::from(k);
-        let view = kition_design_render::View { origin: (area.x + 940.0, area.y + 960.0), scale, width: w, height: h };
-        let options = kition_design_render::Options { lod: true, ..kition_design_render::Options::default() };
-        let straight = kition_design_render::to_rgba8(&kition_design_render::render_window(&ds.doc, ds.page, &view, &options).unwrap());
+        let view = kition_mockup_render::View { origin: (area.x + 940.0, area.y + 960.0), scale, width: w, height: h };
+        let options = kition_mockup_render::Options { lod: true, ..kition_mockup_render::Options::default() };
+        let straight = kition_mockup_render::to_rgba8(&kition_mockup_render::render_window(&ds.doc, ds.page, &view, &options).unwrap());
         assert_eq!(reduced, straight, "1/{k}");
         assert_eq!(reduced, doc.render(940.0, 960.0, scale, w, h).unwrap(), "render at 1/{k} is the same");
     }

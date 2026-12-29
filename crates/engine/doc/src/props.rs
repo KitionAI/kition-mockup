@@ -1,6 +1,6 @@
 //! Node property types: strokes, effects, corners, constraints, auto layout, grids, exports.
 
-use kition_design_color::{BlendMode, Color};
+use kition_mockup_color::{BlendMode, Color};
 use serde::{Deserialize, Serialize};
 
 /// Where a stroke sits relative to the shape edge.
@@ -75,7 +75,7 @@ pub struct StrokeProps {
     pub weight: f64,
     pub align: StrokeAlign,
     /// Per-side weights `[top, right, bottom, left]` (rectangles and frames only).
-    #[serde(skip_serializing_if = "Option::is_none", with = "kition_design_color::forms::opt_sides")]
+    #[serde(skip_serializing_if = "Option::is_none", with = "kition_mockup_color::forms::opt_sides")]
     pub sides: Option<[f64; 4]>,
     pub cap_start: StrokeCap,
     pub cap_end: StrokeCap,
@@ -92,7 +92,7 @@ pub struct StrokeProps {
 }
 
 /// A brush stroke: the stroke drawn with a built-in brush shape (`preset`, an id of
-/// `kition_design_pathops::brush::PRESETS`), stretched along the path or scattered along it every
+/// `kition_mockup_pathops::brush::PRESETS`), stretched along the path or scattered along it every
 /// `spacing` stroke weights with repeatable jitter from `seed`. A width profile scales it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -503,7 +503,7 @@ impl WidthPreset {
 #[serde(rename_all = "camelCase", default)]
 pub struct Shadow {
     pub color: Color,
-    #[serde(with = "kition_design_color::forms::xy")]
+    #[serde(with = "kition_mockup_color::forms::xy")]
     pub offset: (f64, f64),
     /// Blur radius.
     pub radius: f64,
@@ -707,10 +707,10 @@ pub struct Blur {
     /// Progressive: the radius at `start` and before it.
     pub start_radius: f64,
     /// Progressive: where the ramp starts, in the layer's unit box (0..1 across and down).
-    #[serde(with = "kition_design_color::forms::xy")]
+    #[serde(with = "kition_mockup_color::forms::xy")]
     pub start: (f64, f64),
     /// Progressive: where the ramp ends, in the layer's unit box.
-    #[serde(with = "kition_design_color::forms::xy")]
+    #[serde(with = "kition_mockup_color::forms::xy")]
     pub end: (f64, f64),
 }
 
@@ -784,9 +784,9 @@ pub struct Effect {
     /// Shown; stored as `hidden`.
     #[serde(
         rename = "hidden",
-        with = "kition_design_color::hidden",
-        default = "kition_design_color::hidden::shown",
-        skip_serializing_if = "kition_design_color::hidden::is_shown"
+        with = "kition_mockup_color::hidden",
+        default = "kition_mockup_color::hidden::shown",
+        skip_serializing_if = "kition_mockup_color::hidden::is_shown"
     )]
     pub visible: bool,
 }
@@ -919,7 +919,7 @@ impl Effect {
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Corners {
-    #[serde(with = "kition_design_color::forms::corners")]
+    #[serde(with = "kition_mockup_color::forms::corners")]
     pub radii: [f64; 4],
     pub smoothing: f64,
 }
@@ -1038,7 +1038,7 @@ pub struct AutoLayout {
     /// Gap between wrapped rows/columns.
     pub cross_gap: f64,
     /// Padding `[top, right, bottom, left]`.
-    #[serde(with = "kition_design_color::forms::sides")]
+    #[serde(with = "kition_mockup_color::forms::sides")]
     pub padding: [f64; 4],
     pub main_align: MainAlign,
     pub cross_align: CrossAlign,
@@ -1246,9 +1246,9 @@ pub struct LayoutGrid {
     /// Shown; stored as `hidden`.
     #[serde(
         rename = "hidden",
-        with = "kition_design_color::hidden",
-        default = "kition_design_color::hidden::shown",
-        skip_serializing_if = "kition_design_color::hidden::is_shown"
+        with = "kition_mockup_color::hidden",
+        default = "kition_mockup_color::hidden::shown",
+        skip_serializing_if = "kition_mockup_color::hidden::is_shown"
     )]
     pub visible: bool,
 }

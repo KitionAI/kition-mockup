@@ -1,6 +1,6 @@
 [package]
-name = "kition-design-kdm"
-description = "Bridges the Design engine's Document to a kit.design KDM state (kition-base session)."
+name = "kition-mockup-kdm"
+description = "Bridges the Mockup engine's Document to a kit.mockup KDM state (kition-base session)."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -13,7 +13,7 @@ workspace = true
 [dependencies]
 kition-container = { workspace = true }
 kition-kit = { workspace = true, features = ["session"] }
-kition-design-doc = { workspace = true }
+kition-mockup-doc = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 chrono = { workspace = true }

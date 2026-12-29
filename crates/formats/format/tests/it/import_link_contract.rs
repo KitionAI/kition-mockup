@@ -3,8 +3,8 @@
 //! The assertions are the reporter's; the helper returns its findings instead of unwrapping, so
 //! that the crate's `unwrap_used`/`panic` lints hold outside a `#[test]` function.
 
-use kition_design_doc::NodeKind;
-use kition_design_format::rest;
+use kition_mockup_doc::NodeKind;
+use kition_mockup_format::rest;
 use serde_json::json;
 
 /// The link of the imported text, and the warnings the import reported. `None` for a link means

@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-pasted-instance-pick
-feature: design.editor.canvas-input
+feature: mockup.editor.canvas-input
 intent: >-
   A variant copied, Escape (which selects its component set), then Paste here from the context
   menu on the empty canvas: the instance went into the selected set, at the point, far outside
@@ -12,7 +12,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:

@@ -232,7 +232,7 @@ impl<'c, 'a> Markup<'c, 'a> {
         } else {
             let c = n.transform.as_coeffs();
             decls.push_str(&format!("position: absolute;\nleft: {}px;\ntop: {}px;\n", num(c[4]), num(c[5])));
-            let rot = kition_design_geom::rotation_degrees(n.transform);
+            let rot = kition_mockup_geom::rotation_degrees(n.transform);
             if rot.abs() > 0.01 {
                 decls.push_str(&format!("transform: rotate({}deg);\ntransform-origin: 0 0;\n", num(rot)));
             }

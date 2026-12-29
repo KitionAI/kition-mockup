@@ -1,7 +1,7 @@
 //! `props.fill` and `props.stroke` accept `"none"` (either case) and `null` as no paint, the
 //! same as an empty `fills`/`strokes` list: an outline-only shape in one call.
 
-use kition_design_doc::NodeId;
+use kition_mockup_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;

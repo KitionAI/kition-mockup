@@ -21,11 +21,11 @@
 //! ([`crate::chrome`]), which the editor draws itself. Sizes given in screen pixels (anchors,
 //! label offsets) are divided by the zoom where they place geometry.
 
-use kition_design_doc::{Document, NodeId, NodeKind};
-use kition_design_engine::Session;
-use kition_design_engine::tools::ToolId;
-use kition_design_geom::{Affine, BezPath, Point};
 use kition_kit::tools::ToolOverlay;
+use kition_mockup_doc::{Document, NodeId, NodeKind};
+use kition_mockup_engine::Session;
+use kition_mockup_engine::tools::ToolId;
+use kition_mockup_geom::{Affine, BezPath, Point};
 
 use crate::Area;
 
@@ -46,22 +46,22 @@ fn rgba([r, g, b]: [u8; 3], alpha: f32) -> [u8; 4] {
 /// The green that contrasts more with the page's background (upstream `set_canvas_page`).
 pub fn accent_for(doc: &Document, page: NodeId) -> [u8; 3] {
     let background = crate::query::page_background(doc, page);
-    let colour = |[r, g, b]: [u8; 3]| kition_design_color::Color::new(f32::from(r) / 255.0, f32::from(g) / 255.0, f32::from(b) / 255.0, 1.0);
+    let colour = |[r, g, b]: [u8; 3]| kition_mockup_color::Color::new(f32::from(r) / 255.0, f32::from(g) / 255.0, f32::from(b) / 255.0, 1.0);
     if colour(BRAND).contrast(background) > colour(ACCENT).contrast(background) { BRAND } else { ACCENT }
 }
 
 /// The text colour on the page (the caret): dark on a light page, white on a dark one.
 fn ink_for(doc: &Document, page: NodeId) -> [u8; 3] {
     let background = crate::query::page_background(doc, page);
-    let white = kition_design_color::Color::new(1.0, 1.0, 1.0, 1.0);
-    let dark = kition_design_color::Color::new(0x1E as f32 / 255.0, 0x1E as f32 / 255.0, 0x1E as f32 / 255.0, 1.0);
+    let white = kition_mockup_color::Color::new(1.0, 1.0, 1.0, 1.0);
+    let dark = kition_mockup_color::Color::new(0x1E as f32 / 255.0, 0x1E as f32 / 255.0, 0x1E as f32 / 255.0, 1.0);
     if white.contrast(background) > dark.contrast(background) { [0xFF; 3] } else { [0x1E; 3] }
 }
 
 /// A layer's outline colour: purple for components, sets, instances and every layer in them, the
 /// page's green otherwise (upstream `outline_colour`).
 pub fn outline_colour(doc: &Document, id: NodeId, green: [u8; 3]) -> [u8; 3] {
-    use kition_design_engine::components::{owning_component, owning_instance};
+    use kition_mockup_engine::components::{owning_component, owning_instance};
     let set = matches!(doc.node(id).map(|n| &n.kind), Some(NodeKind::ComponentSet { .. }));
     if set || owning_component(doc, id).is_some() || owning_instance(doc, id).is_some() { COMPONENT } else { green }
 }
@@ -132,8 +132,8 @@ impl Out<'_> {
     /// A circle of `radius` screen pixels at `p`.
     fn circle(&mut self, p: Point, radius: f64, color: [u8; 4], width: f32) {
         let r = radius / self.zoom.max(1e-6);
-        let path = kition_design_geom::kurbo::Circle::new(p, r);
-        self.path(&kition_design_geom::kurbo::Shape::to_path(&path, 0.1 / self.zoom.max(1e-6)), color, width, false);
+        let path = kition_mockup_geom::kurbo::Circle::new(p, r);
+        self.path(&kition_mockup_geom::kurbo::Shape::to_path(&path, 0.1 / self.zoom.max(1e-6)), color, width, false);
     }
 }
 
@@ -152,7 +152,7 @@ pub fn outline(doc: &Document, id: NodeId) -> Option<BezPath> {
         n.kind,
         NodeKind::Ellipse { .. } | NodeKind::Vector { .. } | NodeKind::Polygon { .. } | NodeKind::Star { .. } | NodeKind::BooleanOp { .. }
     );
-    if shaped && let Some((path, _)) = kition_design_render::node_outline(doc, n) {
+    if shaped && let Some((path, _)) = kition_mockup_render::node_outline(doc, n) {
         return Some(doc.world_transform(id) * path);
     }
     let q = node_quad(doc, id)?;
@@ -169,7 +169,7 @@ pub fn outline(doc: &Document, id: NodeId) -> Option<BezPath> {
 pub fn overlays(session: &Session, area: &Area, zoom: f64) -> Vec<ToolOverlay> {
     let mut out = Out { area, zoom: if zoom.is_finite() && zoom > 0.0 { zoom } else { 1.0 }, list: Vec::new() };
     let Ok(ds) = session.ds() else { return out.list };
-    let preedit = kition_design_engine::textedit::preedit_doc(session);
+    let preedit = kition_mockup_engine::textedit::preedit_doc(session);
     let doc: &Document = &ds.doc;
     let page = ds.page;
     let sel = &ds.selection;
@@ -189,7 +189,7 @@ pub fn overlays(session: &Session, area: &Area, zoom: f64) -> Vec<ToolOverlay> {
         out.path(&path, rgba(outline_colour(doc, h, green), 1.0), 1.5, false);
     }
     // A boolean group's operands while one is selected or edited.
-    for id in kition_design_engine::booleans::outlined_operands(doc, sel, ds.vector_edit.as_ref().map(|ve| ve.id)) {
+    for id in kition_mockup_engine::booleans::outlined_operands(doc, sel, ds.vector_edit.as_ref().map(|ve| ve.id)) {
         if !sel.contains(&id)
             && let Some(path) = outline(doc, id)
         {
@@ -220,7 +220,7 @@ pub fn overlays(session: &Session, area: &Area, zoom: f64) -> Vec<ToolOverlay> {
     if let Some(d) = ov.drop_target
         && let Some(q) = node_quad(doc, d)
     {
-        let colour = if kition_design_engine::components::is_slot(doc, d) { COMPONENT } else { green };
+        let colour = if kition_mockup_engine::components::is_slot(doc, d) { COMPONENT } else { green };
         out.quad(q, rgba(colour, 1.0), 1.0, false);
     }
     if let Some([x0, y0, x1, y1]) = ov.insert_line {
@@ -239,10 +239,10 @@ pub fn overlays(session: &Session, area: &Area, zoom: f64) -> Vec<ToolOverlay> {
     }
     // Vector edit mode.
     if let Some(ve) = &ds.vector_edit {
-        let width_tool = ve.tool == kition_design_engine::vectoredit::VTool::Width;
+        let width_tool = ve.tool == kition_mockup_engine::vectoredit::VTool::Width;
         let hover_on = |id: NodeId| ov.vector_hover.filter(|_| ov.vector_hover_on.unwrap_or(ve.id) == id);
         for part in &ve.others {
-            if let Some(o) = kition_design_engine::vectoredit::overlay(doc, &ve.view(part)) {
+            if let Some(o) = kition_mockup_engine::vectoredit::overlay(doc, &ve.view(part)) {
                 vector_overlay(&mut out, &o, !width_tool, hover_on(part.id), green, None);
             }
         }
@@ -258,7 +258,7 @@ pub fn overlays(session: &Session, area: &Area, zoom: f64) -> Vec<ToolOverlay> {
             }
             out.path(&path, rgba(green, 1.0), REGION_HATCH_WIDTH, false);
         }
-        if let Some(o) = kition_design_engine::vectoredit::overlay(doc, ve) {
+        if let Some(o) = kition_mockup_engine::vectoredit::overlay(doc, ve) {
             vector_overlay(&mut out, &o, !width_tool, hover_on(ve.id), green, ov.vector_add);
         }
         if !width_tool && let Some(c) = session.vector_edit_box() {
@@ -280,7 +280,7 @@ pub fn overlays(session: &Session, area: &Area, zoom: f64) -> Vec<ToolOverlay> {
     }
     // The shape builder's regions under the pointer or collected by the drag.
     if tool == ToolId::ShapeBuilder
-        && let Some(arrangement) = kition_design_engine::shapebuilder::current(session)
+        && let Some(arrangement) = kition_mockup_engine::shapebuilder::current(session)
     {
         let colour = if ov.builder_remove { GUIDE } else { green };
         for region in arrangement.regions.iter() {
@@ -326,7 +326,7 @@ pub fn overlays(session: &Session, area: &Area, zoom: f64) -> Vec<ToolOverlay> {
     if !ov.pen.is_empty() {
         let points: Vec<Point> = ov.pen.iter().map(|[x, y]| Point::new(*x, *y)).collect();
         if tool == ToolId::Pencil {
-            let (colour, weight) = kition_design_engine::tools::PENCIL_STROKE;
+            let (colour, weight) = kition_mockup_engine::tools::PENCIL_STROKE;
             let [r, g, b, a] = colour.to_rgba8();
             out.polygon(&points, false, [r, g, b, a], ((weight * out.zoom) as f32).max(1.0), false);
         } else {
@@ -378,12 +378,12 @@ fn selection(out: &mut Out<'_>, session: &Session, doc: &Document, sel: &[NodeId
     if tool == ToolId::ShapeBuilder {
         return;
     }
-    let Some(b) = kition_design_engine::tools::selection_box(doc, sel) else { return };
+    let Some(b) = kition_mockup_engine::tools::selection_box(doc, sel) else { return };
     let is_line = sel.len() == 1 && matches!(sel.first().and_then(|i| doc.node(*i)).map(|n| &n.kind), Some(NodeKind::Line));
-    let tiny = kition_design_engine::tools::box_sides_px(&b, out.zoom).1 < kition_design_engine::tools::SMALL_BOX_PX;
+    let tiny = kition_mockup_engine::tools::box_sides_px(&b, out.zoom).1 < kition_mockup_engine::tools::SMALL_BOX_PX;
     let measuring = session.tool.overlay.measure_box.is_some();
-    let connector = kition_design_engine::board::selected_connector_ends(doc, sel).map(|(_, ends)| ends);
-    let handles = if measuring || session.tool.dev_mode || connector.is_some() || sel.iter().any(|i| kition_design_engine::tools::locked_in(doc, *i))
+    let connector = kition_mockup_engine::board::selected_connector_ends(doc, sel).map(|(_, ends)| ends);
+    let handles = if measuring || session.tool.dev_mode || connector.is_some() || sel.iter().any(|i| kition_mockup_engine::tools::locked_in(doc, *i))
     {
         0
     } else if is_line {
@@ -407,7 +407,7 @@ fn selection(out: &mut Out<'_>, session: &Session, doc: &Document, sel: &[NodeId
     }
     // Arc handles of a selected ellipse, corner radius and star ratio handles.
     if let Some(hs) = session.arc_handles() {
-        use kition_design_engine::arc_handles::ArcHandle;
+        use kition_mockup_engine::arc_handles::ArcHandle;
         for h in [ArcHandle::Ratio, ArcHandle::Start, ArcHandle::Sweep] {
             if let Some([x, y]) = hs.at(h) {
                 out.handle(Point::new(x, y), rgba(col, 1.0));
@@ -422,8 +422,8 @@ fn selection(out: &mut Out<'_>, session: &Session, doc: &Document, sel: &[NodeId
     }
     if let Some(hint) = &session.tool.overlay.shape {
         let text = match hint.handle {
-            kition_design_engine::shape_handles::ShapeHandle::Radius { .. } => format!("Radius {}", hint.value),
-            kition_design_engine::shape_handles::ShapeHandle::Ratio => format!("Ratio {}%", hint.value),
+            kition_mockup_engine::shape_handles::ShapeHandle::Radius { .. } => format!("Radius {}", hint.value),
+            kition_mockup_engine::shape_handles::ShapeHandle::Ratio => format!("Ratio {}%", hint.value),
         };
         out.measure(Point::new(hint.at[0] + 12.0 / out.zoom, hint.at[1] + 12.0 / out.zoom), text);
     }
@@ -434,7 +434,7 @@ fn selection(out: &mut Out<'_>, session: &Session, doc: &Document, sel: &[NodeId
             .overlay
             .scale
             .map(|h| Point::new(h.pivot[0], h.pivot[1]))
-            .or_else(|| kition_design_engine::tools::scale_anchor_point(doc, sel, session.tool.scale_anchor));
+            .or_else(|| kition_mockup_engine::tools::scale_anchor_point(doc, sel, session.tool.scale_anchor));
         if let Some(p) = pivot {
             out.anchor(p, rgba(col, 1.0), true, 4.0);
             out.circle(p, 4.0, rgba(col, 1.0), 1.5);
@@ -457,13 +457,13 @@ fn selection(out: &mut Out<'_>, session: &Session, doc: &Document, sel: &[NodeId
 /// press would add.
 fn vector_overlay(
     out: &mut Out<'_>,
-    o: &kition_design_engine::vectoredit::EditOverlay,
+    o: &kition_mockup_engine::vectoredit::EditOverlay,
     points: bool,
-    hover: Option<kition_design_engine::vectoredit::VHit>,
+    hover: Option<kition_mockup_engine::vectoredit::VHit>,
     green: [u8; 3],
-    add: Option<kition_design_engine::tools::VectorAdd>,
+    add: Option<kition_mockup_engine::tools::VectorAdd>,
 ) {
-    use kition_design_engine::vectoredit::VHit;
+    use kition_mockup_engine::vectoredit::VHit;
     let pt = |p: &[f64; 2]| Point::new(p[0], p[1]);
     let hover_seg = match hover {
         Some(VHit::Segment { seg, .. }) => Some(seg),
@@ -516,7 +516,7 @@ fn vector_overlay(
 fn text_overlay(
     out: &mut Out<'_>,
     doc: &Document,
-    te: &kition_design_engine::TextEdit,
+    te: &kition_mockup_engine::TextEdit,
     preedit: Option<((usize, usize), usize)>,
     green: [u8; 3],
     ink: [u8; 3],
@@ -525,7 +525,7 @@ fn text_overlay(
         out.quad(q, rgba(green, 1.0), 1.0, false);
     }
     let Some(n) = doc.node(te.id) else { return };
-    let Some((layout, dy)) = kition_design_text::layout_node(n) else { return };
+    let Some((layout, dy)) = kition_mockup_text::layout_node(n) else { return };
     let world = doc.world_transform(te.id);
     let at = |x: f64, y: f64| {
         let q = layout.warp_point(x, y);
@@ -549,10 +549,10 @@ fn text_overlay(
 
 /// The caret of the text being edited (at the input method's cursor while composing) as the canvas
 /// draws it: its top and bottom on the page. `doc` is the document as shown (with the
-/// composition, see [`kition_design_engine::textedit::preedit_doc`]).
-pub(crate) fn caret_line(doc: &Document, te: &kition_design_engine::TextEdit, preedit: Option<((usize, usize), usize)>) -> Option<(Point, Point)> {
+/// composition, see [`kition_mockup_engine::textedit::preedit_doc`]).
+pub(crate) fn caret_line(doc: &Document, te: &kition_mockup_engine::TextEdit, preedit: Option<((usize, usize), usize)>) -> Option<(Point, Point)> {
     let n = doc.node(te.id)?;
-    let (layout, dy) = kition_design_text::layout_node(n)?;
+    let (layout, dy) = kition_mockup_text::layout_node(n)?;
     let world = doc.world_transform(te.id);
     let at = |x: f64, y: f64| {
         let q = layout.warp_point(x, y);

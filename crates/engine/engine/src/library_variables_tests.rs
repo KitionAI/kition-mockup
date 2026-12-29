@@ -2,7 +2,7 @@
 //! explicit modes from a library, read-only copies, updates, components that bind variables, and
 //! files that bring copies along.
 
-use kition_design_doc::*;
+use kition_mockup_doc::*;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -31,7 +31,7 @@ fn healthy(s: &Session) {
 
 /// A scratch directory for one test.
 fn dir(name: &str) -> std::path::PathBuf {
-    let d = std::env::temp_dir().join(format!("kition-design-libvars-{}-{name}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("kition-mockup-libvars-{}-{name}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
     d
 }
@@ -92,8 +92,8 @@ fn publishing_collections_hides_and_versions_variables() {
     assert!(var("tmp").is_none());
     assert_eq!(lib.doc.variables.variables.len(), 4);
     // Saved and read back, the manifest and snapshot are the same.
-    let bytes = kition_design_format::save_bytes(s.doc().unwrap()).unwrap();
-    let read = kition_design_format::read_library(std::io::Cursor::new(&bytes)).unwrap().unwrap();
+    let bytes = kition_mockup_format::save_bytes(s.doc().unwrap()).unwrap();
+    let read = kition_mockup_format::read_library(std::io::Cursor::new(&bytes)).unwrap().unwrap();
     assert_eq!(read.manifest, *m);
     assert_eq!(read.doc.variables, lib.doc.variables);
 
@@ -129,7 +129,7 @@ fn publishing_collections_hides_and_versions_variables() {
 #[test]
 fn bind_alias_mode_read_only_and_updates() {
     let d = dir("flow");
-    let lib_path = path_str(&d.join("theme.kdesign"));
+    let lib_path = path_str(&d.join("theme.kmockup"));
     let mut lib = Session::new();
     theme(&mut lib);
     let lid = publish_to(&mut lib, &lib_path);
@@ -227,7 +227,7 @@ fn bind_alias_mode_read_only_and_updates() {
     healthy(&s);
 
     // Saved and reopened, the copies, records and bindings stay; the file renders without the library.
-    let user_path = path_str(&d.join("app.kdesign"));
+    let user_path = path_str(&d.join("app.kmockup"));
     ex(&mut s, "file.saveAs", json!({"path": user_path}));
     std::fs::remove_file(&lib_path).unwrap();
     let mut t = Session::empty();
@@ -251,7 +251,7 @@ fn bind_alias_mode_read_only_and_updates() {
 #[test]
 fn library_components_keep_their_variable_bindings() {
     let d = dir("components");
-    let lib_path = path_str(&d.join("kit.kdesign"));
+    let lib_path = path_str(&d.join("kit.kmockup"));
     let mut lib = Session::new();
     theme(&mut lib);
     let f = idv(&ex(&mut lib, "frame.add", json!({"x": 0, "y": 0, "width": 100, "height": 40, "name": "Chip"})));
@@ -296,7 +296,7 @@ fn library_components_keep_their_variable_bindings() {
     healthy(&s);
 
     // Another file importing these pages brings the copies and their records along.
-    let user_path = path_str(&d.join("user.kdesign"));
+    let user_path = path_str(&d.join("user.kmockup"));
     ex(&mut s, "file.saveAs", json!({"path": user_path}));
     let mut t = Session::new();
     ex(&mut t, "file.import", json!({"path": user_path}));
@@ -322,7 +322,7 @@ fn library_variable_commands_fail_cleanly() {
 #[test]
 fn library_style_bindings_ignore_unrelated_local_variables() {
     let d = dir("style-bound");
-    let path = path_str(&d.join("lib.kdesign"));
+    let path = path_str(&d.join("lib.kmockup"));
     let mut lib = Session::new();
     ex(&mut lib, "variable.addCollection", json!({"name": "Tokens"}));
     let var =
@@ -378,7 +378,7 @@ fn modal_icon(s: &Session, inst: NodeId) -> NodeId {
 #[test]
 fn modes_set_inside_nested_instances_come_along() {
     let d = dir("nested-modes");
-    let lib_path = path_str(&d.join("kit.kdesign"));
+    let lib_path = path_str(&d.join("kit.kmockup"));
     let mut lib = Session::new();
     let (button, _) = nested_mode_kit(&mut lib);
     let lid = publish_to(&mut lib, &lib_path);
@@ -400,7 +400,7 @@ fn modes_set_inside_nested_instances_come_along() {
 #[test]
 fn a_library_is_read_with_the_overrides_it_was_published_with() {
     let d = dir("nested-modes-unmarked");
-    let lib_path = path_str(&d.join("kit.kdesign"));
+    let lib_path = path_str(&d.join("kit.kmockup"));
     let mut lib = Session::new();
     let (_, nested) = nested_mode_kit(&mut lib);
     // A copy on other modes than its main's without the `modes` marker: reading it adds none.

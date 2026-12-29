@@ -6,7 +6,7 @@ use serde_json::json;
 
 use crate::Session;
 use crate::tools::{PointerEvent, PointerKind, ToolId};
-use kition_design_doc::NodeId;
+use kition_mockup_doc::NodeId;
 
 /// A click with the Text tool at (`x`, `y`) and `typed` typed into the new text, still editing.
 fn type_new_text(s: &mut Session, x: f64, y: f64, typed: &str) -> NodeId {

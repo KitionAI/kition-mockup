@@ -1,14 +1,14 @@
 //! The environment sees human labels and avoids identity/type bookkeeping.
 #![allow(clippy::unwrap_used)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::session::model::Exchange;
+use kition_mockup_kit::MockupDocument;
 use serde_json::json;
 
 #[test]
 fn environment_description_names_objects_and_bounds_sampling() {
-    let mut doc = DesignDocument::create("Words.kdesign", 320, 240).unwrap();
+    let mut doc = MockupDocument::create("Words.kmockup", 320, 240).unwrap();
     let described = Exchange::new().describe(&mut doc).unwrap();
     let types = &described["types"];
     for ty in ["Node", "Style", "Collection", "Mode", "Variable", "Library"] {
@@ -32,7 +32,7 @@ fn environment_description_names_objects_and_bounds_sampling() {
 
 #[test]
 fn the_pinned_environment_create_sampler_needs_the_required_json_kind() {
-    let mut doc = DesignDocument::create("Create.kdesign", 320, 240).unwrap();
+    let mut doc = MockupDocument::create("Create.kmockup", 320, 240).unwrap();
     let mut exchange = Exchange::new();
     // SDK generate::build(Create) copies only scalar/text fields, omitting required JSON.
     let mut create = json!({"ops":[{"op":"create","type":"Node","in":"root.nodes","fields":{"name":"Sampled"}}]});
@@ -46,7 +46,7 @@ fn the_pinned_environment_create_sampler_needs_the_required_json_kind() {
 /// A schema bounds a JSON field's members, and a value outside them is refused.
 #[test]
 fn the_schema_bounds_members_of_json_fields() {
-    let mut schema: serde_json::Value = serde_json::from_str(kition_design_kdm::SCHEMA_JSON).unwrap();
+    let mut schema: serde_json::Value = serde_json::from_str(kition_mockup_kdm::SCHEMA_JSON).unwrap();
     schema["types"]["Node"]["fields"]["frame"]["members"] = json!({"width": {"minimum": 0}});
     let parsed = kition_kit::kdm::Schema::parse(&schema.to_string()).unwrap();
     assert!(parsed.check_value("Node", "frame", &json!({"width": 40})).is_ok());

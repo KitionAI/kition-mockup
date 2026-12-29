@@ -3,21 +3,21 @@
 //!
 //! The engine holds what everyone sees ([`Live`]: status, peers and their presence, who you
 //! follow) and the `collab.*` commands. The networking lives in a higher layer
-//! (`kition-design-collab-net`), which the app installs as a [`LiveLink`]: the engine never opens a
+//! (`kition-mockup-collab-net`), which the app installs as a [`LiveLink`]: the engine never opens a
 //! socket, so nothing below the UI layer depends on networking. Without a link (the CLI, tests)
 //! the commands say live sessions aren't available.
 //!
 //! Peers, presence and document changes are the wire types of the collaboration core
-//! ([`kition_design_collab::message`]). Each participant runs a core [`Client`]: the host's session
+//! ([`kition_mockup_collab::message`]). Each participant runs a core [`Client`]: the host's session
 //! document is the one it shared, a guest gets the host's file as a new tab from the welcome.
 //! Every command, gesture or group on the session document is synced as one batch and is one step
 //! of the user's own undo history ([`Session::record`]); undo and redo there take back only the
-//! user's own steps ([`kition_design_collab::Client::undo`]). Batches from the host's server are applied
+//! user's own steps ([`kition_mockup_collab::Client::undo`]). Batches from the host's server are applied
 //! through the client and installed with [`Session::apply_remote`], which never touches the undo
 //! history. After a dropped connection the client resumes with its id and catches up; what it
 //! made meanwhile goes out then.
 //!
-//! A file can also live on a `kition-design-server`: `collab.publish` uploads the open document and
+//! A file can also live on a `kition-mockup-server`: `collab.publish` uploads the open document and
 //! syncs that tab through the server, whose share links let others edit or only view. A view link
 //! makes the synced document read-only here (every edit is refused before it is sent; the server
 //! refuses it too).
@@ -31,7 +31,7 @@
 //! Sharing with a join code (`collab.share`): online, the open document is published to the
 //! server in Preferences and the server names its links with short codes; on the local network
 //! the app hosts and the code carries the host's address and the session's secret
-//! ([`kition_design_collab::code`]). `collab.join` takes a code of either kind, or an invite link.
+//! ([`kition_mockup_collab::code`]). `collab.join` takes a code of either kind, or an invite link.
 //!
 //! Cursor chat (`collab.cursorChat`) and spotlights (`collab.spotlight`) travel as signals:
 //! short-lived presence the host passes on to everyone, never stored. A spotlight makes everyone
@@ -41,17 +41,17 @@ use std::collections::BTreeMap;
 use std::net::IpAddr;
 use std::sync::Arc;
 
-use kition_design_collab::Client;
-use kition_design_collab::code::{self, Code};
-pub use kition_design_collab::message::Signal;
-use kition_design_collab::message::{Admin, AdminReply, ClientMsg, EditingText, LibraryReply, LibraryReq, PluginReply, PluginReq, ServerMsg};
+use kition_mockup_collab::Client;
+use kition_mockup_collab::code::{self, Code};
+pub use kition_mockup_collab::message::Signal;
+use kition_mockup_collab::message::{Admin, AdminReply, ClientMsg, EditingText, LibraryReply, LibraryReq, PluginReply, PluginReq, ServerMsg};
 
-pub use kition_design_collab::message::{Access, HostInfo, Resume, utc_date};
-use kition_design_doc::{Document, NodeId};
+pub use kition_mockup_collab::message::{Access, HostInfo, Resume, utc_date};
+use kition_mockup_doc::{Document, NodeId};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-pub use kition_design_collab::message::{Peer, Presence};
+pub use kition_mockup_collab::message::{Peer, Presence};
 
 use crate::cmd::CommandSpec;
 use crate::collab::EngineRecompute;
@@ -190,7 +190,7 @@ pub struct Lives {
     last: SessionId,
     /// What a document that isn't in a session shows.
     off: Live,
-    /// Registers the app as the opener of `kition-design://` invite links (a host installs one; see
+    /// Registers the app as the opener of `kition-mockup://` invite links (a host installs one; see
     /// [`crate::invite_links`]).
     pub links: Option<Box<dyn crate::invite_links::LinkRegistrar>>,
     /// The recorded online files changed since the app last saved the preferences (it saves them

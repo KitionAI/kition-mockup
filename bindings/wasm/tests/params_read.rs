@@ -7,8 +7,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_mockup_kit::MockupDocument;
 
 const HELPERS: &[&str] =
     &["string", "get", "num", "num_or", "num_opt", "boolean", "bool_opt", "id", "row", "indices", "color", "handle_list", "shape", "line", "blend"];
@@ -154,7 +154,7 @@ fn every_parameter_the_engine_reads_is_in_the_schema() {
             global.entry(name.clone()).or_insert(body);
         }
     }
-    let schemas: BTreeMap<String, BTreeSet<String>> = DesignDocument::create("Design.kdesign", 400, 300)
+    let schemas: BTreeMap<String, BTreeSet<String>> = MockupDocument::create("Design.kmockup", 400, 300)
         .unwrap()
         .editor_commands()
         .into_iter()

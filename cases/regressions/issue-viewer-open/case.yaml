@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-viewer-open
-feature: design.editor.viewer
+feature: mockup.editor.viewer
 intent: "Opening a design with a missing font shows no repair dialog. The agent reads its text and layers, and attempts to edit the live design, a draft or its object model leave the document clean."
 layer: gate
 source:

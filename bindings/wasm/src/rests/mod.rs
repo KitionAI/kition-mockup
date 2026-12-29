@@ -10,11 +10,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use kition_design_doc::{Document, NodeId};
 use kition_kit::{Premise, Under};
+use kition_mockup_doc::{Document, NodeId};
 use serde_json::{Value, json};
 
-use crate::DesignDocument;
+use crate::MockupDocument;
 
 mod batch;
 pub(crate) use batch::scratch;
@@ -29,12 +29,12 @@ mod vector;
 /// What `board.vote` rests on of the design (`cmd/facilitate.rs`): the vote, and the ballots it
 /// reads or replaces, each voter's its own settings key (`settings.votes/<voter>`): every ballot for
 /// a start or a clear, the voter's own for a cast or a retraction; ending reads the vote only.
-pub(crate) fn vote_fields(design: &DesignDocument, doc: &Document, params: &Value) -> Vec<String> {
+pub(crate) fn vote_fields(design: &MockupDocument, doc: &Document, params: &Value) -> Vec<String> {
     let mut out = vec!["settings.vote".to_owned()];
     match params.get("action").and_then(Value::as_str).unwrap_or_default() {
         "start" | "clear" => out.extend(doc.votes.keys().map(|voter| format!("settings.votes/{voter}"))),
         "cast" | "retract" => {
-            out.push(format!("settings.votes/{}", kition_design_engine::cmd::facilitate::voter(design.session(), params)));
+            out.push(format!("settings.votes/{}", kition_mockup_engine::cmd::facilitate::voter(design.session(), params)));
         }
         _ => {}
     }
@@ -43,7 +43,7 @@ pub(crate) fn vote_fields(design: &DesignDocument, doc: &Document, params: &Valu
 
 /// The premises of one call, by object, as the guard reads them.
 pub(crate) struct Rest<'a> {
-    pub(crate) design: &'a DesignDocument,
+    pub(crate) design: &'a MockupDocument,
     pub(crate) doc: &'a Document,
     pub(crate) command: &'a str,
     pub(crate) params: &'a Value,
@@ -88,7 +88,7 @@ fn split(fields: &[&str], place: bool) -> (BTreeSet<String>, BTreeSet<String>) {
 }
 
 impl<'a> Rest<'a> {
-    fn new(design: &'a DesignDocument, doc: &'a Document, command: &'a str, params: &'a Value, under: Under) -> Self {
+    fn new(design: &'a MockupDocument, doc: &'a Document, command: &'a str, params: &'a Value, under: Under) -> Self {
         let mut rest = Self { design, doc, command, params, needs: BTreeMap::new(), under: Under::default() };
         for premise in &under.premises {
             rest.merge(
@@ -136,7 +136,7 @@ impl<'a> Rest<'a> {
         let id = id.into();
         let layer = id.as_u64().is_some();
         // Every stored register excludes derived hierarchy when sibling order is immaterial.
-        let fields = (!place && layer).then(|| kition_design_kdm::fields::NODE_FIELDS.iter().copied().chain(["nodes"]).map(str::to_owned).collect());
+        let fields = (!place && layer).then(|| kition_mockup_kdm::fields::NODE_FIELDS.iter().copied().chain(["nodes"]).map(str::to_owned).collect());
         let positions = if place { None } else { Some(if layer { BTreeSet::from(["frame".to_owned()]) } else { BTreeSet::new() }) };
         self.merge(id, fields, positions);
     }
@@ -202,7 +202,7 @@ impl<'a> Rest<'a> {
                     self.need(json!(collection.id), &["modes"], false);
                 }
                 for value in variable.values.values() {
-                    if let kition_design_doc::VariableValue::Alias(alias) = value {
+                    if let kition_mockup_doc::VariableValue::Alias(alias) = value {
                         pending.push(alias.clone());
                     }
                 }
@@ -272,7 +272,7 @@ fn node_list(value: Option<&Value>) -> Option<Vec<NodeId>> {
 }
 
 /// `under` with what the reading found each write rests on.
-pub(crate) fn under(design: &DesignDocument, command: &str, params: &Value) -> Result<Option<kition_kit::Under>, String> {
+pub(crate) fn under(design: &MockupDocument, command: &str, params: &Value) -> Result<Option<kition_kit::Under>, String> {
     if command == "command.batch" {
         return batch::under(design, params);
     }

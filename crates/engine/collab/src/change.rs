@@ -2,7 +2,7 @@
 //! data such as styles, variables and comments) with properties; a [`Change`] creates, writes or
 //! deletes one of them, and a batch of changes is one user action.
 
-use kition_design_doc::{Node, NodeId};
+use kition_mockup_doc::{Node, NodeId};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::Error;
@@ -58,7 +58,7 @@ impl<'de> Deserialize<'de> for Json {
 #[serde(rename_all = "camelCase")]
 pub enum Change {
     /// A new node (or one brought back, e.g. by undo): its type (the JSON of
-    /// [`NodeKind`](kition_design_doc::NodeKind)), place in the tree (pages have no parent) and every
+    /// [`NodeKind`](kition_mockup_doc::NodeKind)), place in the tree (pages have no parent) and every
     /// property that differs from a new node of that type.
     Create { id: NodeId, kind: Json, parent: Option<NodeId>, position: String, props: Vec<(Prop, Json)> },
     /// Property `prop` of node `id` is now `value`.
@@ -233,16 +233,16 @@ pub enum DocProp {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Entry {
-    /// A style (value: [`Style`](kition_design_doc::Style)).
+    /// A style (value: [`Style`](kition_mockup_doc::Style)).
     Style(String),
-    /// A comment thread (value: [`Comment`](kition_design_doc::Comment)).
+    /// A comment thread (value: [`Comment`](kition_mockup_doc::Comment)).
     Comment(u64),
-    /// A variable collection (value: [`Collection`](kition_design_doc::Collection)).
+    /// A variable collection (value: [`Collection`](kition_mockup_doc::Collection)).
     Collection(String),
-    /// A variable (value: [`Variable`](kition_design_doc::Variable)).
+    /// A variable (value: [`Variable`](kition_mockup_doc::Variable)).
     Variable(String),
     /// What a ready-for-dev layer looked like when marked (value:
-    /// [`DevSnapshot`](kition_design_doc::DevSnapshot)).
+    /// [`DevSnapshot`](kition_mockup_doc::DevSnapshot)).
     DevSnapshot(NodeId),
     /// An image by content hash (value: `{width, height, bytes}` with the encoded bytes in base64).
     Image(String),
@@ -310,12 +310,12 @@ impl DocProp {
 }
 
 impl Entry {
-    /// The client id space the entry's id lies in ([`kition_design_doc::ids`]): ids made during a live
+    /// The client id space the entry's id lies in ([`kition_mockup_doc::ids`]): ids made during a live
     /// session carry their creator's client id, ids from before and ids of other forms are in
     /// space 0. `None` for entries keyed by something else (dev snapshots by layer, images by
     /// content).
     pub fn id_space(&self) -> Option<u32> {
-        use kition_design_doc::ids::{COLLECTION_ID_PREFIX, STYLE_ID_PREFIX, VARIABLE_ID_PREFIX, id_space, space_of};
+        use kition_mockup_doc::ids::{COLLECTION_ID_PREFIX, STYLE_ID_PREFIX, VARIABLE_ID_PREFIX, id_space, space_of};
         match self {
             Entry::Style(id) => Some(id_space(id, STYLE_ID_PREFIX)),
             Entry::Variable(id) => Some(id_space(id, VARIABLE_ID_PREFIX)),

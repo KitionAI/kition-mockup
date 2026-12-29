@@ -6,7 +6,7 @@
  * (named instances and an axis slider per visible axis, previewed while dragged).
  */
 import { useRef, useState, type ReactNode } from 'react'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { Button, Checkbox, MenuButton, NumberField, Segmented, Tabs, TextInput, toast, AnchoredPanel } from '@kition/tessera/ui'
 import { committed, fieldProps, menuRows, useDropdownButton } from '../ui'
 import { colorJson, parseCss, withAlpha } from './color'
@@ -41,13 +41,13 @@ type Seg = { label: string; tip: string; value: string; look?: 'underline' | 'li
  * named by its tooltip (`name`: the cell shows "U", its name is "Underline").
  */
 function TextSeg({ label, items, value, onChange, testId }: { label: string; items: Seg[]; value: string | null; onChange: (value: string) => void; testId: string }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   return (
     <Segmented
       size="2xs"
       fill
       tooltip="none"
-      className="design-text-seg"
+      className="mockup-text-seg"
       label={label}
       value={value}
       segments={items.map((item) => ({ value: item.value, label: item.label, name: t(item.tip), data: { tip: t(item.tip), look: item.look } }))}
@@ -58,13 +58,13 @@ function TextSeg({ label, items, value, onChange, testId }: { label: string; ite
   )
 }
 
-const Caption = ({ children }: { children: ReactNode }) => <div className="design-ts-caption">{children}</div>
+const Caption = ({ children }: { children: ReactNode }) => <div className="mockup-ts-caption">{children}</div>
 
 function FieldRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="design-ts-field">
-      <span className="design-ts-field-label">{label}</span>
-      <span className="design-ts-field-control">{children}</span>
+    <div className="mockup-ts-field">
+      <span className="mockup-ts-field-label">{label}</span>
+      <span className="mockup-ts-field-control">{children}</span>
     </div>
   )
 }
@@ -72,7 +72,7 @@ function FieldRow({ label, children }: { label: string; children: ReactNode }) {
 type FontInfo = { family: string; style: string; found: boolean; styles: string[]; features: string[]; axes: Array<{ tag: string; name: string; min: number; default: number; max: number; hidden: boolean }>; instances: Array<{ name: string; variations: Record<string, number> }> }
 
 export function TypeSettings({ anchor, data, ids, styles, writer, onClose }: { anchor: Element; data: SelectionData; ids: number[]; styles: Array<Record<string, unknown>>; writer: ReturnType<typeof useTextWriter>; onClose: () => void }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const family = uniform(styles, (s) => String(s.fontFamily ?? ''))
   const style = uniform(styles, (s) => String(s.fontStyle ?? ''))
   const font = useQuery<FontInfo>('font', { family: family ?? '', style: style ?? '' }, { skip: !family })
@@ -82,12 +82,12 @@ export function TypeSettings({ anchor, data, ids, styles, writer, onClose }: { a
   // Closed, the keyboard is the editor's again.
   useKeyboardReturn()
   return (
-    <AnchoredPanel open anchor={anchor} align="end" offset={0} width={264} onClose={onClose} ownKeys className="design-popover design-type-settings" testId="design-type-settings" label={t('Type settings')}>
+    <AnchoredPanel open anchor={anchor} align="end" offset={0} width={264} onClose={onClose} ownKeys className="mockup-popover mockup-type-settings" testId="mockup-type-settings" label={t('Type settings')}>
       <Tabs
         size="2xs"
-        className="design-tabs design-ts-tabs"
+        className="mockup-tabs mockup-ts-tabs"
         label={t('Type settings')}
-        items={tabs.map((label) => ({ key: label, label: t(label), testId: `design-ts-tab-${label.toLowerCase()}` }))}
+        items={tabs.map((label) => ({ key: label, label: t(label), testId: `mockup-ts-tab-${label.toLowerCase()}` }))}
         activeKey={tabs[tab]}
         onChange={(key) => {
           const i = Math.max(0, tabs.indexOf(key))
@@ -101,7 +101,7 @@ export function TypeSettings({ anchor, data, ids, styles, writer, onClose }: { a
 }
 
 function Basics({ data, ids, styles, writer }: { data: SelectionData; ids: number[]; styles: Array<Record<string, unknown>>; writer: ReturnType<typeof useTextWriter> }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const nodes = data.nodes.filter((n) => ids.includes(n.id))
   const set = (props: Record<string, unknown>) => void run('node.set', { ids, props })
   const deco = uniform(styles, (s) => String(s.decoration ?? s.textDecoration ?? 'none').toLowerCase())
@@ -134,7 +134,7 @@ function Basics({ data, ids, styles, writer }: { data: SelectionData; ids: numbe
           step={0.5}
           width={auto ? '100%' : 'calc(100% - 36px)'}
           onChange={committed((value) => void writer.commit({ [key]: key === 'textDecorationThickness' && value <= 0 ? 'auto' : Math.min(1000, Math.max(-1000, value)) }))}
-          testId={`design-ts-${key}`}
+          testId={`mockup-ts-${key}`}
         />
         {!auto ? (
           <Button variant="link" size="2xs" data-tip={t("Back to the font's value")} onClick={() => void writer.commit({ [key]: 'auto' })}>
@@ -145,11 +145,11 @@ function Basics({ data, ids, styles, writer }: { data: SelectionData; ids: numbe
     )
   }
   return (
-    <div className="design-ts-basics">
+    <div className="mockup-ts-basics">
       <Caption>{t('Decoration')}</Caption>
       <TextSeg
         label={t('Decoration')}
-        testId="design-ts-decoration"
+        testId="mockup-ts-decoration"
         value={deco}
         onChange={(v) => void writer.commit({ textDecoration: v })}
         items={[
@@ -163,7 +163,7 @@ function Basics({ data, ids, styles, writer }: { data: SelectionData; ids: numbe
           <Caption>{t('Decoration style')}</Caption>
           <TextSeg
             label={t('Decoration style')}
-            testId="design-ts-decoration-style"
+            testId="mockup-ts-decoration-style"
             value={decoStyle}
             onChange={(v) => void writer.commit({ textDecorationStyle: v })}
             items={[
@@ -176,8 +176,8 @@ function Basics({ data, ids, styles, writer }: { data: SelectionData; ids: numbe
           {lengthField('textDecorationThickness', t('Thickness'), thickness)}
           {deco === 'underline' ? lengthField('textDecorationOffset', t('Offset'), offset) : null}
           {deco === 'underline' ? (
-            <div className="design-ts-check">
-              <Checkbox size="2xs" checked={skipInk === true} label={t('Skip ink')} onChange={() => void writer.commit({ textDecorationSkipInk: skipInk !== true })} testId="design-ts-skip-ink" />
+            <div className="mockup-ts-check">
+              <Checkbox size="2xs" checked={skipInk === true} label={t('Skip ink')} onChange={() => void writer.commit({ textDecorationSkipInk: skipInk !== true })} testId="mockup-ts-skip-ink" />
             </div>
           ) : null}
           <FieldRow label={t('Colour')}>
@@ -186,7 +186,7 @@ function Basics({ data, ids, styles, writer }: { data: SelectionData; ids: numbe
               value={decoColor === null || decoColor === 'auto' ? '' : decoColor}
               placeholder={decoColor === null ? t('Mixed') : t('Auto')}
               width="100%"
-              data-testid="design-ts-decoration-color"
+              data-testid="mockup-ts-decoration-color"
               onCommit={(text) => {
                 const s = text.trim()
                 if (!s || s.toLowerCase() === 'auto') void writer.commit({ textDecorationColor: 'auto' })
@@ -206,7 +206,7 @@ function Basics({ data, ids, styles, writer }: { data: SelectionData; ids: numbe
       <Caption>{t('Letter case')}</Caption>
       <TextSeg
         label={t('Letter case')}
-        testId="design-ts-case"
+        testId="mockup-ts-case"
         value={textCase}
         onChange={(v) => void writer.commit({ textCase: v })}
         items={[
@@ -225,7 +225,7 @@ function Basics({ data, ids, styles, writer }: { data: SelectionData; ids: numbe
       <Caption>{t('List style')}</Caption>
       <TextSeg
         label={t('List style')}
-        testId="design-ts-list"
+        testId="mockup-ts-list"
         value={list}
         onChange={(style) => void run('text.listStyle', { ids, style })}
         items={[
@@ -236,7 +236,7 @@ function Basics({ data, ids, styles, writer }: { data: SelectionData; ids: numbe
       />
       <div style={{ height: 6 }} />
       <FieldRow label={t('List spacing')}>
-        <NumberField {...fieldProps(listSpacing)} label={t('List spacing')} lead={false} mixed={listSpacing === null} width="100%" onChange={committed((value) => set({ listSpacing: Math.min(10000, Math.max(0, value)) }))} testId="design-ts-list-spacing" />
+        <NumberField {...fieldProps(listSpacing)} label={t('List spacing')} lead={false} mixed={listSpacing === null} width="100%" onChange={committed((value) => set({ listSpacing: Math.min(10000, Math.max(0, value)) }))} testId="mockup-ts-list-spacing" />
       </FieldRow>
       <div style={{ height: 4 }} />
       <div data-tip={startAligned === false ? t('Paragraph indent applies to left-aligned text') : undefined}>
@@ -248,7 +248,7 @@ function Basics({ data, ids, styles, writer }: { data: SelectionData; ids: numbe
             width="100%"
             disabled={startAligned === false}
             onChange={committed((value) => set({ paragraphIndent: Math.min(10000, Math.max(0, value)) }))}
-            testId="design-ts-indent"
+            testId="mockup-ts-indent"
           />
         </FieldRow>
       </div>
@@ -256,15 +256,15 @@ function Basics({ data, ids, styles, writer }: { data: SelectionData; ids: numbe
       {(['hangingPunctuation', 'hangingList'] as const).map((key) => {
         const on = nodes.every((n) => n[key] === true)
         return (
-          <div key={key} className="design-ts-check">
-            <Checkbox size="2xs" checked={on} label={t(key === 'hangingList' ? 'Hanging list' : 'Hanging punctuation')} onChange={() => set({ [key]: !on })} testId={`design-ts-${key}`} />
+          <div key={key} className="mockup-ts-check">
+            <Checkbox size="2xs" checked={on} label={t(key === 'hangingList' ? 'Hanging list' : 'Hanging punctuation')} onChange={() => set({ [key]: !on })} testId={`mockup-ts-${key}`} />
           </div>
         )
       })}
       <Caption>{t('Vertical trim')}</Caption>
       <TextSeg
         label={t('Vertical trim')}
-        testId="design-ts-trim"
+        testId="mockup-ts-trim"
         value={trim === null ? null : trim === 'capHeight' ? 'capHeight' : 'none'}
         onChange={(v) => set({ leadingTrim: v })}
         items={[
@@ -275,7 +275,7 @@ function Basics({ data, ids, styles, writer }: { data: SelectionData; ids: numbe
       <Caption>{t('Truncate text')}</Caption>
       <TextSeg
         label={t('Truncate text')}
-        testId="design-ts-truncate"
+        testId="mockup-ts-truncate"
         value={truncating === null ? null : truncating ? 'on' : 'off'}
         onChange={(v) => {
           if (v === 'on' && truncating !== true) set({ textAutoResize: 'truncate' })
@@ -299,7 +299,7 @@ function Basics({ data, ids, styles, writer }: { data: SelectionData; ids: numbe
               placeholder={maxLines === null ? t('Mixed') : t('Auto')}
               width="100%"
               onChange={committed((value) => void run('text.maxLines', { ids, lines: Math.min(10000, Math.max(0, Math.round(value))) }))}
-              testId="design-ts-max-lines"
+              testId="mockup-ts-max-lines"
             />
           </FieldRow>
         </>
@@ -309,7 +309,7 @@ function Basics({ data, ids, styles, writer }: { data: SelectionData; ids: numbe
 }
 
 function Details({ ids, data, font, family, style }: { ids: number[]; data: SelectionData; font: FontInfo | null; family: string | null; style: string | null }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   // The OpenType toggles set on the layers (`features`); a tag they set differently shows its default.
   const nodes = data.nodes.filter((n) => ids.includes(n.id))
   const features: Record<string, boolean | null> = {}
@@ -318,23 +318,23 @@ function Details({ ids, data, font, family, style }: { ids: number[]; data: Sele
   }
   const name = family && style ? `${font?.family ?? family} ${font?.style ?? style}` : t('Mixed fonts')
   return (
-    <div className="design-ts-details">
-      <div className="design-ts-face">{name}</div>
-      <div className="design-ts-features">
+    <div className="mockup-ts-details">
+      <div className="mockup-ts-face">{name}</div>
+      <div className="mockup-ts-features">
         {FEATURES.map(([tag, label, defaultOn]) => {
           const set = features[tag]
           const on = set === undefined || set === null ? defaultOn : set
           const supported = !font?.found || font.features.includes(tag)
           return (
-            <span key={tag} className="design-ts-feature" data-unsupported={!supported || undefined} data-tip={supported ? undefined : t('Not in this font')}>
+            <span key={tag} className="mockup-ts-feature" data-unsupported={!supported || undefined} data-tip={supported ? undefined : t('Not in this font')}>
               <Checkbox
                 size="2xs"
                 checked={on}
-                testId={`design-ts-feature-${tag}`}
+                testId={`mockup-ts-feature-${tag}`}
                 label={
                   <>
-                    <span className="design-ts-feature-label">{t(label)}</span>
-                    <span className="design-ts-feature-tag">{tag}</span>
+                    <span className="mockup-ts-feature-label">{t(label)}</span>
+                    <span className="mockup-ts-feature-tag">{tag}</span>
                   </>
                 }
                 onChange={() => {
@@ -357,7 +357,7 @@ function Variable({ ids, styles, font, writer }: { ids: number[]; styles: Array<
 }
 
 function VariableFont({ ids, styles, font, writer }: { ids: number[]; styles: Array<Record<string, unknown>>; font: FontInfo; writer: ReturnType<typeof useTextWriter> }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const variations = uniform(styles, (s) => JSON.stringify(s.fontVariations ?? s.variations ?? {}))
   const custom = variations !== null && variations !== '{}'
   const style = uniform(styles, (s) => String(s.fontStyle ?? ''))
@@ -365,10 +365,10 @@ function VariableFont({ ids, styles, font, writer }: { ids: number[]; styles: Ar
   const label = variations === null ? t('Mixed') : custom || !instance ? t('Custom') : instance.name
   const own = variations ? (JSON.parse(variations) as Record<string, number>) : {}
   const params = (v: Record<string, unknown>) => ({ ...writer.params({}), variations: v })
-  const instanceMenu = useDropdownButton({ label, width: '100%', ariaLabel: t('Named instance'), tip: t('Named instance'), testId: 'design-ts-instance', onOpenChange: (open) => open || writer.endPreview() })
+  const instanceMenu = useDropdownButton({ label, width: '100%', ariaLabel: t('Named instance'), tip: t('Named instance'), testId: 'mockup-ts-instance', onOpenChange: (open) => open || writer.endPreview() })
   return (
-    <div className="design-ts-variable">
-      <div className="design-ts-face">{font.family}</div>
+    <div className="mockup-ts-variable">
+      <div className="mockup-ts-face">{font.family}</div>
       {font.instances.length ? (
         <>
           <MenuButton {...instanceMenu.props} maxHeight={220}>{menuRows(font.instances.map((i) => ({ label: i.name, checked: i.name === style && !custom, onHover: () => writer.preview({ fontStyle: i.name }), onSelect: () => void writer.commit({ fontStyle: i.name, fontVariations: null }) })))}</MenuButton>
@@ -396,21 +396,21 @@ type Axis = FontInfo['axes'][number]
 const roundAxis = (axis: Axis, v: number) => (axis.max - axis.min > 20 ? Math.round(v) : Math.round(v * 10) / 10)
 
 function AxisRow({ axis, value, implied, onPreview, onCommit, onCancel }: { axis: Axis; value: number | null; implied: number; onPreview: (v: number) => void; onCommit: (v: number | null) => void; onCancel: () => void }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const [live, setLive] = useState<number | null>(null)
   const track = useRef<HTMLDivElement>(null)
   const shown = live ?? value
   const at = (v: number) => ((v - axis.min) / Math.max(1e-9, axis.max - axis.min)) * 100
   const tip = t('{name} ({tag}): {min} – {max}, default {default}. Double-click the slider to go back to the style\'s value; Escape while dragging cancels.', { name: axis.name, tag: axis.tag, min: trimNum(axis.min), max: trimNum(axis.max), default: trimNum(axis.default) })
   return (
-    <div className="design-ts-axis">
-      <span className="design-ts-axis-label" data-tip={tip}>
+    <div className="mockup-ts-axis">
+      <span className="mockup-ts-axis-label" data-tip={tip}>
         {axis.name}
       </span>
       <div
         ref={track}
-        className="design-ts-axis-track"
-        data-testid={`design-ts-axis-${axis.tag}`}
+        className="mockup-ts-axis-track"
+        data-testid={`mockup-ts-axis-${axis.tag}`}
         onDoubleClick={() => onCommit(null)}
         onPointerDown={(event) => {
           if (event.button !== 0) return
@@ -445,9 +445,9 @@ function AxisRow({ axis, value, implied, onPreview, onCommit, onCancel }: { axis
           window.addEventListener('keydown', key, true)
         }}
       >
-        <span className="design-ts-axis-fill" style={{ width: `${at(shown ?? implied)}%` }} />
-        <span className="design-ts-axis-tick" style={{ left: `${at(axis.default)}%` }} />
-        <span className="design-ts-axis-knob" style={{ left: `${at(shown ?? implied)}%` }} />
+        <span className="mockup-ts-axis-fill" style={{ width: `${at(shown ?? implied)}%` }} />
+        <span className="mockup-ts-axis-tick" style={{ left: `${at(axis.default)}%` }} />
+        <span className="mockup-ts-axis-knob" style={{ left: `${at(shown ?? implied)}%` }} />
       </div>
       <NumberField {...fieldProps(shown)} label={axis.name} lead={false} mixed={shown === null} width={52} step={axis.max - axis.min > 20 ? 1 : 0.1} onChange={committed((value) => onCommit(Math.min(axis.max, Math.max(axis.min, roundAxis(axis, value)))))} />
     </div>

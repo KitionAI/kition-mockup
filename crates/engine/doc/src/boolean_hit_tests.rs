@@ -3,7 +3,7 @@
 
 use crate::geometry::{enter_target, select_target};
 use crate::{BoolOp, Document, NodeId, NodeKind};
-use kition_design_geom::Point;
+use kition_mockup_geom::Point;
 
 fn page(d: &Document) -> NodeId {
     d.first_page().unwrap()

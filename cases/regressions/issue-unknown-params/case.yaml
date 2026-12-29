@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-unknown-params
-feature: design.agent.recover
+feature: mockup.agent.recover
 intent: >-
   Every command with a parameter schema refuses a key its schema does not name, saying which and
   the parameter it resembles, before it changes anything (engine rule E7a, kit requirement AX15):
@@ -13,7 +13,7 @@ source:
 input: []
 steps:
   - cargo-test:
-      package: kition-design-kit
+      package: kition-mockup-kit
       test: unknown_params
 expected:
   - actual: out:cargo-test

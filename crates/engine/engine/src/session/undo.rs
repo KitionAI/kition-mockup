@@ -23,7 +23,7 @@ impl Session {
     /// How many undo and redo steps of `scope` the active document has.
     pub fn undo_depth_in(&self, scope: UndoScope) -> (usize, usize) {
         match self.ds() {
-            Ok(ds) if self.live_doc(ds.uid) => self.live().client().map_or((0, 0), kition_design_collab::Client::history_len),
+            Ok(ds) if self.live_doc(ds.uid) => self.live().client().map_or((0, 0), kition_mockup_collab::Client::history_len),
             Ok(ds) => {
                 let count = |v: &[HistoryEntry]| v.iter().filter(|e| e.scope == scope).count();
                 (count(&ds.history.undo), count(&ds.history.redo))
@@ -185,7 +185,7 @@ impl Session {
         if self.clipboard.source_doc == uid {
             self.clipboard.copied_components.retain(|id| {
                 doc.node(*id).is_some_and(|n| {
-                    matches!(n.kind, kition_design_doc::NodeKind::Component { .. } | kition_design_doc::NodeKind::ComponentSet { .. })
+                    matches!(n.kind, kition_mockup_doc::NodeKind::Component { .. } | kition_mockup_doc::NodeKind::ComponentSet { .. })
                 })
             });
         }

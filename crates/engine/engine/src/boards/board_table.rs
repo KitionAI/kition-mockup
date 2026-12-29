@@ -4,11 +4,11 @@
 //! a line under itself and the column lines are thin rectangles over the table that stretch with
 //! it (they are rebuilt after every edit, like the first row's header tint).
 
-use kition_design_color::{Color, Paint};
-use kition_design_doc::{
+use kition_mockup_color::{Color, Paint};
+use kition_mockup_doc::{
     AutoLayout, BoardItem, Constraints, Document, HConstraint, LayoutMode, Node, NodeId, NodeKind, Sizing, StrokeAlign, TextAlignH, VConstraint,
 };
-use kition_design_geom::Affine;
+use kition_mockup_geom::Affine;
 use serde_json::{Value, json};
 
 use crate::board::{INK, add_text, require};

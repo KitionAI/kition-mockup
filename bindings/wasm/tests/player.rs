@@ -4,14 +4,14 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
 /// A design with frame A (400 × 300 at the canvas origin) holding a red button (20, 20, 120 × 80),
 /// and frame B (400 × 300) to its right with a blue panel.
-fn design() -> (DesignDocument, Value, Value, Value) {
-    let mut doc = DesignDocument::create("Proto.kdesign", 400, 300).unwrap();
+fn design() -> (MockupDocument, Value, Value, Value) {
+    let mut doc = MockupDocument::create("Proto.kmockup", 400, 300).unwrap();
     let a = doc.query("layers", &json!({})).unwrap()["rows"][0]["id"].clone();
     let button = doc.execute("shape.rectangle", json!({ "x": 20, "y": 20, "width": 120, "height": 80, "parent": a })).unwrap()["id"].clone();
     doc.execute("fill.set", json!({ "ids": [button], "color": {"rgb": "#FF0000"} })).unwrap();
@@ -23,16 +23,16 @@ fn design() -> (DesignDocument, Value, Value, Value) {
     (doc, a, button, b)
 }
 
-fn start(doc: &mut DesignDocument, frame: &Value) -> Value {
+fn start(doc: &mut MockupDocument, frame: &Value) -> Value {
     doc.player("start", &json!({ "start": frame, "time": 0 })).unwrap()
 }
 
-fn event(doc: &mut DesignDocument, e: Value) -> Value {
+fn event(doc: &mut MockupDocument, e: Value) -> Value {
     doc.player("event", &e).unwrap()
 }
 
 /// `playerRender` as RGBA: the picture's width and height (its 8-byte header) and its pixels.
-fn rgba(doc: &mut DesignDocument, params: Value) -> (usize, usize, Vec<u8>) {
+fn rgba(doc: &mut MockupDocument, params: Value) -> (usize, usize, Vec<u8>) {
     let mut p = params;
     p["format"] = json!("rgba");
     let bytes = doc.player_render(&p).unwrap();
@@ -42,7 +42,7 @@ fn rgba(doc: &mut DesignDocument, params: Value) -> (usize, usize, Vec<u8>) {
     (w, h, bytes[8..].to_vec())
 }
 
-fn rgba_at(doc: &mut DesignDocument, params: Value, x: usize, y: usize) -> [u8; 4] {
+fn rgba_at(doc: &mut MockupDocument, params: Value, x: usize, y: usize) -> [u8; 4] {
     let (w, _, pixels) = rgba(doc, params);
     let i = (y * w + x) * 4;
     [pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]]
@@ -312,7 +312,7 @@ fn the_player_follows_edits_and_devices_and_checks_its_params() {
 
 #[test]
 fn smart_animate_tweens_matching_layers() {
-    let mut doc = DesignDocument::create("Smart.kdesign", 400, 300).unwrap();
+    let mut doc = MockupDocument::create("Smart.kmockup", 400, 300).unwrap();
     let a = doc.query("layers", &json!({})).unwrap()["rows"][0]["id"].clone();
     let b = doc.execute("frame.add", json!({ "x": 600, "y": 0, "width": 400, "height": 300 })).unwrap()["id"].clone();
     for (frame, x) in [(&a, 0), (&b, 300)] {
@@ -417,7 +417,7 @@ fn the_player_recovers_when_its_frames_are_deleted() {
 /// budget (a transition holds several screens at once); its last frame is drawn at full size.
 #[test]
 fn transition_pictures_keep_within_their_budget() {
-    let mut doc = DesignDocument::create("Proto.kdesign", 4000, 4000).unwrap();
+    let mut doc = MockupDocument::create("Proto.kmockup", 4000, 4000).unwrap();
     let a = doc.query("layers", &json!({})).unwrap()["rows"][0]["id"].clone();
     let button = doc.execute("shape.rectangle", json!({ "x": 0, "y": 0, "width": 400, "height": 400, "parent": a })).unwrap()["id"].clone();
     let b = doc.execute("frame.add", json!({ "x": 5000, "y": 0, "width": 4000, "height": 4000 })).unwrap()["id"].clone();
@@ -507,14 +507,14 @@ fn video_fill_keeps_its_clock_on_reopen() {
     let held = doc.asset_bytes(reference);
     assert!(!held.is_empty());
     let saved = doc.save_file(None).unwrap();
-    let mut doc = DesignDocument::open("Proto.kdesign", &saved).unwrap();
+    let mut doc = MockupDocument::open("Proto.kmockup", &saved).unwrap();
     assert!(!doc.dirty());
     assert_eq!(doc.wanted_assets(), [reference]);
     assert!(doc.add_asset(reference, b"wrong clip").is_err());
     assert!(doc.add_asset(reference, &held).unwrap());
     assert!(doc.wanted_assets().is_empty());
     assert!(!doc.dirty(), "restoring an asset is not an edit");
-    let mut edited = DesignDocument::open("Proto.kdesign", &saved).unwrap();
+    let mut edited = MockupDocument::open("Proto.kmockup", &saved).unwrap();
     edited.execute("frame.add", json!({"width":100,"height":50,"x":1100,"y":0})).unwrap();
     assert!(edited.dirty());
     assert!(edited.add_asset(reference, &held).unwrap());

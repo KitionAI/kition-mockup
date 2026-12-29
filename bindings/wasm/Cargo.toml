@@ -1,6 +1,6 @@
 [package]
-name = "kition-design-kit"
-description = "The Design engine for Kition's in-page editor: open, render, edit, and save Kition Design designs (.kdesign) from JavaScript (WebAssembly), on the Kition SDK."
+name = "kition-mockup-kit"
+description = "The Mockup engine for Kition's in-page editor: open, render, edit, and save Kition Mockup designs (.kmockup) from JavaScript (WebAssembly), on the Kition SDK."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -15,16 +15,16 @@ workspace = true
 
 [dependencies]
 kition-kit = { workspace = true, features = ["session"] }
-kition-design-kdm = { workspace = true }
-kition-design-color = { workspace = true }
-kition-design-doc = { workspace = true }
-kition-design-engine = { workspace = true }
-kition-design-format = { workspace = true }
-kition-design-geom = { workspace = true }
-kition-design-layout = { workspace = true }
-kition-design-pathops = { workspace = true }
-kition-design-render = { workspace = true }
-kition-design-text = { workspace = true }
+kition-mockup-kdm = { workspace = true }
+kition-mockup-color = { workspace = true }
+kition-mockup-doc = { workspace = true }
+kition-mockup-engine = { workspace = true }
+kition-mockup-format = { workspace = true }
+kition-mockup-geom = { workspace = true }
+kition-mockup-layout = { workspace = true }
+kition-mockup-pathops = { workspace = true }
+kition-mockup-render = { workspace = true }
+kition-mockup-text = { workspace = true }
 base64 = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -34,7 +34,7 @@ kition-media-assembly = { workspace = true }
 kition-media-playback = { workspace = true }
 
 [dev-dependencies]
-kition-design-text = { workspace = true, features = ["testing"] }
+kition-mockup-text = { workspace = true, features = ["testing"] }
 # The fonts a host lends, made in code.
 kition-fontbook = { workspace = true, features = ["testing"] }
 # Counted ids for the tests that build the same document twice (KITION_REPRODUCIBLE_IDS); never in

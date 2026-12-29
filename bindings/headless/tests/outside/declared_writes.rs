@@ -6,8 +6,8 @@ mod addresses;
 #[path = "normalisation.rs"]
 mod normalisation;
 
-fn rewrite(f: &Fixture, edit: impl FnOnce(&mut DesignDocument) -> Value) -> Value {
-    let mut writer = DesignDocument::open(FILE, &f.bytes()).unwrap();
+fn rewrite(f: &Fixture, edit: impl FnOnce(&mut MockupDocument) -> Value) -> Value {
+    let mut writer = MockupDocument::open(FILE, &f.bytes()).unwrap();
     let out = edit(&mut writer);
     std::fs::write(f.workspace.path().join(FILE), writer.save_file(None).unwrap()).unwrap();
     out
@@ -51,8 +51,8 @@ async fn placing_a_frame_with_a_tool_is_refused_to_an_agent() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
         let child = {
-            let doc = DesignDocument::open(FILE, &f.bytes()).unwrap();
-            doc.session().doc().unwrap().get(kition_design_doc::NodeId(f.destination)).unwrap().children[0].0
+            let doc = MockupDocument::open(FILE, &f.bytes()).unwrap();
+            doc.session().doc().unwrap().get(kition_mockup_doc::NodeId(f.destination)).unwrap().children[0].0
         };
         let basis = f.basis().await;
         let props = if necessary { json!({"x":200}) } else { json!({"opacity":0.5}) };
@@ -179,9 +179,9 @@ async fn dev_resource_edits_and_a_document_wide_refit_are_refused_to_an_agent() 
 async fn reattaching_a_board_connector_is_refused_to_an_agent() {
     for change in ["fixed-end", "routing", "unrelated"] {
         let f = Fixture::new(Guard::Premise);
-        let mut file = kition_design_format::load_with_kdm_state(&f.bytes()).unwrap();
-        file.doc.kind = kition_design_doc::FileKind::Board;
-        std::fs::write(f.workspace.path().join(FILE), kition_design_format::save_edited(&file).unwrap()).unwrap();
+        let mut file = kition_mockup_format::load_with_kdm_state(&f.bytes()).unwrap();
+        file.doc.kind = kition_mockup_doc::FileKind::Board;
+        std::fs::write(f.workspace.path().join(FILE), kition_mockup_format::save_edited(&file).unwrap()).unwrap();
         let connector = rewrite(&f, |d| {
             let ends = if change == "routing" {
                 json!({"from":{"x":0,"y":0},"to":{"x":200,"y":0},"label":"Route"})

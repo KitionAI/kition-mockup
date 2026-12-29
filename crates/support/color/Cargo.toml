@@ -1,10 +1,10 @@
 [package]
-name = "kition-design-color"
+name = "kition-mockup-color"
 version.workspace = true
 publish = false
 edition.workspace = true
 license.workspace = true
-description = "Kition Design colour and paint: RGBA colours, HSB/HSL/LCH/OKLCH, hex/CSS parsing, solid/gradient/image paints, blend modes"
+description = "Kition Mockup colour and paint: RGBA colours, HSB/HSL/LCH/OKLCH, hex/CSS parsing, solid/gradient/image paints, blend modes"
 
 [lints]
 workspace = true

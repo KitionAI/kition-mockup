@@ -7,21 +7,21 @@
 import { useRef, useState } from 'react'
 import { ChevronDownIcon, PlayIcon } from '@kition/tessera/icons/react'
 import { ContextMenu, IconButton, Tabs } from '@kition/tessera/ui'
-import { useDesignKit } from '../kit/hooks'
+import { useMockupKit } from '../kit/hooks'
 import { dispatchUiRequests } from '../kit/requests'
 import { menuRows } from '../ui/menuRows'
 import { prettyShortcut, tip } from '../ui/shortcuts'
 import { menuReturn } from '../kit/focus'
 
 export function RightHeader() {
-  const { t, ui } = useDesignKit()
+  const { t, ui } = useMockupKit()
   return (
-    <div className="design-right-tabs">
+    <div className="mockup-right-tabs">
       <Tabs
         size="2xs"
-        className="design-tabs design-right-tabstrip"
+        className="mockup-tabs mockup-right-tabstrip"
         label={t('Properties')}
-        items={(['design', 'prototype'] as const).map((tab) => ({ key: tab, label: t(tab === 'design' ? 'Design' : 'Prototype'), testId: `design-tab-${tab}` }))}
+        items={(['design', 'prototype'] as const).map((tab) => ({ key: tab, label: t(tab === 'design' ? 'Design' : 'Prototype'), testId: `mockup-tab-${tab}` }))}
         activeKey={ui.rightTab}
         onChange={(tab) => ui.setRightTab(tab === 'prototype' ? 'prototype' : 'design')}
       />
@@ -32,14 +32,14 @@ export function RightHeader() {
 
 /** Present, and its menu of Present and Preview: in the tab row, and in a viewer's bar. */
 export function PresentButton() {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const [present, setPresent] = useState(false)
   const presentRef = useRef<HTMLDivElement>(null)
   return (
     <>
-      <div ref={presentRef} className="design-present" data-open={present || undefined}>
-        <IconButton icon={PlayIcon} iconSize={16} label={t('Present')} tooltip="none" className="design-present-play" data-tip={tip(t('Present'), 'Cmd+Alt+Enter')} onClick={() => dispatchUiRequests([{ kind: 'present', data: {} }])} data-testid="design-present" />
-        <IconButton icon={ChevronDownIcon} iconSize={10} label={t('Present or preview')} tooltip="none" className="design-present-menu" aria-haspopup="menu" aria-expanded={present} data-tip={t('Present or preview')} onClick={() => setPresent((open) => !open)} data-testid="design-present-menu" />
+      <div ref={presentRef} className="mockup-present" data-open={present || undefined}>
+        <IconButton icon={PlayIcon} iconSize={16} label={t('Present')} tooltip="none" className="mockup-present-play" data-tip={tip(t('Present'), 'Cmd+Alt+Enter')} onClick={() => dispatchUiRequests([{ kind: 'present', data: {} }])} data-testid="mockup-present" />
+        <IconButton icon={ChevronDownIcon} iconSize={10} label={t('Present or preview')} tooltip="none" className="mockup-present-menu" aria-haspopup="menu" aria-expanded={present} data-tip={t('Present or preview')} onClick={() => setPresent((open) => !open)} data-testid="mockup-present-menu" />
       </div>
       {present ? (
         <ContextMenu

@@ -6,7 +6,7 @@ export function PanelEdge({ x, side, width, onWidth, label, testId }: { x: numbe
   const [dragging, setDragging] = useState(false)
   return (
     <div
-      className="design-edge"
+      className="mockup-edge"
       role="separator"
       aria-orientation="vertical"
       aria-label={label}

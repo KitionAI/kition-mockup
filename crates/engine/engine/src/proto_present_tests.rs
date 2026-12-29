@@ -1,8 +1,8 @@
 //! Prototype presentation settings through the session: the device's rotation (saved in the
 //! file), the presenter's scale options and explicit variable modes set back to Auto.
 
-use kition_design_doc::NodeKind;
-use kition_design_doc::proto::{DeviceRotation, PrototypeSettings};
+use kition_mockup_doc::NodeKind;
+use kition_mockup_doc::proto::{DeviceRotation, PrototypeSettings};
 use serde_json::json;
 
 use crate::Session;
@@ -43,8 +43,8 @@ fn device_rotation_turns_phones_and_tablets_and_is_saved() {
     assert_eq!(settings(&s).rotation, DeviceRotation::Landscape);
     // Saved in the file and read back; files without it open in portrait.
     s.execute("proto.settings", &json!({"device": "iPad mini"})).unwrap();
-    let bytes = kition_design_format::save_bytes(s.doc().unwrap()).unwrap();
-    let (doc, _) = kition_design_format::load_bytes(&bytes).unwrap();
+    let bytes = kition_mockup_format::save_bytes(s.doc().unwrap()).unwrap();
+    let (doc, _) = kition_mockup_format::load_bytes(&bytes).unwrap();
     let NodeKind::Page { prototype, .. } = &doc.node(doc.pages[0]).unwrap().kind else { panic!("not a page") };
     assert_eq!(prototype.device().map(|d| (d.width, d.height)), Some((1133.0, 744.0)));
     let old: PrototypeSettings = serde_json::from_value(json!({"device": "iPhone 16"})).unwrap();

@@ -1,10 +1,10 @@
 [package]
-name = "kition-design-text"
+name = "kition-mockup-text"
 version.workspace = true
 publish = false
 edition.workspace = true
 license.workspace = true
-description = "Kition Design text: font database (the kit's fonts + system fonts), shaping, line layout, glyph outlines"
+description = "Kition Mockup text: font database (the kit's fonts + system fonts), shaping, line layout, glyph outlines"
 
 [lints]
 workspace = true
@@ -15,8 +15,8 @@ workspace = true
 testing = []
 
 [dependencies]
-kition-design-geom = { workspace = true }
-kition-design-doc = { workspace = true }
+kition-mockup-geom = { workspace = true }
+kition-mockup-doc = { workspace = true }
 # The kit's fonts, known before their files are read.
 kition-fontbook = { workspace = true }
 skrifa = { workspace = true }

@@ -9,9 +9,9 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 
-use kition_design_doc::VectorNetwork;
-use kition_design_doc::geom::{Affine, Point};
-use kition_design_doc::proto::{MAX_ACTION_DEPTH, MAX_EXPR_DEPTH};
+use kition_mockup_doc::VectorNetwork;
+use kition_mockup_doc::geom::{Affine, Point};
+use kition_mockup_doc::proto::{MAX_ACTION_DEPTH, MAX_EXPR_DEPTH};
 use serde_json::{Map, Value, json};
 
 use super::kiwi::Kv;

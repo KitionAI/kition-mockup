@@ -2,9 +2,9 @@
 //! deleting, cutting and joining. Pure functions on a [`VectorNetwork`]; the session wrappers in
 //! `vectoredit.rs` re-fit the node afterwards.
 
-use kition_design_doc::*;
-use kition_design_geom::kurbo::{CubicBez, ParamCurve, ParamCurveNearest};
-use kition_design_geom::{Affine, Point, Vec2};
+use kition_mockup_doc::*;
+use kition_mockup_geom::kurbo::{CubicBez, ParamCurve, ParamCurveNearest};
+use kition_mockup_geom::{Affine, Point, Vec2};
 
 fn tvec(t: (f64, f64)) -> Vec2 {
     Vec2::new(t.0, t.1)
@@ -502,7 +502,7 @@ pub fn cut_vertex(net: &mut VectorNetwork, vi: usize) -> Vec<usize> {
 /// Returns the new ends.
 /// shortcut: crossings within 1% of a segment's ends are skipped; cut those at the point instead.
 pub fn cut_across(net: &mut VectorNetwork, a: Point, b: Point) -> Vec<usize> {
-    use kition_design_geom::kurbo::{Line, PathSeg};
+    use kition_mockup_geom::kurbo::{Line, PathSeg};
     if !(a.x.is_finite() && a.y.is_finite() && b.x.is_finite() && b.y.is_finite()) || (b - a).hypot() < 1e-9 {
         return vec![];
     }
@@ -1074,7 +1074,7 @@ mod tests {
         let cb = c.cubic(0).unwrap();
         let t = 0.7039;
         let p = cb.eval(t);
-        let d = kition_design_geom::kurbo::ParamCurveDeriv::deriv(&cb).eval(t).to_vec2().normalize();
+        let d = kition_mockup_geom::kurbo::ParamCurveDeriv::deriv(&cb).eval(t).to_vec2().normalize();
         let normal = Vec2::new(-d.y, d.x);
         assert!(erase(&mut c, p + normal * 0.5, 1.0));
         assert_eq!(c.segments.len(), 2);

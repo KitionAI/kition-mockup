@@ -1,7 +1,7 @@
 //! Accepting a library update that changes only a paint style refreshes the layers linked to it.
 
-use kition_design_doc::{NodeId, StyleKind};
-use kition_design_engine::Session;
+use kition_mockup_doc::{NodeId, StyleKind};
+use kition_mockup_engine::Session;
 use serde_json::{Value, json};
 
 fn run(s: &mut Session, command: &str, params: Value) -> Value {
@@ -29,10 +29,10 @@ impl Drop for Fixture {
 
 #[test]
 fn accepted_library_paint_reaches_linked_layer() {
-    let fixture = Fixture(std::env::temp_dir().join(format!("kition-design-style-accept-{}", std::process::id())));
+    let fixture = Fixture(std::env::temp_dir().join(format!("kition-mockup-style-accept-{}", std::process::id())));
     let _ = std::fs::remove_dir_all(&fixture.0);
     std::fs::create_dir(&fixture.0).unwrap();
-    let path = fixture.0.join("library.kdesign");
+    let path = fixture.0.join("library.kmockup");
     let mut publisher = Session::new();
     run(&mut publisher, "style.add", json!({"kind":"paint","name":"Brand","value":{"rgb": "#0000FF"}}));
     let publication = run(&mut publisher, "library.publish", json!({}));

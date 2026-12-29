@@ -7,8 +7,8 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use kition_design_doc::{Document, NodeId, NodeKind};
 use kition_kit::kdm::{NodeRef, ObjectId, Tx};
+use kition_mockup_doc::{Document, NodeId, NodeKind};
 use serde_json::{Value, json};
 
 use crate::store::{self, BY_ASSET, COPIES, STORE_PAGE, STORE_TREE};
@@ -69,7 +69,7 @@ pub(crate) fn store_root_key(tx: &Tx<'_>, store_entries: &[kition_kit::kdm::Tree
     let set = tx
         .map_get(&root, "settings", "libraries")
         .ok()
-        .and_then(|v| serde_json::from_value::<kition_design_doc::Libraries>(v).ok())
+        .and_then(|v| serde_json::from_value::<kition_mockup_doc::Libraries>(v).ok())
         .and_then(|l| l.store);
     Some(set.unwrap_or_else(store::repair_store_key))
 }
@@ -320,7 +320,7 @@ fn keep_the_store(tx: &mut Tx<'_>, store_entries: &[kition_kit::kdm::TreeEntry])
     let root = root_id();
     let mut wrote = false;
     // As the writer writes it (`write::settings`) when the setting is missing.
-    let fresh = || serde_json::to_value(kition_design_doc::Libraries::default()).unwrap_or_else(|_| json!({}));
+    let fresh = || serde_json::to_value(kition_mockup_doc::Libraries::default()).unwrap_or_else(|_| json!({}));
     let mut libraries = tx.map_get(&root, "settings", "libraries").ok().filter(Value::is_object).unwrap_or_else(fresh);
     let key = match libraries.get("store").and_then(Value::as_u64) {
         Some(k) => NodeId(k),

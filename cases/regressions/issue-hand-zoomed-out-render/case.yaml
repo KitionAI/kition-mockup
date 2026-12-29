@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-zoomed-out-render
-feature: design.editor.gesture-cost
+feature: mockup.editor.gesture-cost
 intent: >-
   A zoomed-out canvas frame costs its own pixels: below 100 % the engine drew the area at 1:1 and
   then reduced it, so a frame at 50 % drew four times its pixels (9.7 million for one view of the
@@ -12,11 +12,11 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:
-  - cargo-test: { package: kition-design-kit, filter: "a_zoomed_out_area_is_drawn_straight_at_its_scale" }
+  - cargo-test: { package: kition-mockup-kit, filter: "a_zoomed_out_area_is_drawn_straight_at_its_scale" }
 expected:
   - actual: out:cargo-test
     compare: exit

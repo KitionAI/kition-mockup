@@ -144,7 +144,7 @@ fn route_mid(doc: &Document, id: NodeId) -> Option<Point> {
     let NodeKind::Vector { network } = &doc.node(id)?.kind else { return None };
     let w = doc.world_transform(id);
     let mut pts: Vec<Point> = Vec::new();
-    kition_design_geom::kurbo::flatten(network.stroke_path().iter(), 0.25, |el| {
+    kition_mockup_geom::kurbo::flatten(network.stroke_path().iter(), 0.25, |el| {
         if let PathEl::MoveTo(p) | PathEl::LineTo(p) = el {
             pts.push(w * p);
         }

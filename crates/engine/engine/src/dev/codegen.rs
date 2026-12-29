@@ -5,8 +5,8 @@
 //! [`crate::component_codegen`]); variables bound to a layer become CSS custom properties. The
 //! output is a starting point, not a pixel-exact translation.
 
-use kition_design_color::{Color, PaintKind};
-use kition_design_doc::*;
+use kition_mockup_color::{Color, PaintKind};
+use kition_mockup_doc::*;
 use serde_json::json;
 
 use crate::cmd::CommandSpec;

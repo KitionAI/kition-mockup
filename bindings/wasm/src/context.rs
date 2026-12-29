@@ -4,9 +4,9 @@
 //! acts on, and kept out of an agent's commands that name what they act on.
 //!
 //! A call's **part** is a page by its id, `{"id": "page:<n>"}` (`agent.partIds`), the id
-//! design_inspect lists for it, which stays the same when pages are added, moved or renamed.
+//! mockup_inspect lists for it, which stays the same when pages are added, moved or renamed.
 //!
-//! A call's **`on`** is layers by their ids (`"shape:12"`), as design_inspect lists them. They
+//! A call's **`on`** is layers by their ids (`"shape:12"`), as mockup_inspect lists them. They
 //! become the selection, which lives on one page: on the call's part when it has one, else on the
 //! page the layers are on, which their ids name (no part is needed). Layers of two pages in one
 //! step are refused: a command that reads the selection acts on the current page's. A command that
@@ -20,16 +20,16 @@ use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use kition_design_doc::{Document, NodeId};
-use kition_design_engine::context::EditorState;
 use kition_kit::CallContext;
+use kition_mockup_doc::{Document, NodeId};
+use kition_mockup_engine::context::EditorState;
 use serde_json::{Value, json};
 
-use crate::DesignDocument;
+use crate::MockupDocument;
 use crate::face::ids::{LISTED, Names, engine_id};
 
-/// How many snapshots [`DesignDocument::editor_state`](kition_kit::KitDocument::editor_state) keeps
-/// for [`DesignDocument::restore_editor_state`](kition_kit::KitDocument::restore_editor_state): a
+/// How many snapshots [`MockupDocument::editor_state`](kition_kit::KitDocument::editor_state) keeps
+/// for [`MockupDocument::restore_editor_state`](kition_kit::KitDocument::restore_editor_state): a
 /// host restores the one it took after a call, and an editor running an agent's steps holds two
 /// or three at a time.
 const KEPT: usize = 64;
@@ -74,7 +74,7 @@ impl Drop for Shared {
 /// The snapshots answered so far (the newest last), shared by the copies of one design: the
 /// design read again from its file after another program saved it, and the isolated copy a
 /// guard plans a run on, restore a state taken on the design they replace or copy
-/// ([`DesignDocument::share_kept`]).
+/// ([`MockupDocument::share_kept`]).
 pub(crate) struct Kept {
     /// This copy of the design, to tell its own snapshots from another copy's.
     copy: u64,
@@ -192,7 +192,7 @@ pub(crate) fn part_page(doc: &Document, part: &Value) -> Result<NodeId, String> 
 
 /// A layer an `on` item names.
 fn on_item(doc: &Document, item: &Value) -> Result<NodeId, String> {
-    if let Some(page) = item.as_str().and_then(kition_design_kdm::text_node).filter(|id| doc.pages.contains(id)) {
+    if let Some(page) = item.as_str().and_then(kition_mockup_kdm::text_node).filter(|id| doc.pages.contains(id)) {
         let id = crate::face::ids::typed(doc, page);
         return Err(format!("`on` holds {id:?}, a page: a page is the call's part, `{{\"id\": \"{id}\"}}`, and `on` names layers on it"));
     }
@@ -204,21 +204,21 @@ pub(crate) fn page_of(doc: &Document, id: NodeId) -> Option<NodeId> {
     doc.page_of(id).filter(|page| doc.pages.contains(page))
 }
 
-impl DesignDocument {
+impl MockupDocument {
     /// Whether the command running now runs for an agent: the host's dispatch says so (headless),
-    /// or the document runs it as an agent's ([`DesignDocument::execute_as`]).
+    /// or the document runs it as an agent's ([`MockupDocument::execute_as`]).
     pub(crate) fn is_agent(&self) -> bool {
         kition_kit::dispatch::role() == Some(kition_kit::dispatch::Role::Agent) || self.session.origin().kind == kition_kit::kdm::OriginKind::Agent
     }
 
-    /// Whether the command `command` running now is in the form `design_commands` lists: one an
+    /// Whether the command `command` running now is in the form `mockup_commands` lists: one an
     /// agent runs, called by an agent or by a host through the tools (`origin: "system"`), on a
     /// closed design and on an open one. The editor's other commands have the editor's form alone.
     pub(crate) fn listed(&self, command: &str) -> bool {
         Self::offered_to_agents(command) && kition_kit::dispatch::takes_listed_form(self.session.origin().kind)
     }
 
-    /// The editor's state, kept for [`DesignDocument::put_back`], as `{snapshot, page, selection}`.
+    /// The editor's state, kept for [`MockupDocument::put_back`], as `{snapshot, page, selection}`.
     pub(crate) fn take_editor_state(&self) -> Value {
         let Some(state) = self.session.editor_state() else { return Value::Null };
         let (page, selection) = (state.page, state.selection.clone());
@@ -227,7 +227,7 @@ impl DesignDocument {
         json!({ "snapshot": number, "page": page, "selection": selection })
     }
 
-    /// Puts back what [`DesignDocument::take_editor_state`] answered; no edit. A state this copy
+    /// Puts back what [`MockupDocument::take_editor_state`] answered; no edit. A state this copy
     /// of the design took drops what a run deleted since. A state another copy took (the design
     /// before its file was read again or it was closed and opened again, or the design a planning
     /// copy was made of) is put back
@@ -249,7 +249,7 @@ impl DesignDocument {
     }
 
     /// Shares `other`'s kept editor states: this document is `other`'s file read again, or a copy
-    /// of it, and restores the states taken on it ([`DesignDocument::put_back`]).
+    /// of it, and restores the states taken on it ([`MockupDocument::put_back`]).
     pub(crate) fn share_kept(&mut self, other: &Self) {
         self.kept.join(&other.kept);
     }

@@ -10,8 +10,8 @@
 
 use std::collections::BTreeMap;
 
-use kition_design_doc::proto::*;
-use kition_design_doc::*;
+use kition_mockup_doc::proto::*;
+use kition_mockup_doc::*;
 use serde_json::{Value, json};
 
 use super::CommandSpec;
@@ -146,7 +146,7 @@ pub fn placeholder(kind: VariableType) -> VariableValue {
         VariableType::Number => VariableValue::Number(0.0),
         VariableType::String => VariableValue::String(String::new()),
         VariableType::Boolean => VariableValue::Boolean(true),
-        VariableType::Color => VariableValue::Color(kition_design_color::Color::BLACK),
+        VariableType::Color => VariableValue::Color(kition_mockup_color::Color::BLACK),
     }
 }
 

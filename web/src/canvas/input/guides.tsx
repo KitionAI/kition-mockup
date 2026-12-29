@@ -13,8 +13,8 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import type { KitCanvasView } from '@kition/base/editor'
-import type { DesignKit } from '../../kit/context'
-import type { DesignChrome } from '../../kit/types'
+import type { MockupKit } from '../../kit/context'
+import type { MockupChrome } from '../../kit/types'
 import { canvasSurface, followPress, onControl, onSurface, usePressLayer } from './order'
 
 /** The rulers' thickness (screen pixels), as `chrome.ts` draws them. */
@@ -22,7 +22,7 @@ export const RULER_PX = 20
 /** How near (screen pixels) a press must be to a guide to take it. */
 const GUIDE_REACH_PX = 3
 
-type Guide = DesignChrome['guides'][number]
+type Guide = MockupChrome['guides'][number]
 /** Where a dragged guide lands (`query('guidePlace')`). */
 export type GuidePlace = { owner: number; page: boolean; vertical: boolean; offset: number; a: [number, number] | null; b: [number, number] | null; snapped: boolean }
 type Drag =
@@ -67,7 +67,7 @@ function cursorAcross(a: { x: number; y: number }, b: { x: number; y: number }) 
 }
 
 /** The guide whose line on the canvas passes within reach of canvas point `p`, frame guides first. */
-function guideAt(chrome: DesignChrome, view: { x: number; y: number; zoom: number }, area: { x: number; y: number }, size: { width: number; height: number }, p: { x: number; y: number }) {
+function guideAt(chrome: MockupChrome, view: { x: number; y: number; zoom: number }, area: { x: number; y: number }, size: { width: number; height: number }, p: { x: number; y: number }) {
   const ordered = [...chrome.guides].sort((a, b) => Number(Boolean(a.page)) - Number(Boolean(b.page)))
   for (const guide of ordered) {
     const [a, b] = screenLine({ ...guide, page: Boolean(guide.page) }, view, area, size)
@@ -81,9 +81,9 @@ function guideAt(chrome: DesignChrome, view: { x: number; y: number; zoom: numbe
  * the cursor over them, and the guide being dragged: `place` where it lands (null: nowhere, or
  * back on its ruler), `hidden` the guide it moves (drawn at `place` instead).
  */
-export function useRulerGuides(designKit: DesignKit, chrome: DesignChrome | null) {
-  const latest = useRef({ designKit, chrome })
-  latest.current = { designKit, chrome }
+export function useRulerGuides(mockupKit: MockupKit, chrome: MockupChrome | null) {
+  const latest = useRef({ mockupKit, chrome })
+  latest.current = { mockupKit, chrome }
   const [place, setPlace] = useState<GuidePlace | null>(null)
   const [hidden, setHidden] = useState<{ owner: number; index: number } | null>(null)
   const [dragging, setDragging] = useState<string | null>(null)
@@ -92,7 +92,7 @@ export function useRulerGuides(designKit: DesignKit, chrome: DesignChrome | null
   /** The press or pointer at client point (`x`, `y`) on the surface: canvas point, view, its box. */
   const where = (x: number, y: number) => {
     const surface = canvasSurface()
-    const view = latest.current.designKit.canvas.current?.view()
+    const view = latest.current.mockupKit.canvas.current?.view()
     if (!surface || !view || !(view.zoom > 0)) return null
     const box = surface.getBoundingClientRect()
     return { p: { x: x - box.left, y: y - box.top }, view, box }
@@ -101,7 +101,7 @@ export function useRulerGuides(designKit: DesignKit, chrome: DesignChrome | null
   // The cursor over the rulers and over guides (not while a button is held).
   useEffect(() => {
     const move = (event: PointerEvent) => {
-      const { chrome: c, designKit: kit } = latest.current
+      const { chrome: c, mockupKit: kit } = latest.current
       if (kit.readOnly || event.buttons !== 0 || !c?.rulers || !onSurface(event.target)) {
         setHover((was) => (was && event.buttons === 0 ? null : was))
         return
@@ -125,7 +125,7 @@ export function useRulerGuides(designKit: DesignKit, chrome: DesignChrome | null
   }, [])
 
   usePressLayer('guides', (event) => {
-    const { chrome: c, designKit: kit } = latest.current
+    const { chrome: c, mockupKit: kit } = latest.current
     if (!c?.rulers || kit.readOnly || onControl(event.target)) return undefined
     const at = where(event.clientX, event.clientY)
     if (!at) return undefined
@@ -159,7 +159,7 @@ export function useRulerGuides(designKit: DesignKit, chrome: DesignChrome | null
     /** Where the guide lands with the pointer at `e`. */
     const ask = async (e: { clientX: number; clientY: number; metaKey: boolean; ctrlKey: boolean }): Promise<GuidePlace | null> => {
       const at = where(e.clientX, e.clientY)
-      const kit = latest.current.designKit
+      const kit = latest.current.mockupKit
       if (!at) return null
       if (drag.kind === 'move' && Math.hypot(e.clientX - drag.from.x, e.clientY - drag.from.y) > 0.5) moved = true
       const params = {
@@ -177,7 +177,7 @@ export function useRulerGuides(designKit: DesignKit, chrome: DesignChrome | null
     const onRuler = (e: { clientX: number; clientY: number }, guide: GuidePlace | null) => {
       const at = where(e.clientX, e.clientY)
       if (!at) return false
-      const area = latest.current.designKit.inspect.area
+      const area = latest.current.mockupKit.inspect.area
       const down = guide
         ? (() => {
             const [a, b] = screenLine(guide, at.view, area, at.box)
@@ -208,7 +208,7 @@ export function useRulerGuides(designKit: DesignKit, chrome: DesignChrome | null
         void ask(e).then((final) => {
           const back = onRuler(e, final ?? landed)
           done()
-          const kit = latest.current.designKit
+          const kit = latest.current.mockupKit
           const frame = (owner: number, page: boolean) => (page ? {} : { frame: owner })
           if (drag.kind === 'move' && !drag.copy) {
             if (back) void kit.run('guide.remove', { index: drag.index, ...frame(drag.owner, drag.page) })
@@ -228,7 +228,7 @@ export function useRulerGuides(designKit: DesignKit, chrome: DesignChrome | null
 }
 
 /** Whether existing guides take presses now: the Move tool, no text or vector being edited. */
-function idle(kit: DesignKit) {
+function idle(kit: MockupKit) {
   return kit.inspect.tool === 'move' && kit.inspect.editing !== 'text' && !kit.inspect.vectorEdit && !kit.tools.wantsText
 }
 
@@ -240,11 +240,11 @@ export function GuidePreview({ place, view, area, color }: { place: GuidePlace |
   const tagX = Math.min(Math.max(a!.x, RULER_PX), view.width) + 4
   const tagY = Math.min(Math.max(a!.y, RULER_PX), view.height) + 4
   return (
-    <svg className="design-guide-preview" data-testid="design-guide-preview" width="100%" height="100%">
+    <svg className="mockup-guide-preview" data-testid="mockup-guide-preview" width="100%" height="100%">
       <line x1={a!.x} y1={a!.y} x2={b!.x} y2={b!.y} stroke={color} strokeWidth={1} />
       <g transform={`translate(${tagX} ${tagY})`}>
         <rect width={label.length * 6 + 8} height={14} rx={3} fill={color} />
-        <text x={4} y={10.5} className="design-guide-preview-label">
+        <text x={4} y={10.5} className="mockup-guide-preview-label">
           {label}
         </text>
       </g>

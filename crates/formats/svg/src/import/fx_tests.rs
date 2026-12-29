@@ -1,8 +1,8 @@
 //! Filters → effects: the primitive chains tools write for shadows and blurs, scaled with their
 //! layer, and our own exports coming back as the effects they were.
 
-use kition_design_color::{Color, Paint};
-use kition_design_doc::{Blur, Document, Effect, EffectKind, NodeKind, Shadow};
+use kition_mockup_color::{Color, Paint};
+use kition_mockup_doc::{Blur, Document, Effect, EffectKind, NodeKind, Shadow};
 
 use super::import_svg_with_notes;
 

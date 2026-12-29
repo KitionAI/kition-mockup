@@ -6,7 +6,7 @@
 
 use std::collections::VecDeque;
 
-use kition_design_doc::Document;
+use kition_mockup_doc::Document;
 
 use crate::change::{Change, Target};
 use crate::history::Touches;

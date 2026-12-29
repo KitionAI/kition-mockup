@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-toolbar-touch
-feature: design.tool.canvas
+feature: mockup.tool.canvas
 intent: >-
   The toolbar wraps to fit the canvas with touch controls. Each tool, mode and help button
   keeps its full touch target and can be pressed.

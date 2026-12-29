@@ -1,9 +1,9 @@
 //! [`crate::changed_area`]: a canvas that keeps its image and draws again only the area an edit
 //! changed shows what a whole render would, after any run of edits.
 
-use kition_design_color::{Color, Paint};
-use kition_design_doc::{Document, Effect, EffectKind, NodeId, NodeKind, Shadow};
-use kition_design_geom::Affine;
+use kition_mockup_color::{Color, Paint};
+use kition_mockup_doc::{Document, Effect, EffectKind, NodeId, NodeKind, Shadow};
+use kition_mockup_geom::Affine;
 use tiny_skia::{IntRect, Pixmap, PixmapPaint, Transform};
 
 use crate::retained_tests::assert_same;
@@ -37,7 +37,7 @@ fn scene() -> (Document, NodeId, Vec<NodeId>) {
 
 /// `damage` (page coordinates) as `view`'s pixels, rounded out with a pixel of anti-aliasing, drawn
 /// again into `image` from `doc`, as a canvas patches its kept frame.
-fn patch(image: &mut Pixmap, doc: &Document, page: NodeId, view: &View, damage: kition_design_geom::Rect) {
+fn patch(image: &mut Pixmap, doc: &Document, page: NodeId, view: &View, damage: kition_mockup_geom::Rect) {
     let s = view.scale;
     let px = |v: f64, o: f64| ((v - o) * s).clamp(0.0, 1e6);
     let x0 = (px(damage.x0, view.origin.0).floor() - 1.0).max(0.0) as u32;

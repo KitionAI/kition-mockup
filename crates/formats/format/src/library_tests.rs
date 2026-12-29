@@ -1,9 +1,9 @@
-//! Published libraries inside `.kdesign` archives.
+//! Published libraries inside `.kmockup` archives.
 
 use super::*;
 use crate::{add_image, load_bytes, read_member, save_bytes};
-use kition_design_doc::color::{ImageScaleMode, Paint};
-use kition_design_doc::{Document, LibraryAsset, NodeKind};
+use kition_mockup_doc::color::{ImageScaleMode, Paint};
+use kition_mockup_doc::{Document, LibraryAsset, NodeKind};
 
 fn png() -> Vec<u8> {
     let img = image::RgbaImage::from_pixel(2, 2, image::Rgba([0, 128, 255, 255]));
@@ -14,7 +14,7 @@ fn png() -> Vec<u8> {
 
 /// A published file: component "Tile" with an image fill; the file itself no longer uses the
 /// image (it only lives on in the library).
-fn published() -> (Document, kition_design_doc::NodeId, String) {
+fn published() -> (Document, kition_mockup_doc::NodeId, String) {
     let mut d = Document::new("Kit");
     let p = d.first_page().unwrap();
     let tile = d.create(p, NodeKind::Component { description: String::new(), props: Default::default() }, "Tile", 0.0, 0.0, 10.0, 10.0).unwrap();
@@ -29,7 +29,7 @@ fn published() -> (Document, kition_design_doc::NodeId, String) {
         version: 3,
         components: vec![
             LibraryAsset { id: tile, name: "Tile".into(), set: false, version: 2, published: true },
-            LibraryAsset { id: kition_design_doc::NodeId(999), name: "Gone".into(), set: false, version: 1, published: true },
+            LibraryAsset { id: kition_mockup_doc::NodeId(999), name: "Gone".into(), set: false, version: 1, published: true },
         ],
         ..Default::default()
     };
@@ -58,7 +58,7 @@ fn library_roundtrip_with_its_own_images() {
         read_member(&mut z, SNAPSHOT, u64::MAX).unwrap()
     };
     assert_eq!(snapshot(&save_bytes(&back_with(&bytes)).unwrap()), snapshot(&bytes));
-    assert!(lib.manifest.component(kition_design_doc::NodeId(999)).is_none(), "assets the snapshot lacks are dropped");
+    assert!(lib.manifest.component(kition_mockup_doc::NodeId(999)).is_none(), "assets the snapshot lacks are dropped");
     assert!(lib.manifest.component(tile).is_some());
     // Files using it read only the library entries.
     let read = read_library(std::io::Cursor::new(&bytes)).unwrap().unwrap();
@@ -73,7 +73,7 @@ fn back_with(bytes: &[u8]) -> Document {
     load_bytes(bytes).unwrap().0
 }
 
-/// `file` (a `.kdesign`) with entry `name` replaced by `bytes` (or removed when `None`).
+/// `file` (a `.kmockup`) with entry `name` replaced by `bytes` (or removed when `None`).
 fn replace_member(file: &[u8], name: &str, bytes: Option<&[u8]>) -> Vec<u8> {
     let mut parts = crate::container::read(file).unwrap();
     parts.extra = parts.extra.into_iter().filter_map(|(n, data)| if n == name { bytes.map(|b| (n, b.to_vec())) } else { Some((n, data)) }).collect();

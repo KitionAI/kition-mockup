@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::Session;
 use crate::params::id_of;
-use kition_design_doc::NodeId;
+use kition_mockup_doc::NodeId;
 
 fn run(s: &mut Session, cmd: &str, p: Value) -> Value {
     s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd} {p}: {e}"))
@@ -182,7 +182,7 @@ fn an_opened_design_takes_no_unmarked_mode_as_an_override() {
     let (_, _, nested) = modal(&mut s);
     // A copy on other modes than its main's without the `modes` marker: opening it adds none.
     s.doc_mut().unwrap().node_mut(nested).unwrap().overrides.remove("modes");
-    let path = std::env::temp_dir().join(format!("kition-design-instance-modes-{}.kdesign", std::process::id()));
+    let path = std::env::temp_dir().join(format!("kition-mockup-instance-modes-{}.kmockup", std::process::id()));
     let p = path.to_string_lossy().into_owned();
     run(&mut s, "file.saveAs", json!({"path": p}));
     let mut s = Session::new();

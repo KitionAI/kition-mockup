@@ -72,7 +72,7 @@ pub struct TextEdit {
     /// What was typed and deleted so far, edit by edit: what someone else changes of the text
     /// meanwhile is put together with it ([`crate::kdm`]).
     #[serde(skip)]
-    pub splices: kition_design_kdm::text::Splices,
+    pub splices: kition_mockup_kdm::text::Splices,
 }
 
 /// IME composition text (not yet in the document) and the IME's cursor inside it (chars).
@@ -122,10 +122,10 @@ pub struct DocState {
     /// The last duplicate while its copies are the selection: Duplicate repeats its offset (see
     /// [`cmd::edit::Duplicated`]; not saved).
     pub(crate) last_duplicate: Option<cmd::edit::Duplicated>,
-    /// The entries the tab's `.kdesign` had that this build does not know, written back as they
+    /// The entries the tab's `.kmockup` had that this build does not know, written back as they
     /// were by every save.
     pub(crate) kept_entries: Vec<(String, Vec<u8>)>,
-    /// Whether the tab's `.kdesign` is a package (it carries its images' bytes), as every save of
+    /// Whether the tab's `.kmockup` is a package (it carries its images' bytes), as every save of
     /// it then is.
     pub(crate) package: bool,
     /// The file on disk as this tab last read or wrote it: a save refuses to replace what another

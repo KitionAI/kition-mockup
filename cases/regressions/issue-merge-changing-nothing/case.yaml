@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-merge-changing-nothing
-feature: design.collab.containers
+feature: mockup.collab.containers
 intent: >-
   A merged draft that changes nothing records nothing: the person deletes a
   rectangle while an agent's draft deletes the same one (the same change, rules D7 and D8), and the
@@ -12,12 +12,12 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design, alignment with kition-sdk
+  from: Kition Mockup, alignment with kition-sdk
   license: owned
 input: []
 steps:
   - cargo-test:
-      package: kition-design-kit
+      package: kition-mockup-kit
       test: collab
 expected:
   - actual: out:cargo-test

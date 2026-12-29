@@ -2,7 +2,7 @@
 
 > **Last reviewed:** 2026-11-17 · **Last updated:** 2026-11-17 · **Target:** Figma Design
 
-Kition Design's interface has a localization layer with an English catalog, a Russian catalog reviewed
+Kition Mockup's interface has a localization layer with an English catalog, a Russian catalog reviewed
 by a native speaker, and Spanish (with a Latin American overlay), French, German, Brazilian
 Portuguese, Japanese, Korean, Simplified Chinese, Indonesian, Vietnamese and Czech drafts (machine-drafted,
 waiting for native speakers' review), plus Swedish and Turkish catalogs. This page lists the twelve key
@@ -16,7 +16,7 @@ German, Spanish (Spain and Latin America) and Portuguese (Brazil)**. Simplified
 Chinese, Hindi, Arabic, Indonesian and Vietnamese are not offered; Figma points users to the
 browser's page translation. Text *content* in any script is supported by both apps (CJK, Arabic and Devanagari shaping, IME); Figma has no vertical text.
 
-## What Kition Design has (counted from source)
+## What Kition Mockup has (counted from source)
 
 - **Layer:** the kit's editor (`web/`) translates the editor's English labels through one
   TOML catalog per language in `web/src/i18n/`, loaded for the host's locale

@@ -1,17 +1,17 @@
 format: 1
 id: regressions/issue-design-object-params
-feature: design.agent.ids
+feature: mockup.agent.ids
 intent: Integer object references and resource names retain typed premises after adopting the SDK's explicit object parameter contract.
 layer: gate
 dimension: ai
 source:
   kind: synthetic
-  from: Kition Design regression suite
+  from: Kition Mockup regression suite
   license: Apache-2.0
 input: []
 steps:
   - cargo-test:
-      package: kition-design-kit
+      package: kition-mockup-kit
       test: object_params
 expected:
   - actual: out:cargo-test

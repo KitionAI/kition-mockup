@@ -5,13 +5,13 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
 /// A 400 × 300 design with a red 120 × 80 rectangle at (20, 20) in its frame.
-fn design() -> (DesignDocument, Value, Value) {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+fn design() -> (MockupDocument, Value, Value) {
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     let frame = doc.query("layers", &json!({})).unwrap()["rows"][0]["id"].clone();
     let rect = doc.execute("shape.rectangle", json!({ "x": 20, "y": 20, "width": 120, "height": 80, "parent": frame })).unwrap()["id"].clone();
     doc.execute("fill.set", json!({ "ids": [rect], "color": {"rgb": "#FF0000"} })).unwrap();
@@ -21,12 +21,12 @@ fn design() -> (DesignDocument, Value, Value) {
 }
 
 /// The document pixel of canvas point (`x`, `y`).
-fn to_doc(doc: &DesignDocument, x: f64, y: f64) -> (f64, f64) {
+fn to_doc(doc: &MockupDocument, x: f64, y: f64) -> (f64, f64) {
     let area = &doc.inspect().unwrap()["area"];
     (x - area["x"].as_f64().unwrap(), y - area["y"].as_f64().unwrap())
 }
 
-fn select(doc: &mut DesignDocument, ids: &[&Value]) {
+fn select(doc: &mut MockupDocument, ids: &[&Value]) {
     doc.execute("select.set", json!({ "ids": ids })).unwrap();
 }
 
@@ -239,7 +239,7 @@ fn recent_actions_are_newest_first_and_capped() {
 
 #[test]
 fn grid_geometry_and_spacing_info() {
-    let mut doc = DesignDocument::create("Grid.kdesign", 400, 300).unwrap();
+    let mut doc = MockupDocument::create("Grid.kmockup", 400, 300).unwrap();
     let grid = doc
         .execute(
             "frame.add",
@@ -417,7 +417,7 @@ fn junk_params_answer_errors_not_panics() {
 /// with every other one dragged answer quickly, each gap discounting the dragged layers below it.
 #[test]
 fn drop_info_over_many_dragged_siblings_is_fast() {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     let steps: Vec<Value> = (0..2048)
         .map(|i| json!({ "command": "shape.rectangle", "params": { "x": 500 + (i % 64) * 12, "y": (i / 64) * 12, "width": 10, "height": 10 } }))
         .collect();

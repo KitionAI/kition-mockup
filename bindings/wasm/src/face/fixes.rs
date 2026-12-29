@@ -1,10 +1,10 @@
-//! `design_check` as an agent reads it: each diagnostic's `fix` is a step `design_run` takes as it
+//! `mockup_check` as an agent reads it: each diagnostic's `fix` is a step `mockup_run` takes as it
 //! is (KHP A21). The check names a repair as the person's editor makes it; an agent sets the value
 //! itself with `node.set`, and what `kit.json` keeps for the person (`agent.editorOnly`) with no
 //! other way (prototype flows, variables, removing a style) has no `fix`.
 
-use kition_design_doc::{Document, Node};
 use kition_kit::diagnostics::{Diagnostic, Fix};
+use kition_mockup_doc::{Document, Node};
 use serde_json::{Map, Value, json};
 
 use super::ids::{self, Names};
@@ -47,11 +47,11 @@ fn layer<'a>(doc: &'a Document, params: &Value) -> Option<&'a Node> {
 /// None where no host keeps the design's pictures (the headless kit): a picture not in the file
 /// may be in the person's editor, and its paint is what still names it.
 fn without_paint(doc: &Document, params: &Value, list: &str) -> Option<Value> {
-    if kition_design_format::packages_every_file() {
+    if kition_mockup_format::packages_every_file() {
         return None;
     }
     let index = usize::try_from(params["index"].as_u64()?).ok()?;
-    let mut paints: Vec<Value> = kition_design_kdm::items::items(layer(doc, params)?, list).ok()?.into_iter().map(|item| item.value).collect();
+    let mut paints: Vec<Value> = kition_mockup_kdm::items::items(layer(doc, params)?, list).ok()?.into_iter().map(|item| item.value).collect();
     if index >= paints.len() {
         return None;
     }

@@ -5,7 +5,7 @@
  * item spacing).
  */
 import { useLayoutEffect, useRef, useState } from 'react'
-import { useDesignKit } from '../kit/hooks'
+import { useMockupKit } from '../kit/hooks'
 import { useUiRequest } from '../kit/requests'
 import { PanelLeftIcon } from '@kition/tessera/icons/react'
 import { IconButton } from '@kition/tessera/ui'
@@ -15,12 +15,12 @@ import { Pages } from './Pages'
 import { setLeft, useLeft } from './store'
 import './left.css'
 
-/** The top row's height (`.design-left-top`). */
+/** The top row's height (`.mockup-left-top`). */
 const TOP = 40
 
 export function LeftPanel() {
-  const designKit = useDesignKit()
-  const { t, ui } = designKit
+  const mockupKit = useMockupKit()
+  const { t, ui } = mockupKit
   const left = useLeft()
   const root = useRef<HTMLDivElement>(null)
   const [height, setHeight] = useState(800)
@@ -38,14 +38,14 @@ export function LeftPanel() {
     setLeft({ libraries: true })
   })
 
-  const assets = !designKit.readOnly && ui.leftTab === 'assets'
+  const assets = !mockupKit.readOnly && ui.leftTab === 'assets'
   // The room under the Pages header (and its search row) for the list, the splitter and the layers.
   const room = height - TOP - 6 - 40 - 6 - (left.pagesOpen && left.pageSearch ? 32 + 6 : 0)
   return (
-    <div ref={root} className="design-left-panel" data-testid="design-left-panel">
-      <div className="design-left-top" data-testid="design-left-top">
-        {assets ? <span className="design-left-top-title design-s13">{t('Assets')}</span> : null}
-        <IconButton size="2xs" icon={PanelLeftIcon} label={t('Collapse panel')} className="design-left-header-button" style={{ right: 12 }} data-tip={t('Collapse panel')} data-testid="design-left-collapse" onClick={() => ui.setLeftOpen(false)} tooltip="none" />
+    <div ref={root} className="mockup-left-panel" data-testid="mockup-left-panel">
+      <div className="mockup-left-top" data-testid="mockup-left-top">
+        {assets ? <span className="mockup-left-top-title mockup-s13">{t('Assets')}</span> : null}
+        <IconButton size="2xs" icon={PanelLeftIcon} label={t('Collapse panel')} className="mockup-left-header-button" style={{ right: 12 }} data-tip={t('Collapse panel')} data-testid="mockup-left-collapse" onClick={() => ui.setLeftOpen(false)} tooltip="none" />
       </div>
       {assets ? (
         <Assets />

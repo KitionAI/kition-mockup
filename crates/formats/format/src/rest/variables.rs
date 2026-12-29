@@ -5,8 +5,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use kition_design_doc::color::PaintKind;
-use kition_design_doc::{
+use kition_mockup_doc::color::PaintKind;
+use kition_mockup_doc::{
     ALL_SCOPES, CODE_PLATFORMS, Collection, Mode, Node, NodeKind, Variable, VariableType, VariableValue, Variables, normalize_scopes,
 };
 use serde_json::{Map, Value, json};

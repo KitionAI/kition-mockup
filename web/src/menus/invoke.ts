@@ -8,7 +8,7 @@
  * without values, so the top bar's items and kit-editor's shortcuts open the same dialogs.
  */
 import { toast } from '@kition/tessera/ui'
-import type { DesignKit } from '../kit/context'
+import type { MockupKit } from '../kit/context'
 import { dispatchUiRequests } from '../kit/requests'
 import { openDialog } from '../dialogs/store'
 import { openVersionHistory } from '../dev/store'
@@ -16,16 +16,16 @@ import { TOGGLES, VIEWER_COMMANDS, kitId } from './catalog'
 import { openContextMenu } from './contextMenuStore'
 import { own } from './strings'
 import { documentAssets, keepPlacedImage } from '../kit/hostAssets'
-import { SAVE_AS_DESIGN, saveImported } from './saveAsDesign'
+import { SAVE_AS_DESIGN, saveImported } from './saveAsMockup'
 
-let current: DesignKit | null = null
+let current: MockupKit | null = null
 
 /** The editor's state for `interceptCommand` (set by `MenusHost` on every render). */
-export function setMenusDesignKit(designKit: DesignKit) {
-  current = designKit
+export function setMenusMockupKit(mockupKit: MockupKit) {
+  current = mockupKit
 }
 
-const RECENTS_KEY = 'kit.design.recentActions'
+const RECENTS_KEY = 'kit.mockup.recentActions'
 /** Upstream `MAX_RECENT_ACTIONS`. */
 export const MAX_RECENTS = 5
 
@@ -52,32 +52,32 @@ export function recordRecent(key: string) {
 /** Engine commands Dev Mode still runs (upstream `devinspect::dev_mode_allows`, for the edits the catalog marks). */
 const DEV_MODE_OWN = ['annotation.', 'dev.', 'devMode.', 'devResource.', 'codeConnect.', 'comment.']
 
-function devModeRefuses(designKit: DesignKit, id: string) {
-  if (designKit.ui.rightTab !== 'inspect') return false
-  const command = designKit.editor.byId.get(id)
+function devModeRefuses(mockupKit: MockupKit, id: string) {
+  if (mockupKit.ui.rightTab !== 'inspect') return false
+  const command = mockupKit.editor.byId.get(id)
   if (!command?.mutates || id === 'edit.undo' || id === 'edit.redo' || DEV_MODE_OWN.some((prefix) => id.startsWith(prefix))) return false
-  return refusedInDevMode(designKit)
+  return refusedInDevMode(mockupKit)
 }
 
 /** In Dev Mode an edit is refused with a note (a paste from the clipboard, a dropped file): answers whether it was. */
-export function refusedInDevMode(designKit: DesignKit) {
-  if (designKit.ui.rightTab !== 'inspect') return false
-  toast.info(designKit.t('Dev Mode only inspects: switch to Design (Shift+D) to edit'))
+export function refusedInDevMode(mockupKit: MockupKit) {
+  if (mockupKit.ui.rightTab !== 'inspect') return false
+  toast.info(mockupKit.t('Dev Mode only inspects: switch to Design (Shift+D) to edit'))
   return true
 }
 
 /** Engine commands whose values a dialog asks for (upstream opens its dialog instead of running them). */
-const DIALOG_COMMANDS: Record<string, (designKit: DesignKit) => void> = {
-  'object.batchRename': (designKit) => {
-    if (designKit.inspect.selection.length) openDialog('batchRename', { ids: designKit.inspect.selection })
+const DIALOG_COMMANDS: Record<string, (mockupKit: MockupKit) => void> = {
+  'object.batchRename': (mockupKit) => {
+    if (mockupKit.inspect.selection.length) openDialog('batchRename', { ids: mockupKit.inspect.selection })
   },
   'text.link': () => openDialog('link'),
   'vector.offset': () => openDialog('offset'),
   'object.moveToPage': () => openDialog('moveToPage'),
   // File ▸ Save to version history (⌥⌘S): the version panel's save form, as upstream.
   'file.saveVersion': () => openVersionHistory(true),
-  'file.import': (designKit) => void importFile(designKit, false),
-  'file.placeImage': (designKit) => void importFile(designKit, true),
+  'file.import': (mockupKit) => void importFile(mockupKit, false),
+  'file.placeImage': (mockupKit) => void importFile(mockupKit, true),
   // Values kept in Preferences: the palette and menus open it rather than reset them.
   'prefs.nudge': () => openDialog('preferences'),
 }
@@ -87,28 +87,28 @@ const DIALOG_COMMANDS: Record<string, (designKit: DesignKit) => void> = {
  * a dialog for it (or Dev Mode refuses it). Answers whether it was handled.
  */
 export function interceptCommand(id: string, params: Record<string, unknown> | undefined): boolean {
-  const designKit = current
-  if (!designKit || (params && Object.keys(params).length)) return false
+  const mockupKit = current
+  if (!mockupKit || (params && Object.keys(params).length)) return false
   // The editor's own commands (Copy as, the panels, zoom…), asked for by id from any menu.
-  if (isKitCommand(id) && !designKit.editor.byId.has(id)) {
-    runKit(designKit, id)
+  if (isKitCommand(id) && !mockupKit.editor.byId.has(id)) {
+    runKit(mockupKit, id)
     return true
   }
-  if (devModeRefuses(designKit, id)) return true
+  if (devModeRefuses(mockupKit, id)) return true
   const open = DIALOG_COMMANDS[id]
   if (!open) return false
-  open(designKit)
+  open(mockupKit)
   return true
 }
 
 /** Runs a menu row's command: a `kit:` row in the editor, an engine row through the editor's `run`. */
-export function runMenuCommand(designKit: DesignKit, command: string) {
+export function runMenuCommand(mockupKit: MockupKit, command: string) {
   const own = kitId(command)
-  if (own) runKit(designKit, own)
+  if (own) runKit(mockupKit, own)
   // A toggle changes no document: the panels and check marks ask again.
   else
-    void designKit.editor.run(command).then(() => {
-      if (TOGGLES.has(command)) void designKit.refresh()
+    void mockupKit.editor.run(command).then(() => {
+      if (TOGGLES.has(command)) void mockupKit.refresh()
     })
 }
 
@@ -120,42 +120,42 @@ export function isKitCommand(id: string) {
 const ask = (kind: string, data: Record<string, unknown> = {}) => dispatchUiRequests([{ kind, data }])
 
 /**
- * Save as Kition design (G5): the imported `.fig` or `.sketch` design as a `.kdesign` beside it
+ * Save as Kition mockup (G5): the imported `.fig` or `.sketch` design as a `.kmockup` beside it
  * (the engine's `nativeFile`), which the host then opens in this tab.
  */
-async function saveImportedAsDesign(designKit: DesignKit) {
-  const { host } = designKit.editor
+async function saveImportedAsMockup(mockupKit: MockupKit) {
+  const { host } = mockupKit.editor
   const { path } = host.init.document
-  const notices = { unavailable: own(designKit, 'asset.notKept'), missing: own(designKit, 'asset.missing') }
+  const notices = { unavailable: own(mockupKit, 'asset.notKept'), missing: own(mockupKit, 'asset.missing') }
   try {
     const written = await saveImported({
       path,
       // Of the editor's newest state: the design may be read anew, or another opened, meanwhile.
-      design: () => (host.init.document.path === path ? (current ?? designKit).doc : null),
-      changed: own(designKit, 'file.changedMeanwhile'),
+      design: () => (host.init.document.path === path ? (current ?? mockupKit).doc : null),
+      changed: own(mockupKit, 'file.changedMeanwhile'),
       keepImages: (doc, images) => documentAssets(host, doc).keepAll(images, notices),
       write: (path, bytes) => host.exportFile(path, bytes),
       open: (path) => host.peer.request('host/open', { link: { path }, placement: 'tab' }),
     })
-    toast.success(own(designKit, 'file.savedAsDesign', { name: written.slice(written.lastIndexOf('/') + 1) }))
+    toast.success(own(mockupKit, 'file.savedAsMockup', { name: written.slice(written.lastIndexOf('/') + 1) }))
   } catch (error) {
     toast.error(error instanceof Error ? error.message : String(error))
   }
 }
 
-const KIT_ACTIONS: Record<string, (designKit: DesignKit) => void> = {
-  [SAVE_AS_DESIGN]: (designKit) => void saveImportedAsDesign(designKit),
-  'edit.copyAsText': (designKit) => void copyAsText(designKit),
-  'edit.copyAsCss': (designKit) => void copyAsCss(designKit),
-  'edit.copyAsSvg': (designKit) => void copyAsSvg(designKit),
-  'edit.copyAsPng': (designKit) => void copyAsPng(designKit),
-  'edit.copyLink': (designKit) => {
-    const id = designKit.inspect.selection[0]
+const KIT_ACTIONS: Record<string, (mockupKit: MockupKit) => void> = {
+  [SAVE_AS_DESIGN]: (mockupKit) => void saveImportedAsMockup(mockupKit),
+  'edit.copyAsText': (mockupKit) => void copyAsText(mockupKit),
+  'edit.copyAsCss': (mockupKit) => void copyAsCss(mockupKit),
+  'edit.copyAsSvg': (mockupKit) => void copyAsSvg(mockupKit),
+  'edit.copyAsPng': (mockupKit) => void copyAsPng(mockupKit),
+  'edit.copyLink': (mockupKit) => {
+    const id = mockupKit.inspect.selection[0]
     if (id === undefined) return
-    void writeText(`kition-design://node/${id}`).then((ok) => ok && toast.info(designKit.t('Link copied')))
+    void writeText(`kition-mockup://node/${id}`).then((ok) => ok && toast.info(mockupKit.t('Link copied')))
   },
   // View > Show/Hide UI: the panels, the toolbar and the help button go, the canvas stays.
-  'view.toggleUi': (designKit) => designKit.ui.toggleUi(),
+  'view.toggleUi': (mockupKit) => mockupKit.ui.toggleUi(),
   'view.panelWidths': () => ask('panel.widths'),
   'view.layers': () => ask('panel.layers'),
   'view.assets': () => ask('panel.assets'),
@@ -163,16 +163,16 @@ const KIT_ACTIONS: Record<string, (designKit: DesignKit) => void> = {
   'view.prototype': () => ask('panel.prototype'),
   'view.designPrototype': () => ask('panel.designPrototype'),
   'view.leftSidebar': () => ask('panel.leftSidebar'),
-  'view.zoomIn': (designKit) => void designKit.viewTo('view.zoomIn'),
-  'view.zoomOut': (designKit) => void designKit.viewTo('view.zoomOut'),
-  'view.zoom100': (designKit) => void designKit.viewTo('view.zoom100'),
-  'view.zoom50': (designKit) => void designKit.viewTo('view.zoom50'),
-  'view.zoom200': (designKit) => void designKit.viewTo('view.zoom200'),
-  'view.zoomFit': (designKit) => void designKit.viewTo('view.zoomFit'),
-  'view.zoomSelection': (designKit) => void designKit.viewTo('view.zoomSelection'),
-  'view.contextMenu': (designKit) => openContextMenuAtSelection(designKit),
+  'view.zoomIn': (mockupKit) => void mockupKit.viewTo('view.zoomIn'),
+  'view.zoomOut': (mockupKit) => void mockupKit.viewTo('view.zoomOut'),
+  'view.zoom100': (mockupKit) => void mockupKit.viewTo('view.zoom100'),
+  'view.zoom50': (mockupKit) => void mockupKit.viewTo('view.zoom50'),
+  'view.zoom200': (mockupKit) => void mockupKit.viewTo('view.zoom200'),
+  'view.zoomFit': (mockupKit) => void mockupKit.viewTo('view.zoomFit'),
+  'view.zoomSelection': (mockupKit) => void mockupKit.viewTo('view.zoomSelection'),
+  'view.contextMenu': (mockupKit) => openContextMenuAtSelection(mockupKit),
   'app.preferences': () => openDialog('preferences'),
-  'app.actions': (designKit) => designKit.ui.setActions(!designKit.ui.actions),
+  'app.actions': (mockupKit) => mockupKit.ui.setActions(!mockupKit.ui.actions),
   'libraries.open': () => ask('panel.libraries'),
   // Upstream opens the libraries view with its publish form: the kit's view always shows it.
   'libraries.publish': () => ask('panel.libraries', { publish: true }),
@@ -182,21 +182,21 @@ const KIT_ACTIONS: Record<string, (designKit: DesignKit) => void> = {
 }
 
 /** Runs one of the editor's own commands (`view.zoomIn`, `help.shortcuts`, …). */
-export function runKit(designKit: DesignKit, id: string) {
-  if (!designKit.readOnly || VIEWER_COMMANDS.has(id)) KIT_ACTIONS[id]?.(designKit)
+export function runKit(mockupKit: MockupKit, id: string) {
+  if (!mockupKit.readOnly || VIEWER_COMMANDS.has(id)) KIT_ACTIONS[id]?.(mockupKit)
 }
 
 /** Runs `id` as the palette and keys do: the editor's own command, or the engine's through `run` (dialogs included). */
-export function invoke(designKit: DesignKit, id: string) {
-  if (isKitCommand(id)) runKit(designKit, id)
-  else void designKit.editor.run(id)
+export function invoke(mockupKit: MockupKit, id: string) {
+  if (isKitCommand(id)) runKit(mockupKit, id)
+  else void mockupKit.editor.run(id)
 }
 
 /** Shift+F10 (upstream `view.contextMenu`): the canvas context menu at the selection's centre, else the canvas's. */
-export function openContextMenuAtSelection(designKit: DesignKit) {
+export function openContextMenuAtSelection(mockupKit: MockupKit) {
   const surface = document.querySelector('[data-testid="kit-canvas-surface"]')?.getBoundingClientRect()
-  const view = designKit.canvas.current?.view()
-  const bounds = designKit.inspect.selectionArea
+  const view = mockupKit.canvas.current?.view()
+  const bounds = mockupKit.inspect.selectionArea
   let x = surface ? surface.left + surface.width / 2 : window.innerWidth / 2
   let y = surface ? surface.top + surface.height / 2 : window.innerHeight / 2
   if (surface && view && bounds) {
@@ -242,36 +242,36 @@ export function toBase64(bytes: Uint8Array) {
 
 type NodeJson = { id: number; name?: string; type?: string; characters?: string }
 
-async function copyAsText(designKit: DesignKit) {
-  const nodes = await Promise.all(designKit.inspect.selection.map((id) => designKit.query<NodeJson>('node', { id }).catch(() => null)))
+async function copyAsText(mockupKit: MockupKit) {
+  const nodes = await Promise.all(mockupKit.inspect.selection.map((id) => mockupKit.query<NodeJson>('node', { id }).catch(() => null)))
   const text = nodes.filter((node): node is NodeJson => typeof node?.characters === 'string').map((node) => node.characters as string)
-  if (await writeText(text.join('\n'))) toast.info(designKit.t('Copied as text'))
+  if (await writeText(text.join('\n'))) toast.info(mockupKit.t('Copied as text'))
 }
 
-async function copyAsCss(designKit: DesignKit) {
-  const id = designKit.inspect.selection[0]
+async function copyAsCss(mockupKit: MockupKit) {
+  const id = mockupKit.inspect.selection[0]
   if (id === undefined) return
-  const answer = await designKit.run<{ code?: string }>('inspect.code', { id, language: 'css' })
-  if (typeof answer?.code === 'string' && (await writeText(answer.code))) toast.info(designKit.t('Copied as CSS'))
+  const answer = await mockupKit.run<{ code?: string }>('inspect.code', { id, language: 'css' })
+  if (typeof answer?.code === 'string' && (await writeText(answer.code))) toast.info(mockupKit.t('Copied as CSS'))
 }
 
-async function copyAsSvg(designKit: DesignKit) {
-  const ids = designKit.inspect.selection
+async function copyAsSvg(mockupKit: MockupKit) {
+  const ids = mockupKit.inspect.selection
   if (!ids.length) return
-  const answer = await designKit.run<{ data?: string }>('file.export', { ids, format: 'svg' })
+  const answer = await mockupKit.run<{ data?: string }>('file.export', { ids, format: 'svg' })
   if (typeof answer?.data !== 'string') return
-  if (await writeText(new TextDecoder().decode(fromBase64(answer.data)))) toast.info(designKit.t('Copied as SVG'))
+  if (await writeText(new TextDecoder().decode(fromBase64(answer.data)))) toast.info(mockupKit.t('Copied as SVG'))
 }
 
-async function copyAsPng(designKit: DesignKit) {
-  const ids = designKit.inspect.selection
+async function copyAsPng(mockupKit: MockupKit) {
+  const ids = mockupKit.inspect.selection
   if (!ids.length) return
-  const answer = await designKit.run<{ data?: string }>('file.export', { ids, format: 'png', scale: 1 })
+  const answer = await mockupKit.run<{ data?: string }>('file.export', { ids, format: 'png', scale: 1 })
   if (typeof answer?.data !== 'string') return
   try {
     const blob = new Blob([fromBase64(answer.data) as BlobPart], { type: 'image/png' })
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
-    toast.info(designKit.t('Copied as PNG'))
+    toast.info(mockupKit.t('Copied as PNG'))
   } catch (error) {
     toast.error(error instanceof Error ? error.message : String(error))
   }
@@ -283,7 +283,7 @@ export function fileName(name: string, extension: string) {
   return `${base}.${extension}`
 }
 
-const IMPORT_TYPES = ['kdesign', 'fig', 'json', 'svg', 'sketch', 'png', 'jpg', 'jpeg', 'gif', 'webp']
+const IMPORT_TYPES = ['kmockup', 'fig', 'json', 'svg', 'sketch', 'png', 'jpg', 'jpeg', 'gif', 'webp']
 const IMAGE_TYPES = ['mp4', 'mov', 'webm', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg']
 
 /**
@@ -291,10 +291,10 @@ const IMAGE_TYPES = ['mp4', 'mov', 'webm', 'png', 'jpg', 'jpeg', 'gif', 'webp', 
  * null when they picked none or the host can't pick (a toast says so). The editor has no file
  * field of its own: files go only through the host.
  */
-export async function pickFile(designKit: DesignKit, purpose: string, accept: string[]): Promise<{ name: string; bytes: Uint8Array } | null> {
-  const { host } = designKit.editor
+export async function pickFile(mockupKit: MockupKit, purpose: string, accept: string[]): Promise<{ name: string; bytes: Uint8Array } | null> {
+  const { host } = mockupKit.editor
   if (!host.init.capabilities.includes('pick-file')) {
-    toast.info(own(designKit, 'import.noPicker'))
+    toast.info(own(mockupKit, 'import.noPicker'))
     return null
   }
   try {
@@ -309,18 +309,18 @@ export async function pickFile(designKit: DesignKit, purpose: string, accept: st
 }
 
 /** File > Import from file… and Place image…: the host's picker, then `file.import` / `file.placeImage` with the bytes. */
-async function importFile(designKit: DesignKit, image: boolean) {
-  const picked = await pickFile(designKit, image ? 'image' : 'import', image ? IMAGE_TYPES : IMPORT_TYPES)
+async function importFile(mockupKit: MockupKit, image: boolean) {
+  const picked = await pickFile(mockupKit, image ? 'image' : 'import', image ? IMAGE_TYPES : IMPORT_TYPES)
   if (!picked) return
   const { name } = picked
-  if (image && !(await keepPlacedImage(designKit, picked.bytes, name))) return
+  if (image && !(await keepPlacedImage(mockupKit, picked.bytes, name))) return
   try {
     const data = toBase64(picked.bytes)
-    const view = designKit.canvas.current?.view()
+    const view = mockupKit.canvas.current?.view()
     // The view's centre, in page coordinates (document pixels plus the area's origin).
-    const area = designKit.inspect.area
+    const area = mockupKit.inspect.area
     const at = view ? { x: area.x + view.x + view.width / view.zoom / 2, y: area.y + view.y + view.height / view.zoom / 2 } : {}
-    const answer = await designKit.run<{ warnings?: unknown[]; summary?: Record<string, unknown> }>(image ? 'file.placeImage' : 'file.import', { data, name, ...at })
+    const answer = await mockupKit.run<{ warnings?: unknown[]; summary?: Record<string, unknown> }>(image ? 'file.placeImage' : 'file.import', { data, name, ...at })
     if (!answer) return
     if (!image && (answer.summary || answer.warnings?.length)) openDialog('importReport', { name, summary: answer.summary ?? null, warnings: answer.warnings ?? [], how: 'pages' })
   } catch (error) {

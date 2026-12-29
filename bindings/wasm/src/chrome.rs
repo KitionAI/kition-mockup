@@ -48,12 +48,12 @@
 //! }
 //! ```
 
-use kition_design_doc::{ContentAlign, DevStatus, Document, GridKind, LayoutMode, NodeId, NodeKind};
-use kition_design_geom::{Point, Rect};
+use kition_mockup_doc::{ContentAlign, DevStatus, Document, GridKind, LayoutMode, NodeId, NodeKind};
+use kition_mockup_geom::{Point, Rect};
 use serde_json::{Value, json};
 
 use crate::overlays::{COMPONENT, GUIDE, accent_for};
-use crate::{Area, DesignDocument};
+use crate::{Area, MockupDocument};
 
 /// Upstream's label type size, and the width estimate per character it measures to.
 const LABEL_PX: f64 = 11.0;
@@ -101,7 +101,7 @@ fn label_edge(p00: Point, p10: Point, p01: Point) -> (Point, f64, f64) {
     let mirrored = ex.x * ey.y - ex.y * ey.x < 0.0;
     let reversed = mirrored && ex.x < 0.0;
     let d = if reversed { -ex } else { ex };
-    let up = kition_design_geom::Vec2::new(d.y, -d.x);
+    let up = kition_mockup_geom::Vec2::new(d.y, -d.x);
     let bottom = up.dot(ey) > 0.0;
     let mut corner = p00;
     if reversed {
@@ -113,7 +113,7 @@ fn label_edge(p00: Point, p10: Point, p01: Point) -> (Point, f64, f64) {
     (corner, d.y.atan2(d.x), len)
 }
 
-fn status(n: &kition_design_doc::Node) -> Value {
+fn status(n: &kition_mockup_doc::Node) -> Value {
     match n.dev_status {
         DevStatus::None => Value::Null,
         DevStatus::ReadyForDev if n.dev_changed => json!({ "label": "Changed", "color": "#a75b00" }),
@@ -123,7 +123,7 @@ fn status(n: &kition_design_doc::Node) -> Value {
 }
 
 /// The frame and section labels, and the areas the engine treats as them (page coordinates).
-fn labels(doc: &Document, ds: &kition_design_engine::DocState, area: &Area, zoom: f64, green: [u8; 3]) -> (Vec<Value>, Vec<(NodeId, [Point; 4])>) {
+fn labels(doc: &Document, ds: &kition_mockup_engine::DocState, area: &Area, zoom: f64, green: [u8; 3]) -> (Vec<Value>, Vec<(NodeId, [Point; 4])>) {
     let (mut shown, mut hits) = (Vec::new(), Vec::new());
     let focus = ds.focused();
     if focus.is_some() {
@@ -190,7 +190,7 @@ fn labels(doc: &Document, ds: &kition_design_engine::DocState, area: &Area, zoom
 }
 
 /// The size pill under the selection (upstream `transform_box`'s label).
-fn size_label(session: &kition_design_engine::Session, doc: &Document, area: &Area, green: [u8; 3]) -> Value {
+fn size_label(session: &kition_mockup_engine::Session, doc: &Document, area: &Area, green: [u8; 3]) -> Value {
     let Ok(ds) = session.ds() else { return Value::Null };
     if !session.prefs.show_dimensions || session.tool.overlay.measure_box.is_some() || ds.text_edit.is_some() {
         return Value::Null;
@@ -200,11 +200,11 @@ fn size_label(session: &kition_design_engine::Session, doc: &Document, area: &Ar
         let Some(c) = session.vector_edit_box() else { return Value::Null };
         (c, format!("{} × {}", fmt((c[1] - c[0]).hypot()), fmt((c[3] - c[0]).hypot())))
     } else {
-        if sel.is_empty() || kition_design_engine::board::selected_connector_ends(doc, sel).is_some() {
+        if sel.is_empty() || kition_mockup_engine::board::selected_connector_ends(doc, sel).is_some() {
             return Value::Null;
         }
         let (Some(b), Some((_, w, h))) =
-            (kition_design_engine::tools::selection_box(doc, sel), kition_design_engine::tools::selection_frame(doc, sel))
+            (kition_mockup_engine::tools::selection_box(doc, sel), kition_mockup_engine::tools::selection_frame(doc, sel))
         else {
             return Value::Null;
         };
@@ -227,7 +227,7 @@ fn size_label(session: &kition_design_engine::Session, doc: &Document, area: &Ar
 
 /// The padding bands, gap bands and grid tracks of one selected auto layout frame (upstream
 /// `handles::al_zones`, in document pixels).
-fn auto_layout(doc: &Document, ds: &kition_design_engine::DocState, area: &Area) -> Value {
+fn auto_layout(doc: &Document, ds: &kition_mockup_engine::DocState, area: &Area) -> Value {
     if ds.selection.len() != 1 || ds.text_edit.is_some() || ds.vector_edit.is_some() {
         return Value::Null;
     }
@@ -235,7 +235,7 @@ fn auto_layout(doc: &Document, ds: &kition_design_engine::DocState, area: &Area)
     let Some(n) = doc.node(id) else { return Value::Null };
     let Some(al) = n.layout.as_ref() else { return Value::Null };
     let w = doc.world_transform(id);
-    if kition_design_geom::rotation_degrees(w).abs() > 0.01 {
+    if kition_mockup_geom::rotation_degrees(w).abs() > 0.01 {
         return Value::Null;
     }
     let to = |x: f64, y: f64| w * Point::new(x, y);
@@ -260,7 +260,7 @@ fn auto_layout(doc: &Document, ds: &kition_design_engine::DocState, area: &Area)
     // (band, key, value, vertical, auto)
     let mut gaps: Vec<(Rect, &str, f64, bool, bool)> = Vec::new();
     let mut tracks: Vec<[Point; 2]> = Vec::new();
-    if let Some(g) = kition_design_layout::grid_geometry(doc, id) {
+    if let Some(g) = kition_mockup_layout::grid_geometry(doc, id) {
         let (top, bottom) = (g.rows.first().map_or(pt, |r| r.0), g.rows.last().map_or(fh - pb, |r| r.1));
         let (left, right) = (g.columns.first().map_or(pl, |c| c.0), g.columns.last().map_or(fw - pr, |c| c.1));
         for pair in g.columns.windows(2) {
@@ -286,10 +286,10 @@ fn auto_layout(doc: &Document, ds: &kition_design_engine::DocState, area: &Area)
         let flip = |r: Rect| if vertical { Rect::new(r.y0, r.x0, r.y1, r.x1) } else { r };
         let fband = |x0: f64, y0: f64, x1: f64, y1: f64| if vertical { band(y0, x0, y1, x1) } else { band(x0, y0, x1, y1) };
         let (mw, mp0, mp1, cw, cp0, cp1) = if vertical { (fh, pt, pb, fw, pl, pr) } else { (fw, pl, pr, fh, pt, pb) };
-        let boxes: Vec<Rect> = kition_design_layout::flow_children(doc, id)
+        let boxes: Vec<Rect> = kition_mockup_layout::flow_children(doc, id)
             .into_iter()
             .filter_map(|c| doc.node(c))
-            .map(|c| flip(kition_design_geom::transform_rect_bbox(c.transform, c.local_rect())))
+            .map(|c| flip(kition_mockup_geom::transform_rect_bbox(c.transform, c.local_rect())))
             .collect();
         let mut lines: Vec<Vec<Rect>> = Vec::new();
         for b in boxes {
@@ -337,19 +337,19 @@ fn auto_layout(doc: &Document, ds: &kition_design_engine::DocState, area: &Area)
 }
 
 /// Layout grids of the labelled frames (View ▸ Layout grids).
-fn grids(doc: &Document, ds: &kition_design_engine::DocState, area: &Area) -> Vec<Value> {
+fn grids(doc: &Document, ds: &kition_mockup_engine::DocState, area: &Area) -> Vec<Value> {
     if !ds.view.layout_grids {
         return Vec::new();
     }
     let mut out = Vec::new();
     for id in boards(doc, ds.page) {
         let Some(n) = doc.node(id) else { continue };
-        if n.grids.is_empty() || !kition_design_layout::grids_shown(doc, id) {
+        if n.grids.is_empty() || !kition_mockup_layout::grids_shown(doc, id) {
             continue;
         }
         let w = doc.world_transform(id);
         for g in n.grids.iter().filter(|g| g.visible) {
-            let rects: Vec<Value> = kition_design_layout::grid_lines(g, n.width, n.height)
+            let rects: Vec<Value> = kition_mockup_layout::grid_lines(g, n.width, n.height)
                 .into_iter()
                 .map(|r| {
                     let (a, b) = (w * Point::new(r.x0, r.y0), w * Point::new(r.x1, r.y1));
@@ -367,7 +367,7 @@ const PAGE_GUIDE_REACH: f64 = 1e7;
 
 /// Ruler guides of the page and its top-level frames: a frame's across the frame, the page's
 /// (`page: true`) across the whole canvas.
-fn guides(doc: &Document, ds: &kition_design_engine::DocState, area: &Area) -> Vec<Value> {
+fn guides(doc: &Document, ds: &kition_mockup_engine::DocState, area: &Area) -> Vec<Value> {
     let owners = std::iter::once(ds.page).chain(doc.node(ds.page).map(|p| p.children.clone()).unwrap_or_default());
     let mut out = Vec::new();
     for owner in owners {
@@ -385,7 +385,7 @@ fn guides(doc: &Document, ds: &kition_design_engine::DocState, area: &Area) -> V
                 };
                 Some([a, b])
             } else {
-                kition_design_engine::guides::segment(doc, owner, g.vertical, g.offset)
+                kition_mockup_engine::guides::segment(doc, owner, g.vertical, g.offset)
             };
             let Some([a, b]) = ends else { continue };
             let (a, b) = (area.to_doc(a), area.to_doc(b));
@@ -399,7 +399,7 @@ fn guides(doc: &Document, ds: &kition_design_engine::DocState, area: &Area) -> V
 }
 
 /// The chrome at `zoom`, and the label areas for the engine's hit tests.
-pub fn chrome(doc: &DesignDocument, zoom: f64) -> (Value, Vec<(NodeId, [Point; 4])>) {
+pub fn chrome(doc: &MockupDocument, zoom: f64) -> (Value, Vec<(NodeId, [Point; 4])>) {
     let Ok(ds) = doc.ds() else { return (json!({ "zoom": zoom }), Vec::new()) };
     let area = doc.area();
     let d: &Document = &ds.doc;
@@ -409,7 +409,7 @@ pub fn chrome(doc: &DesignDocument, zoom: f64) -> (Value, Vec<(NodeId, [Point; 4
     let rulers = ds
         .view
         .rulers
-        .then(|| json!({ "step": kition_design_engine::guides::ruler_step(zoom), "originX": -area.x, "originY": -area.y, "selection": selection }));
+        .then(|| json!({ "step": kition_mockup_engine::guides::ruler_step(zoom), "originX": -area.x, "originY": -area.y, "selection": selection }));
     let value = json!({
         "zoom": zoom,
         "colors": { "accent": hex(green), "component": hex(COMPONENT), "guide": hex(GUIDE) },
@@ -417,7 +417,7 @@ pub fn chrome(doc: &DesignDocument, zoom: f64) -> (Value, Vec<(NodeId, [Point; 4
         "sizeLabel": size_label(doc.session(), d, &area, green),
         "autoLayout": auto_layout(d, ds, &area),
         "grids": grids(d, ds, &area),
-        "pixelGrid": ds.view.pixel_grid && zoom >= kition_design_engine::ViewState::PIXEL_GRID_ZOOM - 1e-9,
+        "pixelGrid": ds.view.pixel_grid && zoom >= kition_mockup_engine::ViewState::PIXEL_GRID_ZOOM - 1e-9,
         "rulers": rulers,
         "guides": guides(d, ds, &area),
     });

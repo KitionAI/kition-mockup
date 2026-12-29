@@ -1,8 +1,8 @@
 //! Branch-specific text and vector dependencies, checked against a real writer.
 use super::*;
 
-fn prepare(f: &Fixture, edit: impl FnOnce(&mut DesignDocument) -> Value) -> Value {
-    let mut writer = DesignDocument::open(FILE, &f.bytes()).unwrap();
+fn prepare(f: &Fixture, edit: impl FnOnce(&mut MockupDocument) -> Value) -> Value {
+    let mut writer = MockupDocument::open(FILE, &f.bytes()).unwrap();
     let made = edit(&mut writer);
     std::fs::write(f.workspace.path().join(FILE), writer.save_file(None).unwrap()).unwrap();
     made
@@ -98,15 +98,15 @@ async fn drawing_a_rectangle_with_a_tool_is_refused_to_an_agent() {
 async fn a_local_copy_and_paste_is_refused_to_an_agent() {
     closed(
         |f| {
-            let mut library = DesignDocument::create("Unrelated.kdesign", 100, 100).unwrap();
+            let mut library = MockupDocument::create("Unrelated.kmockup", 100, 100).unwrap();
             let main = library.inspect().unwrap()["tree"][0]["id"].clone();
             library.execute("component.add", json!({"ids":[main]})).unwrap();
             library.execute("library.publish", json!({})).unwrap();
             let bytes = library.save_file(None).unwrap();
-            std::fs::write(f.workspace.path().join("Unrelated.kdesign"), &bytes).unwrap();
+            std::fs::write(f.workspace.path().join("Unrelated.kmockup"), &bytes).unwrap();
             prepare(f, |d| {
-                d.lend_library("Unrelated.kdesign", Some(&bytes)).unwrap();
-                d.execute("library.add", json!({"path":"Unrelated.kdesign"})).unwrap()["id"].clone()
+                d.lend_library("Unrelated.kmockup", Some(&bytes)).unwrap();
+                d.execute("library.add", json!({"path":"Unrelated.kmockup"})).unwrap()["id"].clone()
             })
         },
         |f, _| vec![step("edit.copy", json!({"ids":[f.component]})), step("edit.paste", json!({"parent":f.destination}))],

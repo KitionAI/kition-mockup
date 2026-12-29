@@ -562,7 +562,7 @@ pub enum Action {
         dest: NodeId,
         /// Where the layer ends up from the scrolling frame's top-left (x, y): room left above it,
         /// e.g. for a fixed header.
-        #[serde(default, skip_serializing_if = "is_origin", with = "kition_design_color::forms::xy")]
+        #[serde(default, skip_serializing_if = "is_origin", with = "kition_mockup_color::forms::xy")]
         offset: [f64; 2],
     },
     OpenOverlay {
@@ -574,10 +574,10 @@ pub enum Action {
         close_on_outside: bool,
         /// Colour drawn behind the overlay (over the frame underneath); None = no background.
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        background: Option<kition_design_color::Color>,
+        background: Option<kition_mockup_color::Color>,
         /// Manual position: where the overlay's top-left sits from the top-left of the layer that
         /// opened it (x, y). None = right below that layer.
-        #[serde(default, skip_serializing_if = "Option::is_none", with = "kition_design_color::forms::opt_xy")]
+        #[serde(default, skip_serializing_if = "Option::is_none", with = "kition_mockup_color::forms::opt_xy")]
         offset: Option<[f64; 2]>,
         /// The incumbent has no such option. The .fig export writes it as a manual offset.
         #[serde(default, skip_serializing_if = "OverlayAnchor::is_screen")]
@@ -863,7 +863,7 @@ impl DeviceRotation {
 #[serde(rename_all = "camelCase", default)]
 pub struct PrototypeSettings {
     pub device: String,
-    pub background: kition_design_color::Color,
+    pub background: kition_mockup_color::Color,
     /// Applies to devices that turn (phones and tablets).
     pub rotation: DeviceRotation,
     /// The device's finish (the colour of its body): one of its model's [`Device::finishes`] by name
@@ -871,7 +871,7 @@ pub struct PrototypeSettings {
     #[serde(skip_serializing_if = "String::is_empty")]
     pub finish: String,
     /// The screen of the [`CUSTOM_DEVICE`](Self::CUSTOM_DEVICE) (points, width × height).
-    #[serde(skip_serializing_if = "is_custom_default", with = "kition_design_color::forms::size")]
+    #[serde(skip_serializing_if = "is_custom_default", with = "kition_mockup_color::forms::size")]
     pub custom_size: [f64; 2],
     /// Responsive: the presented frame is resized to the screen (the device's, else the window)
     /// and its constraints and auto layout respond, instead of showing at its own size.
@@ -883,7 +883,7 @@ impl Default for PrototypeSettings {
     fn default() -> Self {
         Self {
             device: "None".into(),
-            background: kition_design_color::Color::from_rgb8_const(0x1E, 0x1E, 0x1E),
+            background: kition_mockup_color::Color::from_rgb8_const(0x1E, 0x1E, 0x1E),
             rotation: DeviceRotation::Portrait,
             finish: String::new(),
             custom_size: PrototypeSettings::CUSTOM_DEFAULT,

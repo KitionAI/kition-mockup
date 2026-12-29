@@ -10,7 +10,7 @@
  * button is not shown.
  */
 import { useState } from 'react'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { ArrowLeftRightIcon, ChevronLeftIcon, XIcon } from '@kition/tessera/icons/react'
 import { Button, Checkbox, IconButton, TextInput, toast, ContextMenu } from '@kition/tessera/ui'
 import { menuRows } from '../ui/menuRows'
@@ -27,11 +27,11 @@ type Listing = {
   publishable?: { components: Item[]; styles: Item[]; collections: Item[] }
 }
 
-/** The upstream text names its own file type; the kit's files are `.kdesign`. */
+/** The upstream text names its own file type; the kit's files are `.kmockup`. */
 
 export function Libraries() {
-  const designKit = useDesignKit()
-  const { t, run, inspect } = designKit
+  const mockupKit = useMockupKit()
+  const { t, run, inspect } = mockupKit
   const listing = useQuery<Listing>('library.list', { assets: true })
   const [picked, setPicked] = useState<Record<string, boolean>>({})
   const [description, setDescription] = useState<string | null>(null)
@@ -49,7 +49,7 @@ export function Libraries() {
   const text = description ?? published?.description ?? ''
 
   const publish = async () => {
-    if (devRefuses(designKit, 'library.publish')) return
+    if (devRefuses(mockupKit, 'library.publish')) return
     const answer = await run<{ version?: number }>('library.publish', { description: text, include })
     if (!answer) return
     setPicked({})
@@ -57,14 +57,14 @@ export function Libraries() {
     toast.info(t('Published version {v}: save the file so other files can use it', { v: answer.version ?? 0 }))
   }
 
-  const canPick = designKit.editor.host.init.capabilities.includes('links-pick')
+  const canPick = mockupKit.editor.host.init.capabilities.includes('links-pick')
   const addFile = async () => {
-    if (devRefuses(designKit, 'library.add')) return
+    if (devRefuses(mockupKit, 'library.add')) return
     try {
-      const [picked] = await designKit.editor.host.pickLinks({ purpose: 'Choose a library file', accept: ['kdesign'] })
+      const [picked] = await mockupKit.editor.host.pickLinks({ purpose: 'Choose a library file', accept: ['kmockup'] })
       if (!picked) return
       const { path } = picked
-      await lendLibraryFile(designKit, path)
+      await lendLibraryFile(mockupKit, path)
       const answer = await run<{ name?: string }>('library.add', { path })
       if (answer) toast.info(t('Added the library "{name}"', { name: answer.name ?? '' }))
     } catch (error) {
@@ -75,50 +75,50 @@ export function Libraries() {
   const libraries = listing?.libraries ?? []
   return (
     <>
-      <div className="design-libraries-header">
-        <IconButton size="2xs" icon={ChevronLeftIcon} label={t('Back to assets')} className="design-left-header-button" style={{ left: 12 }} data-tip={t('Back to assets')} onClick={() => setLeft({ libraries: false })} data-testid="design-libraries-back" tooltip="none" />
-        <span className="design-s12" style={{ position: 'absolute', left: 42 }}>
+      <div className="mockup-libraries-header">
+        <IconButton size="2xs" icon={ChevronLeftIcon} label={t('Back to assets')} className="mockup-left-header-button" style={{ left: 12 }} data-tip={t('Back to assets')} onClick={() => setLeft({ libraries: false })} data-testid="mockup-libraries-back" tooltip="none" />
+        <span className="mockup-s12" style={{ position: 'absolute', left: 42 }}>
           {t('Libraries')}
         </span>
       </div>
-      <hr className="design-separator" />
-      <div className="design-assets-scroll design-libraries" data-testid="design-libraries">
-        <div className="design-assets-title">{t('This file')}</div>
-        <div className="design-assets-hint">{published ? t('{name} · published version {v}', { name: inspect.name, v: published.version }) : t('{name} · not published', { name: inspect.name })}</div>
-        {listing && nothing ? <div className="design-assets-hint">{t('Create components, styles or variables to publish them as a library.')}</div> : null}
+      <hr className="mockup-separator" />
+      <div className="mockup-assets-scroll mockup-libraries" data-testid="mockup-libraries">
+        <div className="mockup-assets-title">{t('This file')}</div>
+        <div className="mockup-assets-hint">{published ? t('{name} · published version {v}', { name: inspect.name, v: published.version }) : t('{name} · not published', { name: inspect.name })}</div>
+        {listing && nothing ? <div className="mockup-assets-hint">{t('Create components, styles or variables to publish them as a library.')}</div> : null}
         {listing && !nothing ? (
           <>
             {groups.map(([label, prefix, items]) =>
               items.length ? (
                 <div key={prefix}>
-                  <div className="design-sublabels" style={{ paddingLeft: 16 }}>
+                  <div className="mockup-sublabels" style={{ paddingLeft: 16 }}>
                     <span>{t(label)}</span>
                   </div>
                   {items.map((item) => (
-                    <div key={String(item.id)} className="design-libraries-check">
+                    <div key={String(item.id)} className="mockup-libraries-check">
                       <Checkbox size="2xs" checked={picked[`${prefix}${item.id}`] ?? item.selected} label={item.name} onChange={(on) => setPicked((now) => ({ ...now, [`${prefix}${item.id}`]: on }))} />
                     </div>
                   ))}
                 </div>
               ) : null,
             )}
-            <div className="design-libraries-field">
-              <TextInput size="2xs" value={text} placeholder={t('Description (optional)')} onCommit={setDescription} data-testid="design-libraries-description" aria-label={t('Description (optional)')} mode="property" onDone={fieldDone} />
+            <div className="mockup-libraries-field">
+              <TextInput size="2xs" value={text} placeholder={t('Description (optional)')} onCommit={setDescription} data-testid="mockup-libraries-description" aria-label={t('Description (optional)')} mode="property" onDone={fieldDone} />
             </div>
-            <div className="design-libraries-publish">
-              <Button size="2xs" variant="primary" disabled={include.length === 0} onClick={() => void publish()} data-testid="design-libraries-publish">
+            <div className="mockup-libraries-publish">
+              <Button size="2xs" variant="primary" disabled={include.length === 0} onClick={() => void publish()} data-testid="mockup-libraries-publish">
                 {published ? t('Publish changes') : t('Publish')}
               </Button>
             </div>
           </>
         ) : null}
-        <hr className="design-separator" />
-        <div className="design-assets-title">{t('Libraries in this file')}</div>
-        {listing && libraries.length === 0 ? <div className="design-assets-hint">{t("No libraries yet. Add a .kdesign file that was published as a library, or paste a team library's link.")}</div> : null}
+        <hr className="mockup-separator" />
+        <div className="mockup-assets-title">{t('Libraries in this file')}</div>
+        {listing && libraries.length === 0 ? <div className="mockup-assets-hint">{t("No libraries yet. Add a .kmockup file that was published as a library, or paste a team library's link.")}</div> : null}
         {libraries.map((library) => (
-          <div key={library.id} className="design-library-row" data-tip={library.path} data-testid={`design-library-${library.name}`}>
-            <span className="design-library-name design-s11">{library.name}</span>
-            <span className="design-library-status design-r10" data-error={library.error ? true : undefined}>
+          <div key={library.id} className="mockup-library-row" data-tip={library.path} data-testid={`mockup-library-${library.name}`}>
+            <span className="mockup-library-name mockup-s11">{library.name}</span>
+            <span className="mockup-library-status mockup-r10" data-error={library.error ? true : undefined}>
               {library.error ?? t('Version {v} · {components} · {styles} · {variables}', {
                 v: library.version ?? 0,
                 components: t('{n} components', { n: library.components?.length ?? 0 }),
@@ -127,14 +127,14 @@ export function Libraries() {
               })}
             </span>
             {libraries.length >= 2 ? (
-              <IconButton size="2xs" icon={ArrowLeftRightIcon} label={t('Swap library: use another library\'s assets of the same names')} className="design-left-header-button" style={{ right: 40 }} data-tip={t('Swap library: use another library\'s assets of the same names')} onClick={(event) => setSwap({ from: library, x: event.clientX, y: event.clientY })} tooltip="none" />
+              <IconButton size="2xs" icon={ArrowLeftRightIcon} label={t('Swap library: use another library\'s assets of the same names')} className="mockup-left-header-button" style={{ right: 40 }} data-tip={t('Swap library: use another library\'s assets of the same names')} onClick={(event) => setSwap({ from: library, x: event.clientX, y: event.clientY })} tooltip="none" />
             ) : null}
-            <IconButton size="2xs" icon={XIcon} label={t('Remove library from this file')} className="design-left-header-button" style={{ right: 12 }} data-tip={t('Remove library from this file')} data-testid={`design-library-remove-${library.name}`} onClick={() => !devRefuses(designKit, 'library.remove') && void run('library.remove', { id: library.id })} tooltip="none" />
+            <IconButton size="2xs" icon={XIcon} label={t('Remove library from this file')} className="mockup-left-header-button" style={{ right: 12 }} data-tip={t('Remove library from this file')} data-testid={`mockup-library-remove-${library.name}`} onClick={() => !devRefuses(mockupKit, 'library.remove') && void run('library.remove', { id: library.id })} tooltip="none" />
           </div>
         ))}
         {canPick ? (
-          <div className="design-libraries-add">
-            <Button size="2xs" onClick={() => void addFile()} data-testid="design-libraries-add-file">
+          <div className="mockup-libraries-add">
+            <Button size="2xs" onClick={() => void addFile()} data-testid="mockup-libraries-add-file">
               {t('Add library file…')}
             </Button>
           </div>
@@ -145,7 +145,7 @@ export function Libraries() {
             value=""
             placeholder={t('Paste a team library link (a view link)')}
             onCommit={(link) => {
-              if (link.trim() && !devRefuses(designKit, 'library.add')) void run<{ name?: string }>('library.add', { path: link.trim() }).then((answer) => {
+              if (link.trim() && !devRefuses(mockupKit, 'library.add')) void run<{ name?: string }>('library.add', { path: link.trim() }).then((answer) => {
                   if (answer) toast.info(t('Added the library "{name}"', { name: answer.name ?? '' }))
                 })
             }}

@@ -1,5 +1,5 @@
 /**
- * Tessera icons for Design's menu rows that kit-editor's rules cannot read or would give a shared
+ * Tessera icons for Mockup's menu rows that kit-editor's rules cannot read or would give a shared
  * mark, so that rows of one menu do not show one icon: engine commands by id, an editor row by its
  * id without `kit:`, a submenu by its menu path (`Edit/Copy as`). Registered once, when the editor
  * loads (`main.tsx`); the menus and the Classic ribbon built from them draw them.

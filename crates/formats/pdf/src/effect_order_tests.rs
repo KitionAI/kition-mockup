@@ -4,8 +4,8 @@
 use super::*;
 use crate::backdrop_tests::{pdf_vs_png, scene};
 use crate::tests::inflated;
-use kition_design_color::{Color, Paint};
-use kition_design_doc::{Blur, BlurType, Effect, EffectKind, NodeKind, Shadow, StrokeAlign};
+use kition_mockup_color::{Color, Paint};
+use kition_mockup_doc::{Blur, BlurType, Effect, EffectKind, NodeKind, Shadow, StrokeAlign};
 
 const FILL: &str = "0.2 0.4 0.8 rg";
 const CHILD: &str = "1 0 0 rg";

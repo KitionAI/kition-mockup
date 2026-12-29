@@ -2,8 +2,8 @@
 
 use std::collections::BTreeMap;
 
-use kition_design_color::{Color, Paint, PaintKind};
-use kition_design_doc::*;
+use kition_mockup_color::{Color, Paint, PaintKind};
+use kition_mockup_doc::*;
 use serde_json::{Value, json};
 
 use super::{CommandSpec, ok};
@@ -22,7 +22,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 let limit = num(p, "limit").map(|l| l.clamp(1.0, 500.0) as usize).unwrap_or(21);
                 let colors = document_colors(s.doc()?, page);
                 let out: Vec<Value> =
-                    colors.into_iter().take(limit).map(|(c, n)| json!({"color": kition_design_color::kdm::json(c), "count": n})).collect();
+                    colors.into_iter().take(limit).map(|(c, n)| json!({"color": kition_mockup_color::kdm::json(c), "count": n})).collect();
                 Ok(json!({"colors": out}))
             }
         ),
@@ -1176,7 +1176,7 @@ fn apply_bindings_matching(doc: &mut Document, only: Option<&std::collections::B
                 continue;
             }
             let jv = match &val {
-                VariableValue::Color(c) => kition_design_color::kdm::json(*c),
+                VariableValue::Color(c) => kition_mockup_color::kdm::json(*c),
                 // Opacity variables hold percentages.
                 VariableValue::Number(x) if field == "opacity" => json!((x / 100.0).clamp(0.0, 1.0)),
                 // Arc sweep and ratio variables hold percentages too (what the Arc fields show).

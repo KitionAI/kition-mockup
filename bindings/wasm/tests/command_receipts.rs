@@ -3,26 +3,26 @@
 
 use std::sync::Arc;
 
-use kition_design_doc::NodeId;
-use kition_design_kdm::DesignSession;
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::kdm::Origin;
+use kition_mockup_doc::NodeId;
+use kition_mockup_kdm::MockupSession;
+use kition_mockup_kit::MockupDocument;
 use serde_json::json;
 
-fn model(doc: &mut DesignDocument) -> serde_json::Value {
+fn model(doc: &mut MockupDocument) -> serde_json::Value {
     kition_kit::session::model::Exchange::new().kdm_state(doc).unwrap().state_json().unwrap()
 }
 
 #[test]
 fn deleting_a_parent_records_its_children_without_resetting_the_kdm_state() {
-    let mut doc = DesignDocument::create("Delete.kdesign", 320, 240).unwrap();
+    let mut doc = MockupDocument::create("Delete.kmockup", 320, 240).unwrap();
     let frame = doc.inspect().unwrap()["tree"][0]["id"].as_u64().unwrap();
     for x in 0..5 {
         doc.execute("node.add", json!({"kind":"rectangle","parent":frame,"x":x*20,"y":10,"width":10,"height":10})).unwrap();
     }
     let before = doc.session().ds().unwrap().doc.clone();
-    let mut kdm_state = DesignSession::create(&before, &Origin::system("fixture")).unwrap();
+    let mut kdm_state = MockupSession::create(&before, &Origin::system("fixture")).unwrap();
     let mut after = (*before).clone();
     after.remove(NodeId(frame)).unwrap();
     kdm_state.record(&Origin::agent("delete"), &Arc::new(after)).unwrap();
@@ -36,13 +36,13 @@ fn deleting_a_parent_records_its_children_without_resetting_the_kdm_state() {
 fn command_receipts_equal_the_saved_files_difference_on_fixtures() {
     use kition_kit::kdm::reread::diff_paired;
     let fixtures: &[(&str, &[u8])] = &[
-        ("mobile-app.kdesign", include_bytes!("../../../examples/mobile-app.kdesign")),
-        ("dashboard.kdesign", include_bytes!("../../../examples/dashboard.kdesign")),
-        ("screen.kdesign", include_bytes!("../../../cases/design.agent.act/auto-layout/input/screen.kdesign")),
+        ("mobile-app.kmockup", include_bytes!("../../../examples/mobile-app.kmockup")),
+        ("dashboard.kmockup", include_bytes!("../../../examples/dashboard.kmockup")),
+        ("screen.kmockup", include_bytes!("../../../cases/mockup.agent.act/auto-layout/input/screen.kmockup")),
     ];
     let mut tested = 0;
     for (name, bytes) in fixtures {
-        let mut doc = DesignDocument::open(name, bytes).unwrap();
+        let mut doc = MockupDocument::open(name, bytes).unwrap();
         let page = doc.inspect().unwrap()["page"].clone();
         let frame = doc.execute("frame.add", json!({"parent":page,"name":"Invariant","x":0,"y":0,"width":200,"height":200})).unwrap()["id"].clone();
         let layer = doc.execute("node.add", json!({"kind":"rectangle","parent":frame,"width":30,"height":20})).unwrap()["id"].clone();
@@ -58,7 +58,7 @@ fn command_receipts_equal_the_saved_files_difference_on_fixtures() {
             ("node.reparent", json!({"ids":[layer],"parent":page,"index":0})),
             ("edit.delete", json!({"ids":[frame]})),
         ];
-        let schema = kition_design_kdm::schema().unwrap();
+        let schema = kition_mockup_kdm::schema().unwrap();
         for (command, params) in commands {
             let before = model(&mut doc);
             let mut exchange = kition_kit::session::model::Exchange::new();
@@ -69,7 +69,7 @@ fn command_receipts_equal_the_saved_files_difference_on_fixtures() {
             let memory = model(&mut doc);
             let engine_memory = doc.session().doc().unwrap().clone();
             let bytes = doc.save_file(None).unwrap();
-            let mut reopened = DesignDocument::open(name, &bytes).unwrap();
+            let mut reopened = MockupDocument::open(name, &bytes).unwrap();
             let saved = model(&mut reopened);
             for node in engine_memory.ids() {
                 assert_eq!(engine_memory.node(node), reopened.session().doc().unwrap().node(node), "{name} {command}: engine node {node}");

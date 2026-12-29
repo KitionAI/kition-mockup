@@ -6,14 +6,14 @@ use serde_json::{Value, json};
 
 use crate::Session;
 use crate::params::id_of;
-use kition_design_color::Color;
-use kition_design_doc::NodeId;
+use kition_mockup_color::Color;
+use kition_mockup_doc::NodeId;
 
 fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
     s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd}: {e}"))
 }
 
-fn node(s: &Session, id: NodeId) -> kition_design_doc::Node {
+fn node(s: &Session, id: NodeId) -> kition_mockup_doc::Node {
     s.doc().unwrap().node(id).unwrap().clone()
 }
 

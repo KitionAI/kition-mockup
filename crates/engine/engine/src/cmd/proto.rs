@@ -1,7 +1,7 @@
 //! Prototype commands: interactions, flows, settings, presenting.
 
-use kition_design_doc::proto::*;
-use kition_design_doc::*;
+use kition_mockup_doc::proto::*;
+use kition_mockup_doc::*;
 use serde_json::{Value, json};
 
 use super::{CommandSpec, ok};
@@ -313,7 +313,7 @@ fn check_dests(cmd: &str, s: &Session, it: &Interaction) -> Result<()> {
 
 /// Every node `actions` (and what they nest) point at must exist in `doc`.
 pub(crate) fn check_action_dests(cmd: &str, doc: &Document, actions: &[Action]) -> Result<()> {
-    for a in kition_design_doc::proto::walk(actions) {
+    for a in kition_mockup_doc::proto::walk(actions) {
         if let Some(d) = a.dest()
             && !doc.contains(d)
         {

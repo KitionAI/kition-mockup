@@ -3,12 +3,12 @@
 //! the process's, so no other test closes designs beside this one.)
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
 /// The editor as the person sees it: current page, selection, zoom and tool.
-fn editor(doc: &DesignDocument) -> Value {
+fn editor(doc: &MockupDocument) -> Value {
     let inspected = doc.inspect().unwrap();
     json!({
         "page": inspected["page"],
@@ -20,14 +20,14 @@ fn editor(doc: &DesignDocument) -> Value {
 
 #[test]
 fn a_design_opened_again_takes_the_state_of_the_one_that_was_closed() {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     doc.execute("page.add", json!({ "name": "Second" })).unwrap();
     let page = doc.inspect().unwrap()["pages"][1]["id"].clone();
     let layer =
         doc.execute("node.add", json!({ "kind": "rectangle", "parent": page, "x": 10, "y": 10, "width": 40, "height": 40 })).unwrap()["id"].clone();
     let bytes = doc.save(None).unwrap();
     drop(doc);
-    let open = || DesignDocument::open("Design.kdesign", &bytes).unwrap();
+    let open = || MockupDocument::open("Design.kmockup", &bytes).unwrap();
 
     let mut doc = open();
     let opened = editor(&doc);
@@ -50,7 +50,7 @@ fn a_design_opened_again_takes_the_state_of_the_one_that_was_closed() {
     drop(again);
 
     // A design that lacks what the state names is another one: refused, and the editor stays.
-    let mut other = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+    let mut other = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     let stays = editor(&other);
     let refused = other.restore_editor_state(&saved).unwrap_err();
     assert!(refused.contains("target") || refused.contains("page"), "{refused}");

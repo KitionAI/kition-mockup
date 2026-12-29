@@ -5,8 +5,8 @@
 //! canvas handle drag such as auto layout padding, a slider) into one undo step with the session's
 //! `begin_interaction(label)` … `commit_interaction()` (or `cancel_interaction()`), running ordinary
 //! commands in between (`panels/right.rs` `field_run`, `widgets/colorpicker.rs` `write`,
-//! `canvas/handles.rs`). The kit exposes the same: [`DesignDocument::begin_interaction`],
-//! [`DesignDocument::commit_interaction`], [`DesignDocument::cancel_interaction`]. Every `execute` between
+//! `canvas/handles.rs`). The kit exposes the same: [`MockupDocument::begin_interaction`],
+//! [`MockupDocument::commit_interaction`], [`MockupDocument::cancel_interaction`]. Every `execute` between
 //! begin and commit changes the document and moves the revision (so the canvas re-renders live),
 //! and commit records them as one undo step named `label` (none when nothing changed). An
 //! interaction the engine already holds (text being edited, a pointer gesture) is joined rather
@@ -17,24 +17,24 @@
 //! **The view.** The kit's canvas owns zoom and pan (kit-editor). The engine still reads the view:
 //! the zoom for hit tolerances and handle sizes (every tool event carries it), and the view's
 //! centre and size where it places things "in the view" (Enter with a shape tool, a frame preset on
-//! an empty page). [`DesignDocument::set_viewport`] tells it. The View menu's zoom commands
+//! an empty page). [`MockupDocument::set_viewport`] tells it. The View menu's zoom commands
 //! (`view.zoomFit`, `view.zoomSelection`, `view.zoom100`, …) are the canvas's, so the catalog
-//! leaves them out; [`DesignDocument::view_target`] answers where each would take the view, computed by
+//! leaves them out; [`MockupDocument::view_target`] answers where each would take the view, computed by
 //! the engine's own command (its zoom steps and its 64 px fit margin), for the editor to animate its
 //! viewport there.
 
-use kition_design_doc::NodeId;
-use kition_design_engine::{Session, ViewState};
-use kition_design_geom::Rect;
+use kition_mockup_doc::NodeId;
+use kition_mockup_engine::{Session, ViewState};
+use kition_mockup_geom::Rect;
 use serde_json::{Value, json};
 
-use crate::{DesignDocument, engine_error, no_files};
+use crate::{MockupDocument, engine_error, no_files};
 
-/// The most commands [`DesignDocument::aside`] runs again (an interaction longer than that keeps
+/// The most commands [`MockupDocument::aside`] runs again (an interaction longer than that keeps
 /// only its first ones there).
 pub const MAX_REPLAY: usize = 4096;
 
-/// The commands [`DesignDocument::view_target`] answers.
+/// The commands [`MockupDocument::view_target`] answers.
 pub const VIEW_TARGETS: &[&str] = &[
     "view.zoomIn",
     "view.zoomOut",
@@ -59,7 +59,7 @@ fn num(params: &Value, key: &str) -> Option<f64> {
     params.get(key).and_then(Value::as_f64).and_then(finite)
 }
 
-impl DesignDocument {
+impl MockupDocument {
     /// Starts an interaction named `label` (the undo step's name): `true` when this call opened
     /// it, `false` when one was already open (the editor's own, text editing or a pointer gesture),
     /// which the calls since join. An error when the document cannot be edited now (a version shown
@@ -160,7 +160,7 @@ impl DesignDocument {
 
     /// Runs `f`, someone else's edit (an agent's command, a version the host puts back), as an undo step
     /// of its own beside whatever the person has open, which goes on over it: an interaction of the
-    /// editor's ([`DesignDocument::aside`]), or a text being typed in, whose typing so far becomes a step
+    /// editor's ([`MockupDocument::aside`]), or a text being typed in, whose typing so far becomes a step
     /// of the person's first. While an input method composes, or a gesture runs on the canvas, the
     /// answer is `busy: …` and nothing runs.
     pub(crate) fn apart<R>(&mut self, f: impl FnOnce(&mut Self) -> Result<R, String>) -> Result<R, String> {
@@ -337,7 +337,7 @@ impl DesignDocument {
             }
             _ => rect,
         };
-        let (cx, cy) = area.to_doc(kition_design_geom::Point::new(v.cx, v.cy));
+        let (cx, cy) = area.to_doc(kition_mockup_geom::Point::new(v.cx, v.cy));
         let zoom = v.zoom.max(ViewState::MIN_ZOOM);
         let selection: Option<&Vec<NodeId>> = (ds.selection != selection_before).then_some(&ds.selection);
         Ok(json!({

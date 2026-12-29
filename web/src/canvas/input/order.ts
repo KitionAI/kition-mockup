@@ -52,12 +52,12 @@ export function canvasSurface(): HTMLCanvasElement | null {
  * alone what lies under the control.
  */
 export function onControl(target: EventTarget | null) {
-  return target instanceof Element && target.closest('.design-pill, .design-help') != null
+  return target instanceof Element && target.closest('.mockup-pill, .mockup-help') != null
 }
 
 /** Whether a press on `target` is on the canvas: in its cell, or on the comment pins over it. */
 function onCanvas(target: EventTarget | null) {
-  return target instanceof Element && target.closest('.design-canvas-cell, .design-comment-layer') != null
+  return target instanceof Element && target.closest('.mockup-canvas-cell, .mockup-comment-layer') != null
 }
 
 function route(event: PointerEvent) {

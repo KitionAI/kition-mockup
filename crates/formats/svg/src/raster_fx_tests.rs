@@ -2,8 +2,8 @@
 //! texture and progressive layer blur whole, background blur from what lies beneath; inner shadows
 //! over the fills and under the strokes. Every export stays valid SVG and is deterministic.
 
-use kition_design_color::{BlendMode, Color, Paint};
-use kition_design_doc::{Blur, BlurType, Document, Effect, EffectKind, NodeId, NodeKind, Noise, Shadow, StrokeAlign, Texture};
+use kition_mockup_color::{BlendMode, Color, Paint};
+use kition_mockup_doc::{Blur, BlurType, Document, Effect, EffectKind, NodeId, NodeKind, Noise, Shadow, StrokeAlign, Texture};
 
 use super::*;
 

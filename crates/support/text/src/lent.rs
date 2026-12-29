@@ -11,8 +11,8 @@ use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use kition_design_doc::{Node, NodeKind, TextData};
 use kition_fontbook::{Face, Family, Fontbook};
+use kition_mockup_doc::{Node, NodeKind, TextData};
 
 use crate::fontdb::raw_db;
 

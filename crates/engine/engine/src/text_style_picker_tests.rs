@@ -2,7 +2,7 @@
 //! selected chars being edited, edits unlink what they change, style edits follow the links,
 //! detach, delete, create from selected chars, opened and imported links; live previews of styles and axis values.
 
-use kition_design_doc::{NodeId, StyleKind, TextData};
+use kition_mockup_doc::{NodeId, StyleKind, TextData};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -138,7 +138,7 @@ fn an_opened_design_keeps_its_links_as_saved() {
     // The layer is linked, its chars carry nothing: opening it does not link them.
     let mut doc = s.doc().unwrap().clone();
     let n = doc.get_mut(t).unwrap();
-    if let kition_design_doc::NodeKind::Text(td) = &mut n.kind {
+    if let kition_mockup_doc::NodeKind::Text(td) = &mut n.kind {
         let len = td.char_count();
         td.unlink_text_style(0, len);
     }
@@ -146,8 +146,8 @@ fn an_opened_design_keeps_its_links_as_saved() {
     let s2 = Session::with_document(doc.clone());
     assert!(links(&s2, t).iter().all(Option::is_none));
     assert_eq!(layer_link(&s2, t).as_deref(), Some(h.as_str()));
-    let bytes = kition_design_format::save_bytes(&doc).unwrap();
-    let (back, _) = kition_design_format::load_bytes(&bytes).unwrap();
+    let bytes = kition_mockup_format::save_bytes(&doc).unwrap();
+    let (back, _) = kition_mockup_format::load_bytes(&bytes).unwrap();
     assert_eq!(back.node(t).unwrap().kind.text().unwrap().style.style_id, None);
     // Repairing a design (what reading a file with a broken tree does) links nothing either.
     let mut repaired = doc.clone();
@@ -166,7 +166,7 @@ fn an_opened_layer_link_links_no_chars_when_the_layer_is_edited() {
     // The layer is linked, its chars carry nothing (not the form a design is saved in).
     let mut doc = s.doc().unwrap().clone();
     let n = doc.get_mut(t).unwrap();
-    if let kition_design_doc::NodeKind::Text(td) = &mut n.kind {
+    if let kition_mockup_doc::NodeKind::Text(td) = &mut n.kind {
         let len = td.char_count();
         td.unlink_text_style(0, len);
     }
@@ -185,7 +185,7 @@ fn an_imported_layer_link_links_the_chars_showing_the_style() {
     let t = text(&mut s, "Imported");
     s.execute("style.apply", &json!({"ids": [t], "style": h})).unwrap();
     // A .fig file links the layer; the import links its chars.
-    let (bytes, _) = kition_design_format::fig::export(s.doc().unwrap(), None).unwrap();
+    let (bytes, _) = kition_mockup_format::fig::export(s.doc().unwrap(), None).unwrap();
     let back = crate::cmd::file::load_fig(&bytes, "x").unwrap().unwrap().doc;
     let n = back.nodes().find(|n| n.name == s.doc().unwrap().node(t).unwrap().name).unwrap();
     let td = n.kind.text().unwrap();
@@ -206,13 +206,13 @@ fn an_imported_copy_linked_apart_from_its_main_takes_no_text_style_override() {
     let mut doc = s.doc().unwrap().clone();
     let copy = doc.nodes().find(|n| n.kind.text().is_some() && doc.ancestors(n.id).contains(&inst)).unwrap().id;
     let n = doc.get_mut(copy).unwrap();
-    if let kition_design_doc::NodeKind::Text(td) = &mut n.kind {
+    if let kition_mockup_doc::NodeKind::Text(td) = &mut n.kind {
         let len = td.char_count();
         td.unlink_text_style(0, len);
     }
     n.styles.text = None;
     // The import compares copies with their mains as the file has them, then links the chars.
-    let (bytes, _) = kition_design_format::fig::export(&doc, None).unwrap();
+    let (bytes, _) = kition_mockup_format::fig::export(&doc, None).unwrap();
     let back = crate::cmd::file::load_fig(&bytes, "x").unwrap().unwrap().doc;
     let main = back.nodes().find(|n| n.name == "Label" && n.styles.text.is_some()).expect("the main stays linked");
     let td = main.kind.text().unwrap();

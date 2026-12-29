@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-toolbar-narrow-canvas
-feature: design.tool.canvas
+feature: mockup.tool.canvas
 intent: >-
   Every button of the bottom toolbar can be pressed in a narrow canvas: in Kition's smallest window
   (a 924 px editor) and in the default window with AI Chat open (756 px) the pill kept its one line

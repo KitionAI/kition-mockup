@@ -5,8 +5,8 @@
 //! them; each drag is one undo step for every layer (the gestures live in `pointer.rs`). Commands make the same edits for the Design panel and agents,
 //! and while points are selected the flip and 90°/180° rotation commands act on them.
 
-use kition_design_doc::{Document, NodeId};
-use kition_design_geom::{Affine, Point};
+use kition_mockup_doc::{Document, NodeId};
+use kition_mockup_geom::{Affine, Point};
 use serde_json::{Value, json};
 
 use super::{VHit, VTool, VectorEdit, default_points, edit, editing, indices, network, ops, selected_points, selection_position};
@@ -226,7 +226,7 @@ pub(super) fn specs() -> Vec<CommandSpec> {
             let angle = req_num("vector.edit.rotate", p, "angle")?;
             let c = b.center();
             let pivot = Point::new(num_or(p, "cx", c.x)?, num_or(p, "cy", c.y)?);
-            transform_points(s.doc_mut()?, ve.id, &b.points, kition_design_geom::rotate_about(Affine::IDENTITY, pivot, angle))?;
+            transform_points(s.doc_mut()?, ve.id, &b.points, kition_mockup_geom::rotate_about(Affine::IDENTITY, pivot, angle))?;
             Ok(json!({"ok": true}))
         }),
         spec!(

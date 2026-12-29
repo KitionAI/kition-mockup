@@ -5,12 +5,12 @@
 
 mod typed;
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
-fn setup() -> (DesignDocument, Value, Value) {
-    let mut doc = DesignDocument::create("Sessions.kdesign", 320, 240).unwrap();
+fn setup() -> (MockupDocument, Value, Value) {
+    let mut doc = MockupDocument::create("Sessions.kmockup", 320, 240).unwrap();
     let frame = doc.inspect().unwrap()["tree"][0]["id"].clone();
     let a = doc.execute("node.add", json!({"kind":"rectangle","parent":frame,"x":10,"y":10,"width":20,"height":20})).unwrap()["id"].clone();
     (doc, frame, a)
@@ -21,7 +21,7 @@ fn whole(under: &kition_kit::Under, id: &Value) -> bool {
         p.id == *id
             && p.fields
                 .as_ref()
-                .is_none_or(|fields| kition_design_kdm::fields::NODE_FIELDS.iter().all(|field| fields.iter().any(|held| held == field)))
+                .is_none_or(|fields| kition_mockup_kdm::fields::NODE_FIELDS.iter().all(|field| fields.iter().any(|held| held == field)))
             && p.positions.as_ref().is_none_or(|positions| positions.iter().any(|p| p == "frame"))
     })
 }

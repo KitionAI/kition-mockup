@@ -3,15 +3,15 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::tools::{KitTools, PointerAction, PointerButton, ToolMods, ToolPointer};
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
 /// A 400 × 300 design with a red 120 × 80 rectangle at (20, 20) in its frame; the frame is at
 /// canvas (0, 0), which is document pixel (1000, 1000).
-fn design() -> (DesignDocument, Value, Value) {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+fn design() -> (MockupDocument, Value, Value) {
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     let frame = doc.query("layers", &json!({})).unwrap()["rows"][0]["id"].clone();
     let rect = doc.execute("shape.rectangle", json!({ "x": 20, "y": 20, "width": 120, "height": 80, "parent": frame })).unwrap()["id"].clone();
     doc.execute("fill.set", json!({ "ids": [rect], "color": {"rgb": "#FF0000"} })).unwrap();
@@ -25,11 +25,11 @@ fn id_str(id: &Value) -> String {
     id.as_str().map_or_else(|| id.to_string(), str::to_owned)
 }
 
-fn x_of(doc: &DesignDocument, id: &Value) -> f64 {
+fn x_of(doc: &MockupDocument, id: &Value) -> f64 {
     doc.query("node", &json!({ "id": id })).unwrap()["x"].as_f64().unwrap()
 }
 
-fn undo_depth(doc: &DesignDocument) -> usize {
+fn undo_depth(doc: &MockupDocument) -> usize {
     doc.session().undo_depth().0
 }
 
@@ -274,7 +274,7 @@ fn node_thumbnails_and_the_eyedropper_sample() {
 #[test]
 fn comment_refresh_follows_document_changes_without_a_host_kdm_state() {
     let (mut doc, _, rect) = design();
-    let revision = |doc: &DesignDocument| doc.inspect().unwrap()["contentRevision"].as_u64().unwrap();
+    let revision = |doc: &MockupDocument| doc.inspect().unwrap()["contentRevision"].as_u64().unwrap();
     let initial = revision(&doc);
     doc.execute("select.set", json!({"ids": [rect]})).unwrap();
     assert_eq!(revision(&doc), initial);

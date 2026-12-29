@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-device-pixels
-feature: design.editor.text-and-view
+feature: mockup.editor.text-and-view
 intent: >-
   At 100 % on a screen of pixel ratio 1 (and at 200 %) the canvas shows smooth round edges and
   whole thin lines: the canvas copies its frame to the screen pixel for pixel without smoothing,
@@ -15,7 +15,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:

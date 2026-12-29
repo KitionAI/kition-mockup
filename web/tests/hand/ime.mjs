@@ -24,7 +24,7 @@ try {
     const caret = await query('textCaret')
     if (!caret) return null
     const box = await kit.getByTestId('kit-canvas-surface').boundingBox()
-    const [v] = await hand.designKit(() => [window.designKit.canvas.current.view()])
+    const [v] = await hand.mockupKit(() => [window.mockupKit.canvas.current.view()])
     return { x: box.x + (caret.x0 - v.x) * v.zoom, top: box.y + (caret.y0 - v.y) * v.zoom, bottom: box.y + (caret.y1 - v.y) * v.zoom }
   }
   const field = () => kit.locator('textarea.kui-text-sink').boundingBox()

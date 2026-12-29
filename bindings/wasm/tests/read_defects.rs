@@ -3,9 +3,9 @@
 //! agent's call losing what it made. Each was seen failing before its fix.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::kdm::Origin;
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
 fn agent() -> Origin {
@@ -16,14 +16,14 @@ fn id(answer: &Value) -> Value {
     answer.get("id").cloned().unwrap_or_else(|| panic!("no id in {answer}"))
 }
 
-fn names(doc: &DesignDocument) -> Vec<String> {
+fn names(doc: &MockupDocument) -> Vec<String> {
     doc.session().ds().unwrap().doc.nodes().map(|n| n.name.clone()).collect()
 }
 
 /// A cut that names its layers keeps what it cut on the clipboard for the paste that follows.
 #[test]
 fn a_persons_cut_by_id_can_be_pasted() {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     let page = doc.inspect().unwrap()["page"].clone();
     let card = id(&doc.execute("frame.add", json!({ "parent": page, "x": 500, "y": 0, "width": 50, "height": 50, "name": "Cut me" })).unwrap());
     doc.execute("edit.cut", json!({ "ids": [card] })).unwrap();
@@ -33,11 +33,11 @@ fn a_persons_cut_by_id_can_be_pasted() {
 }
 
 /// The clipboard is the person's (decision 2026-12-11): an agent's cut by id and its paste are
-/// refused, each naming the kept way (edit.duplicate, or node.set with what design_query reads),
+/// refused, each naming the kept way (edit.duplicate, or node.set with what mockup_query reads),
 /// and the layer stays where it was.
 #[test]
 fn an_agents_cut_by_id_and_paste_are_refused() {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     let page = doc.inspect().unwrap()["page"].clone();
     let card = id(&doc.execute("frame.add", json!({ "parent": page, "x": 500, "y": 0, "width": 50, "height": 50, "name": "Cut me" })).unwrap());
     let revision = doc.revision();
@@ -59,7 +59,7 @@ fn kept(command: &str) -> String {
 /// section named as the path is refused, not deleted with its layers (`cmd/text.rs`).
 #[test]
 fn text_on_a_frame_path_is_refused_and_the_frame_kept() {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     let page = doc.inspect().unwrap()["page"].clone();
     let text = id(&doc.execute("text.add", json!({ "text": "Along", "x": 0, "y": 400, "parent": page })).unwrap());
     let frame = id(&doc.execute("frame.add", json!({ "parent": page, "x": 500, "y": 0, "width": 50, "height": 50, "name": "Screen" })).unwrap());
@@ -74,7 +74,7 @@ fn text_on_a_frame_path_is_refused_and_the_frame_kept() {
 /// page (`cmd/page.rs`).
 #[test]
 fn duplicating_a_layer_as_a_page_is_refused() {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     let page = doc.inspect().unwrap()["page"].clone();
     let layer = id(&doc.execute("shape.rectangle", json!({ "x": 0, "y": 0, "width": 10, "height": 10, "parent": page })).unwrap());
     let pages = doc.inspect().unwrap()["pages"].as_array().unwrap().len();
@@ -88,7 +88,7 @@ fn duplicating_a_layer_as_a_page_is_refused() {
 /// the schema named only `id` and `index`, so every call that set something was refused.
 #[test]
 fn an_interaction_can_be_set_by_its_parameters() {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     let page = doc.inspect().unwrap()["page"].clone();
     let button = id(&doc.execute("shape.rectangle", json!({ "x": 0, "y": 0, "width": 10, "height": 10, "parent": page })).unwrap());
     let screen = id(&doc.execute("frame.add", json!({ "parent": page, "x": 500, "y": 0, "width": 50, "height": 50 })).unwrap());

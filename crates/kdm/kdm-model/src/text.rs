@@ -20,8 +20,8 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::ops::Range;
 
-use kition_design_doc::{ParaList, StyleRun, TextData, TextStyle};
 use kition_kit::session::{TextEdit, TextRun, diff_text};
+use kition_mockup_doc::{ParaList, StyleRun, TextData, TextStyle};
 use serde_json::{Map, Value};
 
 use crate::{KdmResult, kdm_err};
@@ -570,7 +570,7 @@ pub fn same_field(a: &TextData, b: &TextData) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kition_design_doc::ListStyle;
+    use kition_mockup_doc::ListStyle;
 
     fn text(chars: &str) -> TextData {
         TextData::new(chars)
@@ -807,10 +807,10 @@ mod tests {
         let mut theirs = base.clone();
         theirs.restyle(0, 7, |s| s.font_size = 40.0);
         theirs.replace_range(0, 0, "Big ");
-        theirs.align_h = kition_design_doc::TextAlignH::Center;
+        theirs.align_h = kition_mockup_doc::TextAlignH::Center;
         let joined = rejoin(&base, (&mine, None), (&theirs, None)).unwrap().text;
         assert_eq!(joined.characters, "Big one two three");
-        assert_eq!((joined.style.font_size, joined.align_h), (40.0, kition_design_doc::TextAlignH::Center));
+        assert_eq!((joined.style.font_size, joined.align_h), (40.0, kition_mockup_doc::TextAlignH::Center));
         for (i, bold) in [(0, false), (4, false), (8, true), (10, true), (16, true)] {
             let style = joined.style_at(i);
             assert_eq!((style.font_size, style.font_style == "Bold"), (40.0, bold), "character {i}");

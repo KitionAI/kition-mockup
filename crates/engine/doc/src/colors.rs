@@ -3,7 +3,7 @@
 //! backdrops, styles, colour variables and the document colours. Image pixels are not values and
 //! are left alone.
 
-use kition_design_color::{Color, ColorProfile, ImageFilters};
+use kition_mockup_color::{Color, ColorProfile, ImageFilters};
 use serde::{Deserialize, Serialize};
 
 use crate::proto::Action;

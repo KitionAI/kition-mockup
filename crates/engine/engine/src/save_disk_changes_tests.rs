@@ -7,9 +7,9 @@ use crate::Session;
 use crate::cmd::file::FileSnapshot;
 
 fn temp_file(name: &str) -> String {
-    let dir = std::env::temp_dir().join(format!("kition-design-disk-changes-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("kition-mockup-disk-changes-{}-{name}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    dir.join("TESTE.kdesign").to_string_lossy().into_owned()
+    dir.join("TESTE.kmockup").to_string_lossy().into_owned()
 }
 
 /// What the file on disk names its first page.

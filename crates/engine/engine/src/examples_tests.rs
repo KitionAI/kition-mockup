@@ -1,8 +1,8 @@
 //! Example designs: each builds, the same every time, into a valid document that saves, reopens
 //! and exports; and building stays fast.
 
-use kition_design_color::Color;
-use kition_design_doc::{Document, NodeKind};
+use kition_mockup_color::Color;
+use kition_mockup_doc::{Document, NodeKind};
 use serde_json::json;
 
 use crate::Session;
@@ -12,12 +12,12 @@ fn built(id: &str) -> Document {
     // Other tests index the system fonts while these run; text measured before and after would
     // differ, so they are indexed first (a machine without fonts measures with the built-in ones).
     static FONTS: std::sync::Once = std::sync::Once::new();
-    FONTS.call_once(kition_design_text::scan_system_fonts);
+    FONTS.call_once(kition_mockup_text::scan_system_fonts);
     find(id).unwrap().build(Color::DEFAULT_PAGE).unwrap_or_else(|e| panic!("{id}: {e}"))
 }
 
 fn json_of(doc: &Document) -> String {
-    kition_design_format::to_json(doc).unwrap().to_string()
+    kition_mockup_format::to_json(doc).unwrap().to_string()
 }
 
 fn count(doc: &Document, f: impl Fn(&NodeKind) -> bool) -> usize {
@@ -76,7 +76,7 @@ fn examples_use_the_features_they_show() {
     assert!(ds.ids().filter(|id| ds.node(*id).is_some_and(|n| !n.bound.is_empty())).count() > 50, "layers bound to variables");
     assert_eq!(ds.ids().filter(|id| ds.node(*id).is_some_and(|n| !n.var_modes.is_empty())).count(), 4, "frames in Light and in Dark");
     let grid = built("dashboard");
-    assert!(grid.ids().any(|id| grid.node(id).is_some_and(|n| n.layout.as_ref().is_some_and(|l| l.mode == kition_design_doc::LayoutMode::Grid))));
+    assert!(grid.ids().any(|id| grid.node(id).is_some_and(|n| n.layout.as_ref().is_some_and(|l| l.mode == kition_mockup_doc::LayoutMode::Grid))));
     assert!(count(&grid, |k| matches!(k, NodeKind::Vector { .. })) >= 8, "charts drawn from vectors");
     let icons = built("icon-set");
     assert_eq!(components(&icons), 24);
@@ -91,8 +91,8 @@ fn examples_use_the_features_they_show() {
 fn examples_save_and_reopen_losslessly() {
     for t in EXAMPLES {
         let doc = built(t.id);
-        let bytes = kition_design_format::save_bytes(&doc).unwrap();
-        let (back, notes) = kition_design_format::load_bytes(&bytes).unwrap();
+        let bytes = kition_mockup_format::save_bytes(&doc).unwrap();
+        let (back, notes) = kition_mockup_format::load_bytes(&bytes).unwrap();
         assert_eq!(notes, Vec::<String>::new(), "{}: nothing to repair", t.id);
         // The page the editor shows is no content: a file opens on its first page.
         let mut shown = doc.clone();

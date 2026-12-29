@@ -7,7 +7,7 @@
 //! used by `inspect.code`. A component connected to code (see [`crate::code_connect`]) shows its
 //! real snippet instead.
 
-use kition_design_doc::*;
+use kition_mockup_doc::*;
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;

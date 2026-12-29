@@ -2,13 +2,13 @@
 
 > **Last reviewed:** 2026-11-17 · **Last updated:** 2026-11-17 · **Target:** the incumbent's whiteboard product (behaviour from its public help centre)
 
-**Breadth ~47%, ready ~29% (estimated, erring low).** A board is a Kition Design file of its own kind
+**Breadth ~47%, ready ~29% (estimated, erring low).** A board is a Kition Mockup file of its own kind
 (`file.newBoard`) with a dot grid on the page, sticky notes, shapes with text, connectors that
 follow what they join (straight, elbow or curved, their ends dragged onto other objects), marker,
 highlighter and eraser, stamps, text and sections, five built-in presets and tables, synced in
 the engine's live sessions, with a shared countdown and voting sessions to run a
 workshop. Music, board widgets, mind maps and the rest of the tail are missing.
-In the feature catalogue it is `design.board.whiteboard`
+In the feature catalogue it is `mockup.board.whiteboard`
 ([`target-app-parity.md`](target-app-parity.md), [`gaps.md`](../gaps.md)).
 
 All of it is the engine's. The kit's editor has no board mode yet: the kit leaves `file.newBoard`
@@ -18,9 +18,9 @@ are not in the kit's editor, and the kit has no live sessions; the engine comman
 
 ## How boards are built
 
-Board objects are ordinary layers with a small `board` field on the node (`kition_design_doc::BoardItem`),
+Board objects are ordinary layers with a small `board` field on the node (`kition_mockup_doc::BoardItem`),
 so rendering, hit testing, undo, saving, SVG/PNG/PDF export, copy and paste and live sessions work
-on them unchanged. The file kind (`Document.kind`) is saved in `.kdesign` and reaches people who
+on them unchanged. The file kind (`Document.kind`) is saved in `.kmockup` and reaches people who
 join a live session in their snapshot. What follows from the metadata (a sticky's text size, a
 shape's text room, connector routes and their labels) is recomputed in the engine's normalize pass,
 deterministically from the document, so local edits, undo and edits from others in a live session
@@ -30,7 +30,7 @@ all end with the same geometry.
 
 | Feature | Status | Notes |
 |---|---|---|
-| Board files: a file kind of its own with a light page | done | `file.newBoard` in the engine (the kit leaves it out); the kind is saved in the `.kdesign` file |
+| Board files: a file kind of its own with a light page | done | `file.newBoard` in the engine (the kit leaves it out); the kind is saved in the `.kmockup` file |
 | Design panel hidden by default; a contextual bar above the selection | done | colour, shape, text size (S/M/L/XL), connector straight/elbow/curved and its arrow; the Design panel opens with its button or View ▸ Design panel |
 | Prototyping and Dev Mode refuse on boards | done | `proto.*`, `dev.*`, `view.prototype`, `view.devMode` say why |
 | Sticky notes | done | a square frame (200 wide, growing taller through auto layout), 8 soft colours, a soft shadow, the note's text size shrinking as it grows (24 → 11, by characters and lines), the author's name at the bottom; a click places one and starts typing; Enter or a double-click edits; Shift+Cmd/Ctrl+Enter adds the next one beside it |
@@ -52,13 +52,13 @@ all end with the same geometry.
 | Voting sessions | done | one at a time: votes per person (1–99), on every object, on sticky notes or on the selection; a click on an object places a vote (several on one object allowed), a click on your badge or an Alt-click takes it back; your own votes show as badges while it runs, everyone's once it ends, with a ranked list (ties share a rank) that selects an object from its row; Clear results. `board.vote {action: start\|cast\|retract\|end\|clear}`, `board.voteResults`. Ballots sync per voter (keyed by the live-session client id, or your name offline), so people voting at once never overwrite each other. Not undo steps |
 | Voting: only the facilitator ends or clears it, who voted for what | missing | anyone who can edit the board can end or clear a vote; results are counts only |
 | Board widgets | missing | design-file widgets exist (`crates/engine/engine/src/extensions/widgets.rs`), not wired to boards |
-| Templates (retrospective, brainstorm, flow chart…) | partial | five built-in presets drawn up for Kition Design (retrospective, brainstorm, weekly planner, flow chart, kanban board), placed from the toolbar's presets picker (each with a picture of itself) or `board.addPreset {name, x?, y?}` as ordinary sections, stickies, shapes, connectors and text in one undo step; `board.listPresets` lists them. No community presets, no saving your own |
+| Templates (retrospective, brainstorm, flow chart…) | partial | five built-in presets drawn up for Kition Mockup (retrospective, brainstorm, weekly planner, flow chart, kanban board), placed from the toolbar's presets picker (each with a picture of itself) or `board.addPreset {name, x?, y?}` as ordinary sections, stickies, shapes, connectors and text in one undo step; `board.listPresets` lists them. No community presets, no saving your own |
 | Tables | partial | `board.table {rows, columns, cells?, x?, y?}` (at most 50 × 20): an auto layout frame of rows of cells with text, a tinted header row and lines between rows and columns; a cell's row grows with its text; a double-click types in the cell under the pointer; add or remove a row or column from the bar over the selection or `board.tableEdit {id, action, index?}`; undoable and synced in live sessions. No column resizing by dragging, no cell colours, no Tab between cells, no CSV paste |
 | Mind maps | missing | |
 | Washi tape, code blocks, image cropping on boards | missing | images can be placed as in design files |
 | Audio and huddles | missing | |
 | AI features (summaries, sorting stickies, generating boards) | missing | |
-| Dot grid on the page | done | the canvas render draws it after the page colour and before the layers (`kition_design_render::Dots`), so objects cover it; 24 units apart, doubling when zoomed out until the dots are at least 14 points apart, the dots the next doubling drops fading out first; dark dots on a light page, light ones on a dark page, from the theme's ink; written straight into the image, no allocation per dot; never in exports |
+| Dot grid on the page | done | the canvas render draws it after the page colour and before the layers (`kition_mockup_render::Dots`), so objects cover it; 24 units apart, doubling when zoomed out until the dots are at least 14 points apart, the dots the next doubling drops fading out first; dark dots on a light page, light ones on a dark page, from the theme's ink; written straight into the image, no allocation per dot; never in exports |
 | `.jam` import and export | missing | see [`file-format-parity.md`](file-format-parity.md) |
 
 ## Revision history

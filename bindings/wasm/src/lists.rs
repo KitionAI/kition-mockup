@@ -32,7 +32,7 @@
 //!
 //! Extras: `devCompareRender(params)` and `playgroundPreview(params)` answer PNG bytes
 //! ([`dev::compare_render`], [`dev::playground_preview`]); `recordAction(key)` remembers an action
-//! run from the Actions palette for its Recents ([`DesignDocument::record_action`]).
+//! run from the Actions palette for its Recents ([`MockupDocument::record_action`]).
 
 mod dev;
 mod library_rows;
@@ -40,11 +40,11 @@ mod menu;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use kition_design_doc::{Document, NodeId, NodeKind, VariableType};
-use kition_design_geom::Point;
+use kition_mockup_doc::{Document, NodeId, NodeKind, VariableType};
+use kition_mockup_geom::Point;
 use serde_json::{Value, json};
 
-use crate::DesignDocument;
+use crate::MockupDocument;
 
 /// The most rows `layers.dropInfo` answers.
 pub const MAX_DROP_ROWS: usize = 20_000;
@@ -52,11 +52,11 @@ pub const MAX_DROP_ROWS: usize = 20_000;
 pub const MAX_LISTED: usize = 5_000;
 
 fn ids_param(params: &Value, key: &str) -> Option<Vec<NodeId>> {
-    params.get(key).and_then(Value::as_array).map(|a| a.iter().filter_map(kition_design_engine::params::id_of).collect())
+    params.get(key).and_then(Value::as_array).map(|a| a.iter().filter_map(kition_mockup_engine::params::id_of).collect())
 }
 
 /// `ids` when given, else the selection.
-fn targets(doc: &DesignDocument, params: &Value) -> Result<Vec<NodeId>, String> {
+fn targets(doc: &MockupDocument, params: &Value) -> Result<Vec<NodeId>, String> {
     Ok(match ids_param(params, "ids") {
         Some(ids) => ids,
         None => doc.ds()?.selection.clone(),
@@ -64,10 +64,10 @@ fn targets(doc: &DesignDocument, params: &Value) -> Result<Vec<NodeId>, String> 
 }
 
 /// `id` when given, else the first selected layer.
-fn target(doc: &DesignDocument, params: &Value) -> Result<NodeId, String> {
+fn target(doc: &MockupDocument, params: &Value) -> Result<NodeId, String> {
     match params.get("id") {
         None | Some(Value::Null) => doc.ds()?.selection.first().copied().ok_or_else(|| "invalid-params: pass `id` or select a layer".to_owned()),
-        Some(v) => kition_design_engine::params::id_of(v).ok_or_else(|| format!("invalid-params: `id` {v} is not a layer id")),
+        Some(v) => kition_mockup_engine::params::id_of(v).ok_or_else(|| format!("invalid-params: `id` {v} is not a layer id")),
     }
 }
 
@@ -88,7 +88,7 @@ fn line_json(area: &crate::Area, l: [f64; 4]) -> Value {
 }
 
 /// Answers the queries this module owns; `unknown query` for the rest.
-pub fn query(doc: &DesignDocument, name: &str, params: &Value) -> Result<Value, String> {
+pub fn query(doc: &MockupDocument, name: &str, params: &Value) -> Result<Value, String> {
     match name {
         "layers.dropInfo" => drop_info(doc, params),
         "assets.list" => assets_list(doc, params),
@@ -102,7 +102,7 @@ pub fn query(doc: &DesignDocument, name: &str, params: &Value) -> Result<Value, 
         "menu.context" => menu::context(doc, params),
         "hitTest" => hit_test(doc, params),
         "rename.preview" => rename_preview(doc, params),
-        "prefs.recentActions" => Ok(json!({ "actions": doc.session().prefs.recent_actions, "max": kition_design_engine::MAX_RECENT_ACTIONS })),
+        "prefs.recentActions" => Ok(json!({ "actions": doc.session().prefs.recent_actions, "max": kition_mockup_engine::MAX_RECENT_ACTIONS })),
         "layout.gridGeometry" => grid_geometry(doc, params),
         "arrange.spacingInfo" => spacing_info(doc, params),
         "dev.focusState" => dev::focus_state(doc),
@@ -118,7 +118,7 @@ pub fn query(doc: &DesignDocument, name: &str, params: &Value) -> Result<Value, 
     }
 }
 
-impl DesignDocument {
+impl MockupDocument {
     /// `recordAction(key)`: remembers an action run from the Actions palette for its Recents
     /// (newest first, at most `MAX_RECENT_ACTIONS`; the same key again moves to the front), as
     /// upstream's `menus.rs` `record_recent`. Kept in the session's preferences (not the file, not
@@ -134,7 +134,7 @@ impl DesignDocument {
         }
         r.retain(|k| k != key);
         r.insert(0, key.to_owned());
-        r.truncate(kition_design_engine::MAX_RECENT_ACTIONS);
+        r.truncate(kition_mockup_engine::MAX_RECENT_ACTIONS);
         Ok(())
     }
 }
@@ -165,7 +165,7 @@ struct Siblings {
 ///
 /// Rows default to every layer on the current page (at most [`MAX_DROP_ROWS`]; `truncated` says
 /// when more were left out).
-pub fn drop_info(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
+pub fn drop_info(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
     let ds = doc.ds()?;
     let d: &Document = &ds.doc;
     let moving = ids_param(params, "moving");
@@ -187,7 +187,7 @@ pub fn drop_info(doc: &DesignDocument, params: &Value) -> Result<Value, String> 
         }
     };
     let truncated = ids.len() > MAX_DROP_ROWS;
-    let locked = |id: NodeId| kition_design_engine::components::structure_locked(d, id);
+    let locked = |id: NodeId| kition_mockup_engine::components::structure_locked(d, id);
     let moving: Option<HashSet<NodeId>> = moving.map(|m| m.into_iter().collect());
     // Each parent's children once: their indexes, and how many dragged children lie below each gap
     // (`below[gap]`), so a row costs no walk over its siblings.
@@ -278,8 +278,8 @@ fn matches(name: &str, q: &str) -> bool {
 /// library tile with `library.place { library, component, x, y }` (or `library.swapAt`), apply a
 /// library style with `library.applyStyle { library, style }`. While searching, libraries without
 /// a match are left out.
-pub fn assets_list(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
-    use kition_design_engine::library;
+pub fn assets_list(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
+    use kition_mockup_engine::library;
     let d: &Document = &doc.ds()?.doc;
     let q = str_param(params, "query").unwrap_or("").trim().to_lowercase();
     let local: Vec<NodeId> = library::local_components(d).into_iter().filter(|id| d.node(*id).is_some_and(|n| matches(&n.name, &q))).collect();
@@ -320,7 +320,7 @@ pub fn assets_list(doc: &DesignDocument, params: &Value) -> Result<Value, String
 /// Tiles of components and sets `ids` of `d` under their folders, sorted as upstream sorts them;
 /// and how many there are.
 fn tile_folders(d: &Document, ids: &[NodeId]) -> (Vec<Value>, usize) {
-    use kition_design_engine::library;
+    use kition_mockup_engine::library;
     let mut tiles: Vec<(String, String, Value)> = ids
         .iter()
         .filter_map(|id| d.node(*id))
@@ -329,7 +329,7 @@ fn tile_folders(d: &Document, ids: &[NodeId]) -> (Vec<Value>, usize) {
             let set = matches!(n.kind, NodeKind::ComponentSet { .. });
             let (folders, label) = library::asset_folder(d, n.id);
             let label = if label.is_empty() { n.name.clone() } else { label };
-            let default = if set { kition_design_engine::components::default_variant(d, n.id).unwrap_or(n.id) } else { n.id };
+            let default = if set { kition_mockup_engine::components::default_variant(d, n.id).unwrap_or(n.id) } else { n.id };
             let tile = json!({
                 "id": n.id,
                 "name": n.name,
@@ -359,13 +359,13 @@ fn tile_folders(d: &Document, ids: &[NodeId]) -> (Vec<Value>, usize) {
 
 /// A style row of `assets.list` (with its paints for a library's paint style: the editor has no
 /// other read of a library's styles).
-fn style_row(s: &kition_design_doc::Style, paints: bool) -> Value {
+fn style_row(s: &kition_mockup_doc::Style, paints: bool) -> Value {
     let (folder, label) = match s.name.rsplit_once('/') {
         Some((f, l)) => (f.trim().to_owned(), l.trim().to_owned()),
         None => (String::new(), s.name.trim().to_owned()),
     };
     let mut row = json!({ "id": s.id, "name": s.name, "kind": s.kind.type_name(), "folder": folder, "label": label, "description": s.description });
-    if paints && let kition_design_doc::StyleKind::Paint { paints } = &s.kind {
+    if paints && let kition_mockup_doc::StyleKind::Paint { paints } = &s.kind {
         row["paints"] = serde_json::to_value(paints).unwrap_or(Value::Null);
     }
     row
@@ -385,8 +385,8 @@ fn style_row(s: &kition_design_doc::Style, paints: bool) -> Value {
 ///
 /// Place with `instance.place { component, x, y }` (page space: `inspect().area` + document
 /// pixels) or, when `swap` is set, `instance.swapAt`.
-pub fn drop_preview(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
-    use kition_design_engine::drop;
+pub fn drop_preview(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
+    use kition_mockup_engine::drop;
     let (x, y) = point_param(params)?;
     let ds = doc.ds()?;
     let d: &Document = &ds.doc;
@@ -394,7 +394,7 @@ pub fn drop_preview(doc: &DesignDocument, params: &Value) -> Result<Value, Strin
     let p: Point = area.to_canvas(x, y);
     let component = match params.get("id") {
         None | Some(Value::Null) => None,
-        Some(v) => Some(kition_design_engine::params::id_of(v).ok_or_else(|| format!("invalid-params: `id` {v} is not a layer id"))?),
+        Some(v) => Some(kition_mockup_engine::params::id_of(v).ok_or_else(|| format!("invalid-params: `id` {v} is not a layer id"))?),
     };
     let alt = params.get("alt").and_then(Value::as_bool).unwrap_or(false);
     let swap = if alt {
@@ -433,8 +433,8 @@ fn kind_of(s: &str) -> Option<VariableType> {
 
 /// A variable picker row: `display` is the value in the default modes as upstream's row shows it
 /// (empty for colours, which show `swatch`).
-fn pick_row(vars: &kition_design_doc::Variables, v: &kition_design_doc::Variable) -> Value {
-    use kition_design_doc::VariableValue;
+fn pick_row(vars: &kition_mockup_doc::Variables, v: &kition_mockup_doc::Variable) -> Value {
+    use kition_mockup_doc::VariableValue;
     let (swatch, display) = match vars.resolve(&v.id, &BTreeMap::new()) {
         Some(VariableValue::Color(c)) => (Some(c.to_css_hex()), String::new()),
         Some(other) => (None, other.display()),
@@ -466,7 +466,7 @@ fn pick_row(vars: &kition_design_doc::Variables, v: &kition_design_doc::Variable
 ///
 /// `display` is the value in the default modes as upstream's row shows it (empty for colours,
 /// which show `swatch`). Empty groups are left out.
-pub fn pick_for(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
+pub fn pick_for(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
     let d: &Document = &doc.ds()?.doc;
     let kind = match str_param(params, "kind") {
         None => None,
@@ -482,7 +482,7 @@ pub fn pick_for(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
     match target {
         "bind" => {
             if let Some(field) = field {
-                scopes = ids.iter().filter_map(|id| kition_design_engine::cmd::variables::field_scope(d, *id, field)).collect();
+                scopes = ids.iter().filter_map(|id| kition_mockup_engine::cmd::variables::field_scope(d, *id, field)).collect();
                 scopes.dedup();
             }
         }
@@ -494,27 +494,27 @@ pub fn pick_for(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
             let s = str_param(params, "style").ok_or("invalid-params: `style` is required")?;
             let f = field.ok_or("invalid-params: `field` is required")?;
             let st = d.style(s).ok_or_else(|| format!("not-found: no style {s:?}"))?;
-            style_scopes = kition_design_engine::style_vars::field_scopes(&st.kind, f);
+            style_scopes = kition_mockup_engine::style_vars::field_scopes(&st.kind, f);
         }
         "proto" => {}
         other => return Err(format!("invalid-params: `target` is bind, alias, style or proto, not {other:?}")),
     }
     let kind = kind.or(own.map(|o| o.kind));
-    let keep = |v: &kition_design_doc::Variable| {
+    let keep = |v: &kition_mockup_doc::Variable| {
         kind.is_none_or(|k| v.kind == k || (field == Some("characters") && v.kind == VariableType::Number))
             && matches(&v.name, &q)
             && scopes.iter().all(|s| v.in_scope(s))
             && style_scopes.is_none_or(|list| list.iter().any(|s| v.in_scope(s)))
-            && own.is_none_or(|o| kition_design_engine::cmd::variables::alias_target(&d.variables, o, &v.id).is_ok())
+            && own.is_none_or(|o| kition_mockup_engine::cmd::variables::alias_target(&d.variables, o, &v.id).is_ok())
     };
     let mut listed = 0usize;
-    let mut groups: Vec<Value> = kition_design_engine::library::local_collections(d)
+    let mut groups: Vec<Value> = kition_mockup_engine::library::local_collections(d)
         .filter_map(|c| {
             let vars: Vec<Value> = d
                 .variables
                 .variables
                 .iter()
-                .filter(|v| v.collection == c.id && !kition_design_engine::library::is_remote_variable(d, &v.id) && keep(v))
+                .filter(|v| v.collection == c.id && !kition_mockup_engine::library::is_remote_variable(d, &v.id) && keep(v))
                 .take(MAX_LISTED.saturating_sub(listed))
                 .map(|v| pick_row(&d.variables, v))
                 .collect();
@@ -525,15 +525,15 @@ pub fn pick_for(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
     // Then each enabled library's published variables (upstream `variable_ui::groups`): picking one
     // copies it in (`library.bindVariable`, `library.aliasVariable`).
     if matches!(target, "bind" | "alias") {
-        let fits = |v: &kition_design_doc::Variable| {
+        let fits = |v: &kition_mockup_doc::Variable| {
             kind.is_none_or(|k| v.kind == k || (field == Some("characters") && v.kind == VariableType::Number))
                 && matches(&v.name, &q)
                 && scopes.iter().all(|s| v.in_scope(s))
         };
         for (link, read) in crate::libraries::enabled(doc) {
             let Ok(lib) = read else { continue };
-            let offered: Vec<&kition_design_doc::Variable> = kition_design_engine::library::published_variables(&lib).collect();
-            for c in kition_design_engine::library::published_collections(&lib) {
+            let offered: Vec<&kition_mockup_doc::Variable> = kition_mockup_engine::library::published_variables(&lib).collect();
+            for c in kition_mockup_engine::library::published_collections(&lib) {
                 let vars: Vec<Value> = offered
                     .iter()
                     .filter(|v| v.collection == c.id && fits(v))
@@ -573,7 +573,7 @@ pub fn pick_for(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
 /// ```
 ///
 /// `zoom` (default the last tool event's) sets the tolerance and handle sizes.
-pub fn hit_test(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
+pub fn hit_test(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
     let (x, y) = point_param(params)?;
     let deep = params.get("deep").and_then(Value::as_bool).unwrap_or(false);
     let zoom = params.get("zoom").and_then(Value::as_f64).filter(|z| z.is_finite() && *z > 0.0).unwrap_or(doc.zoom).max(1e-6);
@@ -581,8 +581,8 @@ pub fn hit_test(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
     let d: &Document = &ds.doc;
     let p = doc.area().to_canvas(x, y);
     let leaf = doc.session().hit(d, ds.page, p, 2.0 / zoom);
-    let target = leaf.map(|l| kition_design_doc::geometry::select_target(d, l, &ds.selection, deep));
-    let handle = kition_design_engine::shape_handles::hit(d, &ds.selection, p, zoom).map(|(id, h)| {
+    let target = leaf.map(|l| kition_mockup_doc::geometry::select_target(d, l, &ds.selection, deep));
+    let handle = kition_mockup_engine::shape_handles::hit(d, &ds.selection, p, zoom).map(|(id, h)| {
         let mut v = serde_json::to_value(h).unwrap_or(Value::Null);
         v["id"] = json!(id);
         v
@@ -604,10 +604,10 @@ pub fn hit_test(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
 /// `{ rows: [{ id, before, after, changed }], error: null }`, in the order the command numbers
 /// them (stacking order, bottom first), or `{ rows: [], error: "invalid regular expression: …" }`
 /// while the settings cannot run (the dialog shows why). `ids` default to the selection.
-pub fn rename_preview(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
+pub fn rename_preview(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
     let d: &Document = &doc.ds()?.doc;
     let ids: Vec<NodeId> = targets(doc, params)?.into_iter().filter(|i| d.node(*i).is_some()).take(MAX_LISTED).collect();
-    let rename = kition_design_engine::rename::BatchRename::new(
+    let rename = kition_mockup_engine::rename::BatchRename::new(
         str_param(params, "find"),
         params.get("regex").and_then(Value::as_bool).unwrap_or(false),
         str_param(params, "replace").unwrap_or(""),
@@ -642,13 +642,13 @@ pub fn rename_preview(doc: &DesignDocument, params: &Value) -> Result<Value, Str
 ///   cells:   [{ id, column, row, columnSpan, rowSpan, rect: [x0, y0, x1, y1] }],  // rect in frame space
 ///   unit }                                   // [a, b, c, d, e, f]: frame space → document pixels (x' = a·x + c·y + e, y' = b·x + d·y + f)
 /// ```
-pub fn grid_geometry(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
+pub fn grid_geometry(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
     let id = target(doc, params)?;
     let d: &Document = &doc.ds()?.doc;
     if d.node(id).is_none() {
         return Err(format!("not-found: no layer {id}"));
     }
-    let Some(g) = kition_design_layout::grid_geometry(d, id) else { return Ok(Value::Null) };
+    let Some(g) = kition_mockup_layout::grid_geometry(d, id) else { return Ok(Value::Null) };
     let tracks = |t: &[(f64, f64)]| -> Vec<Value> { t.iter().map(|(a, b)| json!({ "start": a, "end": b, "size": b - a })).collect() };
     let cells: Vec<Value> = g
         .cells
@@ -678,12 +678,12 @@ pub fn grid_geometry(doc: &DesignDocument, params: &Value) -> Result<Value, Stri
 /// (null: the gaps differ, "Mixed"), tracks: [{ ids, rect: { x, y, width, height } }], gaps:
 /// [number] }` (tracks in document pixels, left to right or top to bottom). Set a spacing with
 /// `arrange.spacing`.
-pub fn spacing_info(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
+pub fn spacing_info(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
     let ids = targets(doc, params)?;
     let d: &Document = &doc.ds()?.doc;
     let area = doc.area();
-    let s = kition_design_engine::selection_spacing::selection_spacing(d, &ids);
-    let axis = |a: Option<&kition_design_engine::selection_spacing::Axis>| -> Value {
+    let s = kition_mockup_engine::selection_spacing::selection_spacing(d, &ids);
+    let axis = |a: Option<&kition_mockup_engine::selection_spacing::Axis>| -> Value {
         let Some(a) = a else { return Value::Null };
         let tracks: Vec<Value> = a.tracks.iter().map(|t| json!({ "ids": t.ids, "rect": area.rect_json(t.bounds) })).collect();
         let gaps: Vec<f64> = a.tracks.windows(2).filter_map(|p| p.first().zip(p.get(1)).map(|(x, y)| a.gap(x, y))).collect();
@@ -699,13 +699,13 @@ pub fn spacing_info(doc: &DesignDocument, params: &Value) -> Result<Value, Strin
 /// links }`, `owner` the main component or set holding the links (an instance reads its main's;
 /// null: nothing links), `links` its `CodeLink`s as `node_json` gives them (camelCase:
 /// `{ language, component, source, props, … }`).
-pub fn code_links(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
+pub fn code_links(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
     let id = target(doc, params)?;
     let d: &Document = &doc.ds()?.doc;
     if d.node(id).is_none() {
         return Err(format!("not-found: no layer {id}"));
     }
-    let owner = kition_design_engine::code_connect::owner(d, id);
+    let owner = kition_mockup_engine::code_connect::owner(d, id);
     let links = owner.and_then(|o| d.node(o)).map(|n| serde_json::to_value(&n.code_links).unwrap_or(Value::Null)).unwrap_or_else(|| json!([]));
     Ok(json!({ "id": id, "owner": owner, "links": links }))
 }
@@ -715,23 +715,23 @@ pub fn code_links(doc: &DesignDocument, params: &Value) -> Result<Value, String>
 /// or null, hidden }] }` (`annotation.list`'s rows with the annotated layer's bounds in document
 /// pixels; `hidden` true for a layer hidden itself or inside a hidden one). `page` defaults to
 /// the current page (other pages' bounds are their own page space).
-pub fn callouts(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
+pub fn callouts(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
     let ds = doc.ds()?;
     let d: &Document = &ds.doc;
     let page = match params.get("page") {
         None | Some(Value::Null) => ds.page,
         Some(v) => {
-            kition_design_engine::params::id_of(v).filter(|p| d.pages.contains(p)).ok_or_else(|| format!("invalid-params: {v} is not a page"))?
+            kition_mockup_engine::params::id_of(v).filter(|p| d.pages.contains(p)).ok_or_else(|| format!("invalid-params: {v} is not a page"))?
         }
     };
     let area = doc.area_on(Some(page));
     let mut out = Vec::new();
-    for id in kition_design_engine::annotations::on_page(d, page) {
+    for id in kition_mockup_engine::annotations::on_page(d, page) {
         let Some(n) = d.node(id) else { continue };
         let visible = n.visible && d.ancestors(id).iter().all(|a| d.node(*a).is_none_or(|x| x.visible));
         let place = d.world_bounds(id).map(|b| area.rect_json(b));
         for (index, a) in n.annotations.iter().enumerate() {
-            let mut v = kition_design_engine::annotations::annotation_json(d, id, index, a);
+            let mut v = kition_mockup_engine::annotations::annotation_json(d, id, index, a);
             // The layer's area on the page (read only; left out when it has none).
             if let Some(place) = &place {
                 v["area"] = place.clone();
@@ -755,13 +755,13 @@ pub fn callouts(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
 /// - `changeTo`: the variants of the layer's component set (the layer's owning component, or an
 ///   instance's main), or that lone component; empty outside components.
 /// - `scrollTo`: the layers inside the layer's top-level frame (but the layer itself).
-pub fn destinations(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
+pub fn destinations(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
     let ds = doc.ds()?;
     let d: &Document = &ds.doc;
     let kind = str_param(params, "kind").unwrap_or("navigate");
     let node = match params.get("id") {
         None | Some(Value::Null) => ds.selection.first().copied(),
-        Some(v) => Some(kition_design_engine::params::id_of(v).ok_or_else(|| format!("invalid-params: `id` {v} is not a layer id"))?),
+        Some(v) => Some(kition_mockup_engine::params::id_of(v).ok_or_else(|| format!("invalid-params: `id` {v} is not a layer id"))?),
     };
     let ids: Vec<NodeId> = match kind {
         "navigate" => {
@@ -772,11 +772,11 @@ pub fn destinations(doc: &DesignDocument, params: &Value) -> Result<Value, Strin
         "overlay" | "openOverlay" | "swapOverlay" => d.top_frames(ds.page),
         "changeTo" => {
             let node = node.ok_or("invalid-params: `id` is required for changeTo")?;
-            let comp = kition_design_engine::components::owning_component(d, node).or_else(|| match d.node(node).map(|n| &n.kind) {
+            let comp = kition_mockup_engine::components::owning_component(d, node).or_else(|| match d.node(node).map(|n| &n.kind) {
                 Some(NodeKind::Instance { component, .. }) => Some(*component),
                 _ => None,
             });
-            let set = comp.and_then(|c| kition_design_engine::components::variant_set(d, c));
+            let set = comp.and_then(|c| kition_mockup_engine::components::variant_set(d, c));
             match set.and_then(|s| d.node(s)) {
                 Some(s) => s.children.clone(),
                 None => comp.into_iter().collect(),
@@ -806,8 +806,8 @@ pub fn destinations(doc: &DesignDocument, params: &Value) -> Result<Value, Strin
 ///   kind: "color"|"number"|"string"|"boolean" or null,
 ///   expr: the expression JSON a prototype action stores (`proto.action.*`'s `expr`/`condition`), or null }
 /// ```
-pub fn parse_expression(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
-    use kition_design_doc::proto::Expr;
+pub fn parse_expression(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
+    use kition_mockup_doc::proto::Expr;
     let text = str_param(params, "text").ok_or("invalid-params: `text` is required")?;
     let vars = &doc.ds()?.doc.variables;
     let expect = str_param(params, "expect").unwrap_or("any");
@@ -840,7 +840,7 @@ pub fn parse_expression(doc: &DesignDocument, params: &Value) -> Result<Value, S
     }))
 }
 
-/// The Design editor's list extras.
+/// The Mockup editor's list extras.
 #[cfg(target_arch = "wasm32")]
 mod web {
     use kition_kit::wasm_bindgen::prelude::*;
@@ -851,7 +851,7 @@ mod web {
         JsError::new(&message)
     }
 
-    #[wasm_bindgen(js_class = "DesignDocument", wasm_bindgen = kition_kit::wasm_bindgen)]
+    #[wasm_bindgen(js_class = "MockupDocument", wasm_bindgen = kition_kit::wasm_bindgen)]
     impl WebDocument {
         /// The compare view's picture of a ready-for-dev layer as PNG bytes; `params` is a JSON
         /// object `{ id, version?, side: "before" or "after", maxSide? }` (see `lists/dev.rs`).

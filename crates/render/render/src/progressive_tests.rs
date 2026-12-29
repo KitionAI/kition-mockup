@@ -2,8 +2,8 @@
 //! at the end point (layer and background blur), matching a uniform blur where the ramp is flat;
 //! levels, degenerate lines, bands and hostile values.
 
-use kition_design_color::{Color, Paint};
-use kition_design_doc::{Blur, BlurType, Document, Effect, EffectKind, NodeId, NodeKind};
+use kition_mockup_color::{Color, Paint};
+use kition_mockup_doc::{Blur, BlurType, Document, Effect, EffectKind, NodeId, NodeKind};
 
 use super::*;
 

@@ -1,5 +1,5 @@
 use super::*;
-use kition_design_color::{Color, Paint};
+use kition_mockup_color::{Color, Paint};
 
 fn nested(depth: usize) -> (Document, NodeId, NodeId) {
     let mut doc = Document::new("export depth");
@@ -55,6 +55,6 @@ fn export_depth_ignores_hidden_subtrees_and_checks_masks_and_raster_fallbacks() 
     assert!(matches!(try_export_svg(&doc, &[root], &SvgOptions::default()), Err(SvgError::Depth(_))));
     doc.get_mut(inner).unwrap().is_mask = false;
     doc.get_mut(root).unwrap().effects =
-        vec![kition_design_doc::Effect { kind: EffectKind::LayerBlur(kition_design_doc::Blur::uniform(1.0)), visible: true }];
+        vec![kition_mockup_doc::Effect { kind: EffectKind::LayerBlur(kition_mockup_doc::Blur::uniform(1.0)), visible: true }];
     assert!(matches!(try_export_svg(&doc, &[root], &SvgOptions::default()), Err(SvgError::Depth(_))));
 }

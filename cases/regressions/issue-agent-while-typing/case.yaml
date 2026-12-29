@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-agent-while-typing
-feature: design.collab.live
+feature: mockup.collab.live
 intent: >-
   An agent changes or undoes something, or the host puts a version back, while the person types in a
   text: that is a step of its own, what was typed so far is one of the person's, the others and the
@@ -15,8 +15,8 @@ source:
   license: owned
 input: []
 steps:
-  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: an_agent }
-  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: a_version_put_back_while_a_text_is_typed_is_its_own_step }
+  - cargo-test: { package: kition-mockup-kit, test: save_during_edit, filter: an_agent }
+  - cargo-test: { package: kition-mockup-kit, test: save_during_edit, filter: a_version_put_back_while_a_text_is_typed_is_its_own_step }
 expected:
   - { actual: exit, compare: exit, value: 0 }
 since: "2026-12-26"

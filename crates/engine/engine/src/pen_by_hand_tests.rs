@@ -4,7 +4,7 @@
 //! a sharp point curves it, a click on another layer leaves edit mode while a drag from there is
 //! a marquee, and a click on a point near a short handle picks the point.
 
-use kition_design_doc::{NodeId, NodeKind};
+use kition_mockup_doc::{NodeId, NodeKind};
 use serde_json::json;
 
 use crate::Session;
@@ -187,7 +187,7 @@ fn a_bend_click_on_a_sharp_point_curves_it() {
     click(&mut s, 100.0, 0.0);
     let net = crate::vectoredit::network(s.doc().unwrap(), id).unwrap().clone();
     let w = s.doc().unwrap().world_transform(id);
-    let v = net.vertices.iter().position(|p| (w * p.point() - kition_design_geom::Point::new(100.0, 0.0)).hypot() < 1e-6).unwrap();
+    let v = net.vertices.iter().position(|p| (w * p.point() - kition_mockup_geom::Point::new(100.0, 0.0)).hypot() < 1e-6).unwrap();
     assert!(net.incident(v).iter().all(|(sg, st)| net.handle(*sg, *st).is_some_and(|h| h != (0.0, 0.0))), "the corner got handles");
     assert_eq!(s.undo_depth().0, undo_depth + 1, "one undo step");
     // Another click sharpens it again.
@@ -228,8 +228,8 @@ fn a_click_on_a_point_beside_a_short_handle_picks_the_point() {
     let doc = s.doc().unwrap().clone();
     let ve = s.ds().unwrap().vector_edit.clone().unwrap();
     let w = doc.world_transform(id);
-    let p0 = w * kition_design_geom::Point::new(0.0, 0.0);
+    let p0 = w * kition_mockup_geom::Point::new(0.0, 0.0);
     assert_eq!(crate::vectoredit::hit(&doc, &ve, p0, 6.0), Some(VHit::Vertex { index: 0 }), "on the point: the point");
-    let end = w * kition_design_geom::Point::new(3.0, 0.0);
+    let end = w * kition_mockup_geom::Point::new(3.0, 0.0);
     assert_eq!(crate::vectoredit::hit(&doc, &ve, end, 6.0), Some(VHit::Handle { seg: 0, start: true }), "on the handle's end: the handle");
 }

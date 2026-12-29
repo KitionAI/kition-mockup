@@ -10,7 +10,7 @@
 
 use std::collections::BTreeMap;
 
-use kition_design_doc::{Collection, Comment, LibraryLink, Message, Node, NodeId, Style, Variable};
+use kition_mockup_doc::{Collection, Comment, LibraryLink, Message, Node, NodeId, Style, Variable};
 use serde_json::{Map, Value, json};
 
 use crate::{KdmResult, kdm_err};
@@ -121,7 +121,7 @@ pub fn node_fields(n: &Node, snapshot: Option<&Value>) -> KdmResult<Fields> {
             map.remove(key);
         }
         // A text's characters, styles and paragraphs are its `text` field.
-        if matches!(n.kind, kition_design_doc::NodeKind::Text(_)) {
+        if matches!(n.kind, kition_mockup_doc::NodeKind::Text(_)) {
             for key in crate::text::TEXT_KEYS {
                 k.remove(*key);
             }
@@ -166,8 +166,8 @@ pub fn changed_fields(a: &Node, b: &Node) -> KdmResult<Vec<&'static str>> {
     let (fa, fb) = (node_fields(a, None)?, node_fields(b, None)?);
     let mut out: Vec<&'static str> = fa.iter().zip(fb.iter()).filter(|(x, y)| x != y).map(|(x, _)| x.0).collect();
     let differ = match (&a.kind, &b.kind) {
-        (kition_design_doc::NodeKind::Text(x), kition_design_doc::NodeKind::Text(y)) => !crate::text::same_field(x, y),
-        (kition_design_doc::NodeKind::Text(_), _) | (_, kition_design_doc::NodeKind::Text(_)) => true,
+        (kition_mockup_doc::NodeKind::Text(x), kition_mockup_doc::NodeKind::Text(y)) => !crate::text::same_field(x, y),
+        (kition_mockup_doc::NodeKind::Text(_), _) | (_, kition_mockup_doc::NodeKind::Text(_)) => true,
         _ => false,
     };
     if differ {
@@ -252,7 +252,7 @@ pub fn node_from_lenient(
     let kind = registers.get("kind").cloned().unwrap_or(Value::Null);
     kept.insert("kind", kind);
     if node_from(key, &kept, parent, Vec::new()).is_err() {
-        kept.insert("kind", serde_json::to_value(kition_design_doc::NodeKind::Frame).map_err(kdm_err)?);
+        kept.insert("kind", serde_json::to_value(kition_mockup_doc::NodeKind::Frame).map_err(kdm_err)?);
         dropped.push("kind");
     }
     for register in NODE_REGISTERS.iter().chain(&ITEM_FIELDS).copied().filter(|r| *r != "kind") {

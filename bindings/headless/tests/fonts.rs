@@ -1,4 +1,4 @@
-//! `kition-design` holds no font the kit brings but Inter, which every text can be drawn with before the
+//! `kition-mockup` holds no font the kit brings but Inter, which every text can be drawn with before the
 //! file of its own font came: the others are files the kit's lock lists, beside the executable or in the
 //! machine's folder for all kits (`cjk_text.rs` draws with them).
 //!
@@ -9,7 +9,7 @@ use std::path::Path;
 
 #[test]
 fn the_executable_holds_inter_and_no_other_font() {
-    let program = std::fs::read(env!("CARGO_BIN_EXE_kition-design")).unwrap();
+    let program = std::fs::read(env!("CARGO_BIN_EXE_kition-mockup")).unwrap();
     let files = kition_resources::RepositoryFiles::of(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")).unwrap();
     for path in files.paths() {
         let font = files.read(path).unwrap();

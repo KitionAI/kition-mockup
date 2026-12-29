@@ -1,4 +1,4 @@
-//! Local libraries (the data model is in [`kition_design_doc::library`]).
+//! Local libraries (the data model is in [`kition_mockup_doc::library`]).
 //!
 //! - **Publish** ([`publish`]): the chosen components, component sets, styles and variable
 //!   collections, and every asset, style and variable they use, are copied into a snapshot. Each
@@ -17,8 +17,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use kition_design_doc::proto::Action;
-use kition_design_doc::*;
+use kition_mockup_doc::proto::Action;
+use kition_mockup_doc::*;
 use serde_json::Value;
 
 use crate::components::inside_instance;
@@ -292,7 +292,7 @@ fn same_asset(a: &Document, b: &Document, root: NodeId) -> bool {
 /// A new, unique library id.
 fn new_library_id(doc: &Document, seed: u64) -> String {
     let now = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    let h = kition_design_format::image_hash(format!("{}|{now}|{seed}|{}", doc.name, doc.node_count()).as_bytes());
+    let h = kition_mockup_format::image_hash(format!("{}|{now}|{seed}|{}", doc.name, doc.node_count()).as_bytes());
     h.get(..16).map(str::to_string).unwrap_or(h)
 }
 
@@ -532,9 +532,9 @@ impl Lent {
 /// Longest lent library path kept (chars).
 const MAX_LENT_PATH: usize = 1024;
 
-/// `raw` as a library path a document may store when its library files are lent: a `.kdesign` file
-/// named relative to the document's folder (`Design System.kdesign`, `../libraries/Icons.kdesign`) or
-/// from the workspace root (`/libraries/Icons.kdesign`), `/`-separated, with `.` steps folded away and
+/// `raw` as a library path a document may store when its library files are lent: a `.kmockup` file
+/// named relative to the document's folder (`Design System.kmockup`, `../libraries/Icons.kmockup`) or
+/// from the workspace root (`/libraries/Icons.kmockup`), `/`-separated, with `.` steps folded away and
 /// `..` kept only at the start (the host refuses what climbs above its root). Never an absolute
 /// path of a computer, a drive, a network share or a URL: the document stays portable.
 pub fn lent_path(raw: &str) -> std::result::Result<String, String> {
@@ -548,10 +548,10 @@ pub fn lent_path(raw: &str) -> std::result::Result<String, String> {
     }
     if path.contains('\\') || path.contains(':') || path.starts_with("//") || path.chars().any(char::is_control) {
         return refuse(
-            "a library file is named by its place in the workspace (a path like ../libraries/Icons.kdesign), not a computer path or a link",
+            "a library file is named by its place in the workspace (a path like ../libraries/Icons.kmockup), not a computer path or a link",
         );
     }
-    if !kition_design_docpath::is_local(path) {
+    if !kition_mockup_docpath::is_local(path) {
         return refuse("a library is opened only from the workspace");
     }
     let rooted = path.starts_with('/');
@@ -566,8 +566,8 @@ pub fn lent_path(raw: &str) -> std::result::Result<String, String> {
             part => parts.push(part),
         }
     }
-    if !parts.last().is_some_and(|name| name.to_ascii_lowercase().ends_with(".kdesign") && name.len() > ".kdesign".len()) {
-        return refuse("a library is a .kdesign file");
+    if !parts.last().is_some_and(|name| name.to_ascii_lowercase().ends_with(".kmockup") && name.len() > ".kmockup".len()) {
+        return refuse("a library is a .kmockup file");
     }
     Ok(format!("{}{}", if rooted { "/" } else { "" }, parts.join("/")))
 }
@@ -612,7 +612,7 @@ impl Cache {
         }
         // The path comes from a document: a network share would be contacted (and on Windows get
         // the opener's credentials) by the stat below.
-        if !kition_design_docpath::is_local(path) {
+        if !kition_mockup_docpath::is_local(path) {
             return Err(EngineError::Other(format!("{path}: a library is opened only from this computer")));
         }
         let stamp = stat(path);
@@ -695,13 +695,13 @@ pub const MAX_LENT_UNPACKED: u64 = 512 * 1024 * 1024;
 /// The library in the bytes of a lent file `path` (untrusted: unpacking at most
 /// [`MAX_LENT_UNPACKED`]).
 fn read_bytes(path: &str, bytes: &[u8]) -> std::result::Result<PublishedLibrary, String> {
-    library_of_file(path, kition_design_format::read_library_within(std::io::Cursor::new(bytes), MAX_LENT_UNPACKED))
+    library_of_file(path, kition_mockup_format::read_library_within(std::io::Cursor::new(bytes), MAX_LENT_UNPACKED))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 fn read_file(path: &str) -> std::result::Result<PublishedLibrary, String> {
     let f = crate::file_access::open(path).map_err(|e| e.to_string())?;
-    library_of_file(path, kition_design_format::read_library(std::io::BufReader::new(f)))
+    library_of_file(path, kition_mockup_format::read_library(std::io::BufReader::new(f)))
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -958,10 +958,10 @@ fn localize(n: &mut Node, src: &Document, map: &BTreeMap<NodeId, NodeId>, styles
         n.bound = std::mem::take(&mut n.bound).into_iter().filter_map(|(f, v)| vars.variables.get(&v).map(|l| (f, l.clone()))).collect();
         n.var_modes = std::mem::take(&mut n.var_modes).into_iter().filter_map(|(c, m)| vars.collections.get(&c).map(|l| (l.clone(), m))).collect();
     }
-    n.plugin_data.remove("kition-design.thumbnail");
+    n.plugin_data.remove("kition-mockup.thumbnail");
     for it in &mut n.interactions {
         // Variable actions stay with the library's file.
-        kition_design_doc::proto::retain_deep(&mut it.actions, &mut |a| {
+        kition_mockup_doc::proto::retain_deep(&mut it.actions, &mut |a| {
             !matches!(a, Action::SetVariable { .. } | Action::SetVariableMode { .. } | Action::Conditional { .. })
                 && a.dest().is_none_or(|d| map.contains_key(&d))
         });
@@ -1229,7 +1229,7 @@ pub fn prune(doc: &mut Document, library: &str) -> Result<()> {
     }
     // Collections the remaining variables are in, or layers (and their prototype actions) choose a
     // mode of.
-    let action_modes = doc.nodes().flat_map(|n| &n.interactions).flat_map(|it| kition_design_doc::proto::walk(&it.actions)).filter_map(|a| match a {
+    let action_modes = doc.nodes().flat_map(|n| &n.interactions).flat_map(|it| kition_mockup_doc::proto::walk(&it.actions)).filter_map(|a| match a {
         Action::SetVariableMode { collection, .. } => Some(collection),
         _ => None,
     });

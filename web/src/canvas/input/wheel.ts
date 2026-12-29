@@ -6,7 +6,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import type { KitCanvasHandle } from '@kition/base/editor'
-import type { DesignKit } from '../../kit/context'
+import type { MockupKit } from '../../kit/context'
 
 /** How much one notch of a mouse wheel zooms (with Cmd, or Ctrl off the Mac). */
 export const WHEEL_NOTCH_ZOOM = 1.2
@@ -47,8 +47,8 @@ export function zoomAt(handle: KitCanvasHandle, surface: Element, factor: number
  * -1000, -1000): the view moves by as much in the same frame, and what is on the canvas stays where
  * it was. Another page or another document is a new view of its own.
  */
-export function useAreaOriginKept(designKit: DesignKit) {
-  const { inspect, doc, canvas } = designKit
+export function useAreaOriginKept(mockupKit: MockupKit) {
+  const { inspect, doc, canvas } = mockupKit
   const last = useRef<{ doc: unknown; page: number; x: number; y: number } | null>(null)
   const { x, y } = inspect.area
   const page = inspect.page
@@ -76,9 +76,9 @@ function surfaceOf(target: EventTarget | null): Element | null {
  * kit-editor's canvas): a mouse wheel's notch with Cmd zooms by {@link WHEEL_NOTCH_ZOOM}; a third
  * click while editing text selects the paragraph under it (`text.edit.selectLine`).
  */
-export function useCanvasInput(root: RefObject<HTMLElement | null>, designKit: DesignKit, mac: boolean) {
-  const latest = useRef(designKit)
-  latest.current = designKit
+export function useCanvasInput(root: RefObject<HTMLElement | null>, mockupKit: MockupKit, mac: boolean) {
+  const latest = useRef(mockupKit)
+  latest.current = mockupKit
   useEffect(() => {
     const element = root.current
     if (!element) return undefined

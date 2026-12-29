@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use crate::params::id_of;
 use crate::{EngineError, Session};
-use kition_design_doc::{NodeId, NodeKind, Sizing};
+use kition_mockup_doc::{NodeId, NodeKind, Sizing};
 
 fn id(v: Value) -> NodeId {
     id_of(&v["id"]).unwrap()

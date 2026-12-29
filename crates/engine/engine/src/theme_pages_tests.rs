@@ -3,8 +3,8 @@
 //! it was added from. A session without an interface (CLI, MCP, exports) has no theme and keeps the
 //! light default. Text drawn with the Text tool is white on a dark page and black on a light one.
 
-use kition_design_color::{Color, Paint};
-use kition_design_doc::{NodeId, NodeKind};
+use kition_mockup_color::{Color, Paint};
+use kition_mockup_doc::{NodeId, NodeKind};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -107,9 +107,9 @@ fn an_added_page_takes_the_current_pages_colour() {
 
 #[test]
 fn added_page_colours_survive_save_and_reopen() {
-    let dir = std::env::temp_dir().join(format!("kition-design-added-pages-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("kition-mockup-added-pages-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("pages.kdesign");
+    let path = dir.join("pages.kmockup");
     let mut s = Session::new();
     ex(&mut s, "page.setBackground", json!({"color": {"rgb": "#336699"}}));
     ex(&mut s, "page.add", json!({}));
@@ -150,9 +150,9 @@ fn the_file_the_app_opened_with_takes_the_theme_once_it_is_known() {
 
 #[test]
 fn opened_files_keep_their_page_colour() {
-    let dir = std::env::temp_dir().join(format!("kition-design-theme-pages-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("kition-mockup-theme-pages-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("light.kdesign");
+    let path = dir.join("light.kmockup");
     let mut s = Session::new();
     ex(&mut s, "file.saveAs", json!({"path": path.to_string_lossy()}));
     let mut s = Session::empty();

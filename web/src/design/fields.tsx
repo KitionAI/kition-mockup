@@ -4,7 +4,7 @@
  * detach button), the add-limit slot, and the full-width "wide" row.
  */
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { ChevronDownIcon, PlusIcon, VariableIcon, type IconComponent } from '@kition/tessera/icons/react'
 import { Button, ContextMenu, IconButton, NumberField, type NumberFieldProps } from '@kition/tessera/ui'
 import { dispatchUiRequests } from '../kit/requests'
@@ -13,14 +13,14 @@ import { common, type NodeJson } from './model'
 import { menuReturn } from '../kit/focus'
 
 /** The width of one field column (`col_width`), from the panel's width. */
-export const COL = 'var(--design-col)'
+export const COL = 'var(--mockup-col)'
 /** Both columns and the gap between them (`col * 2 + 8`). */
-export const COL2 = 'calc(var(--design-col) * 2 + 8px)'
+export const COL2 = 'calc(var(--mockup-col) * 2 + 8px)'
 
 /** Sublabels over the two columns (`sublabels`). */
 export function Sub({ a, b }: { a: string; b?: string | null }) {
   return (
-    <div className="design-sublabels">
+    <div className="mockup-sublabels">
       <span style={b ? { width: COL, flex: 'none' } : undefined} data-tip={a.length > 14 ? a : undefined}>
         {a}
       </span>
@@ -32,7 +32,7 @@ export function Sub({ a, b }: { a: string; b?: string | null }) {
 /** A panel row (`row(h)`): content inset 16, items 8 apart, centred. */
 export function Line({ children, h = 32, style, testId }: { children: ReactNode; h?: number; style?: CSSProperties; testId?: string }) {
   return (
-    <div className="design-row design-d-row" style={{ height: h, minHeight: h, ...style }} data-testid={testId}>
+    <div className="mockup-row mockup-d-row" style={{ height: h, minHeight: h, ...style }} data-testid={testId}>
       {children}
     </div>
   )
@@ -64,7 +64,7 @@ export type BindableProps = Omit<NumberFieldProps, 'addon' | 'bound'> & {
  * chip with the variable's name and a detach button.
  */
 export function BindableField({ ids, nodes, field, kind = 'number', ...props }: BindableProps) {
-  const { run, t } = useDesignKit()
+  const { run, t } = useMockupKit()
   const variables = useVariables()
   const bound = common(nodes, (n) => n.boundVariables?.[field] ?? null)
   const name = bound ? (variables.find((v) => v.id === bound)?.name ?? bound) : null
@@ -97,7 +97,7 @@ export function openVariables(ids: readonly number[], field: string, kind: strin
 /** A quiet button the size of a field ("+ Max W"), offering to add what is missing. */
 export function AddSlot({ label, tip, onClick, testId }: { label: string; tip: string; onClick: () => void; testId?: string }) {
   return (
-    <Button size="2xs" variant="ghost" className="design-d-add-slot" style={{ width: COL }} data-tip={tip} aria-label={tip} onClick={onClick} data-testid={testId}>
+    <Button size="2xs" variant="ghost" className="mockup-d-add-slot" style={{ width: COL }} data-tip={tip} aria-label={tip} onClick={onClick} data-testid={testId}>
       <PlusIcon size={10} />
       <span>{label}</span>
     </Button>
@@ -107,7 +107,7 @@ export function AddSlot({ label, tip, onClick, testId }: { label: string; tip: s
 /** A full-width outlined button in a 40 tall row (`wide_button`). */
 export function WideButton({ label, onClick, testId, disabled }: { label: string; onClick: () => void; testId?: string; disabled?: boolean }) {
   return (
-    <div className="design-row" style={{ height: 40 }}>
+    <div className="mockup-row" style={{ height: 40 }}>
       <Button size="2xs" style={{ width: '100%' }} onClick={onClick} data-testid={testId} disabled={disabled}>
         {label}
       </Button>
@@ -121,14 +121,14 @@ export function WideButton({ label, onClick, testId, disabled }: { label: string
  */
 export function ActionField({ label, icon: Glyph, width, onClick, testId }: { label: string; icon?: IconComponent; width: CSSProperties['width']; onClick: () => void; testId?: string }) {
   return (
-    <Button size="2xs" className="design-dropdown" style={{ width }} onClick={onClick} data-testid={testId}>
+    <Button size="2xs" className="mockup-dropdown" style={{ width }} onClick={onClick} data-testid={testId}>
       {Glyph ? (
-        <span className="design-dropdown-lead">
+        <span className="mockup-dropdown-lead">
           <Glyph size={14} />
         </span>
       ) : null}
-      <span className="design-dropdown-label">{label}</span>
-      <ChevronDownIcon size={12} className="design-chevron" />
+      <span className="mockup-dropdown-label">{label}</span>
+      <ChevronDownIcon size={12} className="mockup-chevron" />
     </Button>
   )
 }
@@ -150,5 +150,5 @@ export function useMenu() {
 
 /** A heading row inside a light menu (frame preset categories, component pages). */
 export function menuHeading(text: string): MenuEntry {
-  return { type: 'custom', render: () => <div className="design-d-menu-heading">{text}</div> }
+  return { type: 'custom', render: () => <div className="mockup-d-menu-heading">{text}</div> }
 }

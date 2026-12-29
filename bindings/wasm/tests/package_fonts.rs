@@ -4,9 +4,9 @@
 //! fonts are the process's.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
-use kition_design_text::package;
 use kition_kit::KitDocument;
+use kition_mockup_kit::MockupDocument;
+use kition_mockup_text::package;
 use serde_json::{Value, json};
 
 const DROID: &str = "droid-sans-fallback/DroidSansFallbackFull.ttf";
@@ -20,7 +20,7 @@ trait FontsWanted {
     fn fonts_wanted(&self) -> Vec<String>;
 }
 
-impl FontsWanted for DesignDocument {
+impl FontsWanted for MockupDocument {
     fn fonts_wanted(&self) -> Vec<String> {
         font_files(self.package_resources())
     }
@@ -28,7 +28,7 @@ impl FontsWanted for DesignDocument {
 
 /// Those opening a file needs.
 fn fonts_to_open(name: &str, bytes: &[u8]) -> Vec<String> {
-    font_files(DesignDocument::package_resources_to_open(name, bytes))
+    font_files(MockupDocument::package_resources_to_open(name, bytes))
 }
 
 fn font_files(paths: Vec<String>) -> Vec<String> {
@@ -37,7 +37,7 @@ fn font_files(paths: Vec<String>) -> Vec<String> {
 
 /// Gives the engine a font file of the kit's package: whether it has something new.
 fn give_font(file: &str, bytes: Vec<u8>) -> bool {
-    DesignDocument::add_package_resource(&format!("{}/{file}", kition_kit::resources::FONTS), bytes)
+    MockupDocument::add_package_resource(&format!("{}/{file}", kition_kit::resources::FONTS), bytes)
 }
 
 /// A line centred on x = 100 by its width; its characters are references in the source.
@@ -54,7 +54,7 @@ fn give(file: &str) {
 }
 
 /// Runs a command as the page's worker does: the fonts it needs are read before it runs.
-fn run(doc: &mut DesignDocument, command: &str, params: Value) -> (Vec<String>, Value) {
+fn run(doc: &mut MockupDocument, command: &str, params: Value) -> (Vec<String>, Value) {
     let families = doc.command_fonts(command, &params);
     let files = doc.fonts_wanted();
     assert_eq!(families.len(), files.len(), "the command waits for each of them");
@@ -63,7 +63,7 @@ fn run(doc: &mut DesignDocument, command: &str, params: Value) -> (Vec<String>, 
 }
 
 /// The boxes the design stores for its layers, and the first page as drawn.
-fn stored_and_drawn(doc: &DesignDocument) -> (Vec<Value>, Vec<u8>) {
+fn stored_and_drawn(doc: &MockupDocument) -> (Vec<Value>, Vec<u8>) {
     let held = &doc.session().ds().unwrap().doc;
     let boxes = held.nodes().filter(|n| !n.is_page()).map(|n| json!([n.name, n.width, n.height, n.transform.as_coeffs()])).collect();
     (boxes, doc.thumbnail().unwrap())
@@ -71,13 +71,13 @@ fn stored_and_drawn(doc: &DesignDocument) -> (Vec<Value>, Vec<u8>) {
 
 #[test]
 fn a_design_asks_for_the_fonts_its_text_needs_before_it_measures_it() {
-    if read(DROID).is_none() || read(NANUM).is_none() || kition_design_text::INTER.is_none() {
+    if read(DROID).is_none() || read(NANUM).is_none() || kition_mockup_text::INTER.is_none() {
         eprintln!("skipped: no kition-resources checkout beside the repository, or built without it");
         return;
     }
     let none: [&str; 0] = [];
     let write = |texts: &[&str]| {
-        let mut doc = DesignDocument::create("Fonts.kdesign", 400, 300).unwrap();
+        let mut doc = MockupDocument::create("Fonts.kmockup", 400, 300).unwrap();
         let files: Vec<_> =
             texts.iter().enumerate().map(|(at, text)| run(&mut doc, "text.add", json!({ "text": text, "x": 20, "y": 20 + 40 * at })).0).collect();
         (doc, files)
@@ -91,7 +91,7 @@ fn a_design_asks_for_the_fonts_its_text_needs_before_it_measures_it() {
     assert!(!every_font.0.is_empty());
     assert!(every_font.0.iter().all(|layer| layer[1].is_number() && layer[2].is_number()), "each layer has a width and height");
     let file = every.save_file(None).unwrap();
-    let every_svg = stored_and_drawn(&DesignDocument::open("a.svg", SVG).unwrap());
+    let every_svg = stored_and_drawn(&MockupDocument::open("a.svg", SVG).unwrap());
 
     // Latin text needs none of them; Chinese brings its file and no other, before it is measured.
     package::fonts_from_package();
@@ -102,9 +102,9 @@ fn a_design_asks_for_the_fonts_its_text_needs_before_it_measures_it() {
     // A design with Chinese text names the file once it is open, before it is drawn; a picture and
     // the design's own file need nothing to be read.
     package::fonts_from_package();
-    assert_eq!(fonts_to_open("a.kdesign", &file), none);
+    assert_eq!(fonts_to_open("a.kmockup", &file), none);
     assert_eq!(fonts_to_open("a.png", CHINESE.as_bytes()), none);
-    let opened = DesignDocument::open("a.kdesign", &file).unwrap();
+    let opened = MockupDocument::open("a.kmockup", &file).unwrap();
     assert_eq!(opened.fonts_wanted(), [DROID]);
     let without = stored_and_drawn(&opened);
     assert_eq!(without.0, every_font.0, "the boxes are the file's");
@@ -116,7 +116,7 @@ fn a_design_asks_for_the_fonts_its_text_needs_before_it_measures_it() {
     package::fonts_from_package();
     assert_eq!(fonts_to_open("a.svg", SVG), [DROID]);
     give(DROID);
-    assert_eq!(stored_and_drawn(&DesignDocument::open("a.svg", SVG).unwrap()), every_svg);
+    assert_eq!(stored_and_drawn(&MockupDocument::open("a.svg", SVG).unwrap()), every_svg);
 
     // So is that of a file a command brings in, of a batch's steps and of a batch's own operations.
     let data = |bytes: &[u8]| base64::Engine::encode(&base64::engine::general_purpose::STANDARD, bytes);
@@ -132,7 +132,7 @@ fn a_design_asks_for_the_fonts_its_text_needs_before_it_measures_it() {
     ];
     for (command, params, files) in cases {
         package::fonts_from_package();
-        let doc = DesignDocument::create("Fonts.kdesign", 400, 300).unwrap();
+        let doc = MockupDocument::create("Fonts.kmockup", 400, 300).unwrap();
         let families: Vec<String> = doc.command_fonts(command, &params).into_iter().map(|font| font.font_family).collect();
         let of = |file: &&str| match *file {
             DROID => "Droid Sans Fallback",
@@ -145,7 +145,7 @@ fn a_design_asks_for_the_fonts_its_text_needs_before_it_measures_it() {
 
     // A family's preview asks for its file, and is drawn once it came.
     package::fonts_from_package();
-    let doc = DesignDocument::create("Fonts.kdesign", 400, 300).unwrap();
+    let doc = MockupDocument::create("Fonts.kmockup", 400, 300).unwrap();
     let family = json!({ "family": "NanumGothic" });
     assert!(doc.text_preview(&family).unwrap_err().contains("has not come yet"));
     assert_eq!(doc.fonts_wanted(), [NANUM]);
@@ -154,11 +154,11 @@ fn a_design_asks_for_the_fonts_its_text_needs_before_it_measures_it() {
 
     // Another person's text is looked through when it comes.
     package::fonts_from_package();
-    let mut mine = DesignDocument::open("a.kdesign", &file).unwrap();
+    let mut mine = MockupDocument::open("a.kmockup", &file).unwrap();
     assert_eq!(mine.fonts_wanted(), [DROID]);
     give(DROID);
     let version = mine.version().unwrap();
-    let mut theirs = DesignDocument::open("a.kdesign", &file).unwrap();
+    let mut theirs = MockupDocument::open("a.kmockup", &file).unwrap();
     theirs.execute("text.add", json!({ "text": KOREAN, "x": 20, "y": 120 })).unwrap();
     let change = theirs.export_changes(&version).unwrap();
     // Their engine asked for it: this one starts again with the Chinese font alone.

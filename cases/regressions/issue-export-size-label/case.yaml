@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-export-size-label
-feature: design.file.import-export
+feature: mockup.file.import-export
 intent: >-
   A layer's export setting shows and keeps the size chosen for it (512w, 512h, 2x). The panel read the
   size by a member the engine does not write, so every size showed as a height (1h for 1x) and 512h

@@ -4,7 +4,7 @@ use super::*;
 
 fn sample() -> Container {
     Container {
-        meta: Meta { kit: "kit.design".into(), kdm: 1, schema_version: 1, doc_id: "doc-1".into(), ..Default::default() },
+        meta: Meta { kit: "kit.mockup".into(), kdm: 1, schema_version: 1, doc_id: "doc-1".into(), ..Default::default() },
         content: b"content bytes".to_vec(),
         extra: vec![("later/thing.json".into(), b"{}".to_vec())],
     }
@@ -36,7 +36,7 @@ fn the_content_is_content_json_deflated_and_a_file_without_it_is_damaged() {
     assert_eq!(names, ["mimetype", "meta.json", "content.json", "later/thing.json"]);
     assert_eq!(zip.by_name("content.json").unwrap().compression(), zip::CompressionMethod::Deflated);
     let meta = serde_json::to_vec(
-        &serde_json::json!({ "format": FORMAT, "formatVersion": 1, "kit": "kit.design", "kdm": 1, "schemaVersion": 1, "docId": "d" }),
+        &serde_json::json!({ "format": FORMAT, "formatVersion": 1, "kit": "kit.mockup", "kdm": 1, "schemaVersion": 1, "docId": "d" }),
     )
     .unwrap();
     let old = zip_of(&[("mimetype", MIME.as_bytes(), false), ("meta.json", &meta, true), ("content.bin", b"s", false)]);
@@ -87,7 +87,7 @@ fn zip_of(entries: &[(&str, &[u8], bool)]) -> Vec<u8> {
 }
 
 fn meta_json() -> Vec<u8> {
-    serde_json::to_vec(&serde_json::json!({ "format": FORMAT, "formatVersion": 1, "kit": "kit.design", "kdm": 1, "schemaVersion": 2, "docId": "d" }))
+    serde_json::to_vec(&serde_json::json!({ "format": FORMAT, "formatVersion": 1, "kit": "kit.mockup", "kdm": 1, "schemaVersion": 2, "docId": "d" }))
         .unwrap()
 }
 
@@ -122,12 +122,12 @@ fn refuses_damaged_files() {
         assert!(bad(&zip_of(&[("mimetype", mime, false), ("meta.json", &meta, true), ("content.json", b"s", false), (name, b"x", false)])), "{name}");
     }
     let bomb = serde_json::to_vec(&serde_json::json!({
-        "format": FORMAT, "formatVersion": 1, "kit": "kit.design", "kdm": 1, "schemaVersion": 2, "docId": "d", "pad": " ".repeat(200_000)
+        "format": FORMAT, "formatVersion": 1, "kit": "kit.mockup", "kdm": 1, "schemaVersion": 2, "docId": "d", "pad": " ".repeat(200_000)
     }))
     .unwrap();
     assert!(bad(&zip_of(&[("mimetype", mime, false), ("meta.json", &bomb, true), ("content.json", b"s", false)])), "deflate bomb");
     let no_doc =
-        serde_json::to_vec(&serde_json::json!({ "format": FORMAT, "formatVersion": 1, "kit": "kit.design", "kdm": 1, "schemaVersion": 2 })).unwrap();
+        serde_json::to_vec(&serde_json::json!({ "format": FORMAT, "formatVersion": 1, "kit": "kit.mockup", "kdm": 1, "schemaVersion": 2 })).unwrap();
     assert!(bad(&zip_of(&[("mimetype", mime, false), ("meta.json", &no_doc, true), ("content.json", b"s", false)])), "meta.json without a docId");
     // Truncated archives never panic.
     let whole = write(&sample()).unwrap();
@@ -142,11 +142,11 @@ fn refuses_a_newer_format_with_its_version() {
     let newer = serde_json::to_vec(&serde_json::json!({ "format": FORMAT, "formatVersion": 9 })).unwrap();
     assert_eq!(
         read(&zip_of(&[("mimetype", mime, false), ("meta.json", &newer, true), ("content.json", b"s", false)])),
-        Err(ContainerError::TooNew { code: "newer-version", product: "Kition Design", version: 9 })
+        Err(ContainerError::TooNew { code: "newer-version", product: "Kition Mockup", version: 9 })
     );
 }
 
-/// The shared container keeps every committed `.kdesign` (conformance samples, examples, case
+/// The shared container keeps every committed `.kmockup` (conformance samples, examples, case
 /// inputs, the editor's sample and library files; written before the design read and wrote its
 /// file with `kition-container`) as it was: read and written back, each file has the same entries
 /// in the same order, each stored or deflated as before, with the same bytes inside. (The deflated
@@ -164,13 +164,13 @@ fn files_written_before_the_shared_container_keep_their_entries() {
             let path = entry.unwrap().path();
             if path.is_dir() {
                 folders.push(path);
-            } else if path.extension().is_some_and(|extension| extension == "kdesign") {
+            } else if path.extension().is_some_and(|extension| extension == "kmockup") {
                 files.push(path);
             }
         }
     }
     files.sort();
-    assert!(files.len() >= 30, "the committed .kdesign files are found: {}", files.len());
+    assert!(files.len() >= 30, "the committed .kmockup files are found: {}", files.len());
     let entries = |bytes: &[u8]| -> Vec<(String, zip::CompressionMethod, Vec<u8>)> {
         let mut zip = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
         (0..zip.len())

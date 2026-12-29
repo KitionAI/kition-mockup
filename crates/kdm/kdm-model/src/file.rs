@@ -1,4 +1,4 @@
-//! The KDM state inside a `.kdesign` file (`docs/features/kdm.md` section 3): the document's
+//! The KDM state inside a `.kmockup` file (`docs/features/kdm.md` section 3): the document's
 //! **content**, not its history (kition-sdk data model 7.3, rule M16b).
 //!
 //! | Entry | Content |
@@ -8,24 +8,24 @@
 //!
 //! No image bytes: an image is a reference to the host's asset (`Image.asset`,
 //! [`crate::asset`]), whose bytes the editor reads from the host; a package carries them beside these
-//! entries (`kition_design_format`). A file opens as the same document (same docId, same object ids)
+//! entries (`kition_mockup_format`). A file opens as the same document (same docId, same object ids)
 //! and is repaired once; a save writes the content again, the same bytes while the state is unchanged. The history lives in the
 //! host's history store (the live KDM state's `snapshot()`), never in the file.
 
 use std::sync::Arc;
 
-use kition_design_doc::Document;
 use kition_kit::kdm::{ActorId, KDM_VERSION, KdmError, KdmState, Origin, OriginKind, Version};
 use kition_kit::session::{KitError, MemoryBlobs};
+use kition_mockup_doc::Document;
 
-use crate::{DesignSession, KIT, Result, kit_err};
+use crate::{KIT, MockupSession, Result, kit_err};
 
 /// `meta.json`: what identifies the content, nothing else (no title, writer, time or counter);
 /// kition-sdk's `kition-container` (`KitModel` M26).
 pub use kition_container::{CONTENT, FORMAT_VERSION, META, Meta};
 
 /// `meta.json`'s `format`.
-pub const FORMAT: &str = "kition.design";
+pub const FORMAT: &str = "kition.mockup";
 
 /// What a document's file holds of its KDM state: a save of this version writes the same bytes.
 #[derive(Clone, Debug)]
@@ -83,7 +83,7 @@ fn read_entries(entries: &[(String, Vec<u8>)]) -> Result<(Meta, Vec<u8>)> {
         return Err(damaged(format!("meta.json is a {:?}, not a {FORMAT}", meta.format)));
     }
     if meta.format_version > FORMAT_VERSION {
-        return Err(KitError::new(format!("the file's content is from a newer Kition Design (format {}); please update", meta.format_version)));
+        return Err(KitError::new(format!("the file's content is from a newer Kition Mockup (format {}); please update", meta.format_version)));
     }
     let content = entry(CONTENT).ok_or_else(|| damaged("no content.json"))?.clone();
     Ok((meta, content))
@@ -107,16 +107,16 @@ fn load(meta: &Meta, content: &[u8], actor: ActorId) -> Result<KdmState> {
 /// images): the document the file holds, with its docId and object ids, on a new line of changes.
 /// Repaired once. Errs, opening nothing, when an entry is missing or the content does
 /// not load.
-pub fn open(entries: &[(String, Vec<u8>)], blobs: MemoryBlobs) -> Result<(DesignSession, FileBase)> {
+pub fn open(entries: &[(String, Vec<u8>)], blobs: MemoryBlobs) -> Result<(MockupSession, FileBase)> {
     let (meta, content) = read_entries(entries)?;
     // Checks the docId before the session is made.
     load(&meta, &content, ActorId::random())?;
-    let session = DesignSession::open(&content, &[], blobs)?;
+    let session = MockupSession::open(&content, &[], blobs)?;
     let base = FileBase { version: session.version(), doc_id: session.doc_id().to_string() };
     Ok((session, base))
 }
 
-/// The document a file's KDM state entries hold, as the engine reads it (`.kdesign` opening).
+/// The document a file's KDM state entries hold, as the engine reads it (`.kmockup` opening).
 pub fn read_content(entries: &[(String, Vec<u8>)], blobs: MemoryBlobs) -> Result<Document> {
     let (session, _) = open(entries, blobs)?;
     Ok((**session.document()).clone())
@@ -124,7 +124,7 @@ pub fn read_content(entries: &[(String, Vec<u8>)], blobs: MemoryBlobs) -> Result
 
 /// The KDM state entries `session` saves: its content (the same bytes for the same state), and what
 /// the file then holds.
-pub fn save(session: &DesignSession) -> Result<Saved> {
+pub fn save(session: &MockupSession) -> Result<Saved> {
     let kdm_state = session.kdm_state();
     let meta = meta_of(kdm_state);
     let doc_id = meta.doc_id.clone();
@@ -135,7 +135,7 @@ pub fn save(session: &DesignSession) -> Result<Saved> {
 /// `doc` as KDM content of a KDM state of its own (a published library's snapshot,
 /// `library/content.json`): its state, no history; its images are asset references.
 pub fn snapshot_content(doc: &Arc<Document>) -> Result<Vec<u8>> {
-    let session = DesignSession::create(doc, &Origin::system("create"))?;
+    let session = MockupSession::create(doc, &Origin::system("create"))?;
     session.kdm_state().content_snapshot().map_err(kit_err)
 }
 
@@ -144,14 +144,14 @@ pub fn snapshot_content(doc: &Arc<Document>) -> Result<Vec<u8>> {
 /// snapshot is `damaged`, as [`open`]'s is.
 pub fn read_snapshot_content(content: &[u8]) -> Result<Document> {
     KdmState::load_content(crate::schema()?, content, ActorId::random()).map_err(damaged)?;
-    let session = DesignSession::open(content, &[], MemoryBlobs::default()).map_err(damaged)?;
+    let session = MockupSession::open(content, &[], MemoryBlobs::default()).map_err(damaged)?;
     Ok((**session.document()).clone())
 }
 
 /// The KDM state entries of a document no session holds (a file written without the bridge): a new
 /// KDM state of `doc`, under a new docId.
 pub fn content_entries(doc: &Arc<Document>) -> Result<Entries> {
-    let session = DesignSession::create(doc, &Origin::system("create"))?;
+    let session = MockupSession::create(doc, &Origin::system("create"))?;
     Ok(save(&session)?.entries)
 }
 

@@ -1,16 +1,16 @@
 /**
  * Library files (team libraries from files; `bindings/wasm/src/libraries.rs`): a design names the
- * `.kdesign` files whose published libraries it uses by workspace paths relative to its own folder
+ * `.kmockup` files whose published libraries it uses by workspace paths relative to its own folder
  * (`query('library.files')`). The engine reads no files, so the editor reads each one with the
  * host (`host/read`) and lends the bytes to the engine (`lendLibrary`), and watches the file's
  * version (`host/stamp`): when it changes (someone published the library again and saved it), the
  * new bytes are lent and the Assets panel shows "Library updates available"; when it is gone, the
- * engine says so (`library.list` errors, `design.missing-component` in the check). Upstream re-reads
+ * engine says so (`library.list` errors, `mockup.missing-component` in the check). Upstream re-reads
  * library files the same way, on a timer while the Assets panel is open.
  */
 import { useEffect, useRef } from 'react'
-import type { DesignKit } from '../kit/context'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import type { MockupKit } from '../kit/context'
+import { useMockupKit, useQuery } from '../kit/hooks'
 
 type Files = { files: Array<{ id: string; name: string; path: string }> }
 
@@ -20,8 +20,8 @@ export const WATCH_MS = 2000
 const STUCK_MS = 15000
 
 /** The folder of the document the editor opened, in the workspace (`/`-separated, empty at the root). */
-export function documentFolder(designKit: DesignKit) {
-  const path = designKit.editor.host.init.document.path
+export function documentFolder(mockupKit: MockupKit) {
+  const path = mockupKit.editor.host.init.document.path
   return path.split('/').filter(Boolean).slice(0, -1).join('/')
 }
 
@@ -38,7 +38,7 @@ export function workspacePath(folder: string, path: string): string | null {
   return parts.length ? parts.join('/') : null
 }
 
-/** Workspace path `to` as a document in `folder` names it (`../libraries/Icons.kdesign`), as Film names its clips. */
+/** Workspace path `to` as a document in `folder` names it (`../libraries/Icons.kmockup`), as Film names its clips. */
 export function relativePath(folder: string, to: string) {
   const parts = (path: string) => path.replace(/\\/g, '/').split('/').filter(Boolean)
   const from = parts(folder)
@@ -52,9 +52,9 @@ export function relativePath(folder: string, to: string) {
  * Reads the library file the document names `path` with the host and lends it to the engine, unless
  * `known` says this version was lent already. Answers whether what the engine reads changed.
  */
-export async function lendLibraryFile(designKit: DesignKit, path: string, known?: Map<string, string>) {
-  const { host } = designKit.editor
-  const at = workspacePath(documentFolder(designKit), path)
+export async function lendLibraryFile(mockupKit: MockupKit, path: string, known?: Map<string, string>) {
+  const { host } = mockupKit.editor
+  const at = workspacePath(documentFolder(mockupKit), path)
   let version: string | null = null
   if (at) {
     try {
@@ -69,12 +69,12 @@ export async function lendLibraryFile(designKit: DesignKit, path: string, known?
   if (at && version !== null) {
     try {
       const { bytes } = await host.files.read(at)
-      changed = await designKit.invoke<boolean>('lendLibrary', path, new Uint8Array(bytes))
+      changed = await mockupKit.invoke<boolean>('lendLibrary', path, new Uint8Array(bytes))
     } catch {
-      changed = await designKit.invoke<boolean>('lendLibrary', path, null)
+      changed = await mockupKit.invoke<boolean>('lendLibrary', path, null)
     }
   } else {
-    changed = await designKit.invoke<boolean>('lendLibrary', path, null)
+    changed = await mockupKit.invoke<boolean>('lendLibrary', path, null)
   }
   known?.set(path, seen)
   return changed
@@ -82,14 +82,14 @@ export async function lendLibraryFile(designKit: DesignKit, path: string, known?
 
 /** Keeps the engine's library files current: lends each one the design names, again whenever it changes. */
 export function LibraryFiles(): null {
-  const designKit = useDesignKit()
-  const latest = useRef(designKit)
-  latest.current = designKit
+  const mockupKit = useMockupKit()
+  const latest = useRef(mockupKit)
+  latest.current = mockupKit
   const listing = useQuery<Files>('library.files')
   const paths = (listing?.files ?? []).map((file) => file.path).join('\n')
   // The versions lent to this document's engine (a reopened document starts again).
   const known = useRef(new Map<string, string>())
-  const doc = designKit.doc
+  const doc = mockupKit.doc
   useEffect(() => {
     known.current = new Map()
   }, [doc])

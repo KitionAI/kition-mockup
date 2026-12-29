@@ -1,17 +1,17 @@
 format: 1
 id: regressions/issue-design-command-receipts
-feature: design.agent.ids
+feature: mockup.agent.ids
 intent: Deleting a parent and its children keeps the KDM state identity so its receipt remains available.
 layer: gate
 dimension: data-safety
 source:
   kind: synthetic
-  from: Kition Design regression suite
+  from: Kition Mockup regression suite
   license: Apache-2.0
 input: []
 steps:
   - cargo-test:
-      package: kition-design-kit
+      package: kition-mockup-kit
       test: command_receipts
 expected:
   - actual: out:cargo-test

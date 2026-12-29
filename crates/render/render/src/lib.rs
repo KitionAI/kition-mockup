@@ -1,4 +1,4 @@
-//! The Kition Design renderer.
+//! The Kition Mockup renderer.
 //!
 //! [`render_view`] draws a page region at any zoom into a premultiplied RGBA pixmap (the canvas);
 //! [`render_node`] rasterises one node for export at a scale. Everything is CPU (tiny-skia) so it
@@ -28,9 +28,9 @@ pub use export_depth::{ExportDepthError, MAX_EXPORT_DEPTH, check_export_depth};
 pub use retained::{Retained, Work, changed_area};
 pub use tiny_skia::{FillRule, Pixmap};
 
-use kition_design_color::{Color, ColorProfile};
-use kition_design_doc::{Document, ExportFormat, NodeId, NodeKind};
-use kition_design_geom::{Affine, Rect};
+use kition_mockup_color::{Color, ColorProfile};
+use kition_mockup_doc::{Document, ExportFormat, NodeId, NodeKind};
+use kition_mockup_geom::{Affine, Rect};
 
 /// Which part of a page to draw, and how big.
 #[derive(Clone, Debug)]
@@ -93,7 +93,7 @@ fn new_pixmap(w: u32, h: u32) -> Option<Pixmap> {
     Pixmap::new(w, h)
 }
 
-/// The largest backdrop radius (background blur, glass: see [`kition_design_doc::Effect::backdrop_radius`])
+/// The largest backdrop radius (background blur, glass: see [`kition_mockup_doc::Effect::backdrop_radius`])
 /// in the document (0 without any).
 pub(crate) fn max_backdrop_blur(doc: &Document) -> f64 {
     doc.max_backdrop_radius()
@@ -294,12 +294,12 @@ pub fn render_alone(doc: &Document, id: NodeId, view: &View, how: Alone) -> Opti
     n.is_mask = false;
     match how {
         Alone::WithEffects => {
-            n.effects.retain(|e| !matches!(e.kind, kition_design_doc::EffectKind::BackgroundBlur(_) | kition_design_doc::EffectKind::Glass(_)))
+            n.effects.retain(|e| !matches!(e.kind, kition_mockup_doc::EffectKind::BackgroundBlur(_) | kition_mockup_doc::EffectKind::Glass(_)))
         }
         Alone::Plain => {
             n.effects.clear();
             n.opacity = 1.0;
-            n.blend = kition_design_color::BlendMode::Normal;
+            n.blend = kition_mockup_color::BlendMode::Normal;
         }
     }
     let mut pix = Pixmap::new(view.width.clamp(1, 16_384), view.height.clamp(1, 16_384))?;

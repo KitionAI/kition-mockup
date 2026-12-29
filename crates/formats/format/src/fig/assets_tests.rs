@@ -5,7 +5,7 @@
 //! laid out for it. Everything written reads back; what the format can't say is written as its
 //! value with a warning; damaged files never panic.
 
-use kition_design_doc::{Collection, Mode, Style, StyleKind, Variable, VariableType, VariableValue};
+use kition_mockup_doc::{Collection, Mode, Style, StyleKind, Variable, VariableType, VariableValue};
 use serde_json::json;
 
 use super::*;
@@ -736,7 +736,7 @@ fn strokes_wider_on_one_side_are_written_as_their_outline_and_come_back_as_strok
     assert!(line["fillGeometry"].is_array() && line["vectorData"].is_object());
     assert_eq!(line["transform"]["m02"], 20.0);
     let kept = &line["pluginData"][0];
-    assert_eq!((kept["pluginID"].as_str(), kept["key"].as_str()), (Some("kition-design"), Some("stroke")));
+    assert_eq!((kept["pluginID"].as_str(), kept["key"].as_str()), (Some("kition-mockup"), Some("stroke")));
     assert!(kept["value"].as_str().unwrap().contains("widthProfile"));
     // Our own import gets the line and its stroke back.
     let (bytes, warnings) = export(&doc, None).unwrap();
@@ -948,7 +948,7 @@ fn junk_style_definitions_and_orders_never_panic() {
     }
 }
 
-/// Local only (`KITION_DESIGN_FIG_SAMPLES`): each sample's variables, modes, bindings, styles and style
+/// Local only (`KITION_MOCKUP_FIG_SAMPLES`): each sample's variables, modes, bindings, styles and style
 /// links come back the same after an export and another import.
 #[test]
 fn local_samples_keep_their_variables_and_styles() {

@@ -3,7 +3,7 @@
 //! A layer's `style` lists `fills` and `borders` (each a colour, gradient or, for fills, an image
 //! pattern, with its own `contextSettings` opacity and blend mode), `borderOptions` (dashes, caps,
 //! joins), `shadows`, `innerShadows`, one `blur` and the layer's own `contextSettings`. Every
-//! border has its own thickness and position; Kition Design strokes share one, so the first enabled
+//! border has its own thickness and position; Kition Mockup strokes share one, so the first enabled
 //! border's is used.
 
 use serde_json::{Map as JsonMap, Value, json};
@@ -67,7 +67,7 @@ pub(crate) fn clear(node: &mut JsonMap<String, Value>) {
     }
 }
 
-/// One fill or border as a REST paint; `None` for kinds Kition Design doesn't have (with a warning).
+/// One fill or border as a REST paint; `None` for kinds Kition Mockup doesn't have (with a warning).
 fn paint(cx: &mut Cx, f: &Value, w: f64, h: f64) -> Option<Value> {
     let mut p = match f.get("fillType").and_then(Value::as_i64).unwrap_or(0) {
         0 => json!({"type": "SOLID", "color": f.get("color").and_then(color).unwrap_or_else(|| json!({"r": 0.0, "g": 0.0, "b": 0.0, "a": 1.0}))}),
@@ -137,7 +137,7 @@ fn gradient(g: &Value, w: f64, h: f64) -> Option<Value> {
         }
         // Sketch starts on the right and turns clockwise; from/to don't change it.
         2 => ("GRADIENT_ANGULAR", json!([pt((0.5, 0.5)), pt((1.0, 0.5)), pt((0.5, 1.0))])),
-        // Square to the line in pixels (Kition Design's default is square in 0–1).
+        // Square to the line in pixels (Kition Mockup's default is square in 0–1).
         _ => {
             let (dx, dy) = ((to.0 - from.0) * w, (to.1 - from.1) * h);
             let across = if w > 0.0 && h > 0.0 { (from.0 - dy / w, from.1 + dx / h) } else { (from.0 - (to.1 - from.1), from.1 + (to.0 - from.0)) };

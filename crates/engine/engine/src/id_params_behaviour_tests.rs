@@ -9,7 +9,7 @@
 
 use crate::params::id_of;
 use crate::{EngineError, Session};
-use kition_design_doc::*;
+use kition_mockup_doc::*;
 use serde_json::{Value, json};
 
 /// The page's children, by name (bottom first).

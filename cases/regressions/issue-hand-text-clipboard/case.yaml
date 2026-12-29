@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-text-clipboard
-feature: design.editor.text-and-view
+feature: mockup.editor.text-and-view
 intent: >-
   Copy, cut and paste while editing a text act on its characters as plain text: a word selected,
   Cmd+C, End and Cmd+V left the text as it was and pasted a second text layer over it. While a text is being edited, the editor runs Copy and Cut as taking the
@@ -12,7 +12,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:

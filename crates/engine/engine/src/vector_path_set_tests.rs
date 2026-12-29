@@ -4,7 +4,7 @@
 //! `x`/`y` plus the box's offset, as create places it), undo brings the old path back, and data that
 //! can't draw, layers that aren't vectors and layers inside an instance are refused.
 
-use kition_design_doc::{NodeId, NodeKind, VectorNetwork};
+use kition_mockup_doc::{NodeId, NodeKind, VectorNetwork};
 use serde_json::{Value, json};
 
 use crate::{EngineError, Session};

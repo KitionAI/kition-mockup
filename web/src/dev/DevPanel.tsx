@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CheckIcon, CodeXmlIcon, FrameIcon, LinkIcon, MessageSquareIcon, MinusIcon, PencilIcon, PlusIcon, RotateCwIcon, RulerIcon, UploadIcon } from '@kition/tessera/icons/react'
-import { useDesignKit, useQuery, useSelection } from '../kit/hooks'
+import { useMockupKit, useQuery, useSelection } from '../kit/hooks'
 import { Button, Checkbox, ColorGrid, IconButton, TextInput, toast, AnchoredPanel, MenuButton, MenuSelect, SwatchButton } from '@kition/tessera/ui'
 import { DROPDOWN, menuRows, useDropdownButton, Note, Row, SectionHeader, Separator, SubLabels, type MenuEntry } from '../ui'
 import { loadCheckpoint, useCheckpoints } from './checkpoints'
@@ -58,10 +58,10 @@ const PINNABLE: Array<[string, string, string, string | null]> = [
 /**
  * Text wrapped at spaces first: a row breaks at its last space when it has one, and only falls
  * back to a dash (or any character) inside a word too long for a row. Browsers take the last break
- * of any kind, so words with a dash are kept whole unless they cannot fit (`.design-dash-word`).
+ * of any kind, so words with a dash are kept whole unless they cannot fit (`.mockup-dash-word`).
  */
 function spaceWrapped(text: string) {
-  return text.split(/(\s+)/).map((part, i) => (part.includes('-') && !/\s/.test(part) ? <span key={i} className="design-dash-word">{part}</span> : part))
+  return text.split(/(\s+)/).map((part, i) => (part.includes('-') && !/\s/.test(part) ? <span key={i} className="mockup-dash-word">{part}</span> : part))
 }
 
 function applies(sections: Section[], [, , section, row]: (typeof PINNABLE)[number]) {
@@ -85,7 +85,7 @@ export function statusColor(status: string | undefined, changed: boolean | undef
 export function DevPanel() {
   const selection = useSelection()
   return (
-    <div className="design-dev" data-testid="design-dev-panel">
+    <div className="mockup-dev" data-testid="mockup-dev-panel">
       {selection.count ? <LayerInspect ids={selection.ids} /> : <NothingSelected />}
     </div>
   )
@@ -94,7 +94,7 @@ export function DevPanel() {
 // ------------------------------------------------------------------ nothing selected
 
 function NothingSelected() {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   return (
     <>
       <SectionHeader title={t('Inspect')} />
@@ -115,7 +115,7 @@ const FILTERS: Array<{ value: ReadyFilter; label: string }> = [
 ]
 
 function ReadyList() {
-  const { t, run, viewTo, inspect } = useDesignKit()
+  const { t, run, viewTo, inspect } = useMockupKit()
   const dev = useDev()
   const status = dev.readyFilter === 'changed' ? 'readyForDev' : dev.readyFilter
   const answer = useQuery<{ items: Array<{ id: number; name: string; page: number; status: string; changed: boolean }> }>('readyForDev', { status })
@@ -126,30 +126,30 @@ function ReadyList() {
       <Separator />
       <SectionHeader title={t('Ready for dev')} dim={items.length === 0} />
       <Row>
-        <MenuSelect<ReadyFilter> {...DROPDOWN} offset={4} value={filter.value} options={FILTERS.map((item) => ({ value: item.value, label: t(item.label) }))} icon={CodeXmlIcon} width="100%" label={t('Ready for dev')} testId="design-dev-ready-filter" onChange={(readyFilter) => setDev({ readyFilter })} />
+        <MenuSelect<ReadyFilter> {...DROPDOWN} offset={4} value={filter.value} options={FILTERS.map((item) => ({ value: item.value, label: t(item.label) }))} icon={CodeXmlIcon} width="100%" label={t('Ready for dev')} testId="mockup-dev-ready-filter" onChange={(readyFilter) => setDev({ readyFilter })} />
       </Row>
       {items.length === 0 ? (
         <Note>{t('Nothing here yet. Set a frame\'s status to list it.')}</Note>
       ) : (
-        <div className="design-dev-list">
+        <div className="mockup-dev-list">
           {items.map((item) => (
             <div
               key={item.id}
-              className="design-dev-ready"
+              className="mockup-dev-ready"
               role="button"
               data-tip={t('Go to {name}', { name: item.name })}
-              data-testid={`design-dev-ready-${item.id}`}
+              data-testid={`mockup-dev-ready-${item.id}`}
               onClick={async () => {
                 await run('select.set', { ids: [item.id] })
                 await viewTo('view.zoomSelection')
               }}
             >
-              <span className="design-dev-dot" style={{ background: statusColor(item.status, item.changed) ?? 'var(--design-text-tertiary)' }} />
-              <span className="design-dev-ready-name">{item.name}</span>
-              {item.changed ? <span className="design-dev-badge" style={{ background: STATUS_COLORS.changed }}>{t('Changed')}</span> : null}
-              <span className="design-dev-ready-page">{inspect.pages.find((page) => page.id === item.page)?.name ?? ''}</span>
-              <span className="design-dev-ready-focus" onClick={(event) => event.stopPropagation()}>
-                <IconButton size="2xs" variant="subtle" icon={FrameIcon} label={t('Open in focus view')} data-tip={t('Open in focus view')} onClick={() => void focusOn(run, item.id)} data-testid={`design-dev-ready-focus-${item.id}`} tooltip="none" />
+              <span className="mockup-dev-dot" style={{ background: statusColor(item.status, item.changed) ?? 'var(--mockup-text-tertiary)' }} />
+              <span className="mockup-dev-ready-name">{item.name}</span>
+              {item.changed ? <span className="mockup-dev-badge" style={{ background: STATUS_COLORS.changed }}>{t('Changed')}</span> : null}
+              <span className="mockup-dev-ready-page">{inspect.pages.find((page) => page.id === item.page)?.name ?? ''}</span>
+              <span className="mockup-dev-ready-focus" onClick={(event) => event.stopPropagation()}>
+                <IconButton size="2xs" variant="subtle" icon={FrameIcon} label={t('Open in focus view')} data-tip={t('Open in focus view')} onClick={() => void focusOn(run, item.id)} data-testid={`mockup-dev-ready-focus-${item.id}`} tooltip="none" />
               </span>
             </div>
           ))}
@@ -160,12 +160,12 @@ function ReadyList() {
 }
 
 /** Runs `dev.focus` (the focus bar follows `dev.focusState`). */
-export async function focusOn(run: ReturnType<typeof useDesignKit>['run'], id: number | null, direction?: 'next' | 'previous') {
+export async function focusOn(run: ReturnType<typeof useMockupKit>['run'], id: number | null, direction?: 'next' | 'previous') {
   await run('dev.focus', direction ? { direction } : { id })
 }
 
 function Categories() {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const dev = useDev()
   const answer = useQuery<{ categories: Category[] }>('annotationCategories')
   const categories = (answer?.categories ?? []).map(withCss)
@@ -178,7 +178,7 @@ function Categories() {
   return (
     <>
       <Separator />
-      <SectionHeader title={t('Annotations')} actions={[{ icon: PlusIcon, label: t('Add a category'), onClick: add, testId: 'design-dev-add-category' }]} />
+      <SectionHeader title={t('Annotations')} actions={[{ icon: PlusIcon, label: t('Add a category'), onClick: add, testId: 'mockup-dev-add-category' }]} />
       <Row>
         <MenuSelect
           {...DROPDOWN}
@@ -189,7 +189,7 @@ function Categories() {
           width="100%"
           label={t('Annotations shown on the canvas')}
           data={{ tip: t('Annotations shown on the canvas') }}
-          testId="design-dev-category-filter"
+          testId="mockup-dev-category-filter"
           onChange={(categories) => setDev({ categories })}
         />
       </Row>
@@ -203,14 +203,14 @@ function Categories() {
 }
 
 function CategoryRow({ category }: { category: Category }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const swatch = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   return (
-    <div className="design-dev-category" data-testid={`design-dev-category-${category.id}`}>
-      <SwatchButton ref={swatch} size="4xs" className="design-dev-category-swatch" color={category.color} aria-label={t('Colour')} aria-expanded={open} data-tip={t('Colour')} onClick={() => setOpen((now) => !now)} />
+    <div className="mockup-dev-category" data-testid={`mockup-dev-category-${category.id}`}>
+      <SwatchButton ref={swatch} size="4xs" className="mockup-dev-category-swatch" color={category.color} aria-label={t('Colour')} aria-expanded={open} data-tip={t('Colour')} onClick={() => setOpen((now) => !now)} />
       {open ? (
-        <AnchoredPanel open anchor={swatch.current} onClose={() => setOpen(false)} ownKeys className="design-popover design-dev-palette">
+        <AnchoredPanel open anchor={swatch.current} onClose={() => setOpen(false)} ownKeys className="mockup-popover mockup-dev-palette">
           <KeyboardReturn />
           <ColorGrid
             colors={CATEGORY_COLORS}
@@ -221,14 +221,14 @@ function CategoryRow({ category }: { category: Category }) {
               setOpen(false)
               void run('annotation.editCategory', { id: category.id, color: colorJson(fromHex(color) ?? BLACK) })
             }}
-            testId={`design-dev-category-${category.id}-palette`}
+            testId={`mockup-dev-category-${category.id}-palette`}
           />
         </AnchoredPanel>
       ) : null}
       <TextInput
         size="2xs"
         mode="property"
-        className="design-dev-inline"
+        className="mockup-dev-inline"
         value={category.name}
         aria-label={t('Name')}
         onKeyDown={(event) => event.stopPropagation()}
@@ -238,7 +238,7 @@ function CategoryRow({ category }: { category: Category }) {
         }}
         onDone={fieldDone}
       />
-      <IconButton size="2xs" icon={MinusIcon} label={t('Delete category (its annotations stay)')} data-tip={t('Delete category (its annotations stay)')} onClick={() => void run('annotation.removeCategory', { id: category.id })} data-testid={`design-dev-category-remove-${category.id}`} tooltip="none" />
+      <IconButton size="2xs" icon={MinusIcon} label={t('Delete category (its annotations stay)')} data-tip={t('Delete category (its annotations stay)')} onClick={() => void run('annotation.removeCategory', { id: category.id })} data-testid={`mockup-dev-category-remove-${category.id}`} tooltip="none" />
     </div>
   )
 }
@@ -252,7 +252,7 @@ const SIDES = [
 
 /** Kept measurements: with `ids`, those touching the first, and the "Add measurement" menu. */
 function Measurements({ ids, parentOf }: { ids: number[]; parentOf: Map<number, number | null> | null }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const all = useQuery<Redline[]>('redlines', {})
   const first = ids[0] ?? null
   const rows = (all ?? []).filter((m) => first == null || m.from === first || m.to === first)
@@ -271,9 +271,9 @@ function Measurements({ ids, parentOf }: { ids: number[]; parentOf: Map<number, 
           sub={m.labels.join(' · ')}
           onClick={() => void run('select.set', { ids: [m.from] })}
           reserve={37}
-          testId={`design-dev-measurement-${m.from}-${m.index}`}
+          testId={`mockup-dev-measurement-${m.from}-${m.index}`}
         >
-          <IconButton size="2xs" icon={MinusIcon} label={t('Remove measurement')} data-tip={t('Remove measurement')} onClick={() => void run('devMode.removeMeasurement', { from: m.from, index: m.index })} data-testid={`design-dev-measurement-remove-${m.from}-${m.index}`} tooltip="none" />
+          <IconButton size="2xs" icon={MinusIcon} label={t('Remove measurement')} data-tip={t('Remove measurement')} onClick={() => void run('devMode.removeMeasurement', { from: m.from, index: m.index })} data-testid={`mockup-dev-measurement-remove-${m.from}-${m.index}`} tooltip="none" />
         </TwoLineRow>
       ))}
       {first != null ? (
@@ -291,13 +291,13 @@ function Measurements({ ids, parentOf }: { ids: number[]; parentOf: Map<number, 
 /** Parents and types from the layers tree (the selection's ancestors are always listed). */
 /** Add measurement: between the selected layers, to the layer around it, or along a side. */
 function AddMeasurement({ ids, first, around }: { ids: number[]; first: number; around: boolean }) {
-  const { t, run } = useDesignKit()
-  const menu = useDropdownButton({ label: t('Add measurement'), icon: RulerIcon, width: '100%', offset: 4, tip: t('Keep a measurement on the canvas for developers'), testId: 'design-dev-add-measurement' })
+  const { t, run } = useMockupKit()
+  const menu = useDropdownButton({ label: t('Add measurement'), icon: RulerIcon, width: '100%', offset: 4, tip: t('Keep a measurement on the canvas for developers'), testId: 'mockup-dev-add-measurement' })
   const items = (): MenuEntry[] => {
     const items: MenuEntry[] = []
     if (ids.length >= 2) items.push({ label: t('Between the selected layers'), onSelect: () => void run('devMode.addMeasurement', { from: ids[0], to: ids[1] }) })
     if (around) items.push({ label: t('To the layer around it'), onSelect: () => void run('devMode.addMeasurement', { from: first }) })
-    for (const [key, label] of SIDES) items.push({ label: t(label), onSelect: () => void run('devMode.addMeasurement', { from: first, side: key }), testId: `design-dev-add-measurement-${key}` })
+    for (const [key, label] of SIDES) items.push({ label: t(label), onSelect: () => void run('devMode.addMeasurement', { from: first, side: key }), testId: `mockup-dev-add-measurement-${key}` })
     return items
   }
   return <MenuButton {...menu.props}>{menu.open ? menuRows(items()) : null}</MenuButton>
@@ -323,7 +323,7 @@ function useTree() {
 const FRAME_LIKE = new Set(['frame', 'component', 'componentSet'])
 
 function LayerInspect({ ids }: { ids: number[] }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const dev = useDev()
   const first = ids[0]
   // `ids` (the inspected selection) change at once; the `selection` query keeps its last answer
@@ -351,14 +351,14 @@ function LayerInspect({ ids }: { ids: number[] }) {
   }, [first, tree])
   return (
     <>
-      <SectionHeader title={node?.name ?? ''} testId="design-dev-layer-header" />
+      <SectionHeader title={node?.name ?? ''} testId="mockup-dev-layer-header" />
       {statusShown ? <Status nodes={nodes} /> : null}
       <Annotations id={first} sections={sections} />
       <DevResources id={first} insideInstance={insideInstance} nodes={nodes} />
       <Measurements ids={ids} parentOf={tree.parentOf} />
       <Row>
-        <span className="design-dev-label">{t('Color format')}</span>
-        <MenuSelect<ColorFormat> {...DROPDOWN} offset={4} checks={false} value={color.value} options={COLOR_FORMATS.map((item) => ({ value: item.value, label: item.label }))} width={72} label={t('Color format')} testId="design-dev-color-format" onChange={(colorFormat) => setDev({ colorFormat })} />
+        <span className="mockup-dev-label">{t('Color format')}</span>
+        <MenuSelect<ColorFormat> {...DROPDOWN} offset={4} checks={false} value={color.value} options={COLOR_FORMATS.map((item) => ({ value: item.value, label: item.label }))} width={72} label={t('Color format')} testId="mockup-dev-color-format" onChange={(colorFormat) => setDev({ colorFormat })} />
       </Row>
       <InspectSections sections={sections} />
       <Assets ids={ids} />
@@ -368,14 +368,14 @@ function LayerInspect({ ids }: { ids: number[] }) {
 }
 
 /** The inspected properties' sections (upstream `inspect_section`), as the Inspect tab and the presenter show them. */
-export function InspectSections({ sections, testId = 'design-dev-section' }: { sections: Section[]; testId?: string }) {
-  const { t } = useDesignKit()
+export function InspectSections({ sections, testId = 'mockup-dev-section' }: { sections: Section[]; testId?: string }) {
+  const { t } = useMockupKit()
   return (
     <>
       {sections.map((section) => (
         <div key={section.title} data-testid={`${testId}-${section.title.replace(/\W+/g, '-').toLowerCase()}`}>
           <Separator />
-          <div className="design-dev-section-title">{t(section.title)}</div>
+          <div className="mockup-dev-section-title">{t(section.title)}</div>
           <PropList label={t(section.title)} props={section.rows} />
           <div style={{ height: 4 }} />
         </div>
@@ -385,9 +385,9 @@ export function InspectSections({ sections, testId = 'design-dev-section' }: { s
 }
 
 function Status({ nodes }: { nodes: SelectionNode[] }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const focused = useQuery<FocusState | null>('dev.focusState')
-  const designKit = useDesignKit()
+  const mockupKit = useMockupKit()
   // The newest saved version (the host's checkpoints).
   const newestVersion = useCheckpoints(true).list[0] ?? null
   const key = (n: SelectionNode) => `${n.devStatus ?? 'none'}:${n.devStatus === 'readyForDev' && n.devChanged ? 1 : 0}`
@@ -398,7 +398,7 @@ function Status({ nodes }: { nodes: SelectionNode[] }) {
   const single = nodes.length === 1 ? one : null
   const changed = single?.devStatus === 'readyForDev' && single.devChanged === true
   const newest = !changed ? newestVersion : null
-  const statusMenu = useDropdownButton({ label, mixed: !same, icon: CodeXmlIcon, width: '100%', offset: 4, ariaLabel: t('Status'), escapeToButton: true, testId: 'design-dev-status' })
+  const statusMenu = useDropdownButton({ label, mixed: !same, icon: CodeXmlIcon, width: '100%', offset: 4, ariaLabel: t('Status'), escapeToButton: true, testId: 'mockup-dev-status' })
   return (
     <>
       <Separator />
@@ -411,7 +411,7 @@ function Status({ nodes }: { nodes: SelectionNode[] }) {
                   ['none', 'No status'],
                   ['readyForDev', 'Ready for dev'],
                   ['completed', 'Completed'],
-                ].map(([value, text]) => ({ label: t(text), onSelect: () => void run('node.set', { ids, props: { devStatus: value } }), testId: `design-dev-status-${value}` })),
+                ].map(([value, text]) => ({ label: t(text), onSelect: () => void run('node.set', { ids, props: { devStatus: value } }), testId: `mockup-dev-status-${value}` })),
               )
             : null}
         </MenuButton>
@@ -419,7 +419,7 @@ function Status({ nodes }: { nodes: SelectionNode[] }) {
       {single ? (
         <Row>
           {focused?.id !== single.id ? (
-            <Button size="2xs" data-tip={t('Show only this on the canvas')} onClick={() => void focusOn(run, single.id)} data-testid="design-dev-focus-view">
+            <Button size="2xs" data-tip={t('Show only this on the canvas')} onClick={() => void focusOn(run, single.id)} data-testid="mockup-dev-focus-view">
               {t('Focus view')}
             </Button>
           ) : null}
@@ -429,11 +429,11 @@ function Status({ nodes }: { nodes: SelectionNode[] }) {
               variant={changed ? 'primary' : 'secondary'}
               data-tip={t(changed ? 'What changed since it was marked ready for dev' : 'What changed since a saved version')}
               onClick={async () => {
-                const snapshot = newest ? await loadCheckpoint(designKit, newest.id).then((v) => v.snapshot, () => null) : null
+                const snapshot = newest ? await loadCheckpoint(mockupKit, newest.id).then((v) => v.snapshot, () => null) : null
                 if (newest && !snapshot) return
                 void run('dev.compare', { id: single.id, snapshot, show: true })
               }}
-              data-testid="design-dev-compare"
+              data-testid="mockup-dev-compare"
             >
               {t('Compare changes')}
             </Button>
@@ -446,7 +446,7 @@ function Status({ nodes }: { nodes: SelectionNode[] }) {
 }
 
 function Annotations({ id, sections }: { id: number; sections: Section[] }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const answer = useQuery<{ annotations: Annotation[] }>('annotations', { id })
   const categories = (useQuery<{ categories: Category[] }>('annotationCategories')?.categories ?? []).map(withCss)
   const list = (answer?.annotations ?? [])
@@ -459,10 +459,10 @@ function Annotations({ id, sections }: { id: number; sections: Section[] }) {
       {list.map((a) => {
         const pinned = a.properties.map((p) => p.property)
         return (
-          <div key={a.index} className="design-dev-annotation" data-testid={`design-dev-annotation-${a.index}`}>
-            <div className="design-dev-note-head">
+          <div key={a.index} className="mockup-dev-annotation" data-testid={`mockup-dev-annotation-${a.index}`}>
+            <div className="mockup-dev-note-head">
               <span>{t('Note {n}', { n: a.index + 1 })}</span>
-              <IconButton size="2xs" icon={MinusIcon} label={t('Remove annotation')} data-tip={t('Remove annotation')} onClick={() => void run('annotation.remove', { id, index: a.index })} data-testid={`design-dev-annotation-remove-${a.index}`} tooltip="none" />
+              <IconButton size="2xs" icon={MinusIcon} label={t('Remove annotation')} data-tip={t('Remove annotation')} onClick={() => void run('annotation.remove', { id, index: a.index })} data-testid={`mockup-dev-annotation-remove-${a.index}`} tooltip="none" />
             </div>
             <Row height={30}>
               <MenuSelect
@@ -472,7 +472,7 @@ function Annotations({ id, sections }: { id: number; sections: Section[] }) {
                 options={[{ value: '', label: t('No category') }, ...categories.map((c) => ({ value: c.id, label: c.name, color: c.color }))]}
                 width="100%"
                 label={t('Category')}
-                testId={`design-dev-annotation-category-${a.index}`}
+                testId={`mockup-dev-annotation-category-${a.index}`}
                 onChange={(category) => void run('annotation.edit', { id, index: a.index, category: category === '' ? null : category })}
               />
             </Row>
@@ -480,7 +480,7 @@ function Annotations({ id, sections }: { id: number; sections: Section[] }) {
               value={a.label}
               rows={2}
               placeholder={t('Add a note for developers')}
-              testId={`design-dev-annotation-note-${a.index}`}
+              testId={`mockup-dev-annotation-note-${a.index}`}
               onCommit={(label) => {
                 if (!label.trim() && a.properties.length === 0) void run('annotation.remove', { id, index: a.index })
                 else void run('annotation.edit', { id, index: a.index, label })
@@ -510,7 +510,7 @@ function Annotations({ id, sections }: { id: number; sections: Section[] }) {
           rows={1}
           clearOnCommit
           placeholder={t('Add an annotation for developers')}
-          testId="design-dev-annotation-new"
+          testId="mockup-dev-annotation-new"
           onCommit={(label) => {
             if (label.trim()) void run('annotation.add', { id, label })
           }}
@@ -523,8 +523,8 @@ function Annotations({ id, sections }: { id: number; sections: Section[] }) {
 
 /** An annotation's Pin a property: a check list of the properties it shows. */
 function PinMenu({ index, rows, pinned, onPin }: { index: number; rows: (typeof PINNABLE)[number][]; pinned: string[]; onPin: (next: string[]) => void }) {
-  const { t } = useDesignKit()
-  const menu = useDropdownButton({ label: t('Pin a property'), icon: PlusIcon, width: '100%', offset: 4, testId: `design-dev-annotation-pin-${index}` })
+  const { t } = useMockupKit()
+  const menu = useDropdownButton({ label: t('Pin a property'), icon: PlusIcon, width: '100%', offset: 4, testId: `mockup-dev-annotation-pin-${index}` })
   return (
     <MenuButton {...menu.props}>
       {menu.open
@@ -532,7 +532,7 @@ function PinMenu({ index, rows, pinned, onPin }: { index: number; rows: (typeof 
             rows.map((p) => ({
               label: t(p[1]),
               checked: pinned.includes(p[0]),
-              testId: `design-dev-pin-${p[0]}`,
+              testId: `mockup-dev-pin-${p[0]}`,
               onSelect: () => onPin(pinned.includes(p[0]) ? pinned.filter((q) => q !== p[0]) : [...pinned, p[0]]),
             })),
           )
@@ -542,7 +542,7 @@ function PinMenu({ index, rows, pinned, onPin }: { index: number; rows: (typeof 
 }
 
 function DevResources({ id, insideInstance, nodes }: { id: number; insideInstance: boolean; nodes: SelectionNode[] }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const list = useQuery<Array<{ name: string; url: string; index?: number; from?: number }>>('devResources', { id }) ?? []
   const own = list.filter((item) => item.index != null).length
   const canAdd = !insideInstance && own < MAX_RESOURCES
@@ -555,7 +555,7 @@ function DevResources({ id, insideInstance, nodes }: { id: number; insideInstanc
   return (
     <>
       <Separator />
-      <SectionHeader title={t('Dev resources')} dim={list.length === 0 && !adding} actions={canAdd ? [{ icon: PlusIcon, label: t('Add dev resource'), onClick: () => setAdding((now) => !now), testId: 'design-dev-add-resource' }] : []} />
+      <SectionHeader title={t('Dev resources')} dim={list.length === 0 && !adding} actions={canAdd ? [{ icon: PlusIcon, label: t('Add dev resource'), onClick: () => setAdding((now) => !now), testId: 'mockup-dev-add-resource' }] : []} />
       {list.map((item, k) =>
         item.index != null && editing === item.index ? (
           <div key={k}>
@@ -567,7 +567,7 @@ function DevResources({ id, insideInstance, nodes }: { id: number; insideInstanc
             </Row>
           </div>
         ) : (
-          <TwoLineRow key={k} icon={LinkIcon} title={item.name} accent sub={item.from != null ? t('From {name}', { name: fromName(item.from) ?? '' }) : item.url} tip={item.url} onClick={() => open(item.url)} reserve={item.index != null ? 68 : 16} testId={`design-dev-resource-${k}`}>
+          <TwoLineRow key={k} icon={LinkIcon} title={item.name} accent sub={item.from != null ? t('From {name}', { name: fromName(item.from) ?? '' }) : item.url} tip={item.url} onClick={() => open(item.url)} reserve={item.index != null ? 68 : 16} testId={`mockup-dev-resource-${k}`}>
             {item.index != null ? (
               <>
                 <IconButton size="2xs" icon={PencilIcon} label={t('Edit dev resource')} data-tip={t('Edit dev resource')} onClick={() => setEditing(item.index ?? null)} tooltip="none" />
@@ -580,7 +580,7 @@ function DevResources({ id, insideInstance, nodes }: { id: number; insideInstanc
                     setEditing(null)
                     void run('devResource.remove', { id, index: item.index })
                   }}
-                  data-testid={`design-dev-resource-remove-${k}`}
+                  data-testid={`mockup-dev-resource-remove-${k}`}
                   tooltip="none"
                 />
               </>
@@ -596,7 +596,7 @@ function DevResources({ id, insideInstance, nodes }: { id: number; insideInstanc
             autoFocus
             width="100%"
             placeholder={t('Paste a link (https://…)')}
-            data-testid="design-dev-resource-new"
+            data-testid="mockup-dev-resource-new"
             onCommit={async (url) => {
               if (url.trim() && (await run('devResource.add', { id, url: url.trim() })) != null) setAdding(false)
             }}
@@ -617,13 +617,13 @@ const FORMATS = ['PNG', 'JPG', 'SVG', 'PDF', 'WebP', 'XML'] as const
 type Format = (typeof FORMATS)[number]
 
 function Assets({ ids }: { ids: number[] }) {
-  const { t, editor } = useDesignKit()
+  const { t, editor } = useMockupKit()
   const answer = useQuery<{ assets: Array<{ id: number; name: string; kind: string; exports: string[] }> }>('devAssets', { ids })
   const assets = answer?.assets ?? []
   return (
     <>
       <Separator />
-      <SectionHeader title={t('Assets')} actions={assets.length ? [{ icon: UploadIcon, label: t('Export all'), onClick: () => void exportBeside(editor, { ids: assets.map((a) => a.id), perObject: true, assets: true }), testId: 'design-dev-export-all' }] : []} />
+      <SectionHeader title={t('Assets')} actions={assets.length ? [{ icon: UploadIcon, label: t('Export all'), onClick: () => void exportBeside(editor, { ids: assets.map((a) => a.id), perObject: true, assets: true }), testId: 'mockup-dev-export-all' }] : []} />
       {assets.length === 0 ? <Note>{t('No assets: no export settings, icons or images. Add export settings in the Design tab.')}</Note> : assets.map((asset) => <AssetRow key={asset.id} asset={asset} />)}
       <div style={{ height: 4 }} />
     </>
@@ -633,7 +633,7 @@ function Assets({ ids }: { ids: number[] }) {
 const formats = new Map<number, (typeof FORMATS)[number]>()
 
 function AssetRow({ asset }: { asset: { id: number; name: string; exports: string[] } }) {
-  const { t, editor } = useDesignKit()
+  const { t, editor } = useMockupKit()
   const thumb = useThumbnail(asset.id, 40)
   const initial = FORMATS.find((f) => asset.exports[0]?.toUpperCase().startsWith(f.toUpperCase())) ?? 'PNG'
   const [format, setFormat] = useState<(typeof FORMATS)[number]>(formats.get(asset.id) ?? initial)
@@ -643,10 +643,10 @@ function AssetRow({ asset }: { asset: { id: number; name: string; exports: strin
     await exportBeside(editor, { format: ext, ids: [asset.id] }, asset.name.split('/').pop() ?? asset.name)
   }
   return (
-    <div className="design-dev-asset" role="button" data-tip={t('Export {name}', { name: asset.name })} data-testid={`design-dev-asset-${asset.id}`} onClick={() => void exportIt()}>
-      <span className="design-dev-asset-thumb">{thumb ? <img src={thumb} alt="" /> : null}</span>
-      <span className="design-dev-asset-name">{asset.name}</span>
-      <span className="design-dev-asset-format" onClick={(event) => event.stopPropagation()}>
+    <div className="mockup-dev-asset" role="button" data-tip={t('Export {name}', { name: asset.name })} data-testid={`mockup-dev-asset-${asset.id}`} onClick={() => void exportIt()}>
+      <span className="mockup-dev-asset-thumb">{thumb ? <img src={thumb} alt="" /> : null}</span>
+      <span className="mockup-dev-asset-name">{asset.name}</span>
+      <span className="mockup-dev-asset-format" onClick={(event) => event.stopPropagation()}>
         <MenuSelect<Format>
           {...DROPDOWN}
           offset={4}
@@ -661,7 +661,7 @@ function AssetRow({ asset }: { asset: { id: number; name: string; exports: strin
           }}
         />
       </span>
-      <span className="design-dev-asset-export">
+      <span className="mockup-dev-asset-export">
         <UploadIcon size={12} />
       </span>
     </div>
@@ -673,7 +673,7 @@ type Playground = { code: string; component: number; set?: number | null; proper
 const COMPONENTISH = new Set(['component', 'componentSet', 'instance'])
 
 function CodeSections({ id, type }: { id: number; type: string }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const dev = useDev()
   const language = LANGUAGES.find((l) => l.value === dev.language) ?? LANGUAGES[0]
   const [tried, setTried] = useState<{ id: number; values: Record<string, unknown> }>({ id, values: {} })
@@ -693,16 +693,16 @@ function CodeSections({ id, type }: { id: number; type: string }) {
       <Separator />
       <SectionHeader title={t('Code')} actions={[{ icon: UploadIcon, label: t('Copy'), onClick: copy }]} />
       <Row>
-        <MenuSelect<CodeLanguage> {...DROPDOWN} offset={4} checks={false} value={language.value} options={LANGUAGES.map((l) => ({ value: l.value, label: l.label }))} icon={CodeXmlIcon} width={120} label={t('Code')} testId="design-dev-language" onChange={(value) => setDev({ language: value })} />
-        {language.web ? <MenuSelect {...DROPDOWN} offset={4} checks={false} value={dev.rem ? 'rem' : 'px'} options={[{ value: 'px', label: 'px' }, { value: 'rem', label: 'rem' }]} width={56} label={t('Unit')} testId="design-dev-unit" onChange={(unit) => setDev({ rem: unit === 'rem' })} /> : null}
+        <MenuSelect<CodeLanguage> {...DROPDOWN} offset={4} checks={false} value={language.value} options={LANGUAGES.map((l) => ({ value: l.value, label: l.label }))} icon={CodeXmlIcon} width={120} label={t('Code')} testId="mockup-dev-language" onChange={(value) => setDev({ language: value })} />
+        {language.web ? <MenuSelect {...DROPDOWN} offset={4} checks={false} value={dev.rem ? 'rem' : 'px'} options={[{ value: 'px', label: 'px' }, { value: 'rem', label: 'rem' }]} width={56} label={t('Unit')} testId="mockup-dev-unit" onChange={(unit) => setDev({ rem: unit === 'rem' })} /> : null}
       </Row>
       {/* A trailing line break shows as an empty last line; a <pre> does not show it by itself. */}
-      <pre className="design-dev-code" data-testid="design-dev-code">
+      <pre className="mockup-dev-code" data-testid="mockup-dev-code">
         {spaceWrapped(shown.endsWith('\n') ? `${shown}\n` : shown)}
       </pre>
       <Row>
         {/* A plain button: no frame until hovered. */}
-        <Button variant="ghost" size="2xs" onClick={copy} data-testid="design-dev-copy-code">
+        <Button variant="ghost" size="2xs" onClick={copy} data-testid="mockup-dev-copy-code">
           {t('Copy {value}', { value: language.label })}
         </Button>
       </Row>
@@ -713,7 +713,7 @@ function CodeSections({ id, type }: { id: number; type: string }) {
 
 /** The playground's instance with the tried values (`playgroundPreview`, drawn on a copy) as an object URL. */
 function usePlaygroundPreview(id: number, values: Record<string, unknown>, side: number): string | null {
-  const { invoke, revision } = useDesignKit()
+  const { invoke, revision } = useMockupKit()
   const [url, setUrl] = useState<string | null>(null)
   const key = JSON.stringify(values)
   useEffect(() => {
@@ -740,7 +740,7 @@ function usePlaygroundPreview(id: number, values: Record<string, unknown>, side:
 }
 
 function PlaygroundSection({ id, playground, values, onValues }: { id: number; playground: Playground; values: Record<string, unknown>; onValues: (values: Record<string, unknown>) => void }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const thumb = usePlaygroundPreview(id, values, 208)
   const set = (name: string, value: unknown) => onValues({ ...values, [name]: value })
   const tried = Object.keys(values).length > 0
@@ -748,13 +748,13 @@ function PlaygroundSection({ id, playground, values, onValues }: { id: number; p
     <>
       <Separator />
       <SectionHeader title={t('Playground')} actions={tried ? [{ icon: RotateCwIcon, label: t('Reset'), onClick: () => onValues({}) }] : []} />
-      <div className="design-dev-playground-preview" data-testid="design-dev-playground-preview">{thumb ? <img src={thumb} alt="" data-testid="design-dev-playground-image" /> : null}</div>
+      <div className="mockup-dev-playground-preview" data-testid="mockup-dev-playground-preview">{thumb ? <img src={thumb} alt="" data-testid="mockup-dev-playground-image" /> : null}</div>
       <div style={{ height: 4 }} />
       {playground.properties.map((p) =>
         p.kind === 'variant' ? (
           <Row key={p.name}>
-            <span className="design-dev-label">{p.name}</span>
-            <MenuSelect {...DROPDOWN} offset={4} value={String(p.value ?? '')} placeholder={String(p.value ?? '')} options={(p.options ?? []).map((o) => ({ value: o, label: o }))} width="100%" label={p.name} testId={`design-dev-play-${p.name}`} onChange={(o) => set(p.name, o)} />
+            <span className="mockup-dev-label">{p.name}</span>
+            <MenuSelect {...DROPDOWN} offset={4} value={String(p.value ?? '')} placeholder={String(p.value ?? '')} options={(p.options ?? []).map((o) => ({ value: o, label: o }))} width="100%" label={p.name} testId={`mockup-dev-play-${p.name}`} onChange={(o) => set(p.name, o)} />
           </Row>
         ) : p.kind === 'boolean' ? (
           <Row key={p.name} height={28}>
@@ -762,7 +762,7 @@ function PlaygroundSection({ id, playground, values, onValues }: { id: number; p
           </Row>
         ) : p.kind === 'text' ? (
           <Row key={p.name}>
-            <span className="design-dev-label">{p.name}</span>
+            <span className="mockup-dev-label">{p.name}</span>
             <TextInput size="2xs" value={String(p.value ?? '')} width="100%" onCommit={(text) => set(p.name, text.slice(0, 10000))} mode="property" onDone={fieldDone} />
           </Row>
         ) : null,
@@ -775,7 +775,7 @@ function PlaygroundSection({ id, playground, values, onValues }: { id: number; p
 type Link = { language: string; importPath?: string; name: string; snippet: string }
 
 function ConnectSection({ id, owner, connected }: { id: number; owner: number; connected: boolean }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const dev = useDev()
   const connectable = ['react', 'leptos', 'vue', 'swiftui', 'compose', 'arkui'].includes(dev.language)
   const links = useQuery<{ id: number; owner: number | null; links: Link[] }>('codeLinks', { id }, { skip: !connected })
@@ -786,23 +786,23 @@ function ConnectSection({ id, owner, connected }: { id: number; owner: number; c
     if (answer?.unknown?.length) toast.info(t('Not properties, kept as written: {names}', { names: answer.unknown.join(', ') }))
   }
   const actions = connected
-    ? [{ icon: MinusIcon, label: t('Disconnect from code'), onClick: () => void run('codeConnect.remove', params), testId: 'design-dev-disconnect' }]
+    ? [{ icon: MinusIcon, label: t('Disconnect from code'), onClick: () => void run('codeConnect.remove', params), testId: 'mockup-dev-disconnect' }]
     : connectable
-      ? [{ icon: PlusIcon, label: t('Connect to code'), onClick: () => void run('codeConnect.set', params), testId: 'design-dev-connect' }]
+      ? [{ icon: PlusIcon, label: t('Connect to code'), onClick: () => void run('codeConnect.set', params), testId: 'mockup-dev-connect' }]
       : []
   return (
-    <div data-testid="design-dev-connect-section" data-for={id}>
+    <div data-testid="mockup-dev-connect-section" data-for={id}>
       <Separator />
       <SectionHeader title={t('Connect to code')} dim={!connected} actions={actions} />
       {!connected ? (
         <Note>{connectable ? t('Link this component to its code component: instances then show your real snippet with their values.') : t('Choose React, Leptos, Vue, SwiftUI, Compose or ArkUI above to connect this component to its code.')}</Note>
       ) : (
         <>
-          <div className="design-dev-connected">
-            <span className="design-dev-badge" style={{ background: 'var(--design-success)', color: 'var(--design-on-success)' }}>
+          <div className="mockup-dev-connected">
+            <span className="mockup-dev-badge" style={{ background: 'var(--mockup-success)', color: 'var(--mockup-on-success)' }}>
               {t('Connected')}
             </span>
-            <span className="design-dev-connected-from">{link ? (link.importPath ? t('{name} from {path}', { name: link.name, path: link.importPath }) : link.name) : ''}</span>
+            <span className="mockup-dev-connected-from">{link ? (link.importPath ? t('{name} from {path}', { name: link.name, path: link.importPath }) : link.name) : ''}</span>
           </div>
           <SubLabels labels={[t('Import path'), t('Name')]} />
           <Row>

@@ -1,5 +1,5 @@
 /**
- * The DesignKit editor: kit-editor's session, commands and frame (Menus display: the engine's menus in
+ * The MockupKit editor: kit-editor's session, commands and frame (Menus display: the engine's menus in
  * the frame's top bar, with Undo, Redo and Save; the status bar with the zoom), and inside it the
  * upstream editor's layout (`Shell`). The frame draws KitCommon 1.0's shared parts from the kit's
  * data: the export dialog (`exportOptions`), the comments panel (`commentOptions`; the kit draws
@@ -27,13 +27,13 @@ import {
 import manifest from '../../kit.json'
 import { useCommentOptions, type ListedThread } from './comments/options'
 import { documentAssets } from './kit/hostAssets'
-import { useDesignViewState } from './kit/viewState'
-import { agentLeaseScope, useDesignLeases } from './kit/leases'
+import { useMockupViewState } from './kit/viewState'
+import { agentLeaseScope, useMockupLeases } from './kit/leases'
 import { engineManifest } from './engine'
-import { DESIGN_OVERLAY_STYLE, drawDesignOverlay } from './canvas/engineOverlays'
-import { DesignKitProvider, useDesignKit, useView, type ShellUi } from './kit/context'
+import { DESIGN_OVERLAY_STYLE, drawMockupOverlay } from './canvas/engineOverlays'
+import { MockupKitProvider, useMockupKit, useView, type ShellUi } from './kit/context'
 import { dispatchFromAnswer, dispatchUiRequests } from './kit/requests'
-import { EMPTY_INSPECT, describe, type DesignInspect, type LeftTab, type RightTab } from './kit/types'
+import { EMPTY_INSPECT, describe, type MockupInspect, type LeftTab, type RightTab } from './kit/types'
 import { Shell } from './shell/Shell'
 import { shellKeyDown } from './shell/keys'
 import { LibraryFiles } from './left/libraryFiles'
@@ -42,7 +42,7 @@ import { clipboardCommand, setPlainRun } from './menus/clipboard'
 import { DEFAULT_MENU, VIEWER_COMMANDS } from './menus/catalog'
 import { BOARD_ONLY, NOT_OFFERED, keymapKeyDown, shortcutRows, useKeymap } from './menus/keymap'
 import { useMenuTabs } from './menus/model'
-import type { DesignStrings } from './strings'
+import type { MockupStrings } from './strings'
 import { runInText } from './kit/textEditing'
 import { onDevicePixels, placedHandleRef } from './canvas/view'
 import { documentBase, runExport } from './design/exportFiles'
@@ -61,28 +61,28 @@ const ASSET_SYNC_PAUSE_MS = 150
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-export function App({ host, strings }: { host: HostConnection; strings: DesignStrings }) {
+export function App({ host, strings }: { host: HostConnection; strings: MockupStrings }) {
   const readOnly = host.readOnly === true
   const viewer = readOnly && !host.init.document.comments?.canComment
   const module = useMemo(() => engineManifest(viewer), [viewer])
   // The person's view kept with the host after each save (kit/viewState.ts; the keeper is made below).
   const keptViewState = useRef<() => KitViewState | undefined>(() => undefined)
   const sessionOptions = useMemo(() => ({ agentLeaseScope, viewState: () => keptViewState.current() }), [])
-  const { session, scrub } = useDesignLeases(host, useKitSession(host, module, describe, sessionOptions), strings.t)
+  const { session, scrub } = useMockupLeases(host, useKitSession(host, module, describe, sessionOptions), strings.t)
   // Failures show as the upstream editor's toast: the engine's own message.
   const report = useCallback((_title: string, error: unknown) => toast.error(message(error)), [])
-  const base = useKitEditorState(session, host, strings.t, 'design', strings.phrase, undefined, { report })
+  const base = useKitEditorState(session, host, strings.t, 'mockup', strings.phrase, undefined, { report })
   // The design's images in the host's asset store (kit/assets.ts): kept there once, and the engine
   // handed the bytes of those it names and lacks, at open and after every change.
-  const designAssets = useMemo(() => (session.doc ? documentAssets(host, session.doc) : null), [host, session.doc])
+  const mockupAssets = useMemo(() => (session.doc ? documentAssets(host, session.doc) : null), [host, session.doc])
   const settleTool = session.tool
   useEffect(() => {
-    if (!designAssets) return
+    if (!mockupAssets) return
     // Once the changes rest (not on every sample of a drag, which places no image): bytes handed
     // over change what the canvas shows, so the editor takes the engine's new state.
-    const timer = window.setTimeout(() => void designAssets.sync().then((took) => took && settleTool('tool', [], true)), ASSET_SYNC_PAUSE_MS)
+    const timer = window.setTimeout(() => void mockupAssets.sync().then((took) => took && settleTool('tool', [], true)), ASSET_SYNC_PAUSE_MS)
     return () => window.clearTimeout(timer)
-  }, [session.change.revision, designAssets, settleTool])
+  }, [session.change.revision, mockupAssets, settleTool])
   // Commands only ask for UI (dialogs, panels): their answers' requests go to whoever shows it.
   // Whether a text is being edited on the canvas (the Edit commands then act on its characters).
   const editingText = useRef(false)
@@ -144,7 +144,7 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
     onDialog: (name, params) => dispatchUiRequests([{ kind: name, data: params }]),
     // The engine's overlays in the upstream editor's style (canvas/engineOverlays.ts).
     overlayStyle: DESIGN_OVERLAY_STYLE,
-    drawOverlay: drawDesignOverlay,
+    drawOverlay: drawMockupOverlay,
     keepsDragSamples,
   })
   // What the engine has to say (a part of the file it could not read, a click that failed).
@@ -177,13 +177,13 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
   )
   const inspect = session.state ?? EMPTY_INSPECT
   // The person's view (G7) and the threads they read (G6): kept by the host, never in the file.
-  const latestView = useRef<{ view: KitCanvasView | null; area: DesignInspect['area'] }>({ view: null, area: inspect.area })
+  const latestView = useRef<{ view: KitCanvasView | null; area: MockupInspect['area'] }>({ view: null, area: inspect.area })
   latestView.current.area = inspect.area
   const latestListed = useRef(listed)
   latestListed.current = listed
   const pageIds = useMemo(() => (session.state ? session.state.pages.map((p) => String(p.id)) : null), [session.state?.pages])
   const sessionRun = session.run
-  const viewKeeper = useDesignViewState({
+  const viewKeeper = useMockupViewState({
     host,
     doc: session.doc,
     pages: pageIds,
@@ -235,7 +235,7 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
   )
   // The same elements after every engine answer (this component renders again for each, with
   // kit-editor's new session): the editor's own components render again only for what they read
-  // (DesignKitProvider's context, `useTools`, `useView`), not for every hover and drag sample.
+  // (MockupKitProvider's context, `useTools`, `useView`), not for every hover and drag sample.
   const content = useMemo(
     () => (
       <>
@@ -248,9 +248,9 @@ export function App({ host, strings }: { host: HostConnection; strings: DesignSt
 
   return (
     <KitEditorProvider editor={editor} tools={tools}>
-      <DesignKitProvider scrub={scrub} editor={editor} inspect={inspect} strings={strings} canvas={canvas} view={view} tools={tools} ui={ui} keptView={keptView}>
+      <MockupKitProvider scrub={scrub} editor={editor} inspect={inspect} strings={strings} canvas={canvas} view={view} tools={tools} ui={ui} keptView={keptView}>
         {content}
-      </DesignKitProvider>
+      </MockupKitProvider>
     </KitEditorProvider>
   )
 }
@@ -261,15 +261,15 @@ const notOffered = (id: string) => NOT_OFFERED.has(id)
 const notOfferedInDesign = (id: string) => NOT_OFFERED.has(id) || BOARD_ONLY.has(id)
 
 function Frame({ canvas, onView, listed }: { listed: ListedThread[]; canvas: React.RefObject<KitCanvasHandle | null>; onView: (view: KitCanvasView) => void }) {
-  const designKit = useDesignKit()
+  const mockupKit = useMockupKit()
   // The top bar's menus are the main menu's (the menus package), so both agree.
   const tabs = useMenuTabs()
   // The frame's own keys, before its command shortcuts: the shell's, then every binding's second keys.
   const keymap = useKeymap()
   const [layerNames, setLayerNames] = useState('find')
-  const { run, t } = designKit
-  const { byId } = designKit.editor
-  const { menuLabel } = designKit.strings
+  const { run, t } = mockupKit
+  const { byId } = mockupKit.editor
+  const { menuLabel } = mockupKit.strings
   // The frame's list of shortcuts (CM-S8) lists the engine commands' first keys; the keymap adds the rest.
   const shortcuts = useMemo(() => shortcutRows(keymap, (id) => byId.get(id)?.shortcut, menuLabel, t), [byId, keymap, menuLabel, t])
   const exportOptions = useExportOptions()
@@ -280,13 +280,13 @@ function Frame({ canvas, onView, listed }: { listed: ListedThread[]; canvas: Rea
     <EditorFrame
       // An edit saves itself a moment later (KitCommon CM-S11): the top bar says Saved, and Save
       // shows only while an edit waits. A read-only document has nothing to save.
-      autosave={!designKit.readOnly}
+      autosave={!mockupKit.readOnly}
       ownKeys={manifest.ui.keys as KitOwnKey[]}
       tabs={tabs}
       defaultTab={DEFAULT_MENU}
       canvas={canvas}
       zoom={zoom}
-      hiddenCommands={designKit.inspect.kind === 'board' ? notOffered : notOfferedInDesign}
+      hiddenCommands={mockupKit.inspect.kind === 'board' ? notOffered : notOfferedInDesign}
       exportOptions={exportOptions}
       commentOptions={commentOptions}
       shortcuts={shortcuts}
@@ -294,7 +294,7 @@ function Frame({ canvas, onView, listed }: { listed: ListedThread[]; canvas: Rea
         options: (
           <Select size="2xs" aria-label={t('Layer names')} value={layerNames} onChange={(event) => setLayerNames(event.target.value)}>
             <option value="find">{t('Find layer names')}</option>
-            {!designKit.readOnly && <option value="both">{t('Find and replace layer names')}</option>}
+            {!mockupKit.readOnly && <option value="both">{t('Find and replace layer names')}</option>}
             <option value="neither">{t('Text only')}</option>
           </Select>
         ),
@@ -303,14 +303,14 @@ function Frame({ canvas, onView, listed }: { listed: ListedThread[]; canvas: Rea
         onMatch: (match) => { if (match === null) void run('edit.find', { text: '' }) },
         // The page's frames by name, in reading order (Home and End's): Names in the find bar.
         names: {
-          list: async () => (await designKit.query<{ frames: FindNamedObject[] }>('prototype')).frames.map(({ id, name }) => ({ id: String(id), name })),
-          reveal: (frame) => void run('select.set', { ids: [Number(frame.id)] }).then(() => designKit.viewTo('view.zoomSelection')),
+          list: async () => (await mockupKit.query<{ frames: FindNamedObject[] }>('prototype')).frames.map(({ id, name }) => ({ id: String(id), name })),
+          reveal: (frame) => void run('select.set', { ids: [Number(frame.id)] }).then(() => mockupKit.viewTo('view.zoomSelection')),
           rename: (frame, name) => run('object.rename', { ids: [Number(frame.id)], name }),
           label: t('Frame names'),
         },
       }}
-      zoomControl={{ onActualSize: () => void designKit.viewTo('view.zoom100') }}
-      onKeyDown={(event) => shellKeyDown(designKit, event) || keymapKeyDown(designKit, keymap, event)}
+      zoomControl={{ onActualSize: () => void mockupKit.viewTo('view.zoom100') }}
+      onKeyDown={(event) => shellKeyDown(mockupKit, event) || keymapKeyDown(mockupKit, keymap, event)}
     >
       <Shell onView={onView} />
       <FindRowEscape />
@@ -359,11 +359,11 @@ const EXPORT_LABELS: Record<string, string> = {
  * schema does not draw by itself. The engine writes the files (`runExport`).
  */
 function useExportOptions(): ExportOptions {
-  const designKit = useDesignKit()
-  const { t } = designKit
-  const latest = useRef(designKit)
-  latest.current = designKit
-  const { doc, query } = designKit
+  const mockupKit = useMockupKit()
+  const { t } = mockupKit
+  const latest = useRef(mockupKit)
+  latest.current = mockupKit
+  const { doc, query } = mockupKit
   const [sizePresets, setSizePresets] = useState<ExportOptions['sizePresets']>([])
   useEffect(() => {
     if (!doc) return
@@ -374,8 +374,8 @@ function useExportOptions(): ExportOptions {
     }).catch(() => { if (active) setSizePresets([]) })
     return () => { active = false }
   }, [doc, query])
-  const selected = designKit.inspect.selection.length > 0
-  const single = designKit.inspect.selection.length === 1
+  const selected = mockupKit.inspect.selection.length > 0
+  const single = mockupKit.inspect.selection.length === 1
   return useMemo<ExportOptions>(
     () => ({
       scopes: [

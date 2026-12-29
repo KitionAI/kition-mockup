@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use crate::Session;
 use crate::params::id_of;
-use kition_design_doc::NodeId;
+use kition_mockup_doc::NodeId;
 
 fn id(v: Value) -> NodeId {
     id_of(&v["id"]).unwrap()
@@ -21,7 +21,7 @@ fn huge_stroke_weight_with_round_caps_still_saves_and_exports() {
             &json!({"id": v, "props": {"stroke": {"rgb": "#FF0000"}, "strokeWeight": weight, "strokeCap": "round", "strokeJoin": "round"}}),
         )
         .unwrap();
-        let path = std::env::temp_dir().join(format!("kition-design-huge-stroke-{}-{weight}.kdesign", std::process::id()));
+        let path = std::env::temp_dir().join(format!("kition-mockup-huge-stroke-{}-{weight}.kmockup", std::process::id()));
         let saved = s.execute("file.saveAs", &json!({"path": path.to_string_lossy()}));
         let _ = std::fs::remove_file(&path);
         assert!(saved.is_ok(), "saveAs at weight {weight}: {:?}", saved.err());

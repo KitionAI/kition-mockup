@@ -1,7 +1,7 @@
 //! Arrange: align, distribute, tidy, z-order, flips, rotations and numeric transforms.
 
-use kition_design_doc::*;
-use kition_design_geom::{Affine, Point, Rect};
+use kition_mockup_doc::*;
+use kition_mockup_geom::{Affine, Point, Rect};
 use serde_json::{Value, json};
 
 use super::edit::{roots, z_sorted};
@@ -160,7 +160,7 @@ pub fn move_world(doc: &mut Document, id: NodeId, dx: f64, dy: f64) -> Result<()
 
 pub fn rotate_world(doc: &mut Document, id: NodeId, pivot: Point, deg: f64) -> Result<()> {
     let world = doc.world_transform(id);
-    let nw = kition_design_geom::rotate_about(world, pivot, deg);
+    let nw = kition_mockup_geom::rotate_about(world, pivot, deg);
     doc.set_world_transform(id, nw)?;
     Ok(())
 }
@@ -387,7 +387,7 @@ fn flip(s: &mut Session, p: &Value, horizontal: bool) -> Result<Value> {
 
 fn rotate_by(s: &mut Session, p: &Value, deg: f64) -> Result<Value> {
     if let Some(r) =
-        crate::vectoredit::transform::transform_in_edit_mode(s, p, |b| kition_design_geom::rotate_about(Affine::IDENTITY, b.center(), deg))
+        crate::vectoredit::transform::transform_in_edit_mode(s, p, |b| kition_mockup_geom::rotate_about(Affine::IDENTITY, b.center(), deg))
     {
         return r;
     }
@@ -413,10 +413,10 @@ fn turn_pivot(s: &Session, ids: &[NodeId]) -> Result<Option<Point>> {
 pub fn scale_node(doc: &mut Document, id: NodeId, k: f64) -> Result<()> {
     let k = if k.is_finite() && k > 0.0 { k } else { return Ok(()) };
     let sub = doc.subtree(id);
-    let tiles = |paints: &mut Vec<kition_design_color::Paint>| {
+    let tiles = |paints: &mut Vec<kition_mockup_color::Paint>| {
         for p in paints {
-            if let kition_design_color::PaintKind::Image(img) = &mut p.kind
-                && img.scale_mode == kition_design_color::ImageScaleMode::Tile
+            if let kition_mockup_color::PaintKind::Image(img) = &mut p.kind
+                && img.scale_mode == kition_mockup_color::ImageScaleMode::Tile
             {
                 img.scale *= k;
             }

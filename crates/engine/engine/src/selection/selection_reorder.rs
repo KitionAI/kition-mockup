@@ -1,8 +1,8 @@
 //! Geometry for reordering a smart selection. Only regular, non-overlapping rows, columns
 //! and complete top-left-aligned grids have unambiguous insertion slots.
 //! Marking several items and irregular grids are out of scope.
-use kition_design_doc::{Document, NodeId};
-use kition_design_geom::{Point, Rect};
+use kition_mockup_doc::{Document, NodeId};
+use kition_mockup_geom::{Point, Rect};
 
 use crate::selection_spacing::selection_spacing;
 

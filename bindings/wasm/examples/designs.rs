@@ -1,6 +1,6 @@
 //! Writes the kit's example designs, each built with the kit's own code (synthetic content:
 //! invented names and figures, shapes and icons drawn in code, no images or embedded fonts):
-//! `examples/<id>.kdesign` for each example design of the engine's `examples` module: mobile-app,
+//! `examples/<id>.kmockup` for each example design of the engine's `examples` module: mobile-app,
 //! landing-page, dashboard, design-system, wireframe-kit, social-posts, slides and icon-set.
 //!
 //! Text is measured with the kit's own fonts only, as the editor on the web measures it, so a build
@@ -9,47 +9,47 @@
 //! designs. With `KITION_REPRODUCIBLE_IDS` and `SOURCE_DATE_EPOCH` set, two builds write the same
 //! bytes.
 //!
-//! `KITION_REPRODUCIBLE_IDS=1794182400 SOURCE_DATE_EPOCH=1794182400 cargo run -p kition-design-kit --example designs -- <repository>`
+//! `KITION_REPRODUCIBLE_IDS=1794182400 SOURCE_DATE_EPOCH=1794182400 cargo run -p kition-mockup-kit --example designs -- <repository>`
 //!
 //! With `--settle`, it writes the file the kit saves for a design given as a folder holding its
-//! `meta.json` and `content.json` (or as a `.kdesign` file): the design opened with the kit's code
+//! `meta.json` and `content.json` (or as a `.kmockup` file): the design opened with the kit's code
 //! and saved, then opened and saved again until the bytes no longer change. A value the kit does not
-//! read is not kept. This is how the development host's sample (`web/public/sample/Sample.kdesign`)
+//! read is not kept. This is how the development host's sample (`web/public/sample/Sample.kmockup`)
 //! is written.
 //!
-//! `KITION_REPRODUCIBLE_IDS=1794182400 SOURCE_DATE_EPOCH=1794182400 cargo run -p kition-design-kit --example designs -- --settle <folder or .kdesign> <file>`
+//! `KITION_REPRODUCIBLE_IDS=1794182400 SOURCE_DATE_EPOCH=1794182400 cargo run -p kition-mockup-kit --example designs -- --settle <folder or .kmockup> <file>`
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use std::path::Path;
 
-use kition_design_color::Color;
-use kition_design_engine::examples::EXAMPLES;
+use kition_mockup_color::Color;
+use kition_mockup_engine::examples::EXAMPLES;
 
 /// The files, by their path from the repository root, and the bytes the kit saves for each.
 pub fn files() -> Result<Vec<(String, Vec<u8>)>, String> {
-    kition_design_text::opt_out_of_system_fonts();
+    kition_mockup_text::opt_out_of_system_fonts();
     let mut files = Vec::new();
     for example in EXAMPLES {
         let doc = example.build(Color::DEFAULT_PAGE).map_err(|error| format!("{}: {error}", example.id))?;
-        files.push((format!("examples/{}.kdesign", example.id), saved(&doc)?));
+        files.push((format!("examples/{}.kmockup", example.id), saved(&doc)?));
     }
     Ok(files)
 }
 
 /// The bytes the kit saves for the design at `from`: a folder holding its `meta.json` and
-/// `content.json`, or a `.kdesign` file. The design is read with the kit's code (what it does not
+/// `content.json`, or a `.kmockup` file. The design is read with the kit's code (what it does not
 /// read is not kept) and saved in the form opening and saving keeps ([`saved`]).
 pub fn settle(from: &Path) -> Result<Vec<u8>, String> {
-    kition_design_text::opt_out_of_system_fonts();
+    kition_mockup_text::opt_out_of_system_fonts();
     let bytes = if from.is_dir() {
         let read = |name: &str| std::fs::read(from.join(name)).map_err(|error| format!("{name}: {error}"));
-        let meta = serde_json::from_slice(&read(kition_design_kdm::file::META)?).map_err(|error| format!("meta.json: {error}"))?;
-        let container = kition_design_format::container::Container { meta, content: read(kition_design_kdm::file::CONTENT)?, extra: Vec::new() };
-        kition_design_format::container::write(&container).map_err(|error| error.to_string())?
+        let meta = serde_json::from_slice(&read(kition_mockup_kdm::file::META)?).map_err(|error| format!("meta.json: {error}"))?;
+        let container = kition_mockup_format::container::Container { meta, content: read(kition_mockup_kdm::file::CONTENT)?, extra: Vec::new() };
+        kition_mockup_format::container::write(&container).map_err(|error| error.to_string())?
     } else {
         std::fs::read(from).map_err(|error| format!("{}: {error}", from.display()))?
     };
-    let loaded = kition_design_format::load_with_kdm_state(&bytes).map_err(|error| error.to_string())?;
+    let loaded = kition_mockup_format::load_with_kdm_state(&bytes).map_err(|error| error.to_string())?;
     for issue in &loaded.issues {
         eprintln!("on opening: {issue}");
     }
@@ -58,8 +58,8 @@ pub fn settle(from: &Path) -> Result<Vec<u8>, String> {
 
 /// The bytes the kit saves for `doc`, in the form opening and saving them again keeps: what the
 /// kit writes back for a file it opened (`tests/samples.rs`), repeated until it no longer changes.
-fn saved(doc: &kition_design_doc::Document) -> Result<Vec<u8>, String> {
-    let mut bytes = kition_design_format::save_bytes(doc).map_err(|error| error.to_string())?;
+fn saved(doc: &kition_mockup_doc::Document) -> Result<Vec<u8>, String> {
+    let mut bytes = kition_mockup_format::save_bytes(doc).map_err(|error| error.to_string())?;
     for _ in 0..4 {
         let again = resaved(&bytes)?;
         if again == bytes {
@@ -73,15 +73,15 @@ fn saved(doc: &kition_design_doc::Document) -> Result<Vec<u8>, String> {
 /// The file the kit saves for `bytes` after opening them: their content written by the KDM (which
 /// keeps the document id), with the published library the file holds.
 pub fn resaved(bytes: &[u8]) -> Result<Vec<u8>, String> {
-    let loaded = kition_design_format::load_with_kdm_state(bytes).map_err(|error| error.to_string())?;
+    let loaded = kition_mockup_format::load_with_kdm_state(bytes).map_err(|error| error.to_string())?;
     let content = loaded
         .kdm_state
         .iter()
-        .find(|(name, _)| name == kition_design_kdm::file::CONTENT)
+        .find(|(name, _)| name == kition_mockup_kdm::file::CONTENT)
         .map(|(_, content)| content.as_slice())
         .ok_or("the saved design has no content")?;
-    let entries = kition_design_kdm::file::fork_entries(content).map_err(|error| error.to_string())?;
-    kition_design_format::save_bytes_with_kdm_state(&loaded.doc, &entries).map_err(|error| error.to_string())
+    let entries = kition_mockup_kdm::file::fork_entries(content).map_err(|error| error.to_string())?;
+    kition_mockup_format::save_bytes_with_kdm_state(&loaded.doc, &entries).map_err(|error| error.to_string())
 }
 
 fn main() -> Result<(), String> {
@@ -93,7 +93,7 @@ fn main() -> Result<(), String> {
         println!("wrote {to}");
         return Ok(());
     }
-    let repo = std::path::PathBuf::from(args.first().ok_or("usage: designs <repository> | designs --settle <folder or .kdesign> <file>")?);
+    let repo = std::path::PathBuf::from(args.first().ok_or("usage: designs <repository> | designs --settle <folder or .kmockup> <file>")?);
     for (path, bytes) in files()? {
         let at = repo.join(&path);
         if let Some(folder) = at.parent() {

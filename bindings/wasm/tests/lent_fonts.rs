@@ -4,11 +4,11 @@
 //! with no step to undo. A test binary of its own, in one test: lent fonts are the process's.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
-use kition_design_text::package;
 use kition_fontbook::testing::{TestFont, collection};
 use kition_kit::KitDocument;
 use kition_kit::fonts::{FontFamilyEntry, FontFile, FontUse};
+use kition_mockup_kit::MockupDocument;
+use kition_mockup_text::package;
 use serde_json::{Value, json};
 
 const CHINESE: &str = "\u{4e2d}\u{6587}\u{6807}\u{9898}";
@@ -21,19 +21,19 @@ fn font(font_family: &str, weight: u16, italic: bool) -> FontUse {
     FontUse { font_family: font_family.into(), weight: Some(weight), italic: Some(italic) }
 }
 
-fn design() -> DesignDocument {
-    DesignDocument::create("Fonts.kdesign", 600, 300).unwrap()
+fn design() -> MockupDocument {
+    MockupDocument::create("Fonts.kmockup", 600, 300).unwrap()
 }
 
 /// Adds a text that sizes itself in a font; answers its id.
-fn write(doc: &mut DesignDocument, text: &str, y: u32, family: &str, style: &str) -> Value {
+fn write(doc: &mut MockupDocument, text: &str, y: u32, family: &str, style: &str) -> Value {
     let props = json!({ "fontFamily": family, "fontStyle": style, "fontSize": 40 });
     doc.execute("text.add", json!({ "text": text, "x": 10, "y": y, "props": props })).unwrap()["id"].clone()
 }
 
 /// The frame the texts are on, whose corner is the canvas's origin: the document's own is off it, in
 /// the empty margin around the page.
-fn pixels(doc: &DesignDocument) -> Vec<u8> {
+fn pixels(doc: &MockupDocument) -> Vec<u8> {
     let area = doc.area();
     doc.render(-area.x, -area.y, 1.0, 600, 300).unwrap()
 }
@@ -46,17 +46,17 @@ fn drawn_now(family: &str, text: &str) -> Vec<u8> {
 }
 
 /// The boxes the design stores for its layers.
-fn boxes(doc: &DesignDocument) -> Vec<Value> {
+fn boxes(doc: &MockupDocument) -> Vec<Value> {
     let held = &doc.session().ds().unwrap().doc;
     held.nodes().filter(|n| !n.is_page()).map(|n| json!([n.name, n.width, n.height, n.transform.as_coeffs()])).collect()
 }
 
-fn fonts(doc: &mut DesignDocument, params: Value) -> Vec<Value> {
+fn fonts(doc: &mut MockupDocument, params: Value) -> Vec<Value> {
     doc.execute("text.fonts", params).unwrap().as_array().unwrap().clone()
 }
 
 fn lend(fonts: &[(&[u8], &[u32])]) -> usize {
-    DesignDocument::add_fonts(fonts.iter().map(|(bytes, indices)| FontFile { bytes: bytes.to_vec(), indices: indices.to_vec() }).collect())
+    MockupDocument::add_fonts(fonts.iter().map(|(bytes, indices)| FontFile { bytes: bytes.to_vec(), indices: indices.to_vec() }).collect())
 }
 
 #[test]
@@ -71,14 +71,14 @@ fn text_is_set_in_the_fonts_the_host_lends() {
     assert!(named.iter().all(|font| doc.font_families().contains(font)), "{:?}", doc.font_families());
     let file = doc.save_file(None).unwrap();
     doc.mark_saved();
-    let opened = DesignDocument::open("Fonts.kdesign", &file).unwrap();
+    let opened = MockupDocument::open("Fonts.kmockup", &file).unwrap();
     assert!(named.iter().all(|font| opened.font_families().contains(font)), "{:?}", opened.font_families());
     // The editor lists the styles of the selected text's family: all of them are asked for.
     doc.execute("select.set", json!({ "ids": [heavy] })).unwrap();
     assert!(doc.font_families().contains(&FontUse::family("Test Sans")));
 
     // The fonts a command measures its text with, before it runs.
-    let of_command = |doc: &DesignDocument, command: &str, params: Value| doc.command_fonts(command, &params);
+    let of_command = |doc: &MockupDocument, command: &str, params: Value| doc.command_fonts(command, &params);
     assert_eq!(of_command(&doc, "text.style", json!({ "id": heavy, "fontFamily": "Test Serif" })), [FontUse::family("Test Serif")]);
     assert!(of_command(&doc, "text.style", json!({ "id": heavy, "fontStyle": "Regular" })).contains(&FontUse::family("Test Sans")));
     assert!(of_command(&doc, "text.style", json!({ "id": heavy, "fontFamily": "Inter" })).is_empty(), "the kit has it");
@@ -87,7 +87,7 @@ fn text_is_set_in_the_fonts_the_host_lends() {
     // What the host has is there to choose before text names it.
     let entry =
         |name: &str, local: &[&str]| FontFamilyEntry { font_family: name.into(), local_names: local.iter().map(|name| (*name).to_owned()).collect() };
-    DesignDocument::set_font_families(&[entry("Test Song", &[SONG]), entry("Test Sans", &[]), entry("NanumGothic", &[])]);
+    MockupDocument::set_font_families(&[entry("Test Song", &[SONG]), entry("Test Sans", &[]), entry("NanumGothic", &[])]);
     let offered = fonts(&mut doc, json!({}));
     assert!(offered.contains(&json!("Test Song")) && offered.contains(&json!("Test Sans")), "{offered:?}");
     assert_eq!(offered.iter().filter(|family| **family == json!("NanumGothic")).count(), 1);
@@ -128,7 +128,7 @@ fn text_is_set_in_the_fonts_the_host_lends() {
     assert_eq!(fonts(&mut doc, json!({ "family": "Test Sans" })), [json!("Bold Italic")]);
     assert_eq!(fonts(&mut doc, json!({ "family": SONG })), [json!("Regular")]);
     assert!(!fonts(&mut doc, json!({})).contains(&json!("Test Hei")));
-    assert!(doc.check().into_iter().all(|found| found.code != "design.font-substituted"), "every family is there");
+    assert!(doc.check().into_iter().all(|found| found.code != "mockup.font-substituted"), "every family is there");
 
     // A lent font draws no other text.
     assert!(elsewhere == [("Inter", "Report 0"), ("No Such Family", "Report 0")].map(|(family, text)| drawn_now(family, text)));
@@ -142,7 +142,7 @@ fn text_is_set_in_the_fonts_the_host_lends() {
     let lacking = own.save_file(None).unwrap();
     for (file, wanted) in [(file, vec![]), (lacking, vec![DROID.to_owned()])] {
         package::fonts_from_package();
-        let opened = DesignDocument::open("Fonts.kdesign", &file).unwrap();
+        let opened = MockupDocument::open("Fonts.kmockup", &file).unwrap();
         pixels(&opened);
         assert_eq!(opened.package_resources(), wanted);
     }

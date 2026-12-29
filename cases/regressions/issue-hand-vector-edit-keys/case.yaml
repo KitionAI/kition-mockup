@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-vector-edit-keys
-feature: design.editor.vector-editing
+feature: mockup.editor.vector-editing
 intent: >-
   In vector edit mode the editor took the edit tools' letters for its own tools: P chose the Pen tool, which left edit mode; B, Q, X, Shift+E and Shift+W did
   nothing or something else (Shift+E switched the right panel); Cmd+A selected every layer of the
@@ -16,7 +16,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:

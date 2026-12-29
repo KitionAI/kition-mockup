@@ -1,8 +1,8 @@
 //! One-sided variable widths in stroke outlines: each side offset by its own width, lopsided
 //! caps around the middle of the end, dashes and closed paths.
 
-use kition_design_doc::{StrokeAlign, StrokeCap, StrokeProps, WidthPoint, WidthProfile};
-use kition_design_geom::kurbo::{BezPath, Shape};
+use kition_mockup_doc::{StrokeAlign, StrokeCap, StrokeProps, WidthPoint, WidthProfile};
+use kition_mockup_geom::kurbo::{BezPath, Shape};
 
 use crate::stroke_outline;
 

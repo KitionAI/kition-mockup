@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-page-view
-feature: design.editor.canvas-picking
+feature: mockup.editor.canvas-picking
 intent: >-
   Each page keeps its view while the document is open: zoomed to 200 % on one page, another page
   shown and the first one picked again, the canvas is back at 200 % on the same spot; the other
@@ -11,7 +11,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:

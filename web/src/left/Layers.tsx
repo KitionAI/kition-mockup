@@ -2,7 +2,7 @@
  * The Layers section (2.2, `layers.rs` `layers`): the header with Search layers, the filter row,
  * and the tree, Tessera's `TreeView` (virtual, rows 32 tall at a 38 pitch): icons per kind,
  * disclosure (Alt: the whole subtree), selection with Shift and Cmd ranges (the engine holds the
- * selection; the tree's own keys are off, the arrows are Design's), rename in place by
+ * selection; the tree's own keys are off, the arrows are Mockup's), rename in place by
  * double-click (Tab goes on to the next row), the eye and padlock (a press dragged across rows
  * sweeps them, one step), the pointer drag to reorder and reparent (25/50/75 % zones, hold to open,
  * auto-scroll, a floating label, drop on a page row; what takes a drop and where it lands come from
@@ -11,7 +11,7 @@
  */
 import { useRenameLease } from '../kit/leases'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { useUiRequest } from '../kit/requests'
 import { SearchIcon } from '@kition/tessera/icons/react'
 import { EyeButton, IconButton, toast, TreeView, type ListDropOver, type ListDropTarget, type ListHandle, type ListPointerDragOptions, type ListRow, type ListSelectHow } from '@kition/tessera/ui'
@@ -34,7 +34,7 @@ type Sweep = { lock: boolean; on: boolean; ids: number[] }
  * no new revision, so kit-editor's `inspect` keeps the old one).
  */
 function useCanvasHover(): number | null {
-  const { inspect } = useDesignKit()
+  const { inspect } = useMockupKit()
   const [hover, setHover] = useState<number | null>(null)
   const known = typeof inspect.hover === 'number' ? inspect.hover : null
   useEffect(() => setHover(known), [known])
@@ -46,9 +46,9 @@ function useCanvasHover(): number | null {
 }
 
 export function Layers() {
-  const designKit = useDesignKit()
-  const nameLease = useRenameLease(designKit.editor.host, designKit.doc)
-  const { t, run, inspect, readOnly } = designKit
+  const mockupKit = useMockupKit()
+  const nameLease = useRenameLease(mockupKit.editor.host, mockupKit.doc)
+  const { t, run, inspect, readOnly } = mockupKit
   const left = useLeft()
   const filter = left.layerFilter.trim().toLowerCase()
   const filtering = filter !== ''
@@ -64,7 +64,7 @@ export function Layers() {
   rowsNow.current = rows
   const selection = inspect.selection
   const selected = useMemo(() => new Set(selection), [selection])
-  const dev = designKit.ui.rightTab === 'inspect'
+  const dev = mockupKit.ui.rightTab === 'inspect'
   const canvasHover = useCanvasHover()
   // The row under the pointer is the shared hover: the canvas outlines its layer.
   const hovering = useRef<number | null>(null)
@@ -72,14 +72,14 @@ export function Layers() {
     (id: number | null) => {
       if (hovering.current === id) return
       hovering.current = id
-      void designKit.invoke<boolean>('setHover', id == null ? '' : String(id)).then(
+      void mockupKit.invoke<boolean>('setHover', id == null ? '' : String(id)).then(
         (changed) => {
-          if (changed) designKit.tools.refresh()
+          if (changed) mockupKit.tools.refresh()
         },
         () => undefined,
       )
     },
-    [designKit],
+    [mockupKit],
   )
 
   // The tree is Tessera's TreeView; `scroller` is its list element (the box that scrolls), for the
@@ -113,20 +113,20 @@ export function Layers() {
   // Engine requests: rename the topmost listed of `ids` (Cmd+R, F2), collapse all (Alt+L).
   const startRename = useCallback(
     (ids: number[]) => {
-      if (designKit.readOnly || !tree || devRefuses(designKit, 'object.rename')) return
+      if (mockupKit.readOnly || !tree || devRefuses(mockupKit, 'object.rename')) return
       const expanded = new Set(leftState().expanded)
       for (const id of ids) for (const a of tree.byId.get(id)?.ancestors ?? []) expanded.add(a)
       const listed = filtering ? matchingRows(tree, filter) : listRows(tree, expanded)
       const id = listed.map((row) => row.id).find((row) => ids.includes(row))
       if (id == null) return
       void nameLease.open(id, () => {
-        designKit.ui.setLeftTab('file')
-        designKit.ui.setLeftOpen(true)
+        mockupKit.ui.setLeftTab('file')
+        mockupKit.ui.setLeftOpen(true)
         setLeft({ expanded, rename: { id, start: true }, anchor: id, seenSelection: String(id) })
         if (selection.length !== 1 || selection[0] !== id) void run('select.set', { ids: [id] })
       })
     },
-    [designKit, filter, filtering, nameLease, run, selection, tree],
+    [mockupKit, filter, filtering, nameLease, run, selection, tree],
   )
   // One layer renames inline here; two or more open the batch Rename layers dialog (MenusHost).
   useUiRequest('layers.rename', (data) => {
@@ -160,7 +160,7 @@ export function Layers() {
   }
 
   // The modifiers of the last press in the tree: the tree reports a click as replace, toggle or
-  // range, and Design's own rules (Shift from the anchor, Cmd or Shift toggling) need the keys.
+  // range, and Mockup's own rules (Shift from the anchor, Cmd or Shift toggling) need the keys.
   const mods = useRef({ shift: false, command: false })
   const select = (key: string | null, how: ListSelectHow) => {
     const row = key == null ? undefined : rows.find((r) => String(r.id) === key)
@@ -199,7 +199,7 @@ export function Layers() {
     const key = listed.map((r) => r.id).join(',')
     if (key === now.askedKey) return
     now.askedKey = key
-    void designKit.query<DropInfo>('layers.dropInfo', { ids: listed.map((r) => r.id), moving: now.ids }).then(
+    void mockupKit.query<DropInfo>('layers.dropInfo', { ids: listed.map((r) => r.id), moving: now.ids }).then(
       (answer) => {
         if (drag.current === now && now.askedKey === key) now.drops = new Map(answer.rows.map((r) => [r.id, r]))
       },
@@ -241,7 +241,7 @@ export function Layers() {
   const pointerDrag: ListPointerDragOptions = {
     onStart: (start) => {
       const ids = start.keys.map(Number)
-      const off = devRefuses(designKit, 'node.reparent')
+      const off = devRefuses(mockupKit, 'node.reparent')
       const now = { ids, drops: null, asked: null, askedKey: '', hold: null, refused: false, off, stop: () => undefined }
       drag.current = now
       if (off) return
@@ -293,9 +293,9 @@ export function Layers() {
       if (dropped || end.cancelled || !pageEl || now.off) return
       const page = Number(pageEl.dataset.pageId)
       const name = pageEl.dataset.pageName ?? ''
-      if (!devRefuses(designKit, 'object.moveToPage')) void run('object.moveToPage', { ids: now.ids, page }).then((done) => done != null && toast.info(t('Moved to {name}', { name })))
+      if (!devRefuses(mockupKit, 'object.moveToPage')) void run('object.moveToPage', { ids: now.ids, page }).then((done) => done != null && toast.info(t('Moved to {name}', { name })))
     },
-    preview: () => <span className="design-drag-label design-r11">{leftState().drag?.label ?? ''}</span>,
+    preview: () => <span className="mockup-drag-label mockup-r11">{leftState().drag?.label ?? ''}</span>,
   }
 
   // The sweep going on (`sweep` shows it): the first press sets the state every row it reaches gets.
@@ -304,7 +304,7 @@ export function Layers() {
   const pointerPress = useRef(false)
   const pressSwitch = (row: Row, lock: boolean) => {
     const command = lock ? 'object.toggleLock' : 'object.toggleVisible'
-    if (devRefuses(designKit, command)) return
+    if (devRefuses(mockupKit, command)) return
     if (!pointerPress.current) {
       void run(command, { ids: [row.id] })
       return
@@ -338,7 +338,7 @@ export function Layers() {
       return
     }
     // Alt: everything inside opens or closes with it.
-    const all = await designKit.query<LayersAnswer>('layers', { all: true }).catch(() => null)
+    const all = await mockupKit.query<LayersAnswer>('layers', { all: true }).catch(() => null)
     const full = all ? buildTree(all) : tree
     if (!full) return
     const ids: number[] = []
@@ -467,29 +467,29 @@ export function Layers() {
       text: renameId === row.id ? row.name : name,
       depth: row.depth,
       expanded: row.hasKids && !filtering ? left.expanded.has(row.id) : undefined,
-      className: 'design-layer-row',
-      labelClassName: `design-layer-name ${row.bold ? 'design-s11' : 'design-r11'}`,
-      style: { '--design-depth': row.depth } as CSSProperties,
-      testId: `design-layer-${row.id}`,
-      toggleTestId: `design-layer-toggle-${row.id}`,
+      className: 'mockup-layer-row',
+      labelClassName: `mockup-layer-name ${row.bold ? 'mockup-s11' : 'mockup-r11'}`,
+      style: { '--mockup-depth': row.depth } as CSSProperties,
+      testId: `mockup-layer-${row.id}`,
+      toggleTestId: `mockup-layer-toggle-${row.id}`,
       data: {
         'row-id': row.id,
         child: inSelected || undefined,
         component: row.component || row.iconKey === 'slot' || undefined,
         dimmed: row.dimmed || undefined,
         set: hidden || locked || row.lockedAbove || undefined,
-        'design-prefer': row.id === preferred || undefined,
+        'mockup-prefer': row.id === preferred || undefined,
         hovered: canvasHover === row.id || undefined,
       },
       lead: (
-        <span className="design-layer-icon">
+        <span className="mockup-layer-icon">
           <row.icon size={14} />
         </span>
       ),
       trailing: readOnly ? undefined : (
         // Presses on the switches stay off the row (no selection, no drag), Dev Mode's too.
         <span
-          className="design-layer-switches"
+          className="mockup-layer-switches"
           onPointerDownCapture={(event) => {
             pointerPress.current = event.button === 0 && event.target instanceof Element && event.target.closest('.kui-eye:not(:disabled)') !== null
           }}
@@ -506,9 +506,9 @@ export function Layers() {
               disabled={dev}
               label={t('Locked')}
               tabIndex={-1}
-              testId={`design-layer-lock-${row.id}`}
+              testId={`mockup-layer-lock-${row.id}`}
               onPress={() => pressSwitch(row, true)}
-              sweep={{ id: String(row.id), group: 'design-layer-locks', rows: '.design-layer-row', onOver: sweepOver, onEnd: (_, cancelled) => endSweep(cancelled) }}
+              sweep={{ id: String(row.id), group: 'mockup-layer-locks', rows: '.mockup-layer-row', onOver: sweepOver, onEnd: (_, cancelled) => endSweep(cancelled) }}
             />
           ) : null}
           {!dev || hidden ? (
@@ -521,9 +521,9 @@ export function Layers() {
               disabled={dev}
               label={t('Hidden')}
               tabIndex={-1}
-              testId={`design-layer-eye-${row.id}`}
+              testId={`mockup-layer-eye-${row.id}`}
               onPress={() => pressSwitch(row, false)}
-              sweep={{ id: String(row.id), group: 'design-layer-eyes', rows: '.design-layer-row', onOver: sweepOver, onEnd: (_, cancelled) => endSweep(cancelled) }}
+              sweep={{ id: String(row.id), group: 'mockup-layer-eyes', rows: '.mockup-layer-row', onOver: sweepOver, onEnd: (_, cancelled) => endSweep(cancelled) }}
             />
           ) : null}
         </span>
@@ -535,14 +535,14 @@ export function Layers() {
 
   return (
     <>
-      <div className="design-left-header" data-testid="design-layers-header">
-        <span className="design-left-header-title">{t('Layers')}</span>
-        <IconButton size="2xs" icon={SearchIcon} label={t('Search layers')} className="design-left-header-button" style={{ right: 10 }} data-tip={t('Search layers')} pressed={left.layerSearch} data-testid="design-layers-search" onClick={() => setLeft((now) => ({ layerSearch: !now.layerSearch, layerFilter: '' }))} tooltip="none" />
+      <div className="mockup-left-header" data-testid="mockup-layers-header">
+        <span className="mockup-left-header-title">{t('Layers')}</span>
+        <IconButton size="2xs" icon={SearchIcon} label={t('Search layers')} className="mockup-left-header-button" style={{ right: 10 }} data-tip={t('Search layers')} pressed={left.layerSearch} data-testid="mockup-layers-search" onClick={() => setLeft((now) => ({ layerSearch: !now.layerSearch, layerFilter: '' }))} tooltip="none" />
       </div>
-      {left.layerSearch ? <SearchRow value={left.layerFilter} placeholder={t('Find layers')} onChange={(value) => setLeft({ layerFilter: value })} onClose={() => setLeft({ layerSearch: false, layerFilter: '' })} testId="design-layers-filter" /> : null}
+      {left.layerSearch ? <SearchRow value={left.layerFilter} placeholder={t('Find layers')} onChange={(value) => setLeft({ layerFilter: value })} onClose={() => setLeft({ layerSearch: false, layerFilter: '' })} testId="mockup-layers-filter" /> : null}
       <div
         ref={wrap}
-        className="design-layers-wrap"
+        className="mockup-layers-wrap"
         onPointerDownCapture={(event) => {
           mods.current = { shift: event.shiftKey, command: event.metaKey || event.ctrlKey }
         }}
@@ -551,7 +551,7 @@ export function Layers() {
         <TreeView
           handle={list}
           label={t('Layers')}
-          className="design-layers-scroll design-scroll-hidden"
+          className="mockup-layers-scroll mockup-scroll-hidden"
           rows={listRowsShown}
           rowHeight={ROW}
           rowPitch={PITCH}
@@ -572,12 +572,12 @@ export function Layers() {
             // anchor); elsewhere, rename it.
             if (event.type !== 'dblclick') return
             const id = Number(key)
-            if ((event.target as Element).closest('.design-layer-icon')) {
+            if ((event.target as Element).closest('.mockup-layer-icon')) {
               setLeft({ anchor: id, seenSelection: String(id), pagesFocus: false })
-              void run('select.set', { ids: [id] }).then(() => designKit.viewTo('view.zoomSelection'))
+              void run('select.set', { ids: [id] }).then(() => mockupKit.viewTo('view.zoomSelection'))
               return
             }
-            if (!readOnly && !devRefuses(designKit, 'object.rename')) void nameLease.open(id, () => setLeft({ rename: { id, start: true } }))
+            if (!readOnly && !devRefuses(mockupKit, 'object.rename')) void nameLease.open(id, () => setLeft({ rename: { id, start: true } }))
           }}
           onContextMenu={(key, event) => {
             const id = Number(key)
@@ -589,7 +589,7 @@ export function Layers() {
           }}
           renaming={renameId != null ? String(renameId) : null}
           onRename={(key, text) => finishRename(Number(key), text)}
-          renameTestId="design-layer-rename"
+          renameTestId="mockup-layer-rename"
           renameLabel={t('Layer name')}
           dropPositions="any"
           resolveDrop={resolveDrop}
@@ -600,13 +600,13 @@ export function Layers() {
           onBackgroundClick={() => {
             if (rows.length) void run('edit.deselectAll', {})
           }}
-          empty={tree && (filtering || !readOnly) ? <span className="design-layers-empty">{filtering ? t('No matching layers') : t('Add a frame (F) or a shape (R) to get started')}</span> : undefined}
-          // Design's own drag marks: refused where the engine takes no drop (the cursor says so).
+          empty={tree && (filtering || !readOnly) ? <span className="mockup-layers-empty">{filtering ? t('No matching layers') : t('Add a frame (F) or a shape (R) to get started')}</span> : undefined}
+          // Mockup's own drag marks: refused where the engine takes no drop (the cursor says so).
           data={{ dragging: dragging ? (refused ? 'refused' : 'true') : undefined }}
-          testId="design-layers"
+          testId="mockup-layers"
         />
       </div>
-      <ScrollBar target={scroller} testId="design-layers-scrollbar" />
+      <ScrollBar target={scroller} testId="mockup-layers-scrollbar" />
     </>
   )
 }

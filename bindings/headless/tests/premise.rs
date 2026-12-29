@@ -1,6 +1,6 @@
-//! The Design kit's call context, receipts, ids and the guard end to end:
-//! the headless `kition-design` executable under the kits' MCP server's tools (`kition-kits`, the
-//! library `kition-kits-mcp` serves, at the pinned kition-sdk revision), on a `.kdesign` in a
+//! The Mockup kit's call context, receipts, ids and the guard end to end:
+//! the headless `kition-mockup` executable under the kits' MCP server's tools (`kition-kits`, the
+//! library `kition-kits-mcp` serves, at the pinned kition-sdk revision), on a `.kmockup` in a
 //! workspace, called by two agents.
 //!
 //! A run names where each step acts (`target`, `at.part`: a page by `pageId`) and what on (`on`:
@@ -11,15 +11,15 @@
 
 use std::path::{Path, PathBuf};
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kits::tools::{self, CallOptions};
 use kition_kits::{KitDefinition, KitManager};
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
 const ME: &str = "agent-me";
 const OTHER: &str = "agent-other";
-const FILE: &str = "App.kdesign";
+const FILE: &str = "App.kmockup";
 
 fn kit() -> &'static KitDefinition {
     KitDefinition::from_manifest_text(include_str!("../../../kit.json")).unwrap()
@@ -33,13 +33,13 @@ fn id_of(answer: &Value) -> u64 {
 /// holding rectangle `Bg`, and an instance of it. Page `Second`: frame `Panel` holding rectangle
 /// `Other`. Saved with the person on `Home`.
 fn design() -> Vec<u8> {
-    let mut doc = DesignDocument::create(FILE, 800, 600).unwrap();
+    let mut doc = MockupDocument::create(FILE, 800, 600).unwrap();
     let inspected = doc.inspect().unwrap();
     let home = inspected["pages"][0]["id"].as_u64().unwrap();
     doc.execute("page.rename", json!({ "id": home, "name": "Home" })).unwrap();
     let card = inspected["tree"][0]["id"].as_u64().unwrap();
     doc.execute("node.set", json!({ "id": card, "props": { "name": "Card" } })).unwrap();
-    let rect = |doc: &mut DesignDocument, parent: u64, name: &str, x: f64| {
+    let rect = |doc: &mut MockupDocument, parent: u64, name: &str, x: f64| {
         id_of(&doc.execute("node.add", json!({ "kind": "rectangle", "parent": parent, "x": x, "y": 100, "width": 40, "height": 40, "name": name, "props": { "fill": {"rgb": "#336699"} } })).unwrap())
     };
     doc.execute("text.add", json!({ "text": "Hello", "x": 20, "y": 20, "parent": card })).unwrap();
@@ -63,7 +63,7 @@ fn design() -> Vec<u8> {
 
 /// The page the saved file opens on.
 fn opens_on(bytes: &[u8]) -> u64 {
-    DesignDocument::open(FILE, bytes).unwrap().inspect().unwrap()["page"].as_u64().unwrap()
+    MockupDocument::open(FILE, bytes).unwrap().inspect().unwrap()["page"].as_u64().unwrap()
 }
 
 struct Fixture {
@@ -80,7 +80,7 @@ impl Fixture {
 
     /// A new server on `workspace` (a process of `kition-kits-mcp` is one of these).
     fn server(workspace: &Path) -> KitManager {
-        KitManager::new(Some(workspace.to_path_buf()), vec![(kit(), Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-design"))))])
+        KitManager::new(Some(workspace.to_path_buf()), vec![(kit(), Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-mockup"))))])
     }
 
     fn file(&self) -> Vec<u8> {
@@ -89,12 +89,12 @@ impl Fixture {
 
     async fn call_as(&self, agent: &str, action: &str, mut input: Value) -> Result<Value, Value> {
         input["path"] = json!(FILE);
-        let doc = DesignDocument::open(FILE, &self.file()).unwrap();
+        let doc = MockupDocument::open(FILE, &self.file()).unwrap();
         typed_input(doc.session().doc().unwrap(), &mut input);
-        match tools::call_as(&self.kits, &format!("design_{action}"), &input, CallOptions::default(), agent).await {
+        match tools::call_as(&self.kits, &format!("mockup_{action}"), &input, CallOptions::default(), agent).await {
             Some(Ok(output)) => Ok(output.output),
             Some(Err(error)) => Err(error.structured()),
-            None => panic!("design_{action} is no tool"),
+            None => panic!("mockup_{action} is no tool"),
         }
     }
 
@@ -103,17 +103,17 @@ impl Fixture {
     }
 
     async fn by(&self, agent: &str, action: &str, input: Value) -> Value {
-        self.call_as(agent, action, input).await.unwrap_or_else(|error| panic!("{agent} design_{action}: {error}"))
+        self.call_as(agent, action, input).await.unwrap_or_else(|error| panic!("{agent} mockup_{action}: {error}"))
     }
 
     async fn refused(&self, action: &str, input: Value) -> Value {
         match self.call_as(ME, action, input).await {
             Err(error) => error,
-            Ok(answer) => panic!("design_{action} was expected to be refused: {answer}"),
+            Ok(answer) => panic!("mockup_{action} was expected to be refused: {answer}"),
         }
     }
 
-    /// The pages as `design_inspect` lists them, and the answer's `revision`.
+    /// The pages as `mockup_inspect` lists them, and the answer's `revision`.
     async fn pages(&self) -> (Vec<Value>, String) {
         let seen = self.ok("inspect", json!({})).await;
         (seen["details"]["pages"].as_array().unwrap_or_else(|| panic!("pages: {seen}")).clone(), revision(&seen))
@@ -124,7 +124,7 @@ impl Fixture {
         pages.iter().find(|page| page["name"] == name).and_then(|page| num(&page["id"])).unwrap_or_else(|| panic!("no page {name}: {pages:?}"))
     }
 
-    /// The layers of page `page` (by id), as `design_inspect` lists that page.
+    /// The layers of page `page` (by id), as `mockup_inspect` lists that page.
     async fn layers(&self, page: u64) -> Value {
         let seen = self.ok("inspect", json!({ "target": { "pageId": page } })).await;
         seen["part"]["layers"].clone()
@@ -148,7 +148,7 @@ fn find(layers: &Value, name: &str) -> Option<u64> {
 
 /// A layer's or page's number from its id (`shape:<n>`, `page:<n>`) as the tools answer it.
 fn num(value: &Value) -> Option<u64> {
-    value.as_u64().or_else(|| kition_design_kdm::text_node(value.as_str()?).map(|id| id.0))
+    value.as_u64().or_else(|| kition_mockup_kdm::text_node(value.as_str()?).map(|id| id.0))
 }
 
 /// The parameters that name a layer or a page, as an agent's step writes them.
@@ -156,24 +156,24 @@ const NAMING: &[&str] = &["id", "ids", "parent", "node", "component", "dest", "l
 
 /// A call as an agent writes it: the layer and page numbers these tests keep, in a step's naming
 /// parameters and `on`, and a part or a view (`target`, `at.part`), as their ids.
-fn typed_input(doc: &kition_design_doc::Document, input: &mut Value) {
-    fn typed(doc: &kition_design_doc::Document, value: &mut Value) {
+fn typed_input(doc: &kition_mockup_doc::Document, input: &mut Value) {
+    fn typed(doc: &kition_mockup_doc::Document, value: &mut Value) {
         match value {
             Value::Array(items) => items.iter_mut().for_each(|item| typed(doc, item)),
             Value::Number(n) => {
-                if let Some(id) = n.as_u64().map(kition_design_doc::NodeId).filter(|id| doc.contains(*id)) {
-                    *value = json!(kition_design_kdm::node_key(id, doc.pages.contains(&id)));
+                if let Some(id) = n.as_u64().map(kition_mockup_doc::NodeId).filter(|id| doc.contains(*id)) {
+                    *value = json!(kition_mockup_kdm::node_key(id, doc.pages.contains(&id)));
                 }
             }
             Value::String(text) => {
-                if let Some(id) = text.parse::<u64>().ok().map(kition_design_doc::NodeId).filter(|id| doc.contains(*id)) {
-                    *value = json!(kition_design_kdm::node_key(id, doc.pages.contains(&id)));
+                if let Some(id) = text.parse::<u64>().ok().map(kition_mockup_doc::NodeId).filter(|id| doc.contains(*id)) {
+                    *value = json!(kition_mockup_kdm::node_key(id, doc.pages.contains(&id)));
                 }
             }
             _ => {}
         }
     }
-    fn part(doc: &kition_design_doc::Document, view: &mut Value) {
+    fn part(doc: &kition_mockup_doc::Document, view: &mut Value) {
         let Some(members) = view.as_object_mut() else { return };
         for old in ["pageId", "objectId"] {
             if let Some(mut id) = members.remove(old) {

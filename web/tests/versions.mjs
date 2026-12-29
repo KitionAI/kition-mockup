@@ -16,7 +16,7 @@ const browser = await (which === 'webkit' ? webkit : chromium).launch()
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
 const page = await context.newPage()
 // The editor's autosave off: this test counts the versions the host keeps as the editor saves them.
-await page.addInitScript(() => window.localStorage.setItem('kit.design.autosave', 'off'))
+await page.addInitScript(() => window.localStorage.setItem('kit.mockup.autosave', 'off'))
 const shots = evidence(page, 'versions', which)
 const errors = []
 let failures = 0
@@ -36,7 +36,7 @@ const until = async (check, tries = 100) => {
   return false
 }
 
-const PATH = 'Sample.kdesign'
+const PATH = 'Sample.kmockup'
 
 try {
   await page.goto(`${origin}/dev.html?locale=en-US&checkpoints=1`)
@@ -44,37 +44,37 @@ try {
   const kit = page.frameLocator('#kit')
   /** Undo or Redo from the top bar's Edit menu: in Menus the frame has no Undo or Redo button (the kit frame redesign). */
   const fromEdit = async (command) => {
-    await kit.getByTestId('design-menu-Edit').click()
-    await kit.getByTestId(`design-cmd-${command}`).click()
+    await kit.getByTestId('mockup-menu-Edit').click()
+    await kit.getByTestId(`mockup-cmd-${command}`).click()
   }
   const frame = () => page.frames().find((f) => f !== page.mainFrame())
-  const designKit = (body, arg) => frame().evaluate(body, arg)
-  const ready = () => until(async () => (await designKit(() => Boolean(window.designKit?.canvas.current?.view()))) === true, 300)
+  const mockupKit = (body, arg) => frame().evaluate(body, arg)
+  const ready = () => until(async () => (await mockupKit(() => Boolean(window.mockupKit?.canvas.current?.view()))) === true, 300)
   await ready()
-  const run = (command, params = {}) => designKit(([c, p]) => window.designKit.run(c, p), [command, params])
+  const run = (command, params = {}) => mockupKit(([c, p]) => window.mockupKit.run(c, p), [command, params])
   /** The names of the first page's top-level layers. */
-  const layers = async () => (await designKit(() => window.designKit.query('document', { depth: 1 }))).pages[0].children.map((child) => child.name)
+  const layers = async () => (await mockupKit(() => window.mockupKit.query('document', { depth: 1 }))).pages[0].children.map((child) => child.name)
   const kept = () => page.evaluate((path) => window.devHost.history.checkpoints(path), PATH)
   const labelled = async () => (await kept()).filter((c) => c.label)
   const openPanel = async () => {
     await run('file.versionHistory', {})
-    return until(async () => (await kit.getByTestId('design-version-history').count()) === 1)
+    return until(async () => (await kit.getByTestId('mockup-version-history').count()) === 1)
   }
   const save = async (title) => {
-    await kit.getByTestId('design-version-save-toggle').click()
-    await kit.getByTestId('design-version-save-form-title').fill(title)
+    await kit.getByTestId('mockup-version-save-toggle').click()
+    await kit.getByTestId('mockup-version-save-form-title').fill(title)
     const before = (await labelled()).length
-    await kit.getByTestId('design-version-save-form-submit').click()
+    await kit.getByTestId('mockup-version-save-form-submit').click()
     return until(async () => (await labelled()).length === before + 1)
   }
-  const rowName = (index) => kit.getByTestId(`design-version-${index}`).locator('.design-version-name').textContent()
+  const rowName = (index) => kit.getByTestId(`mockup-version-${index}`).locator('.mockup-version-name').textContent()
   const menu = async (index, item) => {
-    await kit.getByTestId(`design-version-${index}`).hover()
-    await kit.getByTestId(`design-version-more-${index}`).click()
+    await kit.getByTestId(`mockup-version-${index}`).hover()
+    await kit.getByTestId(`mockup-version-more-${index}`).click()
     await kit.getByTestId(item).click()
   }
 
-  step('the host keeps versions: the panel can save them', (await openPanel()) && (await kit.getByTestId('design-version-unavailable').count()) === 0)
+  step('the host keeps versions: the panel can save them', (await openPanel()) && (await kit.getByTestId('mockup-version-unavailable').count()) === 0)
 
   // Two versions, each of the design as it is then.
   await run('shape.rectangle', { x: -3000, y: -3000, width: 40, height: 40, props: { name: 'Version A' } })
@@ -110,36 +110,36 @@ try {
   step('after a reload both versions are listed', await until(async () => (await rowName(0)) === 'Second' && (await rowName(1)) === 'First'))
 
   // Rename: the title and the description go to the host.
-  await menu(1, 'design-version-menu-rename')
-  await kit.getByTestId('design-version-rename-form-title').fill('Kickoff')
-  await kit.getByTestId('design-version-rename-form-description').fill('one box')
-  await kit.getByTestId('design-version-rename-form-submit').click()
+  await menu(1, 'mockup-version-menu-rename')
+  await kit.getByTestId('mockup-version-rename-form-title').fill('Kickoff')
+  await kit.getByTestId('mockup-version-rename-form-description').fill('one box')
+  await kit.getByTestId('mockup-version-rename-form-submit').click()
   step('renames a version with the host', await until(async () => (await labelled()).some((c) => c.id === recorded[1].id && c.label === 'Kickoff' && c.description === 'one box')))
   step('and the row shows it', await until(async () => (await rowName(1)) === 'Kickoff'))
 
   // Delete reads the version's identity, not its title: with both titled the same, deleting the
   // newer row deletes that one only.
-  await menu(1, 'design-version-menu-rename')
-  await kit.getByTestId('design-version-rename-form-title').fill('Same')
-  await kit.getByTestId('design-version-rename-form-submit').click()
-  await menu(0, 'design-version-menu-rename')
-  await kit.getByTestId('design-version-rename-form-title').fill('Same')
-  await kit.getByTestId('design-version-rename-form-submit').click()
+  await menu(1, 'mockup-version-menu-rename')
+  await kit.getByTestId('mockup-version-rename-form-title').fill('Same')
+  await kit.getByTestId('mockup-version-rename-form-submit').click()
+  await menu(0, 'mockup-version-menu-rename')
+  await kit.getByTestId('mockup-version-rename-form-title').fill('Same')
+  await kit.getByTestId('mockup-version-rename-form-submit').click()
   await until(async () => (await labelled()).every((c) => c.label === 'Same'))
-  await menu(0, 'design-version-menu-delete')
-  await kit.getByTestId('design-version-delete-confirm').click()
+  await menu(0, 'mockup-version-menu-delete')
+  await kit.getByTestId('mockup-version-delete-confirm').click()
   await until(async () => (await labelled()).length === 1)
   const left = await labelled()
   step('deleting a row deletes that version by its id, not by its title', left.length === 1 && left[0].id === recorded[1].id, JSON.stringify(left))
-  step('the panel lists the one left', await until(async () => (await kit.getByTestId('design-version-1').count()) === 0 && (await rowName(0)) === 'Same'))
+  step('the panel lists the one left', await until(async () => (await kit.getByTestId('mockup-version-1').count()) === 0 && (await rowName(0)) === 'Same'))
 
   // Preview, then restore: the content is the version's; undo takes the restore back.
-  await kit.getByTestId('design-version-0').click()
-  step('a row previews its version', await until(async () => (await kit.getByTestId('design-version-banner').count()) === 1 && JSON.stringify(await layers()) === JSON.stringify(first)))
-  await kit.getByTestId('design-version-back').click()
-  await until(async () => (await kit.getByTestId('design-version-banner').count()) === 0)
+  await kit.getByTestId('mockup-version-0').click()
+  step('a row previews its version', await until(async () => (await kit.getByTestId('mockup-version-banner').count()) === 1 && JSON.stringify(await layers()) === JSON.stringify(first)))
+  await kit.getByTestId('mockup-version-back').click()
+  await until(async () => (await kit.getByTestId('mockup-version-banner').count()) === 0)
   step('back to the current version', JSON.stringify(await layers()) === JSON.stringify(second))
-  await menu(0, 'design-version-menu-restore')
+  await menu(0, 'mockup-version-menu-restore')
   step('restoring gives the design the content it had at that version', await until(async () => JSON.stringify(await layers()) === JSON.stringify(first)), JSON.stringify(await layers()))
   await fromEdit('edit.undo')
   step('undo takes the restore back', await until(async () => JSON.stringify(await layers()) === JSON.stringify(second)), JSON.stringify(await layers()))
@@ -152,8 +152,8 @@ try {
   await ready()
   await openPanel()
   step('opened alone, the version is still listed', await until(async () => (await rowName(0)) === 'Same'))
-  await kit.getByTestId('design-version-0').click()
-  step('and shows the content it holds', await until(async () => (await kit.getByTestId('design-version-banner').count()) === 1 && JSON.stringify(await layers()) === JSON.stringify(first)), JSON.stringify(await layers()))
+  await kit.getByTestId('mockup-version-0').click()
+  step('and shows the content it holds', await until(async () => (await kit.getByTestId('mockup-version-banner').count()) === 1 && JSON.stringify(await layers()) === JSON.stringify(first)), JSON.stringify(await layers()))
 } catch (error) {
   failures += 1
   shots.failed('error')

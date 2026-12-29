@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-failed-run-undo
-feature: design.file.content-only
+feature: mockup.file.content-only
 intent: >-
   A design undone back to what its file holds has nothing unsaved, whoever undid which step and in
   whatever order: so a failed agent call that is taken back leaves the agent's earlier, saved call
@@ -16,7 +16,7 @@ source:
   license: owned
 input: []
 steps:
-  - cargo-test: { package: kition-design-kit, test: undo_to_the_save }
+  - cargo-test: { package: kition-mockup-kit, test: undo_to_the_save }
 expected:
   - { actual: "out:steps", compare: exit, value: 0 }
 since: "2026-12-26"

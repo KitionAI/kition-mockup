@@ -71,7 +71,7 @@ impl Session {
         let hit = (|| {
             let doc = self.doc().ok()?;
             let leaf = self.hit(doc, self.page().ok()?, ev.p(), 2.0 / ev.zoom.max(1e-6))?;
-            let t = kition_design_doc::geometry::select_target(doc, leaf, &[], false);
+            let t = kition_mockup_doc::geometry::select_target(doc, leaf, &[], false);
             let n = doc.node(t)?;
             (!matches!(n.board, Some(BoardItem::Connector(_)) | Some(BoardItem::Label { .. }) | Some(BoardItem::Ink))).then_some(t)
         })();
@@ -186,7 +186,7 @@ impl Session {
     /// A double-click with the Move tool on a board object: type in its text (a connector gets a
     /// label to type in). True when it was one.
     pub(crate) fn board_double_click(&mut self, doc: &Document, leaf: NodeId, sel: &[NodeId]) -> Result<bool> {
-        let whole = kition_design_doc::geometry::select_target(doc, leaf, sel, false);
+        let whole = kition_mockup_doc::geometry::select_target(doc, leaf, sel, false);
         let editing = self.ds()?.text_edit.as_ref().is_some_and(|te| doc.is_ancestor(whole, te.id));
         let Some(item) = doc.node(whole).and_then(|n| n.board.clone()).filter(|_| !editing) else { return Ok(false) };
         self.tool.gesture = Gesture::None;

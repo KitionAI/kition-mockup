@@ -14,10 +14,10 @@ which the host relays ([`kdm.md`](kdm.md)). The sections below say what is built
 needs a server to answer it, only the message types and the engine's side exist here; the transport, hosting, the server and
 their user interface are outside this repository.
 
-Goal of the protocol: several people edit the same `.kdesign` file at the same time and see each
+Goal of the protocol: several people edit the same `.kmockup` file at the same time and see each
 other's edits, cursors and selections live, without a central cloud service being required.
 
-## Design in one paragraph
+## Mockup in one paragraph
 
 Clients talk to a **session server** over **WebSockets** using small **binary messages**. The
 server is the single authority for ordering: it assigns every accepted change a sequence number and
@@ -30,7 +30,7 @@ viewports are **ephemeral presence** messages that are never stored.
 ## Why this shape
 
 Public engineering write-ups about multiplayer design tools converge on the same choices, and they
-fit Kition Design's architecture:
+fit Kition Mockup's architecture:
 
 - **WebSockets**: one long-lived, bidirectional, ordered connection; available natively and in
   browsers, and it passes through proxies and TLS (`wss://`) like ordinary HTTPS. Plain HTTP
@@ -38,10 +38,10 @@ fit Kition Design's architecture:
 - **A central authority**: a design document is a tree of objects with properties, not a text
   buffer, and a server orders every change. With per-property last-writer-wins plus a few tree rules (below), every client converges to the
   server's state, and the server can reject invalid changes (cycles, edits to deleted objects).
-- **State-based changes instead of replaying commands**: Kition Design's commands are deterministic
+- **State-based changes instead of replaying commands**: Kition Mockup's commands are deterministic
   locally, but replaying them on other clients would require identical documents, fonts and
   floating point everywhere. Instead a command runs once, on the client that issued it, and the
-  resulting document difference is what gets sent. Kition Design's document is a persistent map of
+  resulting document difference is what gets sent. Kition Mockup's document is a persistent map of
   `Arc<Node>` with dirty tracking, so computing the exact changed nodes and properties after a
   command is cheap.
 - **Binary encoding**: cursor traffic is frequent and documents are large; a compact, schema-based
@@ -66,7 +66,7 @@ fit Kition Design's architecture:
 - An id is never *allocated* twice. A deleted node can come back with its id only by being
   created again whole (what undo does): the server accepts creating an id that doesn't exist only
   if it was deleted before or lies in the sender's own id space.
-- **Document-level ids** (`kition_design_doc::ids`): styles, variables, variable collections, modes
+- **Document-level ids** (`kition_mockup_doc::ids`): styles, variables, variable collections, modes
   and comment threads created during a session take a number from the same allocator as node ids
   (`client_id << 32 | counter`, never handed out twice): `S:<n>`, `VariableID:<n>`,
   `VariableCollectionId:<n>`, `<collection>/mode<n>` and comment id `n`. So two people creating a
@@ -92,7 +92,7 @@ fit Kition Design's architecture:
 
 ## The document as objects and properties
 
-*Built* (`kition_design_collab::{Change, Prop, DocProp, Entry, KdmState}`).
+*Built* (`kition_mockup_collab::{Change, Prop, DocProp, Entry, KdmState}`).
 
 Every synced thing is an **object** with an id, a type and a set of **properties**:
 
@@ -117,7 +117,7 @@ As built:
   modes, instance source, overrides, property references, plugin data, handoff status and note,
   annotations). `children` is not a property: it follows from the children's `parent` and
   `position`. The build fails when `Node` gains a field that isn't listed.
-- **Positions** are fractional keys (`kition_design_collab::frac`: base-62 digits after a length-coded
+- **Positions** are fractional keys (`kition_mockup_collab::frac`: base-62 digits after a length-coded
   integer part, so appending keeps keys short; deterministic; never ending in `0`). A KDM state
   orders every parent's children, and the pages, by `(key, id)`; equal keys from simultaneous
   inserts fall back to id order. Existing documents get keys in their current order on first sync.
@@ -139,7 +139,7 @@ As built:
   differ from a new node of that kind), `Set {id, prop, value}`, `Delete {id}` (the subtree; a
   delete of something already gone does nothing), and for document-level data
   `SetDoc {prop, value}`, `Put {entry, value}` and `Remove {entry}`. Values are JSON.
-- **Diff** (`kition_design_collab::diff(kdm_state, edited_document)`): only nodes whose `Arc` differs are
+- **Diff** (`kition_mockup_collab::diff(kdm_state, edited_document)`): only nodes whose `Arc` differs are
   visited (the persistent map skips shared structure), so the cost follows the size of the edit. A
   batch lists field writes, creations (parents first), moves, deletions (one per subtree, after
   the moves out of it), then document-level changes. `KdmState::apply` applies a batch strictly
@@ -149,7 +149,7 @@ As built:
 
 ## Messages
 
-*Built* (`kition_design_collab::message`): the types below and both encodings. Protocol version 2 (the
+*Built* (`kition_mockup_collab::message`): the types below and both encodings. Protocol version 2 (the
 `Hello`'s `protocol`): the welcome says what the client may do, and a connection can manage a
 server's files or use a file's team library instead of joining one; a client of another version is
 refused with the reason. (The library messages came later within version 2: a server from before
@@ -213,7 +213,7 @@ Client → server:
 | `OpenHosting {protocol, client_version, file, owner}` | Instead of `Hello`: ask about the server's hosting; publish without the key (`Admin publish`) when it is open to the public; with a file's id and owner token, manage that file (`Admin links \| createLink \| revoke \| rename \| remove` of it). Answered with `Hosting` or `Refused`. |
 | `Admin {rename {file, name} \| listing \| reports \| block {ip} \| unblock {ip} \| blocked}` | Later managing requests: rename a file on the server, the files with what the operator moderates by, the reports, blocking addresses (an IPv6 address: its /64). Owner tokens may only rename their file. |
 | `Report {reason}` | On a joined connection, only to a server that sent `Hosting`: report the file to the operator (at most 500 characters kept; ten an hour per address). |
-| `Plugins {list {query} \| fetch {id, version?} \| publish {bundle} \| unpublish {id, version?}}` | A request on a plugin directory connection; each gets one `Plugins` reply, in order. `bundle` is a plugin bundle's bytes (`kition_design_plugin::bundle`). |
+| `Plugins {list {query} \| fetch {id, version?} \| publish {bundle} \| unpublish {id, version?}}` | A request on a plugin directory connection; each gets one `Plugins` reply, in order. `bundle` is a plugin bundle's bytes (`kition_mockup_plugin::bundle`). |
 | `Resolve {protocol, client_version, code}` | Instead of `Hello`: ask which file a join code opens (the code's nine symbols). Answered with `Resolved`, then the server closes the connection; a code it doesn't know, too many wrong ones from the address, or a session's own host (not a server) is `Refused` with the reason. |
 | `Admin {code {file, token}}` | A later managing request (with the server key, or the file's owner token on an open hosting connection): a new join code for the link of `file` whose token this is. A link has one code; asking again replaces it. |
 | `Admin {owned {files: [[file, owner]]}}` | A later request, on any open hosting connection (also one that named no file when it opened): what became of the files these `(file id, owner token)` pairs own, at most 200 a request. Answered with `Admin owned`. |
@@ -229,7 +229,7 @@ Server → client:
 | `Refused {reason}` | The connection is refused (protocol version, token, session full, a message out of place). |
 | `Pong` | Keep-alive. |
 | `Admin {ready \| published {file, edit, view} \| files \| links \| link \| done \| failed {reason}}` | A managing connection's answer: the key is right, a published file with its first two links (tokens shown once), listings, a new link, done, or why not. |
-| `Library {ready {access} \| library {version, archive} \| unchanged {version} \| empty \| published {version} \| usage [{usage, updated}] \| failed {reason}}` | A library connection's answer: the link is right (with its access), the library (a `.kdesign` archive holding it), no newer version, no library yet, kept, the usage reports, or why not. |
+| `Library {ready {access} \| library {version, archive} \| unchanged {version} \| empty \| published {version} \| usage [{usage, updated}] \| failed {reason}}` | A library connection's answer: the link is right (with its access), the library (a `.kmockup` archive holding it), no newer version, no library yet, kept, the usage reports, or why not. |
 | `Signal {client_id, signal: {kind, text}}` | Someone's cursor chat or spotlight, cleaned by the server; `ready` (about the client itself, after its welcome): signals may be sent. Only to clients whose hello announced `signals`. |
 | `Hosting {open, operator, terms, idle_secs, max_file_mb, expires?}` | The answer to `OpenHosting`, and after a welcome to clients whose hello announced `hosting`: anyone may publish, how to reach the operator, the terms (a URL), how long files published without the key are kept unopened, the largest file, and this file's expiry (seconds since 1970). |
 | `Admin {hosted {file, edit, view, owner, expires?} \| listing [row] \| reports [report] \| blocked [ip]}` | A file published without the key with its links and owner token (shown once), and the answers to the later managing requests. |
@@ -247,7 +247,7 @@ reconnect). A whole batch is accepted or rejected.
 
 ## Ordering, optimism and convergence
 
-*Built* (`kition_design_collab::{Server, Client}`: pure state machines; the transport only moves
+*Built* (`kition_mockup_collab::{Server, Client}`: pure state machines; the transport only moves
 messages).
 
 1. A user action runs locally as today (one command or gesture = one undo step). The client diffs
@@ -267,7 +267,7 @@ comments not in another client's space), then either commits it with the next se
 number or rejects it with the current values of what it touched as fixes. The client keeps the
 confirmed state, applies its own batches at once, and on someone else's batch or a rejection
 rebuilds its view as the confirmed state with its pending batches replayed leniently (the fixes
-are for clients that keep no confirmed copy). `kition_design_collab::sim` runs a server and N clients
+are for clients that keep no confirmed copy). `kition_mockup_collab::sim` runs a server and N clients
 over in-memory links that deliver in order per connection after random delays, through the binary
 or the JSON encoding. Tests drive it with synthetic edits and, in the engine, with random real
 commands (creating, moving and reparenting layers including cycle attempts, deleting, grouping,
@@ -302,7 +302,7 @@ the UI's toast (`Session::message`).
   batch was ordered before it, that client (only the author) runs the recompute hook over the
   nodes its batch touched, on the confirmed state, and sends any difference as a follow-up batch
   (leaving out properties its own later pending batches write). The engine's hook is its normalize
-  pass (`kition_design_engine::collab::EngineRecompute`). Because only the author recomputes, clients
+  pass (`kition_mockup_engine::collab::EngineRecompute`). Because only the author recomputes, clients
   never fight over a value, even with different fonts; a test checks that a derived invariant
   broken by concurrent edits is restored.
 - **Not synced:** each person's selection, viewport, tool and text caret (presence), the id
@@ -400,7 +400,7 @@ it.
   found by its document's uid (`Session::live()` for the active document, `live_of(uid)`); one
   `LiveLink` carries them all, each under the `SessionId` the engine gave it, and every event it
   hands back names its session, so nothing crosses over. Closing a document ends its session only.
-- **Join codes** (`kition_design_collab::code`). Both kinds use Crockford's base32 alphabet (digits
+- **Join codes** (`kition_mockup_collab::code`). Both kinds use Crockford's base32 alphabet (digits
   and capitals without `I`, `L`, `O`, `U`); reading one ignores case, spaces and dashes and takes
   `O` as `0` and `I` or `L` as `1`. An online code is nine symbols (45 random bits, shown
   `K7M-2QX-9TD`): a name a server gives one share link. A local network code is 20 symbols (shown

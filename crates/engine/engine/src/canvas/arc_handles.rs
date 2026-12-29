@@ -16,8 +16,8 @@
 
 use std::f64::consts::TAU;
 
-use kition_design_doc::{Document, NodeId, NodeKind};
-use kition_design_geom::{Affine, Point, Vec2};
+use kition_mockup_doc::{Document, NodeId, NodeKind};
+use kition_mockup_geom::{Affine, Point, Vec2};
 use serde::Serialize;
 
 /// One of an ellipse's arc handles.

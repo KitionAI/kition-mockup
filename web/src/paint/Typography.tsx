@@ -7,7 +7,7 @@
  * that differ show "Mixed".
  */
 import { useCallback, useRef, useState } from 'react'
-import { useDesignKit, useInspect, useInteraction, useQuery, type Interaction } from '../kit/hooks'
+import { useMockupKit, useInspect, useInteraction, useQuery, type Interaction } from '../kit/hooks'
 import { Button, IconButton, NumberField, Segmented, ContextMenu } from '@kition/tessera/ui'
 import { committed, fieldActions, fieldProps, iconLead, menuRows, Row, SectionHeader, Separator, type FieldDrag, type MenuEntry, tipped } from '../ui'
 import { dispatchUiRequests } from '../kit/requests'
@@ -41,7 +41,7 @@ export function uniform<T>(styles: Array<Record<string, unknown>>, of: (s: Recor
 
 /** Writes character props to the selected characters, else to whole layers; previews and scrubs. */
 export function useTextWriter(ids: number[]) {
-  const { run, inspect } = useDesignKit()
+  const { run, inspect } = useMockupKit()
   const range = textRange(inspect)
   const commit = useCallback(
     (props: Record<string, unknown>) => {
@@ -59,7 +59,7 @@ export function useTextWriter(ids: number[]) {
 /** A typography field's scrub: live `node.set` in one interaction ("Font size", …). */
 function useTextScrub(ids: number[], label: string, make: (v: number) => Record<string, unknown>): FieldDrag {
   const interaction = useInteraction()
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const writer = useTextWriter(ids)
   const active = useRef<Interaction | null>(null)
   const latest = useRef({ make, writer })
@@ -83,7 +83,7 @@ function useTextScrub(ids: number[], label: string, make: (v: number) => Record<
 }
 
 export function TypographySection({ data }: { data: SelectionData }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const ids = data.nodes.filter((n) => n.kind === 'text').map((n) => n.id)
   const styles = textStyles(data, ids)
   const writer = useTextWriter(ids)
@@ -91,25 +91,25 @@ export function TypographySection({ data }: { data: SelectionData }) {
   const allLinked = linked.length > 0 && linked.every((s) => s !== null && s === linked[0])
   if (!ids.length) return null
   return (
-    <div data-testid="design-typography-section">
+    <div data-testid="mockup-typography-section">
       <SectionHeader
         title={t('Typography')}
-        testId="design-typography-header"
+        testId="mockup-typography-header"
         actions={[
           {
             icon: VariableIcon,
             label: t('Apply variable to text'),
             // The variable picker (the left panel's package) answers `variablePicker.open`.
             onClick: () => {
-              const r = document.querySelector('[data-testid="design-text-variable"]')?.getBoundingClientRect()
+              const r = document.querySelector('[data-testid="mockup-text-variable"]')?.getBoundingClientRect()
               dispatchUiRequests([{ kind: 'variablePicker.open', data: { target: { bind: { ids, field: 'characters' } }, kind: 'string', x: r ? r.right - 240 : 200, y: r ? r.bottom + 4 : 200 } }])
             },
-            testId: 'design-text-variable',
+            testId: 'mockup-text-variable',
           },
-          { icon: StylesIcon, label: t('Text styles'), onClick: () => openStyles(ids, 'text', 'design-text-styles'), testId: 'design-text-styles' },
+          { icon: StylesIcon, label: t('Text styles'), onClick: () => openStyles(ids, 'text', 'mockup-text-styles'), testId: 'mockup-text-styles' },
         ]}
       />
-      <StyleChip ids={ids} slot="text" nodes={data.nodes.filter((n) => ids.includes(n.id))} testId="design-text-style" />
+      <StyleChip ids={ids} slot="text" nodes={data.nodes.filter((n) => ids.includes(n.id))} testId="mockup-text-style" />
       {!allLinked ? <FontRows ids={ids} styles={styles} writer={writer} /> : null}
       <ParagraphRows data={data} ids={ids} styles={styles} writer={writer} />
       <PathRow data={data} ids={ids} />
@@ -119,7 +119,7 @@ export function TypographySection({ data }: { data: SelectionData }) {
 }
 
 function FontRows({ ids, styles, writer }: { ids: number[]; styles: Array<Record<string, unknown>>; writer: ReturnType<typeof useTextWriter> }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const family = uniform(styles, (s) => String(s.fontFamily ?? ''))
   const style = uniform(styles, (s) => String(s.fontStyle ?? ''))
   const size = uniform(styles, (s) => Number(s.fontSize ?? 0))
@@ -156,15 +156,15 @@ function FontRows({ ids, styles, writer }: { ids: number[]; styles: Array<Record
               const r = anchor?.getBoundingClientRect()
               dispatchUiRequests([{ kind: 'variablePicker.open', data: { target: { bind: { ids, field } }, kind: 'string', x: r?.left ?? 200, y: r?.bottom ?? 200 } }])
             },
-            testId: `design-${field}-variable`,
+            testId: `mockup-${field}-variable`,
           },
           { type: 'separator' },
         ]
   const styleList: MenuEntry[] =
     family === null
-      ? [{ type: 'custom', render: () => <div className="design-paint-menu-note">{t('Pick one font family first')}</div> }]
+      ? [{ type: 'custom', render: () => <div className="mockup-paint-menu-note">{t('Pick one font family first')}</div> }]
       : fontInfo && fontInfo.styles.length === 0
-        ? [{ type: 'custom', render: () => <div className="design-paint-menu-note">{t('Font not installed')}</div> }]
+        ? [{ type: 'custom', render: () => <div className="mockup-paint-menu-note">{t('Font not installed')}</div> }]
         : (fontInfo?.styles ?? []).map((s) => ({
             label: s,
             checked: s === style,
@@ -173,16 +173,16 @@ function FontRows({ ids, styles, writer }: { ids: number[]; styles: Array<Record
               previewed.current = false
               void writer.commit({ fontStyle: s })
             },
-            testId: `design-font-style-${s}`,
+            testId: `mockup-font-style-${s}`,
           }))
   const styleItems: MenuEntry[] = [...applyVariable('fontStyle', styleMenu), ...styleList]
 
   return (
     <>
       <Row>
-        <Button size="2xs" className="design-dropdown" style={{ width: '100%' }} aria-haspopup="listbox" aria-expanded={Boolean(picker)} aria-label={t('Font family')} data-mixed={family === null || undefined} data-testid="design-font-family" onClick={(event) => setPicker(picker ? null : event.currentTarget)}>
-          <span className="design-dropdown-label">{family ?? t('Mixed')}</span>
-          <ChevronDownIcon size={12} className="design-chevron" />
+        <Button size="2xs" className="mockup-dropdown" style={{ width: '100%' }} aria-haspopup="listbox" aria-expanded={Boolean(picker)} aria-label={t('Font family')} data-mixed={family === null || undefined} data-testid="mockup-font-family" onClick={(event) => setPicker(picker ? null : event.currentTarget)}>
+          <span className="mockup-dropdown-label">{family ?? t('Mixed')}</span>
+          <ChevronDownIcon size={12} className="mockup-chevron" />
         </Button>
       </Row>
       {picker ? (
@@ -212,11 +212,11 @@ function FontRows({ ids, styles, writer }: { ids: number[]; styles: Array<Record
         />
       ) : null}
       <Row>
-        <Button size="2xs" className="design-dropdown" style={{ width: 'calc((100% - 8px) / 2)' }} aria-haspopup="menu" aria-expanded={Boolean(styleMenu)} aria-label={t('Font style')} data-mixed={style === null || undefined} data-testid="design-font-style" onClick={(event) => setStyleMenu(styleMenu ? null : event.currentTarget)}>
-          <span className="design-dropdown-label">{style ?? t('Mixed')}</span>
-          <ChevronDownIcon size={12} className="design-chevron" />
+        <Button size="2xs" className="mockup-dropdown" style={{ width: 'calc((100% - 8px) / 2)' }} aria-haspopup="menu" aria-expanded={Boolean(styleMenu)} aria-label={t('Font style')} data-mixed={style === null || undefined} data-testid="mockup-font-style" onClick={(event) => setStyleMenu(styleMenu ? null : event.currentTarget)}>
+          <span className="mockup-dropdown-label">{style ?? t('Mixed')}</span>
+          <ChevronDownIcon size={12} className="mockup-chevron" />
         </Button>
-        <span className="design-font-size">
+        <span className="mockup-font-size">
           <NumberField
             {...fieldProps(size)}
             label={t('Font size')}
@@ -226,9 +226,9 @@ function FontRows({ ids, styles, writer }: { ids: number[]; styles: Array<Record
             max={5000}
             width="100%"
             {...fieldActions((edit) => void writer.commit({ fontSize: Math.min(5000, Math.max(1, edit.kind === 'set' ? edit.value : edit.apply(size ?? 0))) }), sizeScrub)}
-            testId="design-font-size"
+            testId="mockup-font-size"
           />
-          <IconButton size="3xs" icon={ChevronDownIcon} label={t("Font size")} data-tip={t("Font size")} onClick={() => setSizeMenu(document.querySelector('[data-testid="design-font-size-menu-button"]'))} data-testid="design-font-size-menu-button" tooltip="none" />
+          <IconButton size="3xs" icon={ChevronDownIcon} label={t("Font size")} data-tip={t("Font size")} onClick={() => setSizeMenu(document.querySelector('[data-testid="mockup-font-size-menu-button"]'))} data-testid="mockup-font-size-menu-button" tooltip="none" />
         </span>
       </Row>
       {styleMenu ? (
@@ -242,7 +242,7 @@ function FontRows({ ids, styles, writer }: { ids: number[]; styles: Array<Record
             endPreview()
             setStyleMenu(null)
           }}
-          testId="design-font-style-menu"
+          testId="mockup-font-style-menu"
         >
           {menuRows(styleItems)}
         </ContextMenu>
@@ -256,9 +256,9 @@ function FontRows({ ids, styles, writer }: { ids: number[]; styles: Array<Record
           portal
           returnFocus={menuReturn}
           onClose={() => setSizeMenu(null)}
-          testId="design-font-size-menu"
+          testId="mockup-font-size-menu"
         >
-          {menuRows(SIZES.map((s) => ({ label: String(s), checked: s === size, onSelect: () => void writer.commit({ fontSize: s }), testId: `design-font-size-${s}` })))}
+          {menuRows(SIZES.map((s) => ({ label: String(s), checked: s === size, onSelect: () => void writer.commit({ fontSize: s }), testId: `mockup-font-size-${s}` })))}
         </ContextMenu>
       ) : null}
       <Row>
@@ -270,7 +270,7 @@ function FontRows({ ids, styles, writer }: { ids: number[]; styles: Array<Record
           unit={lineHeightIn}
           onCommit={(v) => void writer.commit({ lineHeight: v })}
           scrub={lineHeightScrub}
-          testId="design-line-height"
+          testId="mockup-line-height"
         />
         <SpacingField
           glyph="letterSpacing"
@@ -280,7 +280,7 @@ function FontRows({ ids, styles, writer }: { ids: number[]; styles: Array<Record
           unit={letterSpacingIn}
           onCommit={(v) => void writer.commit({ letterSpacing: v })}
           scrub={letterSpacingScrub}
-          testId="design-letter-spacing"
+          testId="mockup-letter-spacing"
         />
       </Row>
     </>
@@ -292,7 +292,7 @@ const SPACING_ICON: Record<'lineHeight' | 'letterSpacing' | 'paragraphSpacing', 
 
 /**
  * A spacing field (`spacing.rs`): Tessera's NumberField with the glyph lead, showing `Auto`, `150%`,
- * `24` or Mixed. `read` is Design's parser of what is typed (`Auto`, `24`, `150%`, `24px`, field
+ * `24` or Mixed. `read` is Mockup's parser of what is typed (`Auto`, `24`, `150%`, `24px`, field
  * math, a bare number in the current unit); `unit` writes a number in the field's unit. A typed
  * number in that unit, an arrow and a scrub of the lead (one step a pixel, Shift ten, Alt a tenth)
  * go through the field's value; a word or another unit (`auto`, `150%` on a pixel value) through
@@ -300,7 +300,7 @@ const SPACING_ICON: Record<'lineHeight' | 'letterSpacing' | 'paragraphSpacing', 
  * The style editor's line height and letter spacing are the same fields.
  */
 export function SpacingField({ glyph, tip, value, read, unit, onCommit, scrub, width = 'calc((100% - 8px) / 2)', testId }: { glyph: 'lineHeight' | 'letterSpacing' | 'paragraphSpacing'; tip: string; value: string | null; read: (text: string) => string | number | null; unit: (value: number) => string | number; onCommit: (value: string | number) => void; scrub?: FieldDrag; width?: number | string; testId?: string }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const auto = value === 'Auto'
   const parsed = value === null || auto ? Number.NaN : Number.parseFloat(value)
   const number = Number.isFinite(parsed) ? parsed : null
@@ -310,7 +310,7 @@ export function SpacingField({ glyph, tip, value, read, unit, onCommit, scrub, w
     <NumberField
       {...fieldProps(number, { suffix: percent ? '%' : '' })}
       {...iconLead(SPACING_ICON[glyph], tip)}
-      // Design's parser reads every entry (its field math takes `+5`, `*2` too): a number in the
+      // Mockup's parser reads every entry (its field math takes `+5`, `*2` too): a number in the
       // field's unit is the value; anything else goes to `onTextEntry`.
       relative={false}
       parse={(text) => {
@@ -335,7 +335,7 @@ export function SpacingField({ glyph, tip, value, read, unit, onCommit, scrub, w
 }
 
 function ParagraphRows({ data, ids, styles, writer }: { data: SelectionData; ids: number[]; styles: Array<Record<string, unknown>>; writer: ReturnType<typeof useTextWriter> }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const nodes = data.nodes.filter((n) => ids.includes(n.id))
   const resize = uniform(nodes, (n) => String(n.textAutoResize ?? 'none'))
   const align = uniform(nodes, (n) => String(n.textAlign ?? 'left'))
@@ -358,9 +358,9 @@ function ParagraphRows({ data, ids, styles, writer }: { data: SelectionData; ids
           unit={(v) => Math.min(10000, Math.max(0, v))}
           onCommit={(v) => set({ paragraphSpacing: v })}
           scrub={psScrub}
-          testId="design-paragraph-spacing"
+          testId="mockup-paragraph-spacing"
         />
-        <Segmented size="2xs" tooltip="none" className="design-segmented" label={t('Resizing')}
+        <Segmented size="2xs" tooltip="none" className="mockup-segmented" label={t('Resizing')}
           value={resize}
           cellWidth={25}
           segments={tipped([
@@ -370,11 +370,11 @@ function ParagraphRows({ data, ids, styles, writer }: { data: SelectionData; ids
             { value: 'truncate', label: t('Truncate text'), icon: EllipsisIcon },
           ])}
           onChange={(textAutoResize) => set({ textAutoResize })}
-          testId="design-text-resize" groupTestId="design-text-resize"
+          testId="mockup-text-resize" groupTestId="mockup-text-resize"
         />
       </Row>
       <Row>
-        <Segmented size="2xs" tooltip="none" className="design-segmented" label={t('Alignment')}
+        <Segmented size="2xs" tooltip="none" className="mockup-segmented" label={t('Alignment')}
           value={align}
           segments={tipped([
             { value: 'left', label: t('Align left'), icon: TextAlignStartIcon },
@@ -383,9 +383,9 @@ function ParagraphRows({ data, ids, styles, writer }: { data: SelectionData; ids
             { value: 'justify', label: t('Justify'), icon: TextAlignJustifyIcon },
           ])}
           onChange={(textAlign) => set({ textAlign })}
-          testId="design-text-align" groupTestId="design-text-align"
+          testId="mockup-text-align" groupTestId="mockup-text-align"
         />
-        <Segmented size="2xs" tooltip="none" className="design-segmented" label={t('Alignment')}
+        <Segmented size="2xs" tooltip="none" className="mockup-segmented" label={t('Alignment')}
           value={alignV}
           segments={tipped([
             { value: 'top', label: t('Align top'), icon: TextAlignTopIcon },
@@ -393,9 +393,9 @@ function ParagraphRows({ data, ids, styles, writer }: { data: SelectionData; ids
             { value: 'bottom', label: t('Align bottom'), icon: TextAlignBottomIcon },
           ])}
           onChange={(textAlignVertical) => set({ textAlignVertical })}
-          testId="design-text-align-v" groupTestId="design-text-align-v"
+          testId="mockup-text-align-v" groupTestId="mockup-text-align-v"
         />
-        <IconButton size="2xs" icon={EllipsisIcon} label={t('Type settings')} data-tip={t('Type settings')} pressed={Boolean(settings)} onClick={() => setSettings(settings ? null : document.querySelector('[data-testid="design-type-settings-button"]'))} data-testid="design-type-settings-button" tooltip="none" />
+        <IconButton size="2xs" icon={EllipsisIcon} label={t('Type settings')} data-tip={t('Type settings')} pressed={Boolean(settings)} onClick={() => setSettings(settings ? null : document.querySelector('[data-testid="mockup-type-settings-button"]'))} data-testid="mockup-type-settings-button" tooltip="none" />
       </Row>
       {settings ? <TypeSettings anchor={settings} data={data} ids={ids} styles={styles} writer={writer} onClose={() => setSettings(null)} /> : null}
     </>
@@ -403,7 +403,7 @@ function ParagraphRows({ data, ids, styles, writer }: { data: SelectionData; ids
 }
 
 function PathRow({ data, ids }: { data: SelectionData; ids: number[] }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const nodes = data.nodes.filter((n) => ids.includes(n.id))
   const paths = nodes.map((n) => n.textPath as { start?: number; startOffset?: number; flip?: boolean } | undefined)
   if (paths.some((p) => !p)) {
@@ -411,7 +411,7 @@ function PathRow({ data, ids }: { data: SelectionData; ids: number[] }) {
     if (ids.length === 1 && data.ids.length === 2 && other && ['vector', 'line', 'ellipse', 'rectangle', 'polygon', 'star', 'booleanOp'].includes(other.kind)) {
       return (
         <Row>
-          <Button size="2xs" onClick={() => void run('text.onPath', { ids: data.ids })} data-testid="design-text-on-path">
+          <Button size="2xs" onClick={() => void run('text.onPath', { ids: data.ids })} data-testid="mockup-text-on-path">
             {t('Put text on path')}
           </Button>
         </Row>

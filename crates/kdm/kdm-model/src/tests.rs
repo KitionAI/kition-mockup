@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
-use kition_design_doc::{Document, NodeId, NodeKind};
 use kition_kit::kdm::{Origin, UndoScope, Version};
+use kition_mockup_doc::{Document, NodeId, NodeKind};
 
-use crate::{DesignSession, read_document, same_content, schema};
+use crate::{MockupSession, read_document, same_content, schema};
 
 fn sample() -> Document {
     let mut doc = Document::new("Sample");
@@ -23,7 +23,7 @@ fn person() -> Origin {
 #[test]
 fn the_schema_parses() {
     let schema = schema().unwrap();
-    assert_eq!(schema.kit, "kit.design");
+    assert_eq!(schema.kit, "kit.mockup");
     assert_eq!(schema.root, "Design");
 }
 
@@ -55,7 +55,7 @@ fn the_schema_declares_the_reserved_comment_types() {
 #[test]
 fn a_document_round_trips_through_a_kdm_state() {
     let doc = Arc::new(sample());
-    let session = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let session = MockupSession::create(&doc, &Origin::system("create")).unwrap();
     let (back, _) = read_document(session.kdm_state(), session.blobs()).unwrap();
     assert!(same_content(&back, &doc), "{:#?}\n---\n{:#?}", back, doc);
 }
@@ -63,7 +63,7 @@ fn a_document_round_trips_through_a_kdm_state() {
 #[test]
 fn structure_edits_round_trip_and_undo_keeps_the_other_scope() {
     let doc = Arc::new(sample());
-    let mut s = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let mut s = MockupSession::create(&doc, &Origin::system("create")).unwrap();
     let page = s.document().first_page().unwrap();
     let frame = s.document().nodes().find(|n| n.name == "Frame 1").map(|n| n.id).unwrap();
     let ellipse = s.document().nodes().find(|n| n.name == "Ellipse").map(|n| n.id).unwrap();
@@ -99,7 +99,7 @@ fn structure_edits_round_trip_and_undo_keeps_the_other_scope() {
 #[test]
 fn the_file_entries_reopen_the_kdm_state() {
     let doc = Arc::new(sample());
-    let mut s = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let mut s = MockupSession::create(&doc, &Origin::system("create")).unwrap();
     let mut d = (**s.document()).clone();
     let page = d.first_page().unwrap();
     d.get_mut(page).unwrap().name = "Edited".into();
@@ -122,7 +122,7 @@ fn the_file_entries_reopen_the_kdm_state() {
 /// written again, and so is a published library's content.
 #[test]
 fn a_file_holding_a_hosts_snapshot_is_refused() {
-    let s = DesignSession::create(&Arc::new(sample()), &Origin::system("create")).unwrap();
+    let s = MockupSession::create(&Arc::new(sample()), &Origin::system("create")).unwrap();
     let mut entries = crate::file::save(&s).unwrap().entries;
     crate::file::open(&entries, s.blobs().clone()).unwrap();
     crate::file::read_snapshot_content(&entries[1].1).unwrap();
@@ -145,7 +145,7 @@ fn a_file_holding_a_hosts_snapshot_is_refused() {
 #[test]
 fn the_document_at_a_saved_version_is_read_from_its_snapshot() {
     let doc = Arc::new(sample());
-    let mut s = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let mut s = MockupSession::create(&doc, &Origin::system("create")).unwrap();
     let before = s.snapshot().unwrap();
     let mut d = (**s.document()).clone();
     let page = d.first_page().unwrap();
@@ -159,19 +159,19 @@ fn the_document_at_a_saved_version_is_read_from_its_snapshot() {
     assert_eq!(s.document_at(&s.kdm_state().content_snapshot().unwrap()).unwrap().node(page).unwrap().name, "Edited");
     assert_eq!(s.state_hash().unwrap(), hash, "reading a version changes nothing");
     // Another document's snapshot is refused.
-    let other = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let other = MockupSession::create(&doc, &Origin::system("create")).unwrap();
     let error = s.document_at(&other.snapshot().unwrap()).unwrap_err().to_string();
     assert!(error.contains("not-this-document"), "{error}");
 }
 
 fn with_library(doc: &Document, id: &str, path: &str) -> Arc<Document> {
     let mut d = doc.clone();
-    d.libraries_mut().enabled.push(kition_design_doc::LibraryLink { id: id.into(), name: format!("Library {id}"), path: path.into(), version: 1 });
+    d.libraries_mut().enabled.push(kition_mockup_doc::LibraryLink { id: id.into(), name: format!("Library {id}"), path: path.into(), version: 1 });
     Arc::new(d)
 }
 
 /// Takes `from`'s changes into `to`, which has every change before them (one line of changes).
-fn relayed(from: &DesignSession, to: &mut DesignSession) {
+fn relayed(from: &MockupSession, to: &mut MockupSession) {
     let since = to.version();
     to.import_changes(&from.export_changes(&since).unwrap()).unwrap();
     assert_eq!(from.state_hash().unwrap(), to.state_hash().unwrap());
@@ -180,13 +180,13 @@ fn relayed(from: &DesignSession, to: &mut DesignSession) {
 #[test]
 fn library_links_are_objects() {
     let doc = Arc::new(sample());
-    let mut a = DesignSession::create(&doc, &Origin::system("create")).unwrap();
-    let mut b = DesignSession::open(&a.snapshot().unwrap(), &[], a.blobs().clone()).unwrap();
+    let mut a = MockupSession::create(&doc, &Origin::system("create")).unwrap();
+    let mut b = MockupSession::open(&a.snapshot().unwrap(), &[], a.blobs().clone()).unwrap();
     // Two people add two libraries, one after the other: both stay, each with its workspace path.
-    let da = with_library(a.document(), "lib-a", "../libraries/A.kdesign");
+    let da = with_library(a.document(), "lib-a", "../libraries/A.kmockup");
     a.record(&person(), &da).unwrap();
     relayed(&a, &mut b);
-    let db = with_library(b.document(), "lib-b", "B.kdesign");
+    let db = with_library(b.document(), "lib-b", "B.kmockup");
     b.record(&person(), &db).unwrap();
     relayed(&b, &mut a);
     let ids: Vec<&str> = a.document().libraries.enabled.iter().map(|l| l.id.as_str()).collect();
@@ -195,7 +195,7 @@ fn library_links_are_objects() {
     assert!(same_content(a.document(), b.document()));
     let (back, _) = read_document(a.kdm_state(), a.blobs()).unwrap();
     assert_eq!(back.libraries.enabled, a.document().libraries.enabled);
-    assert_eq!(back.libraries.enabled.iter().find(|l| l.id == "lib-a").map(|l| l.path.as_str()), Some("../libraries/A.kdesign"));
+    assert_eq!(back.libraries.enabled.iter().find(|l| l.id == "lib-a").map(|l| l.path.as_str()), Some("../libraries/A.kmockup"));
 
     // One removes a library, then the other moves another: both happen.
     let mut da = (**a.document()).clone();
@@ -204,13 +204,13 @@ fn library_links_are_objects() {
     relayed(&a, &mut b);
     let mut db = (**b.document()).clone();
     if let Some(l) = db.libraries_mut().enabled.iter_mut().find(|l| l.id == "lib-b") {
-        l.path = "moved/B.kdesign".into();
+        l.path = "moved/B.kmockup".into();
     }
     b.record(&person(), &Arc::new(db)).unwrap();
     relayed(&b, &mut a);
     let links = &a.document().libraries.enabled;
     assert!(links.iter().all(|l| l.id != "lib-a"));
-    assert_eq!(links.iter().find(|l| l.id == "lib-b").map(|l| l.path.as_str()), Some("moved/B.kdesign"));
+    assert_eq!(links.iter().find(|l| l.id == "lib-b").map(|l| l.path.as_str()), Some("moved/B.kmockup"));
     // The settings register no longer holds the links.
     let settings = a.kdm_state().map_entries(&crate::root_id(), "settings").unwrap();
     assert!(settings.iter().all(|(k, v)| k != "libraries" || v.get("enabled").is_none_or(|e| e.as_array().is_some_and(Vec::is_empty))));
@@ -218,14 +218,14 @@ fn library_links_are_objects() {
 
 /// A change written straight to the KDM state by a peer that does not run the engine (a headless
 /// agent's `model.batch`, another build): the state of `s`, plus what `f` writes.
-fn peer_write(s: &DesignSession, f: impl FnOnce(&mut kition_kit::kdm::Tx<'_>) -> crate::KdmResult<()>) -> Vec<u8> {
+fn peer_write(s: &MockupSession, f: impl FnOnce(&mut kition_kit::kdm::Tx<'_>) -> crate::KdmResult<()>) -> Vec<u8> {
     let mut peer = kition_kit::kdm::KdmState::load(schema().unwrap(), &s.snapshot().unwrap(), kition_kit::kdm::ActorId::random()).unwrap();
     let since = peer.version();
     peer.transact(&Origin::agent("agent:test"), f).unwrap();
     peer.export_changes(&since).unwrap()
 }
 
-fn named(s: &DesignSession, name: &str) -> NodeId {
+fn named(s: &MockupSession, name: &str) -> NodeId {
     s.document().nodes().find(|n| n.name == name).map(|n| n.id).unwrap()
 }
 
@@ -235,7 +235,7 @@ fn named(s: &DesignSession, name: &str) -> NodeId {
 #[test]
 fn a_register_that_does_not_read_leaves_the_rest_of_the_document() {
     let doc = Arc::new(sample());
-    let mut s = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let mut s = MockupSession::create(&doc, &Origin::system("create")).unwrap();
     let (rect, frame) = (named(&s, "Rectangle 1"), named(&s, "Frame 1"));
     let (ro, fo) = (s.ids().node_object(rect).unwrap().clone(), s.ids().node_object(frame).unwrap().clone());
     let changes = peer_write(&s, |tx| {
@@ -252,7 +252,7 @@ fn a_register_that_does_not_read_leaves_the_rest_of_the_document() {
     assert!(matches!(f.kind, NodeKind::Frame) && f.children.contains(&rect), "an unreadable kind reads as a frame: {:?}", f.kind);
     assert_eq!(v.name, "Sample");
     // The KDM state reopens (a saved file with the value), and reads the same everywhere.
-    let back = DesignSession::open(&s.snapshot().unwrap(), &[], s.blobs().clone()).unwrap();
+    let back = MockupSession::open(&s.snapshot().unwrap(), &[], s.blobs().clone()).unwrap();
     assert!(same_content(back.document(), &v));
     // Local edits keep recording.
     let mut d = (*v).clone();
@@ -260,8 +260,8 @@ fn a_register_that_does_not_read_leaves_the_rest_of_the_document() {
     assert_eq!(s.record(&person(), &Arc::new(d)).unwrap(), 1);
 }
 
-fn message(id: u64, author: &str, text: &str, created: u64) -> kition_design_doc::Message {
-    kition_design_doc::Message {
+fn message(id: u64, author: &str, text: &str, created: u64) -> kition_mockup_doc::Message {
+    kition_mockup_doc::Message {
         id,
         author: author.into(),
         name: String::new(),
@@ -279,7 +279,7 @@ fn message(id: u64, author: &str, text: &str, created: u64) -> kition_design_doc
 fn deleting_a_reply_keeps_the_next_one_by_identity() {
     let mut doc = sample();
     let page = doc.first_page().unwrap();
-    doc.comments.push(kition_design_doc::Comment {
+    doc.comments.push(kition_mockup_doc::Comment {
         id: 7,
         page,
         x: 10.0,
@@ -293,8 +293,8 @@ fn deleting_a_reply_keeps_the_next_one_by_identity() {
         read_by: None,
     });
     let doc = Arc::new(doc);
-    let mut a = DesignSession::create(&doc, &Origin::system("create")).unwrap();
-    let mut b = DesignSession::open(&a.snapshot().unwrap(), &[], a.blobs().clone()).unwrap();
+    let mut a = MockupSession::create(&doc, &Origin::system("create")).unwrap();
+    let mut b = MockupSession::open(&a.snapshot().unwrap(), &[], a.blobs().clone()).unwrap();
     let mut d = (**a.document()).clone();
     d.comments[0].replies.remove(0);
     a.record(&person(), &Arc::new(d)).unwrap();
@@ -320,7 +320,7 @@ fn a_thread_anchor_holds_only_the_shared_keys() {
     let page = doc.first_page().unwrap();
     let frame = doc.nodes().find(|n| n.name == "Frame 1").unwrap().id;
     for (id, anchor) in [(7, Some(frame)), (1007, None), (1008, Some(NodeId(999_999)))] {
-        doc.comments.push(kition_design_doc::Comment {
+        doc.comments.push(kition_mockup_doc::Comment {
             id,
             page,
             x: 10.0,
@@ -335,7 +335,7 @@ fn a_thread_anchor_holds_only_the_shared_keys() {
         });
     }
     let doc = Arc::new(doc);
-    let s = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let s = MockupSession::create(&doc, &Origin::system("create")).unwrap();
     let object = |id: NodeId| s.ids().node_object(id).unwrap().as_str().to_owned();
     for (id, on, node) in [(7, object(frame), None), (1007, object(page), None), (1008, object(page), Some(999_999))] {
         let thread = &s.ids().threads.get(&id).unwrap().object;
@@ -364,7 +364,7 @@ fn a_thread_quote_is_in_its_anchor_and_reads_back() {
     let page = doc.first_page().unwrap();
     let frame = doc.nodes().find(|n| n.name == "Frame 1").unwrap().id;
     for (id, quote) in [(7, "open at nine"), (8, "")] {
-        doc.comments.push(kition_design_doc::Comment {
+        doc.comments.push(kition_mockup_doc::Comment {
             id,
             page,
             x: 10.0,
@@ -379,7 +379,7 @@ fn a_thread_quote_is_in_its_anchor_and_reads_back() {
         });
     }
     let doc = Arc::new(doc);
-    let s = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let s = MockupSession::create(&doc, &Origin::system("create")).unwrap();
     let anchor = |id: u64| s.kdm_state().get(&s.ids().threads.get(&id).unwrap().object, "anchor").unwrap();
     assert_eq!(anchor(7)["quote"], serde_json::json!("open at nine"));
     assert!(anchor(8).get("quote").is_none(), "{}", anchor(8));
@@ -395,7 +395,7 @@ fn a_thread_whose_place_is_gone_keeps_its_name() {
     let mut doc = sample();
     let page = doc.first_page().unwrap();
     for (id, orphaned) in [(7, Some("Checkout")), (8, None), (9, Some(""))] {
-        doc.comments.push(kition_design_doc::Comment {
+        doc.comments.push(kition_mockup_doc::Comment {
             id,
             page,
             x: 10.0,
@@ -410,7 +410,7 @@ fn a_thread_whose_place_is_gone_keeps_its_name() {
         });
     }
     let doc = Arc::new(doc);
-    let s = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let s = MockupSession::create(&doc, &Origin::system("create")).unwrap();
     let held = |id: u64, field: &str| s.kdm_state().get(&s.ids().threads.get(&id).unwrap().object, field).unwrap();
     assert_eq!((held(7, "props"), held(7, "anchor")["label"].clone()), (serde_json::json!({ "orphaned": true }), serde_json::json!("Checkout")));
     assert!(held(8, "props").is_null() && held(8, "anchor").get("label").is_none());
@@ -426,7 +426,7 @@ fn a_thread_whose_place_is_gone_keeps_its_name() {
 fn same_second_replies_by_one_author_keep_their_own_objects() {
     let mut doc = sample();
     let page = doc.first_page().unwrap();
-    doc.comments.push(kition_design_doc::Comment {
+    doc.comments.push(kition_mockup_doc::Comment {
         id: 7,
         page,
         x: 10.0,
@@ -440,8 +440,8 @@ fn same_second_replies_by_one_author_keep_their_own_objects() {
         read_by: None,
     });
     let doc = Arc::new(doc);
-    let mut a = DesignSession::create(&doc, &Origin::system("create")).unwrap();
-    let mut b = DesignSession::open(&a.snapshot().unwrap(), &[], a.blobs().clone()).unwrap();
+    let mut a = MockupSession::create(&doc, &Origin::system("create")).unwrap();
+    let mut b = MockupSession::open(&a.snapshot().unwrap(), &[], a.blobs().clone()).unwrap();
     let mut d = (**a.document()).clone();
     d.comments[0].replies.remove(0);
     a.record(&person(), &Arc::new(d)).unwrap();
@@ -481,7 +481,7 @@ fn repair_key(text: &str) -> u64 {
 #[test]
 fn a_repaired_key_never_takes_a_live_key() {
     let doc = Arc::new(sample());
-    let mut s = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let mut s = MockupSession::create(&doc, &Origin::system("create")).unwrap();
     let page = s.document().first_page().unwrap();
     let page_node = s.ids().nodes.get(&page).unwrap().1.clone();
     let root = crate::root_id();
@@ -493,7 +493,7 @@ fn a_repaired_key_never_takes_a_live_key() {
             tx.tree_create(&root, "nodes", Some(&page_node), &id)?;
         }
         // D has the library store root's key.
-        let libraries = kition_design_doc::Libraries { store: Some(NodeId(777)), ..Default::default() };
+        let libraries = kition_mockup_doc::Libraries { store: Some(NodeId(777)), ..Default::default() };
         tx.map_set(&root, "settings", "libraries", serde_json::to_value(libraries).unwrap())?;
         let id = kition_kit::kdm::ObjectId::from_string("n-s");
         tx.create_with_id("Node", &id, layer_fields(9001, "S"))?;
@@ -506,7 +506,7 @@ fn a_repaired_key_never_takes_a_live_key() {
         assert_eq!(v.nodes().filter(|n| n.name == name).count(), 1, "{name} is read once");
     }
     assert_eq!(v.libraries.store, Some(NodeId(777)));
-    let reopened = DesignSession::open(&s.snapshot().unwrap(), &[], s.blobs().clone()).unwrap();
+    let reopened = MockupSession::open(&s.snapshot().unwrap(), &[], s.blobs().clone()).unwrap();
     assert_eq!(reopened.state_hash().unwrap(), s.state_hash().unwrap(), "the repair is done once");
 }
 
@@ -515,7 +515,7 @@ fn a_repaired_key_never_takes_a_live_key() {
 #[test]
 fn the_page_v8_adds_never_takes_a_live_key() {
     let doc = Arc::new(sample());
-    let mut s = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let mut s = MockupSession::create(&doc, &Origin::system("create")).unwrap();
     let root = crate::root_id();
     let changes = peer_write(&s, |tx| {
         let mut roots: Vec<String> =
@@ -557,7 +557,7 @@ fn the_page_v8_adds_never_takes_a_live_key() {
 #[test]
 fn a_layer_with_no_page_moves_into_the_first_page() {
     let doc = Arc::new(sample());
-    let mut s = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let mut s = MockupSession::create(&doc, &Origin::system("create")).unwrap();
     let page = s.document().first_page().unwrap();
     let root = crate::root_id();
     let changes = peer_write(&s, |tx| {
@@ -582,7 +582,7 @@ fn a_layer_with_no_page_moves_into_the_first_page() {
 #[test]
 fn a_repaired_style_key_or_comment_id_never_takes_a_live_one() {
     let doc = Arc::new(sample());
-    let mut s = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let mut s = MockupSession::create(&doc, &Origin::system("create")).unwrap();
     let page = s.document().first_page().unwrap();
     let root = crate::root_id();
     let changes = peer_write(&s, |tx| {
@@ -605,7 +605,7 @@ fn a_repaired_style_key_or_comment_id_never_takes_a_live_one() {
         }
         // Styles "x" twice, and one with the key V3 used to give the second.
         let style = |key: &str, name: &str| {
-            let s: kition_design_doc::Style =
+            let s: kition_mockup_doc::Style =
                 serde_json::from_value(serde_json::json!({ "id": key, "name": name, "kind": "effect", "effects": [] })).unwrap();
             let mut f: serde_json::Map<String, serde_json::Value> =
                 crate::fields::style_fields(&s).unwrap().into_iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k.to_owned(), v)).collect();
@@ -635,7 +635,7 @@ fn a_repaired_style_key_or_comment_id_never_takes_a_live_one() {
 #[test]
 fn a_layer_created_without_a_key_gets_one() {
     let doc = Arc::new(sample());
-    let mut s = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let mut s = MockupSession::create(&doc, &Origin::system("create")).unwrap();
     let page = s.document().first_page().unwrap();
     let page_node = s.ids().nodes.get(&page).unwrap().1.clone();
     let root = crate::root_id();
@@ -651,13 +651,13 @@ fn a_layer_created_without_a_key_gets_one() {
     let made = s.document().nodes().find(|n| n.name == "Keyless").map(|n| n.id).expect("the keyless layer is read");
     assert_eq!(made, NodeId(repair_key("n-keyless")), "its key is the repair's, derived from its object id");
     assert_eq!(s.document().node(made).and_then(|n| n.parent), Some(page));
-    let reopened = DesignSession::open(&s.snapshot().unwrap(), &[], s.blobs().clone()).unwrap();
+    let reopened = MockupSession::open(&s.snapshot().unwrap(), &[], s.blobs().clone()).unwrap();
     assert_eq!(reopened.state_hash().unwrap(), s.state_hash().unwrap(), "the repair is done once");
 }
 
 /// A draft of `doc`'s KDM state (a KDM state of its snapshot) and the version it was made at.
-fn draft_of(doc: &DesignSession) -> (DesignSession, Version) {
-    (DesignSession::open(&doc.snapshot().unwrap(), &[], doc.blobs().clone()).unwrap(), doc.version())
+fn draft_of(doc: &MockupSession) -> (MockupSession, Version) {
+    (MockupSession::open(&doc.snapshot().unwrap(), &[], doc.blobs().clone()).unwrap(), doc.version())
 }
 
 /// V8: a draft deletes one of the design's two pages while the document deletes the other. The
@@ -667,7 +667,7 @@ fn draft_of(doc: &DesignSession) -> (DesignSession, Version) {
 #[test]
 fn a_draft_deleting_the_other_of_the_last_two_pages_leaves_one_page() {
     let doc = Arc::new(sample());
-    let mut a = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let mut a = MockupSession::create(&doc, &Origin::system("create")).unwrap();
     let (mut draft, base) = draft_of(&a);
     let pages = a.document().pages.clone();
     assert_eq!(pages.len(), 2);
@@ -687,7 +687,7 @@ fn a_draft_deleting_the_other_of_the_last_two_pages_leaves_one_page() {
     assert!(same_content(&back, v), "the view is what the KDM state holds");
     // The page is a layer like any other: a later repair leaves it alone.
     let hash = a.state_hash().unwrap();
-    let reopened = DesignSession::open(&a.snapshot().unwrap(), &[], a.blobs().clone()).unwrap();
+    let reopened = MockupSession::open(&a.snapshot().unwrap(), &[], a.blobs().clone()).unwrap();
     assert_eq!(reopened.state_hash().unwrap(), hash);
 }
 
@@ -697,15 +697,15 @@ fn a_draft_deleting_the_other_of_the_last_two_pages_leaves_one_page() {
 #[test]
 fn a_draft_adding_a_library_the_document_added_meanwhile_keeps_one_link() {
     let doc = Arc::new(sample());
-    let mut a = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let mut a = MockupSession::create(&doc, &Origin::system("create")).unwrap();
     let (mut draft, base) = draft_of(&a);
-    let da = with_library(a.document(), "lib-c", "C.kdesign");
+    let da = with_library(a.document(), "lib-c", "C.kmockup");
     a.record(&person(), &da).unwrap();
-    let dd = with_library(draft.document(), "lib-c", "C.kdesign");
+    let dd = with_library(draft.document(), "lib-c", "C.kmockup");
     draft.record(&person(), &dd).unwrap();
     a.merge_changes(&draft.export_changes(&base).unwrap(), &person()).unwrap().1.unwrap();
     let links = &a.document().libraries.enabled;
-    assert_eq!(links.iter().map(|l| (l.id.as_str(), l.path.as_str())).collect::<Vec<_>>(), [("lib-c", "C.kdesign")], "{links:?}");
+    assert_eq!(links.iter().map(|l| (l.id.as_str(), l.path.as_str())).collect::<Vec<_>>(), [("lib-c", "C.kmockup")], "{links:?}");
     let r = a.kdm_state();
     assert_eq!(r.list(&crate::root_id(), "libraries").unwrap().len(), 1);
     assert_eq!(r.objects_of_type("Library").len(), 1, "the other link object is deleted");

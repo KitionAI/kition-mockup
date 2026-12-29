@@ -18,10 +18,10 @@ export type HeaderAction = { icon: IconComponent; label: string; tip?: string; o
 export function SectionHeader({ title, actions = [], dim = false, dimAction = 0, onContextMenu, testId, children }: { title: ReactNode; actions?: HeaderAction[]; dim?: boolean; /** The action a dim header's click runs (its "+"; the first by default). */ dimAction?: number; onContextMenu?: (event: MouseEvent<HTMLDivElement>) => void; testId?: string; children?: ReactNode }) {
   const add = dim ? actions[dimAction] : undefined
   return (
-    <div className="design-section-header" data-dim={dim || undefined} onClick={add ? () => add.onClick() : undefined} onContextMenu={onContextMenu} data-testid={testId}>
-      <span className="design-section-header-title">{title}</span>
+    <div className="mockup-section-header" data-dim={dim || undefined} onClick={add ? () => add.onClick() : undefined} onContextMenu={onContextMenu} data-testid={testId}>
+      <span className="mockup-section-header-title">{title}</span>
       {children}
-      <span className="design-section-header-actions" onClick={(event) => event.stopPropagation()}>
+      <span className="mockup-section-header-actions" onClick={(event) => event.stopPropagation()}>
         {actions.map((action) => (
           <IconButton key={action.label} size="2xs" icon={action.icon} label={action.label} data-tip={action.tip ?? action.label} tooltip="none" pressed={action.pressed} onClick={action.onClick} data-testid={action.testId} />
         ))}
@@ -33,7 +33,7 @@ export function SectionHeader({ title, actions = [], dim = false, dimAction = 0,
 /** A property row: full width × `height` (32), content inset 16, items 8 apart. */
 export function Row({ children, height = 32, style, testId }: { children: ReactNode; height?: number; style?: CSSProperties; testId?: string }) {
   return (
-    <div className="design-row" style={{ minHeight: height, ...style }} data-testid={testId}>
+    <div className="mockup-row" style={{ minHeight: height, ...style }} data-testid={testId}>
       {children}
     </div>
   )
@@ -45,7 +45,7 @@ export function Row({ children, height = 32, style, testId }: { children: ReactN
  */
 export function SubLabels({ labels, column }: { labels: string[]; column?: number }) {
   return (
-    <div className="design-sublabels">
+    <div className="mockup-sublabels">
       {labels.map((label, index) => (
         <span key={index} style={index === 0 && column ? { width: column, flex: 'none' } : undefined} data-tip={label.length > 14 ? label : undefined}>
           {label}
@@ -56,12 +56,12 @@ export function SubLabels({ labels, column }: { labels: string[]; column?: numbe
 }
 
 export function Separator() {
-  return <hr className="design-separator" />
+  return <hr className="mockup-separator" />
 }
 
 /** A wrapped note (`note`): padding 16 × 6, `regular(11)`. */
 export function Note({ children }: { children: ReactNode }) {
-  return <div className="design-note">{children}</div>
+  return <div className="mockup-note">{children}</div>
 }
 
 /** The two-column field width at panel width `w` (`col_width`): 84 at 240. */

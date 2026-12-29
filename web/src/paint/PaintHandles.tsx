@@ -7,7 +7,7 @@
  * `query('blurHandles')`; every drag is one undo step.
  */
 import { useEffect, useMemo, useRef } from 'react'
-import { useDesignKit, useQuery, useView } from '../kit/hooks'
+import { useMockupKit, useQuery, useView } from '../kit/hooks'
 import { useCanvasOverlay } from '../canvas/overlays'
 import { cssColor } from './color'
 import type { ChangePhase } from './ColorPicker'
@@ -82,7 +82,7 @@ function drag(event: React.PointerEvent<Element>, toDoc: (cx: number, cy: number
 
 /** Gradient and crop handles for paint `index` of layer `id` (the picker's), written with `onChange`. */
 export function PaintHandles({ id, index, fills, paint, stop, onChange }: { id: number; index: number; fills: boolean; paint: Paint; stop: number; onChange: (paint: Paint, phase: ChangePhase) => void }) {
-  const { inspect } = useDesignKit()
+  const { inspect } = useMockupKit()
   const view = useView()
   const answer = useQuery<Handles>('paintHandles', { id, index, fills })
   const latest = useRef({ paint, onChange, stop })
@@ -169,12 +169,12 @@ export function PaintHandles({ id, index, fills, paint, stop, onChange }: { id: 
         )
       }
       return (
-        <svg ref={svg} className="design-paint-handles" data-testid="design-gradient-handles">
+        <svg ref={svg} className="mockup-paint-handles" data-testid="mockup-gradient-handles">
           <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={WHITE} strokeWidth={2} />
           <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="rgba(0,0,0,0.47)" strokeWidth={1} />
           {!linear ? <line x1={a[0]} y1={a[1]} x2={c[0]} y2={c[1]} stroke={WHITE} strokeWidth={1} strokeDasharray="4 3" /> : null}
           <line
-            className="design-handle-hit"
+            className="mockup-handle-hit"
             x1={a[0]}
             y1={a[1]}
             x2={b[0]}
@@ -182,7 +182,7 @@ export function PaintHandles({ id, index, fills, paint, stop, onChange }: { id: 
             stroke="transparent"
             strokeWidth={10}
             style={{ cursor: 'copy' }}
-            data-testid="design-gradient-line"
+            data-testid="mockup-gradient-line"
             onPointerDown={(event) => {
               const base = latest.current.paint.gradient
               if (!base) return
@@ -195,7 +195,7 @@ export function PaintHandles({ id, index, fills, paint, stop, onChange }: { id: 
             const [x, y] = sx(s.point)
             const fill = g.stops[i] ? cssColor(g.stops[i].color, 1) : s.color.slice(0, 7)
             return (
-              <g key={i} className="design-handle-hit" style={{ cursor: 'grab' }} data-testid={`design-gradient-stop-${i}`} onPointerDown={(event) => stopDrag(i, event, null)}>
+              <g key={i} className="mockup-handle-hit" style={{ cursor: 'grab' }} data-testid={`mockup-gradient-stop-${i}`} onPointerDown={(event) => stopDrag(i, event, null)}>
                 {i === latest.current.stop ? <rect x={x - 9} y={y - 9} width={18} height={18} rx={3} fill="none" stroke={accent} strokeWidth={1.5} /> : null}
                 <rect x={x - 7} y={y - 7} width={14} height={14} rx={3} fill={WHITE} />
                 <rect x={x - 6} y={y - 6} width={12} height={12} rx={2} fill={fill} />
@@ -204,7 +204,7 @@ export function PaintHandles({ id, index, fills, paint, stop, onChange }: { id: 
           })}
           {([a, b, c] as Point[]).map((p, which) =>
             which === 2 && linear ? null : (
-              <circle key={which} className="design-handle-hit" cx={p[0]} cy={p[1]} r={5} fill={WHITE} stroke={accent} strokeWidth={1.5} style={{ cursor: 'grab' }} data-testid={`design-gradient-handle-${which}`} onPointerDown={endDrag(which as 0 | 1 | 2)} />
+              <circle key={which} className="mockup-handle-hit" cx={p[0]} cy={p[1]} r={5} fill={WHITE} stroke={accent} strokeWidth={1.5} style={{ cursor: 'grab' }} data-testid={`mockup-gradient-handle-${which}`} onPointerDown={endDrag(which as 0 | 1 | 2)} />
             ),
           )}
         </svg>
@@ -256,11 +256,11 @@ export function PaintHandles({ id, index, fills, paint, stop, onChange }: { id: 
     }
     const outline = corners.map((p) => p.join(',')).join(' ')
     return (
-      <svg ref={svg} className="design-paint-handles" data-testid="design-crop-handles">
-        <polygon points={outline} fill="transparent" stroke={WHITE} strokeWidth={2} className="design-handle-hit" style={{ cursor: 'move' }} onPointerDown={cropDrag(4)} />
+      <svg ref={svg} className="mockup-paint-handles" data-testid="mockup-crop-handles">
+        <polygon points={outline} fill="transparent" stroke={WHITE} strokeWidth={2} className="mockup-handle-hit" style={{ cursor: 'move' }} onPointerDown={cropDrag(4)} />
         <polygon points={outline} fill="none" stroke={accent} strokeWidth={1} />
         {corners.map((p, i) => (
-          <rect key={i} className="design-handle-hit" x={p[0] - 4} y={p[1] - 4} width={8} height={8} fill={WHITE} stroke={accent} strokeWidth={1} style={{ cursor: i % 2 === 0 ? 'nwse-resize' : 'nesw-resize' }} onPointerDown={cropDrag(i)} data-testid={`design-crop-corner-${i}`} />
+          <rect key={i} className="mockup-handle-hit" x={p[0] - 4} y={p[1] - 4} width={8} height={8} fill={WHITE} stroke={accent} strokeWidth={1} style={{ cursor: i % 2 === 0 ? 'nwse-resize' : 'nesw-resize' }} onPointerDown={cropDrag(i)} data-testid={`mockup-crop-corner-${i}`} />
         ))}
       </svg>
     )
@@ -273,7 +273,7 @@ export function PaintHandles({ id, index, fills, paint, stop, onChange }: { id: 
 
 /** A progressive blur's start (hollow) and end (filled) points, dragged with `effect.set`. */
 export function BlurHandles({ id, index, effect, onChange }: { id: number; index: number; effect: Record<string, unknown>; onChange: (effect: Record<string, unknown>, phase: ChangePhase) => void }) {
-  const { inspect } = useDesignKit()
+  const { inspect } = useMockupKit()
   const view = useView()
   const answer = useQuery<{ start: Point; end: Point; unit: Matrix } | null>('blurHandles', { id, index })
   const svg = useRef<SVGSVGElement>(null)
@@ -302,11 +302,11 @@ export function BlurHandles({ id, index, effect, onChange }: { id: number; index
       )
     }
     return (
-      <svg ref={svg} className="design-paint-handles" data-testid="design-blur-handles">
+      <svg ref={svg} className="mockup-paint-handles" data-testid="mockup-blur-handles">
         <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={WHITE} strokeWidth={2} />
         <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="rgba(0,0,0,0.47)" strokeWidth={1} />
-        <circle className="design-handle-hit" cx={a[0]} cy={a[1]} r={5} fill={WHITE} stroke={accent} strokeWidth={1.5} style={{ cursor: 'grab' }} onPointerDown={start('start')} data-testid="design-blur-start" />
-        <circle className="design-handle-hit" cx={b[0]} cy={b[1]} r={5} fill={accent} stroke={WHITE} strokeWidth={1.5} style={{ cursor: 'grab' }} onPointerDown={start('end')} data-testid="design-blur-end" />
+        <circle className="mockup-handle-hit" cx={a[0]} cy={a[1]} r={5} fill={WHITE} stroke={accent} strokeWidth={1.5} style={{ cursor: 'grab' }} onPointerDown={start('start')} data-testid="mockup-blur-start" />
+        <circle className="mockup-handle-hit" cx={b[0]} cy={b[1]} r={5} fill={accent} stroke={WHITE} strokeWidth={1.5} style={{ cursor: 'grab' }} onPointerDown={start('end')} data-testid="mockup-blur-end" />
       </svg>
     )
   }, [accent, answer, view])

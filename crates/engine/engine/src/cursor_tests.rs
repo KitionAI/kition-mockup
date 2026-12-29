@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use crate::Session;
 use crate::params::id_of;
 use crate::tools::{Cursor, PenCursor, PointerEvent, PointerKind, ToolId};
-use kition_design_doc::NodeId;
+use kition_mockup_doc::NodeId;
 
 fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
     s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd} {p}: {e}"))
@@ -60,7 +60,7 @@ fn close(a: f64, b: f64) -> bool {
 fn scene() -> (Session, NodeId, NodeId) {
     // The text is measured with a font: without kition-resources that is a system one, scanned here
     // rather than by whichever test happens to run first.
-    kition_design_text::scan_system_fonts();
+    kition_mockup_text::scan_system_fonts();
     let mut s = Session::new();
     let r = id(&ex(&mut s, "shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 100})));
     let t = id(&ex(&mut s, "text.add", json!({"text": "Hello", "x": 400, "y": 100, "props": {"fontSize": 40}})));

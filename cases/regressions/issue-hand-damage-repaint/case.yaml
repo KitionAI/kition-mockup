@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-damage-repaint
-feature: design.editor.gesture-cost
+feature: mockup.editor.gesture-cost
 intent: >-
   A drag repaints the area it changed, not the whole view: every drag sample's answer named no
   area, so the canvas drew the whole view and its margin again (four times the view's pixels,
@@ -15,11 +15,11 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:
-  - cargo-test: { package: kition-design-kit, filter: "a_drag_names_the_area_it_changed_and_the_patched_frame_is_a_whole_render" }
+  - cargo-test: { package: kition-mockup-kit, filter: "a_drag_names_the_area_it_changed_and_the_patched_frame_is_a_whole_render" }
 expected:
   - actual: out:cargo-test
     compare: exit

@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-editor-params
-feature: design.agent.recover
+feature: mockup.agent.recover
 intent: >-
   The editor's own calls name only parameters their commands take. Since commands refuse a key
   their schema does not name (regressions/issue-unknown-params), the editor's Copy fill, stroke
@@ -12,12 +12,12 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design CI on GitHub (web/tests/paint.mjs, design.mjs, prototype.mjs)
+  from: Kition Mockup CI on GitHub (web/tests/paint.mjs, design.mjs, prototype.mjs)
   license: owned
 input: []
 steps:
   - cargo-test:
-      package: kition-design-kit
+      package: kition-mockup-kit
       test: unknown_params
 expected:
   - actual: out:cargo-test

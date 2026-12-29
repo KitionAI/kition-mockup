@@ -2,8 +2,8 @@
 //! settings (rows, sizes, "Export N layers"). Fixtures are synthetic.
 
 use base64::Engine as _;
-use kition_design_doc::proto::{Action, Trigger};
-use kition_design_doc::*;
+use kition_mockup_doc::proto::{Action, Trigger};
+use kition_mockup_doc::*;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -50,7 +50,7 @@ fn fill_hex(n: &Node) -> Option<String> {
 }
 
 fn temp_dir(tag: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("kition-design-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("kition-mockup-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }

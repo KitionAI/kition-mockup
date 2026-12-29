@@ -32,7 +32,7 @@ export function focusEditor() {
  * a panel field. A field in a dialog only blurs, so the dialog's own keys stay its own.
  */
 export function releaseField(field: HTMLElement) {
-  if (field.closest('.design-dialog, .kui-dialog, [role="dialog"]') || !focusEditor()) field.blur()
+  if (field.closest('.mockup-dialog, .kui-dialog, [role="dialog"]') || !focusEditor()) field.blur()
 }
 
 /**
@@ -120,11 +120,11 @@ export function menuReturnEscapeTo(button: () => HTMLElement | null): () => HTML
 
 /**
  * Whether a floating layer is open: one of Tessera's drawn at the end of the page (a menu, a panel,
- * a dialog: `kui-layer`) or one of the editor's own windows (`design-layer`). The editor's
+ * a dialog: `kui-layer`) or one of the editor's own windows (`mockup-layer`). The editor's
  * whole-page Escapes (leave the focus view, close the compare view) leave Escape to it.
  */
 export function layerOpen() {
-  return document.querySelector('.kui-layer, .design-layer') !== null
+  return document.querySelector('.kui-layer, .mockup-layer') !== null
 }
 
 /** Whether one of Tessera's layers drawn at the end of the page is open (a menu, a panel, a dialog). */

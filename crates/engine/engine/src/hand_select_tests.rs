@@ -8,7 +8,7 @@ use serde_json::json;
 use crate::Session;
 use crate::components::tests::{ex, healthy, idv, kids, node};
 use crate::tools::{PointerEvent, PointerKind};
-use kition_design_doc::*;
+use kition_mockup_doc::*;
 
 fn ev(kind: PointerKind, x: f64, y: f64, alt: bool) -> PointerEvent {
     PointerEvent { alt, ..PointerEvent::at(kind, x, y, 1.0) }

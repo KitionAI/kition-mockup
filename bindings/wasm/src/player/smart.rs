@@ -4,10 +4,10 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
-use kition_design_color::{Paint, PaintKind};
-use kition_design_doc::proto::{Direction, Transition};
-use kition_design_doc::{Document, Node, NodeId};
-use kition_design_geom::{Affine, Point};
+use kition_mockup_color::{Paint, PaintKind};
+use kition_mockup_doc::proto::{Direction, Transition};
+use kition_mockup_doc::{Document, Node, NodeId};
+use kition_mockup_geom::{Affine, Point};
 
 /// The most layer pairs smart animate matches (and the state lists).
 pub const MAX_PAIRS: usize = 5000;

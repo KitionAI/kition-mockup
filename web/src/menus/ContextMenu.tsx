@@ -12,9 +12,9 @@
  */
 import { clipboardItems, CommandItem } from '@kition/base/editor'
 import { useEffect, useMemo, useState } from 'react'
-import { useDesignKit } from '../kit/hooks'
-import type { DesignKit } from '../kit/context'
-import type { DesignChrome } from '../kit/types'
+import { useMockupKit } from '../kit/hooks'
+import type { MockupKit } from '../kit/context'
+import type { MockupChrome } from '../kit/types'
 import { menuRows, type MenuEntry, type MenuChoice } from '../ui/menuRows'
 import { prettyShortcut } from '../ui/shortcuts'
 import { closeContextMenu, useContextMenu, type ContextMenuRequest } from './contextMenuStore'
@@ -36,30 +36,30 @@ const MAX_INDENT = 8
 const GUIDE_SLOP = 3
 
 /** Where a canvas point is in document pixels. */
-function pointAt(designKit: DesignKit, clientX: number, clientY: number) {
+function pointAt(mockupKit: MockupKit, clientX: number, clientY: number) {
   const surface = document.querySelector('[data-testid="kit-canvas-surface"]')?.getBoundingClientRect()
-  const view = designKit.canvas.current?.view()
+  const view = mockupKit.canvas.current?.view()
   if (!surface || !view) return null
   return { x: view.x + (clientX - surface.left) / view.zoom, y: view.y + (clientY - surface.top) / view.zoom, zoom: view.zoom }
 }
 
 /** The shown ruler guide under a document point, if any (upstream's right-click on a guide). */
-async function guideAt(designKit: DesignKit, at: { x: number; y: number; zoom: number }): Promise<DesignChrome['guides'][number] | null> {
-  const chrome = JSON.parse(await designKit.invoke<string>('chrome', at.zoom)) as DesignChrome
+async function guideAt(mockupKit: MockupKit, at: { x: number; y: number; zoom: number }): Promise<MockupChrome['guides'][number] | null> {
+  const chrome = JSON.parse(await mockupKit.invoke<string>('chrome', at.zoom)) as MockupChrome
   if (!chrome.rulers) return null
   const slop = GUIDE_SLOP / at.zoom
   return chrome.guides.find((guide) => (guide.vertical ? Math.abs(guide.a[0] - at.x) : Math.abs(guide.a[1] - at.y)) <= slop) ?? null
 }
 
 /** What a right-click on the canvas does before the menu shows: picks a guide, or selects its target. */
-async function pick(designKit: DesignKit, at: { x: number; y: number; zoom: number }, deep: boolean) {
-  const guide = designKit.readOnly ? null : await guideAt(designKit, at).catch(() => null)
+async function pick(mockupKit: MockupKit, at: { x: number; y: number; zoom: number }, deep: boolean) {
+  const guide = mockupKit.readOnly ? null : await guideAt(mockupKit, at).catch(() => null)
   if (guide) {
-    await designKit.run('guide.select', guide.owner == null ? { index: guide.index } : { index: guide.index, frame: guide.owner })
+    await mockupKit.run('guide.select', guide.owner == null ? { index: guide.index } : { index: guide.index, frame: guide.owner })
     return
   }
-  const hit = await designKit.query<{ target: number | null; selected: boolean }>('hitTest', { x: at.x, y: at.y, deep, zoom: at.zoom }).catch(() => null)
-  if (hit?.target != null && !hit.selected) await designKit.run('select.set', { ids: [hit.target] })
+  const hit = await mockupKit.query<{ target: number | null; selected: boolean }>('hitTest', { x: at.x, y: at.y, deep, zoom: at.zoom }).catch(() => null)
+  if (hit?.target != null && !hit.selected) await mockupKit.run('select.set', { ids: [hit.target] })
 }
 
 export function ContextMenuHost() {
@@ -69,8 +69,8 @@ export function ContextMenuHost() {
 }
 
 function ContextMenu({ request }: { request: ContextMenuRequest }) {
-  const designKit = useDesignKit()
-  const { t, run } = designKit
+  const mockupKit = useMockupKit()
+  const { t, run } = mockupKit
   const shortcuts = useShortcuts()
   const canvas = request.source !== 'layers'
   const [answer, setAnswer] = useState<ContextAnswer | null>(null)
@@ -78,16 +78,16 @@ function ContextMenu({ request }: { request: ContextMenuRequest }) {
   // Once per opening: the pick on the canvas, then the engine's menu for what is selected.
   useEffect(() => {
     let live = true
-    const point = canvas ? pointAt(designKit, request.clientX, request.clientY) : null
+    const point = canvas ? pointAt(mockupKit, request.clientX, request.clientY) : null
     void (async () => {
-      if (point) await pick(designKit, point, request.deep === true)
+      if (point) await pick(mockupKit, point, request.deep === true)
       const params: Record<string, unknown> = {}
       if (point) params.at = { x: point.x, y: point.y }
       if (request.ids) {
         params.ids = request.ids
-        if (designKit.readOnly && request.ids.some(id => !designKit.inspect.selection.includes(id))) await run('select.set', { ids: request.ids })
+        if (mockupKit.readOnly && request.ids.some(id => !mockupKit.inspect.selection.includes(id))) await run('select.set', { ids: request.ids })
       }
-      const menu = await designKit.query<ContextAnswer>('menu.context', params)
+      const menu = await mockupKit.query<ContextAnswer>('menu.context', params)
       if (live) setAnswer(menu)
     })().catch(() => live && closeContextMenu())
     return () => {
@@ -104,7 +104,7 @@ function ContextMenu({ request }: { request: ContextMenuRequest }) {
       if (item.submenu) {
         const sub = item.submenu.map(entry)
         const disabled = sub.every((row) => 'disabled' in row && row.disabled)
-        return { type: 'submenu', label: t(item.label), disabled, items: sub, testId: id === 'copyAs' ? 'design-context-copy-as' : `design-context-${id}` }
+        return { type: 'submenu', label: t(item.label), disabled, items: sub, testId: id === 'copyAs' ? 'mockup-context-copy-as' : `mockup-context-${id}` }
       }
       // The editor's own commands (Show/Hide UI, Zoom to fit, Copy as and the link, which the
       // engine's catalog leaves to the editor) run here; Copy as needs a selection.
@@ -114,26 +114,26 @@ function ContextMenu({ request }: { request: ContextMenuRequest }) {
         shortcut: shortcuts.get(id) ?? prettyShortcut(item.shortcut ?? undefined),
         checked: item.checked || undefined,
         disabled: item.ui ? false : own ? answer.ids.length === 0 : !item.enabled,
-        onSelect: () => (own ? runKit(designKit, id) : void run(id, item.params ?? {})),
-        testId: `design-context-${id}`,
+        onSelect: () => (own ? runKit(mockupKit, id) : void run(id, item.params ?? {})),
+        testId: `mockup-context-${id}`,
       }
       return row
     }
     const out: MenuEntry[] = []
     // On the empty canvas New Comment goes at the point the menu was opened at.
-    const canComment = !designKit.readOnly || designKit.editor.host.init.document.comments?.canComment === true
-    const at = canvas && !answer.ids.length && canComment ? pointAt(designKit, request.clientX, request.clientY) : null
+    const canComment = !mockupKit.readOnly || mockupKit.editor.host.init.document.comments?.canComment === true
+    const at = canvas && !answer.ids.length && canComment ? pointAt(mockupKit, request.clientX, request.clientY) : null
     if (at) {
-      const area = designKit.inspect.area
+      const area = mockupKit.inspect.area
       out.push(
         {
-          label: designKit.editor.t('commonNewComment'),
+          label: mockupKit.editor.t('commonNewComment'),
           shortcut: shortcuts.get('comment.add'),
           onSelect: () => {
             setCommentPoint({ x: at.x + area.x, y: at.y + area.y })
-            void designKit.editor.run('comment.add')
+            void mockupKit.editor.run('comment.add')
           },
-          testId: 'design-context-comment.add',
+          testId: 'mockup-context-comment.add',
         },
         { type: 'separator' },
       )
@@ -145,23 +145,23 @@ function ContextMenu({ request }: { request: ContextMenuRequest }) {
         {
           type: 'submenu',
           label: t('Select layer'),
-          testId: 'design-context-select-layer',
+          testId: 'mockup-context-select-layer',
           items: under.map((layer) => ({
             label: layer.name || layer.kind,
             indent: Math.min(layer.depth, MAX_INDENT) * 12,
             checked: selected.has(layer.id),
             onSelect: () => void run('select.set', { ids: [layer.id] }),
-            testId: `design-context-layer-${layer.id}`,
+            testId: `mockup-context-layer-${layer.id}`,
           })),
         },
         { type: 'separator' },
       )
     }
-    if (designKit.readOnly) {
+    if (mockupKit.readOnly) {
       for (const item of answer.items) {
         if ('command' in item && ((item.command !== 'edit.copy' && VIEWER_COMMANDS.has(item.command)) || item.command === 'copyAs')) out.push(entry(item))
       }
-      if (answer.ids.length) out.push({ label: t('Select all'), shortcut: shortcuts.get('edit.selectAll'), onSelect: () => void run('edit.selectAll', {}), testId: 'design-context-edit.selectAll' })
+      if (answer.ids.length) out.push({ label: t('Select all'), shortcut: shortcuts.get('edit.selectAll'), onSelect: () => void run('edit.selectAll', {}), testId: 'mockup-context-edit.selectAll' })
       return out
     }
     const ownItems = answer.ids.length
@@ -169,21 +169,21 @@ function ContextMenu({ request }: { request: ContextMenuRequest }) {
       : answer.items
     out.push(...ownItems.map(entry))
     return out
-  }, [answer, canvas, designKit, run, shortcuts, t])
+  }, [answer, canvas, mockupKit, run, shortcuts, t])
 
   if (!answer || !items) return null
   const at = { left: request.clientX, top: request.clientY, right: request.clientX, bottom: request.clientY }
   const paste = answer.items.find((item) => 'command' in item && item.command === 'edit.paste')
   return (
-    <Menu anchor={at} offset={0} minWidth={248} portal returnFocus={menuReturn} onClose={closeContextMenu} label={t('Context menu')} testId="design-context-menu">
+    <Menu anchor={at} offset={0} minWidth={248} portal returnFocus={menuReturn} onClose={closeContextMenu} label={t('Context menu')} testId="mockup-context-menu">
       {answer.ids.length > 0 && <>
         {clipboardItems({
-          cut: designKit.readOnly ? false : { onSelect: () => void run('edit.cut', {}) },
+          cut: mockupKit.readOnly ? false : { onSelect: () => void run('edit.cut', {}) },
           copy: { onSelect: () => void run('edit.copy', {}) },
-          paste: designKit.readOnly ? false : { onSelect: () => void run('edit.paste', paste && 'params' in paste ? paste.params : {}) },
-          ...(designKit.readOnly ? { delete: false } : {}),
+          paste: mockupKit.readOnly ? false : { onSelect: () => void run('edit.paste', paste && 'params' in paste ? paste.params : {}) },
+          ...(mockupKit.readOnly ? { delete: false } : {}),
         })}
-        {(!designKit.readOnly || designKit.editor.host.init.document.comments?.canComment) && <CommandItem command="comment.add" label={designKit.editor.t('commonNewComment')} />}
+        {(!mockupKit.readOnly || mockupKit.editor.host.init.document.comments?.canComment) && <CommandItem command="comment.add" label={mockupKit.editor.t('commonNewComment')} />}
       </>}
       {menuRows(items)}
     </Menu>

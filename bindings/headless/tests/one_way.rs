@@ -1,12 +1,12 @@
 //! One way per thing (agent-interface standard section 4): what an agent is offered is exactly what
-//! the kit takes, through the kits' MCP server's tools on the `kition-design` executable, as an
+//! the kit takes, through the kits' MCP server's tools on the `kition-mockup` executable, as an
 //! agent calls them.
 //!
 //! - Written forms: each command offered lists the members it takes, and a member it does not list
 //!   is refused naming it; every member `node.set` lists is taken, each paint kind is taken, and a
 //!   second name is refused naming the one way.
-//! - Read and write use one name: each layer's values as `design_query` reads them (its paints and
-//!   effects as their `paint` and `effect`) and its `frame` as `design_inspect` lists it, written
+//! - Read and write use one name: each layer's values as `mockup_query` reads them (its paints and
+//!   effects as their `paint` and `effect`) and its `frame` as `mockup_inspect` lists it, written
 //!   back with `node.set`, read the same; a pattern names its layer and a style is named by the
 //!   ids the answers give (`shape:…`, a style's key `S:…`).
 //! - On the kit's own designs (`conformance/`, `examples/`): two runs of two steps with `basis` are
@@ -18,20 +18,20 @@ use std::collections::BTreeSet;
 use std::io::Read;
 use std::path::PathBuf;
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kits::tools::{self, CallOptions, KitToolError, KitToolOutput};
 use kition_kits::{KitDefinition, KitManager};
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Map, Value, json};
 
 const AGENT: &str = "agent-one-way";
 
 /// The kit's own designs: the conformance fixture and the example designs.
 const CORPUS: &[(&str, &[u8])] = &[
-    ("basic.kdesign", include_bytes!("../../../conformance/basic.kdesign")),
-    ("design-system.kdesign", include_bytes!("../../../examples/design-system.kdesign")),
-    ("landing-page.kdesign", include_bytes!("../../../examples/landing-page.kdesign")),
-    ("mobile-app.kdesign", include_bytes!("../../../examples/mobile-app.kdesign")),
+    ("basic.kmockup", include_bytes!("../../../conformance/basic.kmockup")),
+    ("design-system.kmockup", include_bytes!("../../../examples/design-system.kmockup")),
+    ("landing-page.kmockup", include_bytes!("../../../examples/landing-page.kmockup")),
+    ("mobile-app.kmockup", include_bytes!("../../../examples/mobile-app.kmockup")),
 ];
 
 /// The members `node.set`'s `props` takes, as the guide lists them.
@@ -67,7 +67,7 @@ struct Workspace {
 impl Workspace {
     fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
-        let kits = KitManager::new(Some(dir.path().to_path_buf()), vec![(kit(), Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-design"))))]);
+        let kits = KitManager::new(Some(dir.path().to_path_buf()), vec![(kit(), Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-mockup"))))]);
         Self { kits, dir }
     }
 
@@ -94,23 +94,23 @@ impl Workspace {
         }
     }
 
-    /// One `design_run` of one step: the step's answer.
+    /// One `mockup_run` of one step: the step's answer.
     async fn step(&self, path: &str, command: &str, params: Value) -> Value {
-        let ran = self.ok("design_run", json!({ "path": path, "steps": [{ "command": command, "params": params }] })).await;
+        let ran = self.ok("mockup_run", json!({ "path": path, "steps": [{ "command": command, "params": params }] })).await;
         ran["completed"][0]["result"].clone()
     }
 
     async fn step_refused(&self, path: &str, command: &str, params: Value) -> String {
-        self.refused("design_run", json!({ "path": path, "steps": [{ "command": command, "params": params }] })).await
+        self.refused("mockup_run", json!({ "path": path, "steps": [{ "command": command, "params": params }] })).await
     }
 
     /// The first page's id.
     async fn page(&self, path: &str) -> String {
-        let read = self.ok("design_inspect", json!({ "path": path })).await;
+        let read = self.ok("mockup_inspect", json!({ "path": path })).await;
         read["details"]["pages"][0]["id"].as_str().unwrap_or_else(|| panic!("a page: {read}")).to_owned()
     }
 
-    /// The layers of `page` as design_inspect lists them, depth first.
+    /// The layers of `page` as mockup_inspect lists them, depth first.
     async fn layers(&self, path: &str, page: &str) -> Vec<Value> {
         fn walk(layer: &Value, out: &mut Vec<Value>) {
             out.push(layer.clone());
@@ -118,7 +118,7 @@ impl Workspace {
                 walk(child, out);
             }
         }
-        let read = self.ok("design_inspect", json!({ "path": path, "target": { "id": page } })).await;
+        let read = self.ok("mockup_inspect", json!({ "path": path, "target": { "id": page } })).await;
         let mut out = Vec::new();
         for layer in read["part"]["layers"].as_array().unwrap_or_else(|| panic!("layers: {read}")) {
             walk(layer, &mut out);
@@ -126,13 +126,13 @@ impl Workspace {
         out
     }
 
-    /// A layer's fields as design_query reads them, its paints and effects as their values.
+    /// A layer's fields as mockup_query reads them, its paints and effects as their values.
     async fn query(&self, path: &str, id: &str) -> Map<String, Value> {
-        let read = self.ok("design_query", json!({ "path": path, "objects": [id] })).await;
+        let read = self.ok("mockup_query", json!({ "path": path, "objects": [id] })).await;
         let mut fields = read["objects"][0]["fields"].as_object().unwrap_or_else(|| panic!("{id}: {read}")).clone();
         for (list, value) in [("fills", "paint"), ("strokes", "paint"), ("effects", "effect")] {
             let items = if fields[list].as_array().is_some_and(|items| !items.is_empty()) {
-                let read = self.ok("design_query", json!({ "path": path, "objects": [id], "follow": list })).await;
+                let read = self.ok("mockup_query", json!({ "path": path, "objects": [id], "follow": list })).await;
                 read["objects"].as_array().unwrap().iter().map(|item| item["fields"][value].clone()).collect()
             } else {
                 Vec::new()
@@ -143,7 +143,7 @@ impl Workspace {
     }
 
     async fn listed(&self, path: &str, command: &str) -> Option<Value> {
-        let answer = self.ok("design_commands", json!({ "path": path, "query": command })).await;
+        let answer = self.ok("mockup_commands", json!({ "path": path, "query": command })).await;
         answer["commands"].as_array().unwrap().iter().find(|listed| listed["id"] == command).map(|listed| listed["params"].clone())
     }
 
@@ -165,17 +165,17 @@ fn red() -> Value {
 #[tokio::test(flavor = "multi_thread")]
 async fn each_command_offered_lists_what_it_takes_and_refuses_what_it_does_not() {
     let ws = Workspace::new();
-    ws.ok("design_create", json!({ "path": "Plan.kdesign" })).await;
-    let doc = DesignDocument::create("Plan.kdesign", 400, 300).unwrap();
-    let offered: Vec<String> = doc.agent_commands().into_iter().map(|c| c.id).filter(|id| DesignDocument::offered_to_agents(id)).collect();
+    ws.ok("mockup_create", json!({ "path": "Plan.kmockup" })).await;
+    let doc = MockupDocument::create("Plan.kmockup", 400, 300).unwrap();
+    let offered: Vec<String> = doc.agent_commands().into_iter().map(|c| c.id).filter(|id| MockupDocument::offered_to_agents(id)).collect();
     assert!(offered.len() >= 40, "{offered:?}");
-    let before = ws.read("Plan.kdesign");
+    let before = ws.read("Plan.kmockup");
     for id in &offered {
-        // The tools' own reads, offered through design_inspect and design_export.
+        // The tools' own reads, offered through mockup_inspect and mockup_export.
         if matches!(id.as_str(), "file.inspect" | "file.render" | "file.export") {
             continue;
         }
-        let listed = ws.listed("Plan.kdesign", id).await.unwrap_or_else(|| panic!("{id} is listed"));
+        let listed = ws.listed("Plan.kmockup", id).await.unwrap_or_else(|| panic!("{id} is listed"));
         for (member, node) in listed["properties"].as_object().into_iter().flatten() {
             let text = node.to_string();
             assert!(!text.contains("read by the command beside"), "{id}.{member} is listed only because the command reads it: {node}");
@@ -186,20 +186,20 @@ async fn each_command_offered_lists_what_it_takes_and_refuses_what_it_does_not()
         if members(&listed).is_empty() || matches!(id.as_str(), "edit.undo" | "edit.redo") {
             continue;
         }
-        let refused = ws.step_refused("Plan.kdesign", id, json!({ "zzz": 1 })).await;
+        let refused = ws.step_refused("Plan.kmockup", id, json!({ "zzz": 1 })).await;
         assert!(refused.contains("zzz"), "{id}: an unlisted member is refused by name: {refused}");
     }
-    assert_eq!(ws.read("Plan.kdesign"), before, "a refused step never saves");
+    assert_eq!(ws.read("Plan.kmockup"), before, "a refused step never saves");
 
     // `node.set` lists the members the guide names, and takes each of them.
-    let listed = ws.listed("Plan.kdesign", "node.set").await.unwrap();
+    let listed = ws.listed("Plan.kmockup", "node.set").await.unwrap();
     let props: BTreeSet<String> = members(&listed["properties"]["props"]);
     assert_eq!(props, NODE_SET.iter().map(|m| (*m).to_owned()).collect::<BTreeSet<_>>(), "{listed}");
-    let page = ws.page("Plan.kdesign").await;
+    let page = ws.page("Plan.kmockup").await;
     let made = ws
         .ok(
-            "design_run",
-            json!({ "path": "Plan.kdesign", "steps": [
+            "mockup_run",
+            json!({ "path": "Plan.kmockup", "steps": [
                 { "command": "node.add", "as": "box", "params": { "kind": "frame", "parent": page, "frame": { "x": 0, "y": 0, "width": 300, "height": 200 } } },
                 { "command": "node.add", "as": "item", "params": { "kind": "rectangle", "parent": "$box", "frame": { "x": 10, "y": 10, "width": 40, "height": 40 } } },
                 { "command": "node.add", "as": "poly", "params": { "kind": "polygon", "parent": page, "frame": { "x": 400, "y": 0, "width": 40, "height": 40 } } },
@@ -225,10 +225,10 @@ async fn each_command_offered_lists_what_it_takes_and_refuses_what_it_does_not()
         (&vector, json!({ "d": "M0 0 L20 0 L20 20 Z" })),
     ] {
         written.extend(props.as_object().unwrap().keys().cloned());
-        ws.step("Plan.kdesign", "node.set", json!({ "ids": [target], "props": props })).await;
+        ws.step("Plan.kmockup", "node.set", json!({ "ids": [target], "props": props })).await;
     }
     assert_eq!(written, props, "every listed member is written");
-    let read = ws.query("Plan.kdesign", &frame).await;
+    let read = ws.query("Plan.kmockup", &frame).await;
     assert_eq!(read["strokes"][0]["source"], json!(polygon), "a pattern names its layer by the id it was given: {read:?}");
     // A member it does not list, a second name, a number for an id, and an unlisted paint member.
     for (props, says) in [
@@ -237,7 +237,7 @@ async fn each_command_offered_lists_what_it_takes_and_refuses_what_it_does_not()
         (json!({ "fills": [{ "kind": "pattern", "source": polygon.trim_start_matches("shape:").parse::<u64>().unwrap() }] }), "source"),
         (json!({ "fills": [{ "kind": "solid", "color": red(), "width": 2 }] }), "width"),
     ] {
-        let refused = ws.step_refused("Plan.kdesign", "node.set", json!({ "ids": [frame], "props": props })).await;
+        let refused = ws.step_refused("Plan.kmockup", "node.set", json!({ "ids": [frame], "props": props })).await;
         assert!(refused.contains(says), "{props}: the refusal names `{says}`: {refused}");
     }
     ws.close().await;
@@ -245,7 +245,7 @@ async fn each_command_offered_lists_what_it_takes_and_refuses_what_it_does_not()
 
 // Read and write.
 
-/// The members of a layer's read that `node.set` takes back, as read (`frame` from design_inspect).
+/// The members of a layer's read that `node.set` takes back, as read (`frame` from mockup_inspect).
 const WRITTEN_BACK: &[&str] = &[
     "name",
     "hidden",
@@ -266,13 +266,13 @@ const WRITTEN_BACK: &[&str] = &[
 #[tokio::test(flavor = "multi_thread")]
 async fn each_layer_read_and_written_back_reads_the_same() {
     let ws = Workspace::new();
-    ws.ok("design_create", json!({ "path": "Plan.kdesign" })).await;
-    let page = ws.page("Plan.kdesign").await;
+    ws.ok("mockup_create", json!({ "path": "Plan.kmockup" })).await;
+    let page = ws.page("Plan.kmockup").await;
     let gradient = json!({ "kind": "gradient", "shape": "radial", "stops": [{ "position": 0, "color": red() }, { "position": 1, "color": { "rgb": "#00FF00", "alpha": 0.5 } }] });
     let made = ws
         .ok(
-            "design_run",
-            json!({ "path": "Plan.kdesign", "steps": [
+            "mockup_run",
+            json!({ "path": "Plan.kmockup", "steps": [
                 { "command": "node.add", "as": "card", "params": { "kind": "frame", "parent": page, "frame": { "x": 20, "y": 20, "width": 320, "height": 200 },
                   "props": { "name": "Card", "fills": [{ "kind": "solid", "color": { "rgb": "#FFFFFF" } }, gradient], "corners": 12, "opacity": 0.9,
                     "stroke": { "weight": 2, "align": "outside" }, "strokes": [{ "kind": "solid", "color": red() }],
@@ -293,16 +293,16 @@ async fn each_layer_read_and_written_back_reads_the_same() {
     let tile = made["completed"][5]["result"]["id"].as_str().unwrap().to_owned();
     let style = made["completed"][6]["result"]["id"].as_str().unwrap().to_owned();
     assert!(style.starts_with("S:"), "a style's id is its key, as the object model names it: {made}");
-    ws.step("Plan.kdesign", "node.set", json!({ "ids": [tile], "props": { "fills": [{ "kind": "pattern", "source": star, "tile": "grid", "scale": 0.5, "spacing": {"x": 4, "y": 4}, "align": "start" }] } })).await;
-    // The style an answer named is the style design_query lists.
-    let root = ws.ok("design_query", json!({ "path": "Plan.kdesign", "objects": ["root"], "fields": ["styles"] })).await;
+    ws.step("Plan.kmockup", "node.set", json!({ "ids": [tile], "props": { "fills": [{ "kind": "pattern", "source": star, "tile": "grid", "scale": 0.5, "spacing": {"x": 4, "y": 4}, "align": "start" }] } })).await;
+    // The style an answer named is the style mockup_query lists.
+    let root = ws.ok("mockup_query", json!({ "path": "Plan.kmockup", "objects": ["root"], "fields": ["styles"] })).await;
     assert_eq!(root["objects"][0]["fields"]["styles"], json!([style]), "{root}");
 
-    let layers = ws.layers("Plan.kdesign", &page).await;
+    let layers = ws.layers("Plan.kmockup", &page).await;
     let mut before = Vec::new();
     for layer in &layers {
         let id = layer["id"].as_str().unwrap();
-        before.push((layer.clone(), ws.query("Plan.kdesign", id).await));
+        before.push((layer.clone(), ws.query("Plan.kmockup", id).await));
     }
     for (layer, read) in &before {
         let id = layer["id"].as_str().unwrap();
@@ -313,12 +313,12 @@ async fn each_layer_read_and_written_back_reads_the_same() {
             }
         }
         props.insert("frame".into(), layer["frame"].clone());
-        ws.step("Plan.kdesign", "node.set", json!({ "ids": [id], "props": props })).await;
+        ws.step("Plan.kmockup", "node.set", json!({ "ids": [id], "props": props })).await;
     }
     let mut again = Vec::new();
-    for layer in &ws.layers("Plan.kdesign", &page).await {
+    for layer in &ws.layers("Plan.kmockup", &page).await {
         let id = layer["id"].as_str().unwrap();
-        again.push((layer.clone(), ws.query("Plan.kdesign", id).await));
+        again.push((layer.clone(), ws.query("Plan.kmockup", id).await));
     }
     assert_eq!(again.len(), before.len());
     for ((layer, read), (layer_again, read_again)) in before.iter().zip(&again) {
@@ -335,15 +335,15 @@ async fn two_runs_of_two_steps_with_basis_are_not_refused_on_the_kits_designs() 
     let ws = Workspace::new();
     for (name, bytes) in CORPUS {
         ws.write(name, bytes);
-        let read = ws.ok("design_inspect", json!({ "path": name })).await;
+        let read = ws.ok("mockup_inspect", json!({ "path": name })).await;
         let page = read["details"]["pages"][0]["id"].as_str().unwrap().to_owned();
         let layers = ws.layers(name, &page).await;
         assert!(layers.len() >= 2, "{name}: {layers:?}");
         let (a, b) = (layers[0]["id"].as_str().unwrap().to_owned(), layers[layers.len() - 1]["id"].as_str().unwrap().to_owned());
-        let revision = ws.ok("design_inspect", json!({ "path": name })).await["revision"].as_str().unwrap().to_owned();
+        let revision = ws.ok("mockup_inspect", json!({ "path": name })).await["revision"].as_str().unwrap().to_owned();
         let ran = ws
             .ok(
-                "design_run",
+                "mockup_run",
                 json!({ "path": name, "basis": revision, "steps": [
                     { "command": "node.transform", "params": { "ids": [a], "dx": 5, "dy": 5 } },
                     { "command": "node.add", "as": "mark", "params": { "kind": "rectangle", "parent": page, "frame": { "x": 10, "y": 10, "width": 20, "height": 20 }, "props": { "fills": [{ "kind": "solid", "color": red() }] } } },
@@ -354,7 +354,7 @@ async fn two_runs_of_two_steps_with_basis_are_not_refused_on_the_kits_designs() 
         let revision = ran["revision"].as_str().unwrap_or_else(|| panic!("{name}: a revision: {ran}")).to_owned();
         let ran = ws
             .ok(
-                "design_run",
+                "mockup_run",
                 json!({ "path": name, "basis": revision, "steps": [
                     { "command": "node.set", "params": { "ids": [b], "props": { "name": "Checked" } } },
                     { "command": "arrange.bringToFront", "params": { "ids": [b] } },
@@ -366,7 +366,7 @@ async fn two_runs_of_two_steps_with_basis_are_not_refused_on_the_kits_designs() 
     ws.close().await;
 }
 
-/// A `.kdesign`'s entries, by name.
+/// A `.kmockup`'s entries, by name.
 fn entries(bytes: &[u8]) -> Vec<(String, Vec<u8>)> {
     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
     (0..zip.len())
@@ -379,7 +379,7 @@ fn entries(bytes: &[u8]) -> Vec<(String, Vec<u8>)> {
         .collect()
 }
 
-/// Every object's id in a `.kdesign`'s content.
+/// Every object's id in a `.kmockup`'s content.
 fn object_ids(bytes: &[u8]) -> BTreeSet<String> {
     let content = entries(bytes).into_iter().find(|(name, _)| name == "content.json").unwrap().1;
     let content: Value = serde_json::from_slice(&content).unwrap();
@@ -389,7 +389,7 @@ fn object_ids(bytes: &[u8]) -> BTreeSet<String> {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_design_saves_unchanged_and_keeps_its_ids() {
     for (name, bytes) in CORPUS {
-        let doc = DesignDocument::open(name, bytes).unwrap();
+        let doc = MockupDocument::open(name, bytes).unwrap();
         assert_eq!(doc.save(Some(name)).unwrap(), *bytes, "{name}: opened and saved, the same bytes");
     }
     let ws = Workspace::new();
@@ -406,13 +406,13 @@ async fn a_design_saves_unchanged_and_keeps_its_ids() {
         assert_eq!(names(&saved), names(bytes), "{name}: no entry added or lost");
         assert_eq!(object_ids(&saved), object_ids(bytes), "{name}: every object keeps its id");
         assert_eq!(ws.layers(name, &page).await, layers, "{name}: the layers list the same");
-        let reopened = DesignDocument::open(name, &saved).unwrap();
+        let reopened = MockupDocument::open(name, &saved).unwrap();
         assert_eq!(reopened.save(Some(name)).unwrap(), saved, "{name}: what was saved saves unchanged");
     }
     ws.close().await;
 }
 
-/// Every fix `design_check` gives is a step `design_run` takes as it is, and it repairs what it was
+/// Every fix `mockup_check` gives is a step `mockup_run` takes as it is, and it repairs what it was
 /// given for (KHP A21); what only the person's editor changes has no fix.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_checks_fix_runs_as_it_is_and_repairs_the_design() {
@@ -426,14 +426,14 @@ async fn a_checks_fix_runs_as_it_is_and_repairs_the_design() {
         let of = |found: &Value| -> Vec<Value> {
             found["diagnostics"].as_array().unwrap().iter().filter(|found| found["code"] == code).cloned().collect()
         };
-        let before = of(&ws.ok("design_check", json!({ "path": name })).await);
+        let before = of(&ws.ok("mockup_check", json!({ "path": name })).await);
         let first = before.first().unwrap_or_else(|| panic!("{name} does not report {code}"));
         let Some(fix) = first.get("fix") else {
             without.push(code);
             continue;
         };
         ws.step(name, fix["command"].as_str().unwrap(), fix["params"].clone()).await;
-        let after = of(&ws.ok("design_check", json!({ "path": name })).await);
+        let after = of(&ws.ok("mockup_check", json!({ "path": name })).await);
         assert!(after.iter().all(|left| left["target"] != first["target"]), "{code}: {fix} left {after:?}");
         assert!(after.len() < before.len(), "{code}: {fix} left {after:?}");
     }
@@ -441,27 +441,27 @@ async fn a_checks_fix_runs_as_it_is_and_repairs_the_design() {
         without,
         [
             // The picture may be in the person's editor: only its paint names it.
-            "design.missing-image",
-            "design.broken-interaction",
-            "design.broken-flow",
-            "design.missing-variable",
-            "design.missing-style",
-            "design.font-substituted",
-            "design.unbound-color",
-            "design.unused-style",
-            "design.truncated",
+            "mockup.missing-image",
+            "mockup.broken-interaction",
+            "mockup.broken-flow",
+            "mockup.missing-variable",
+            "mockup.missing-style",
+            "mockup.font-substituted",
+            "mockup.unbound-color",
+            "mockup.unused-style",
+            "mockup.truncated",
         ]
     );
 
     // On whole pixels, a text that sizes itself still does.
-    let page = ws.page("check-off-pixel.kdesign").await;
+    let page = ws.page("check-off-pixel.kmockup").await;
     let text = json!({ "kind": "text", "parent": page, "frame": { "x": 10.5, "y": 200 }, "props": { "text": "Fits itself" } });
-    let id = ws.step("check-off-pixel.kdesign", "node.add", text).await["id"].as_str().unwrap().to_owned();
-    let kind = ws.query("check-off-pixel.kdesign", &id).await["kind"].clone();
-    let found = ws.ok("design_check", json!({ "path": "check-off-pixel.kdesign" })).await;
+    let id = ws.step("check-off-pixel.kmockup", "node.add", text).await["id"].as_str().unwrap().to_owned();
+    let kind = ws.query("check-off-pixel.kmockup", &id).await["kind"].clone();
+    let found = ws.ok("mockup_check", json!({ "path": "check-off-pixel.kmockup" })).await;
     let fix = found["diagnostics"].as_array().unwrap().iter().find(|found| found["target"]["objectId"] == id.as_str()).unwrap()["fix"].clone();
-    ws.step("check-off-pixel.kdesign", fix["command"].as_str().unwrap(), fix["params"].clone()).await;
-    assert_eq!(ws.query("check-off-pixel.kdesign", &id).await["kind"], kind, "{fix}");
+    ws.step("check-off-pixel.kmockup", fix["command"].as_str().unwrap(), fix["params"].clone()).await;
+    assert_eq!(ws.query("check-off-pixel.kmockup", &id).await["kind"], kind, "{fix}");
     ws.close().await;
 }
 
@@ -470,8 +470,8 @@ async fn a_checks_fix_runs_as_it_is_and_repairs_the_design() {
 #[tokio::test(flavor = "multi_thread")]
 async fn replace_changes_the_layers_named_and_counts_what_it_replaced() {
     let ws = Workspace::new();
-    let path = "Words.kdesign";
-    ws.ok("design_create", json!({ "path": path })).await;
+    let path = "Words.kmockup";
+    ws.ok("mockup_create", json!({ "path": path })).await;
     let page = ws.page(path).await;
     let mut ids = Vec::new();
     for (y, words) in [(0, "Hello world, hello again"), (100, "Hello there")] {

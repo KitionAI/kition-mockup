@@ -7,7 +7,7 @@
 use std::io::Cursor;
 
 use image::{DynamicImage, ImageDecoder, ImageFormat, RgbaImage};
-use kition_design_color::ColorProfile;
+use kition_mockup_color::ColorProfile;
 use moxcms::{Chromaticity, ColorPrimaries, DataColorSpace, Layout, ParsingOptions, ProfileText, ToneReprCurve, TransformOptions, XyY};
 
 /// The most bytes an embedded profile may have; bigger ones are ignored.

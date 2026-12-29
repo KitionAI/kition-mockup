@@ -1,21 +1,21 @@
 # The design file format
 
-What a Kition Design file holds. The sections outside the generated part are written by hand; see
+What a Kition Mockup file holds. The sections outside the generated part are written by hand; see
 kition-base's `docs/platform/kit-format-page.md` for what each holds, and
 `docs/platform/data-architecture.md` for the layers they build on.
 
 ## The file and its entries
 
-Kition Design edits one kind of file, **`.kdesign`**, its own design file (`kit.json`'s format
-`design`), media type `application/vnd.kition.design+zip`. It is the Kition document file of
+Kition Mockup edits one kind of file, **`.kmockup`**, its own design file (`kit.json`'s format
+`design`), media type `application/vnd.kition.mockup+zip`. It is the Kition document file of
 `KitModel` M25 to M27, read and written by kition-base's `kition-container`
 (`crates/formats/format/src/container.rs` holds this format's parameters). A ZIP whose entries are,
 in this order:
 
 | Entry | Compression | Content |
 | --- | --- | --- |
-| `mimetype` | stored, first, no extra field | `application/vnd.kition.design+zip` |
-| `meta.json` | DEFLATE | `format` (`kition.design`), `formatVersion` (1), `kit` (`kit.design`), `kdm` (1), `schemaVersion` (the document's minimum schema version), `docId` |
+| `mimetype` | stored, first, no extra field | `application/vnd.kition.mockup+zip` |
+| `meta.json` | DEFLATE | `format` (`kition.mockup`), `formatVersion` (1), `kit` (`kit.mockup`), `kdm` (1), `schemaVersion` (the document's minimum schema version), `docId` |
 | `content.json` | DEFLATE, level 6 | the design's content in the KDM content encoding: the objects below, their state and nothing else |
 | `library/manifest.json` | DEFLATE | only in a file published as a library: the library's id, name, version, description, the time it was published (Unix seconds) and what it offers (components, styles, variable collections and variables, each by id, name, version and whether it is offered) |
 | `library/content.json` | DEFLATE | only in a file published as a library: the published snapshot, KDM content of its own in the same encoding and with the same schema as `content.json`; a file that uses the library reads only these two entries |
@@ -37,7 +37,7 @@ or count over the limits, a `meta.json` whose `docId` is not the content's, a
 `content.json` with a `version`, which is a host's snapshot, or an entry of the earlier layout:
 `kdm/`, `images/`, `library/images/`, `library/document.json`).
 
-`.fig` and `.sketch` files are opened by import (`kit.json`'s format `design-import`, role `view`):
+`.fig` and `.sketch` files are opened by import (`kit.json`'s format `mockup-import`, role `view`):
 they are read into a new design, never written back in place.
 
 ## The kit's own value types
@@ -153,15 +153,15 @@ written.
 ## What can be linked to
 
 The design stores no link to another file in a value (`kdm.Link`): its images are asset references
-and its libraries `Library` objects. A link to a `.kdesign` names its place with the `view` members
+and its libraries `Library` objects. A link to a `.kmockup` names its place with the `view` members
 the kit's views take (`file.render`'s `target`): `id` (a page's id, `page:<n>`, or a layer's,
-`shape:<n>`), or a check's target as `design_check` gives it, `part` (the page's id) with `objectId`
+`shape:<n>`), or a check's target as `mockup_check` gives it, `part` (the page's id) with `objectId`
 (the layer's id), and `area` (`{x, y, width, height}` in page coordinates, on the page named).
 Every id is stable for the layer's lifetime and the same on every KDM state.
 
 ## Round trip
 
-**`.kdesign`.** Everything above, as the content the generated part describes; a `.kdesign` saved
+**`.kmockup`.** Everything above, as the content the generated part describes; a `.kmockup` saved
 unchanged holds the same entries.
 
 **`.fig` and `.sketch`** are imported, best effort, into a new design: what the model holds of
@@ -173,7 +173,7 @@ from. Export (`file.export`) writes `.fig`, PNG, JPG, WebP, SVG, PDF and Android
 
 ## Object types
 
-Generated from the kit's `model/schema.json` (`kit.design`, schema version 1). The root type is `Design`. A field left out of an object is empty (KitModel M5); a value's kinds are KitModel's field kinds, and a described value has the shape given here (KitModel M31).
+Generated from the kit's `model/schema.json` (`kit.mockup`, schema version 1). The root type is `Design`. A field left out of an object is empty (KitModel M5); a value's kinds are KitModel's field kinds, and a described value has the shape given here (KitModel M31).
 
 ### `Design`
 
@@ -1451,7 +1451,7 @@ word is bold:
 ```json
 {
   "kdm": 1,
-  "kit": "kit.design",
+  "kit": "kit.mockup",
   "docId": "01a2496f-21f1-753c-b39d-f745c55bc790",
   "schemaVersion": 1,
   "objects": {

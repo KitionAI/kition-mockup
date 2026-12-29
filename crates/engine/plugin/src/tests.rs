@@ -30,22 +30,22 @@ impl Host for Mock {
 }
 
 const IMPORTS: &str = r#"
-  (import "kition-design" "call" (func $call (param i32 i32 i32 i32) (result i32)))
-  (import "kition-design" "selection" (func $selection (result i32)))
-  (import "kition-design" "reply_len" (func $reply_len (result i32)))
-  (import "kition-design" "reply_read" (func $reply_read (param i32 i32) (result i32)))
-  (import "kition-design" "log" (func $log (param i32 i32)))
-  (import "kition-design" "notify" (func $notify (param i32 i32)))
-  (import "kition-design" "set_output" (func $set_output (param i32 i32)))
+  (import "kition-mockup" "call" (func $call (param i32 i32 i32 i32) (result i32)))
+  (import "kition-mockup" "selection" (func $selection (result i32)))
+  (import "kition-mockup" "reply_len" (func $reply_len (result i32)))
+  (import "kition-mockup" "reply_read" (func $reply_read (param i32 i32) (result i32)))
+  (import "kition-mockup" "log" (func $log (param i32 i32)))
+  (import "kition-mockup" "notify" (func $notify (param i32 i32)))
+  (import "kition-mockup" "set_output" (func $set_output (param i32 i32)))
 "#;
 
-/// A module with the host imports, one page of memory, `data` segments and `kition_design_run`'s body.
+/// A module with the host imports, one page of memory, `data` segments and `kition_mockup_run`'s body.
 fn module(data: &str, body: &str) -> Vec<u8> {
     module_with(data, body, "(memory (export \"memory\") 1)", "")
 }
 
 fn module_with(data: &str, body: &str, memory: &str, extra: &str) -> Vec<u8> {
-    let wat = format!("(module {IMPORTS} {memory} {data} {extra} (func (export \"kition_design_run\") (param $n i32) (result i32) {body}))");
+    let wat = format!("(module {IMPORTS} {memory} {data} {extra} (func (export \"kition_mockup_run\") (param $n i32) (result i32) {body}))");
     wat::parse_str(&wat).unwrap_or_else(|e| panic!("{e}\n{wat}"))
 }
 
@@ -341,18 +341,18 @@ fn modules_without_the_abi_are_refused() {
     };
     let wasi = invalid(
         r#"(module (import "wasi_snapshot_preview1" "fd_write" (func (param i32 i32 i32 i32) (result i32)))
-           (memory (export "memory") 1) (func (export "kition_design_run") (param i32) (result i32) (i32.const 0)))"#,
+           (memory (export "memory") 1) (func (export "kition_mockup_run") (param i32) (result i32) (i32.const 0)))"#,
     );
     assert!(wasi.contains("no file system"), "{wasi}");
     invalid(
-        r#"(module (import "kition-design" "call" (func (param i32) (result i32))) (memory (export "memory") 1) (func (export "kition_design_run") (param i32) (result i32) (i32.const 0)))"#,
+        r#"(module (import "kition-mockup" "call" (func (param i32) (result i32))) (memory (export "memory") 1) (func (export "kition_mockup_run") (param i32) (result i32) (i32.const 0)))"#,
     );
     invalid(
-        r#"(module (import "kition-design" "launch_rockets" (func)) (memory (export "memory") 1) (func (export "kition_design_run") (param i32) (result i32) (i32.const 0)))"#,
+        r#"(module (import "kition-mockup" "launch_rockets" (func)) (memory (export "memory") 1) (func (export "kition_mockup_run") (param i32) (result i32) (i32.const 0)))"#,
     );
-    invalid(r#"(module (func (export "kition_design_run") (param i32) (result i32) (i32.const 0)))"#);
+    invalid(r#"(module (func (export "kition_mockup_run") (param i32) (result i32) (i32.const 0)))"#);
     invalid(r#"(module (memory (export "memory") 1))"#);
-    invalid(r#"(module (memory (export "memory") 1) (func (export "kition_design_run") (result i32) (i32.const 0)))"#);
+    invalid(r#"(module (memory (export "memory") 1) (func (export "kition_mockup_run") (result i32) (i32.const 0)))"#);
     for junk in [&b""[..], b"\0asm", b"\0asm\x01\0\0\0\x01", b"not wasm at all", &[0xff; 64]] {
         assert!(matches!(check_module(junk, &Limits::default()), Err(PluginError::InvalidModule(_))));
     }

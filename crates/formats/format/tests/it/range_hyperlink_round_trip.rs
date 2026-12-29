@@ -1,7 +1,7 @@
 //! A hyperlink cleared on part of a text layer stays cleared through FIG export and import.
 
-use kition_design_doc::{Document, NodeKind, TextData};
-use kition_design_format::fig;
+use kition_mockup_doc::{Document, NodeKind, TextData};
+use kition_mockup_format::fig;
 
 fn links(doc: &Document, name: &str) -> Vec<Option<String>> {
     let Some(NodeKind::Text(text)) = doc.nodes().find(|n| n.name == name).map(|n| &n.kind) else { return Vec::new() };
@@ -25,8 +25,8 @@ fn cleared_range_hyperlink_round_trip() {
 
     let expected = vec![Some(url.clone()), None];
     assert_eq!(links(&document, "Cleared"), expected);
-    let native_bytes = kition_design_format::save_bytes(&document).unwrap();
-    let native = kition_design_format::load_bytes(&native_bytes).unwrap().0;
+    let native_bytes = kition_mockup_format::save_bytes(&document).unwrap();
+    let native = kition_mockup_format::load_bytes(&native_bytes).unwrap().0;
     assert_eq!(links(&native, "Cleared"), expected);
 
     let (bytes, export_warnings) = fig::export(&document, None).unwrap();

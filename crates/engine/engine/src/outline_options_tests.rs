@@ -2,8 +2,8 @@
 //! what the renderer draws with each on and off, that a click picks what is drawn (and nothing
 //! that isn't), and the commands themselves (toggles of the view, checked in the menu).
 
-use kition_design_doc::NodeId;
-use kition_design_render::{Options, Outline, View, render_view, to_rgba8};
+use kition_mockup_doc::NodeId;
+use kition_mockup_render::{Options, Outline, View, render_view, to_rgba8};
 use serde_json::{Value, json};
 
 use crate::Session;

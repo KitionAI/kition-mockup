@@ -466,7 +466,7 @@ pub(super) fn edit_prop(s: &mut Session, p: &Value) -> Result<Value> {
                 for (c, (x, y)) in [(f, dp), (d, fp)] {
                     let n = doc.get_mut(c)?;
                     let [a, b, cc, dd, ..] = n.transform.as_coeffs();
-                    n.transform = kition_design_geom::Affine::new([a, b, cc, dd, x, y]);
+                    n.transform = kition_mockup_geom::Affine::new([a, b, cc, dd, x, y]);
                 }
                 fit_set(doc, set);
             }

@@ -1,4 +1,4 @@
-# Translating Kition Design
+# Translating Kition Mockup
 
 The kit's editor (`web/`) shows the editor's English labels and translates them through
 one TOML catalog per language in `web/src/i18n/`. The catalogs are bundled with the
@@ -104,7 +104,7 @@ catalog stays a draft until a maintainer approves it (its `status` says which).
 ## Adding strings in code
 
 In `web/`, pass every string a user sees or a screen reader hears through `t` (from
-`useDesignKit()`): `t('English label')`, `{named}` placeholders from the values
+`useMockupKit()`): `t('English label')`, `{named}` placeholders from the values
 (`t('Delete {name}?', { name })`), and `n` among them to pick a plural form. Command labels go
 through `strings.command(id, english)` and main menu items through `strings.menuLabel(id, english)`.
 Don't translate ids, command ids, JSON, log messages, file extensions or document content.

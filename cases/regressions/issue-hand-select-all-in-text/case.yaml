@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-select-all-in-text
-feature: design.editor.text-and-view
+feature: mockup.editor.text-and-view
 intent: >-
   Cmd+A while typing a new text selects its characters: it selected every layer on the page, and
   Cmd+B then bolded them all and a drag moved the whole page. While a text is
@@ -11,7 +11,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:

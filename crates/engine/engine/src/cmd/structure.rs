@@ -1,8 +1,8 @@
 //! Structure: groups, frames, masks, boolean groups, flatten, outline stroke, auto layout, pages.
 
-use kition_design_color::{Color, Paint};
-use kition_design_doc::*;
-use kition_design_geom::{Affine, BezPath, Rect, Shape};
+use kition_mockup_color::{Color, Paint};
+use kition_mockup_doc::*;
+use kition_mockup_geom::{Affine, BezPath, Rect, Shape};
 use serde_json::{Value, json};
 
 use super::edit::{roots, z_sorted};
@@ -76,7 +76,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 let n = doc.get_mut(i)?;
                 n.layout = None;
                 super::props::drop_layout_bindings(n);
-                kition_design_layout::coherent_sizing(doc, i);
+                kition_mockup_layout::coherent_sizing(doc, i);
             }
             ok()
         }),
@@ -93,12 +93,12 @@ pub fn specs() -> Vec<CommandSpec> {
             let doc = s.doc_mut()?;
             for n in doc.ids().collect::<Vec<_>>() {
                 if let Some(node) = doc.node(n)
-                    && node.plugin_data.contains_key("kition-design.thumbnail")
+                    && node.plugin_data.contains_key("kition-mockup.thumbnail")
                 {
-                    doc.get_mut(n)?.plugin_data.remove("kition-design.thumbnail");
+                    doc.get_mut(n)?.plugin_data.remove("kition-mockup.thumbnail");
                 }
             }
-            doc.get_mut(id)?.plugin_data.insert("kition-design.thumbnail".into(), "true".into());
+            doc.get_mut(id)?.plugin_data.insert("kition-mockup.thumbnail".into(), "true".into());
             ok()
         }),
         spec!("object.rasterize", "Rasterize selection", "{ids?, scale? (default 2)}", true, rasterize),
@@ -180,7 +180,7 @@ fn wrap(s: &mut Session, p: &Value, cmd: &str, w: Wrap) -> Result<Value> {
         bounds = bounds.inflate(SECTION_PAD, SECTION_PAD);
     }
     let pw = doc.world_transform(parent);
-    let local = kition_design_geom::transform_rect_bbox(pw.inverse(), bounds);
+    let local = kition_mockup_geom::transform_rect_bbox(pw.inverse(), bounds);
     let (kind, base) = match &w {
         Wrap::Group => (NodeKind::Group, "Group"),
         Wrap::Frame => (NodeKind::Frame, "Frame"),
@@ -203,7 +203,7 @@ fn wrap(s: &mut Session, p: &Value, cmd: &str, w: Wrap) -> Result<Value> {
             g.stroke = first.stroke.clone();
             g.effects = first.effects.clone();
         }
-        g.blend = kition_design_color::BlendMode::Normal;
+        g.blend = kition_mockup_color::BlendMode::Normal;
     }
     if let Wrap::Frame = w {
         g.clip = true;
@@ -278,7 +278,7 @@ fn convert(s: &mut Session, p: &Value, cmd: &'static str, to_frame: bool) -> Res
             // Out of the flow there is nothing to fill or to be absolute against.
             doc.get_mut(k)?.child_layout.absolute = false;
         }
-        kition_design_layout::coherent_sizing(doc, *i);
+        kition_mockup_layout::coherent_sizing(doc, *i);
         doc.fit_to_children(*i)?;
     }
     Ok(json!({"ids": todo}))
@@ -316,7 +316,7 @@ fn convert_to_section(s: &mut Session, p: &Value) -> Result<Value> {
             // Out of the flow there is nothing to fill or to be absolute against.
             doc.get_mut(k)?.child_layout.absolute = false;
         }
-        kition_design_layout::coherent_sizing(doc, *i);
+        kition_mockup_layout::coherent_sizing(doc, *i);
     }
     Ok(json!({"ids": todo}))
 }
@@ -375,7 +375,7 @@ fn mask(s: &mut Session, p: &Value) -> Result<Value> {
 /// The outline of a node in its parent's space (shapes, text, booleans, groups).
 pub fn outline_in_parent(doc: &Document, id: NodeId) -> Option<BezPath> {
     let n = doc.node(id)?;
-    let (mut p, _) = kition_design_render::subtree_outline(doc, n, 0)?;
+    let (mut p, _) = kition_mockup_render::subtree_outline(doc, n, 0)?;
     p.apply_affine(n.transform);
     Some(p)
 }
@@ -398,14 +398,14 @@ fn flatten(s: &mut Session, p: &Value) -> Result<Value> {
             _ => {
                 let Some((op, rule)) = (match &n.kind {
                     NodeKind::Group | NodeKind::Frame | NodeKind::Component { .. } | NodeKind::Instance { .. } => {
-                        kition_design_render::subtree_outline(doc, n, 0)
+                        kition_mockup_render::subtree_outline(doc, n, 0)
                     }
-                    _ => kition_design_render::node_outline(doc, n),
+                    _ => kition_mockup_render::node_outline(doc, n),
                 }) else {
                     continue;
                 };
                 let mut part = VectorNetwork::from_path(&op);
-                if rule == kition_design_render::FillRule::EvenOdd {
+                if rule == kition_mockup_render::FillRule::EvenOdd {
                     for r in &mut part.regions {
                         r.winding = WindingRule::EvenOdd;
                     }
@@ -442,7 +442,7 @@ fn flatten(s: &mut Session, p: &Value) -> Result<Value> {
         v.stroke = StrokeProps { align: StrokeAlign::Center, ..f.stroke.clone() };
         v.effects = f.effects.clone();
         v.opacity = f.opacity;
-        v.blend = if matches!(f.blend, kition_design_color::BlendMode::PassThrough) { kition_design_color::BlendMode::Normal } else { f.blend };
+        v.blend = if matches!(f.blend, kition_mockup_color::BlendMode::PassThrough) { kition_mockup_color::BlendMode::Normal } else { f.blend };
     }
     doc.insert(v, parent, index)?;
     for i in &ids {
@@ -461,19 +461,19 @@ fn outline_stroke(s: &mut Session, p: &Value) -> Result<Value> {
         if !n.has_visible_stroke() {
             continue;
         }
-        let closed = kition_design_doc::geometry::is_closed(&n);
+        let closed = kition_mockup_doc::geometry::is_closed(&n);
         let Some((area, rule)) = (match &n.kind {
-            NodeKind::Text(_) => kition_design_render::node_outline(doc, &n)
-                .map(|(p, _)| (kition_design_render::draw::stroke_area(&n, &p, closed), kition_design_render::FillRule::Winding)),
-            _ => kition_design_render::stroke_fill(doc, &n),
+            NodeKind::Text(_) => kition_mockup_render::node_outline(doc, &n)
+                .map(|(p, _)| (kition_mockup_render::draw::stroke_area(&n, &p, closed), kition_mockup_render::FillRule::Winding)),
+            _ => kition_mockup_render::stroke_fill(doc, &n),
         }) else {
             continue;
         };
         let mut path = (*area).clone();
         // Simplify non-zero strokes into even-odd contours. Inside/outside rings already use
         // even-odd: interpreting their same-direction contours as non-zero would fill the hole.
-        if rule == kition_design_render::FillRule::Winding
-            && let Ok(u) = kition_design_pathops::simplify(&path)
+        if rule == kition_mockup_render::FillRule::Winding
+            && let Ok(u) = kition_mockup_pathops::simplify(&path)
         {
             path = u;
         }
@@ -523,10 +523,10 @@ fn outline_stroke(s: &mut Session, p: &Value) -> Result<Value> {
 /// children to the frame's edges.
 fn infer_layout(doc: &Document, frame: NodeId) -> AutoLayout {
     let Some(f) = doc.node(frame) else { return AutoLayout::default() };
-    let boxes: Vec<Rect> = kition_design_layout::flow_children(doc, frame)
+    let boxes: Vec<Rect> = kition_mockup_layout::flow_children(doc, frame)
         .iter()
         .filter_map(|c| doc.node(*c))
-        .map(|c| kition_design_geom::transform_rect_bbox(c.transform, c.local_rect()))
+        .map(|c| kition_mockup_geom::transform_rect_bbox(c.transform, c.local_rect()))
         .collect();
     if boxes.is_empty() {
         return AutoLayout { padding: [10.0; 4], gap: 10.0, ..Default::default() };
@@ -579,8 +579,8 @@ fn layout_add(s: &mut Session, p: &Value) -> Result<Value> {
         let mut kids = doc.get(*f)?.children.clone();
         let vertical = al.mode == LayoutMode::Vertical;
         kids.sort_by(|a, b| {
-            let pa = doc.node(*a).map(|n| kition_design_geom::transform_rect_bbox(n.transform, n.local_rect())).unwrap_or_default();
-            let pb = doc.node(*b).map(|n| kition_design_geom::transform_rect_bbox(n.transform, n.local_rect())).unwrap_or_default();
+            let pa = doc.node(*a).map(|n| kition_mockup_geom::transform_rect_bbox(n.transform, n.local_rect())).unwrap_or_default();
+            let pb = doc.node(*b).map(|n| kition_mockup_geom::transform_rect_bbox(n.transform, n.local_rect())).unwrap_or_default();
             if vertical { pa.y0.total_cmp(&pb.y0) } else { pa.x0.total_cmp(&pb.x0) }
         });
         let empty = doc.node(*f).is_some_and(|n| n.children.iter().filter_map(|c| doc.node(*c)).all(|c| !c.visible || c.child_layout.absolute));
@@ -621,19 +621,19 @@ fn rasterize(s: &mut Session, p: &Value) -> Result<Value> {
     let mut out = Vec::new();
     for i in ids {
         let doc = s.doc()?;
-        let Some(pix) = kition_design_render::render_node(doc, i, scale) else { continue };
-        let png = kition_design_render::encode_png(&pix).map_err(EngineError::Other)?;
-        let b = kition_design_render::export_bounds(doc, i).unwrap_or_default();
+        let Some(pix) = kition_mockup_render::render_node(doc, i, scale) else { continue };
+        let png = kition_mockup_render::encode_png(&pix).map_err(EngineError::Other)?;
+        let b = kition_mockup_render::export_bounds(doc, i).unwrap_or_default();
         let parent = doc.get(i)?.parent.ok_or_else(|| bad("object.rasterize", "page"))?;
         let idx = doc.index_in_parent(i);
         let pw = doc.world_transform(parent);
         let name = doc.get(i)?.name.clone();
         let docm = s.doc_mut()?;
-        let (hash, _, _) = kition_design_format::add_image(docm, png).map_err(|e| EngineError::Other(e.to_string()))?;
+        let (hash, _, _) = kition_mockup_format::add_image(docm, png).map_err(|e| EngineError::Other(e.to_string()))?;
         let rid = docm.alloc_id();
         let mut r = Node::new(rid, NodeKind::Rectangle, name, b.width(), b.height());
         r.transform = pw.inverse() * Affine::translate((b.x0, b.y0));
-        r.fills = vec![Paint::image(hash, kition_design_color::ImageScaleMode::Fill)];
+        r.fills = vec![Paint::image(hash, kition_mockup_color::ImageScaleMode::Fill)];
         docm.insert(r, parent, idx.map(|x| x + 1))?;
         docm.remove(i)?;
         out.push(rid);
@@ -650,7 +650,7 @@ fn simplify(s: &mut Session, p: &Value) -> Result<Value> {
         if let NodeKind::Vector { network } = &mut n.kind {
             let fill = network.fill_path();
             let src = if fill.elements().is_empty() { network.stroke_path() } else { fill };
-            let simplified = kition_design_geom::kurbo::simplify::simplify_bezpath(src.iter(), tol, &Default::default());
+            let simplified = kition_mockup_geom::kurbo::simplify::simplify_bezpath(src.iter(), tol, &Default::default());
             let regions = !network.regions.is_empty();
             let mut net = VectorNetwork::from_path(&simplified);
             if !regions {
@@ -671,13 +671,13 @@ fn offset_path(s: &mut Session, p: &Value) -> Result<Value> {
         if !n.children.is_empty() {
             continue;
         }
-        let Some((path, _)) = kition_design_render::node_outline(doc, &n) else { continue };
+        let Some((path, _)) = kition_mockup_render::node_outline(doc, &n) else { continue };
         let props = StrokeProps { weight: d.abs() * 2.0, join: StrokeJoin::Round, align: StrokeAlign::Center, ..Default::default() };
-        let ring = kition_design_pathops::stroke_center(&path, d.abs() * 2.0, &props);
+        let ring = kition_mockup_pathops::stroke_center(&path, d.abs() * 2.0, &props);
         let res = if d >= 0.0 {
-            kition_design_pathops::boolean(&[path, ring], BoolOp::Union)
+            kition_mockup_pathops::boolean(&[path, ring], BoolOp::Union)
         } else {
-            kition_design_pathops::boolean(&[path, ring], BoolOp::Subtract)
+            kition_mockup_pathops::boolean(&[path, ring], BoolOp::Subtract)
         };
         let Ok(mut res) = res else { continue };
         let bb = res.bounding_box();
@@ -739,9 +739,9 @@ fn resize_to_fit(s: &mut Session, p: &Value) -> Result<Value> {
             continue;
         }
         // Children's bounds in the container's own coordinates.
-        let mut b: Option<kition_design_geom::Rect> = None;
+        let mut b: Option<kition_mockup_geom::Rect> = None;
         for c in n.children.iter().filter_map(|c| doc.node(*c)).filter(|c| c.visible) {
-            let r = kition_design_geom::transform_rect_bbox(c.transform, c.local_rect());
+            let r = kition_mockup_geom::transform_rect_bbox(c.transform, c.local_rect());
             if r.x0.is_finite() && r.y0.is_finite() && r.x1.is_finite() && r.y1.is_finite() {
                 b = Some(b.map_or(r, |u| u.union(r)));
             }

@@ -4,9 +4,9 @@
 use std::cell::Cell;
 use std::sync::Arc;
 
-use kition_design_color::{PatternCell, PatternPaint};
-use kition_design_doc::{Document, NodeId};
-use kition_design_geom::Affine;
+use kition_mockup_color::{PatternCell, PatternPaint};
+use kition_mockup_doc::{Document, NodeId};
+use kition_mockup_geom::Affine;
 use tiny_skia::{FilterQuality, Pixmap, SpreadMode, Transform};
 
 use crate::draw::{Bounds, Ctx, draw_node};

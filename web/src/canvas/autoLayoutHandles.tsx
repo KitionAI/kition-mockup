@@ -10,9 +10,9 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import type { KitCanvasView } from '@kition/base/editor'
-import { useDesignKit } from '../kit/hooks'
+import { useMockupKit } from '../kit/hooks'
 import { returnKeyboardLater } from '../kit/focus'
-import type { DesignChrome } from '../kit/types'
+import type { MockupChrome } from '../kit/types'
 import { RenameInput } from '../left/fields'
 import { parseEdit } from '../ui/math'
 import type { ZoneKey } from './chrome'
@@ -35,7 +35,7 @@ export type Zone = {
 type Mods = { alt: boolean; shift: boolean }
 
 /** The bands of `al`, padding first, keyed as the canvas chrome draws them. */
-export function zonesOf(al: NonNullable<DesignChrome['autoLayout']>): Zone[] {
+export function zonesOf(al: NonNullable<MockupChrome['autoLayout']>): Zone[] {
   return [
     ...al.padding.map((zone) => ({
       key: `padding:${zone.side}`,
@@ -92,8 +92,8 @@ const CLICK_SLOP = 3
 
 const fmt = (value: number) => String(Math.round(value * 100) / 100)
 
-export function AutoLayoutHandles({ chrome, view, hot, onHot }: { chrome: DesignChrome; view: KitCanvasView; hot: ZoneKey; onHot: (key: ZoneKey) => void }) {
-  const { interaction, run, t, readOnly } = useDesignKit()
+export function AutoLayoutHandles({ chrome, view, hot, onHot }: { chrome: MockupChrome; view: KitCanvasView; hot: ZoneKey; onHot: (key: ZoneKey) => void }) {
+  const { interaction, run, t, readOnly } = useMockupKit()
   const al = chrome.autoLayout!
   const zones = zonesOf(al)
   const lit = new Set(hot?.split(' ') ?? [])
@@ -145,8 +145,8 @@ export function AutoLayoutHandles({ chrome, view, hot, onHot }: { chrome: Design
         return (
           <div
             key={zone.key}
-            className="design-al-zone"
-            data-testid={`design-al-${zone.key.replace(':', '-')}`}
+            className="mockup-al-zone"
+            data-testid={`mockup-al-${zone.key.replace(':', '-')}`}
             data-lit={lit.has(zone.key) || undefined}
             style={{ left, top, width: zone.rect.width * view.zoom, height: zone.rect.height * view.zoom, cursor: zone.axis === 'y' ? 'ns-resize' : 'ew-resize' }}
             onPointerEnter={(event) => {
@@ -235,7 +235,7 @@ function ZoneField({ zone, view, label, onDone }: { zone: Zone; view: KitCanvasV
   const cy = (zone.rect.y + zone.rect.height / 2 - view.y) * view.zoom
   return (
     <div onPointerDown={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
-      <RenameInput value={fmt(zone.value)} label={label} style={{ left: cx - width / 2, top: cy - height / 2, width, height }} testId="design-al-field" onDone={(text) => onDone(text)} />
+      <RenameInput value={fmt(zone.value)} label={label} style={{ left: cx - width / 2, top: cy - height / 2, width, height }} testId="mockup-al-field" onDone={(text) => onDone(text)} />
     </div>
   )
 }

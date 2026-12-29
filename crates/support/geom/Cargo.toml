@@ -1,10 +1,10 @@
 [package]
-name = "kition-design-geom"
+name = "kition-mockup-geom"
 version.workspace = true
 publish = false
 edition.workspace = true
 license.workspace = true
-description = "Kition Design geometry: affine transforms, shape path builders (rounded/smoothed corners, polygons, stars, arcs)"
+description = "Kition Mockup geometry: affine transforms, shape path builders (rounded/smoothed corners, polygons, stars, arcs)"
 
 [lints]
 workspace = true

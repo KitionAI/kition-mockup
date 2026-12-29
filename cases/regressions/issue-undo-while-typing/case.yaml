@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-undo-while-typing
-feature: design.edit.history
+feature: mockup.edit.history
 intent: >-
   Undo while typing takes back the text edit alone, even on the first edit after opening a file.
   Redo restores all the words and any new text layer.
@@ -12,8 +12,8 @@ source:
   license: owned
 input: []
 steps:
-  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: undo_while_typing_takes_back_only_the_words_and_redo_restores_them }
-  - cargo-test: { package: kition-design-kit, test: save_during_edit, filter: undo_while_typing_the_first_edit_can_bring_the_new_layer_back }
+  - cargo-test: { package: kition-mockup-kit, test: save_during_edit, filter: undo_while_typing_takes_back_only_the_words_and_redo_restores_them }
+  - cargo-test: { package: kition-mockup-kit, test: save_during_edit, filter: undo_while_typing_the_first_edit_can_bring_the_new_layer_back }
 expected:
   - { actual: "out:cargo-test", compare: exit, value: 0 }
 since: "2026-12-27"

@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use kition_design_doc::*;
+use kition_mockup_doc::*;
 use serde_json::{Value, json};
 
 use super::lists::BoundList;

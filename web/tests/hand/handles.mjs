@@ -43,13 +43,13 @@ const click = async (x, y) => {
 }
 /** A band's centre on the page, once the band is there. */
 const band = async (name) => {
-  const zone = kit.getByTestId(`design-al-${name}`)
+  const zone = kit.getByTestId(`mockup-al-${name}`)
   await until(async () => (await zone.count()) === 1, 40)
   const box = await zone.boundingBox()
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
 }
 /** Which bands are lit now. */
-const lit = () => kit.locator('.design-al-zone[data-lit]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid').replace('design-al-', '')).sort())
+const lit = () => kit.locator('.mockup-al-zone[data-lit]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid').replace('mockup-al-', '')).sort())
 /** Draws rectangles at document boxes [x, y, w, h], each with the Rectangle tool; answers their ids. */
 const draw = async (boxes) => {
   const ids = []
@@ -79,7 +79,7 @@ try {
   let kids = []
   await part('setup', async () => {
     const { pages, page: first } = await inspect()
-    await kit.getByTestId('design-pages-add').click()
+    await kit.getByTestId('mockup-pages-add').click()
     await until(async () => (await inspect()).pages.length === pages.length + 1 && (await inspect()).page !== first, 60)
     await settle()
     await viewAt(1, 500, 350)
@@ -112,7 +112,7 @@ try {
 
   await part('padding-field', async () => {
     const undo = (await undoStack()).length
-    const input = kit.getByTestId('design-design-paddingHorizontal').locator('input')
+    const input = kit.getByTestId('mockup-design-paddingHorizontal').locator('input')
     await input.click()
     await page.keyboard.press(`${mod}+a`)
     await page.keyboard.type('10, 30')
@@ -120,7 +120,7 @@ try {
     await until(async () => JSON.stringify((await layout(AL)).padding) === '{"bottom":10,"left":30,"right":30,"top":10}', 40)
     step('padding-field "10, 30" sets 10 above and below, 30 at the sides', JSON.stringify((await layout(AL)).padding) === '{"bottom":10,"left":30,"right":30,"top":10}', show(await layout(AL)))
     step('padding-field one undo step', (await undoStack()).length === undo + 1, JSON.stringify((await undoStack()).slice(0, 2)))
-    const v = kit.getByTestId('design-design-paddingVertical').locator('input')
+    const v = kit.getByTestId('mockup-design-paddingVertical').locator('input')
     await v.click()
     await page.keyboard.press(`${mod}+a`)
     await page.keyboard.type('20 40')
@@ -173,7 +173,7 @@ try {
     const undo = (await undoStack()).length
     const top = await band('padding-0')
     await page.mouse.click(top.x, top.y)
-    const field = kit.getByTestId('design-al-field')
+    const field = kit.getByTestId('mockup-al-field')
     await until(async () => (await field.count()) === 1, 30)
     const shown = await field.inputValue().catch(() => null)
     const focused = await field.evaluate((el) => el === document.activeElement && el.selectionStart === 0 && el.selectionEnd === el.value.length).catch(() => false)
@@ -218,19 +218,19 @@ try {
 
   await part('auto-gap', async () => {
     // Fixed width wider than the content, then Auto (space between) from the gap mode menu.
-    await kit.getByTestId('design-design-sizingH').click()
+    await kit.getByTestId('mockup-design-sizingH').click()
     await settle(200)
     await kit.locator('.kui-layer [role="menu"]').getByText('Fixed', { exact: true }).first().click()
     await settle(200)
-    const width = kit.getByTestId('design-design-width').locator('input')
+    const width = kit.getByTestId('mockup-design-width').locator('input')
     await width.click()
     await page.keyboard.press(`${mod}+a`)
     await page.keyboard.type('600')
     await page.keyboard.press('Enter')
     await until(async () => near((await node(AL)).width, 600), 30)
-    await kit.getByTestId('design-design-gap-mode').click()
+    await kit.getByTestId('mockup-design-gap-mode').click()
     await settle(200)
-    await kit.getByTestId('design-design-gap-mode-spaceBetween').click()
+    await kit.getByTestId('mockup-design-gap-mode-spaceBetween').click()
     await until(async () => (await layout(AL)).mainAlign === 'spaceBetween', 30)
     await settle(300)
     // Content 300 wide, padding 8 + 8: two gaps of (600 - 16 - 300) / 2 = 142.
@@ -242,11 +242,11 @@ try {
     const dragged = await layout(AL)
     step('auto-gap dragging it makes a fixed gap at the new value', dragged.mainAlign === 'min' && dragged.gap === 120, show(dragged))
     step('auto-gap one undo step', (await undoStack()).length === undo + 1, JSON.stringify((await undoStack()).slice(0, 2)))
-    await kit.getByTestId('design-design-gap-mode').click()
+    await kit.getByTestId('mockup-design-gap-mode').click()
     await settle(200)
-    await kit.getByTestId('design-design-gap-mode-spaceBetween').click()
+    await kit.getByTestId('mockup-design-gap-mode-spaceBetween').click()
     await until(async () => (await layout(AL)).mainAlign === 'spaceBetween', 30)
-    const input = kit.getByTestId('design-design-gap').locator('input')
+    const input = kit.getByTestId('mockup-design-gap').locator('input')
     await input.click()
     await page.keyboard.press(`${mod}+a`)
     await page.keyboard.type('12')
@@ -282,8 +282,8 @@ await finish()
 
 /** The first gap band's value as the canvas chrome gives it. */
 async function kitChromeGap() {
-  return hand.designKit(async () => {
-    const chrome = JSON.parse(await window.designKit.invoke('chrome', window.designKit.canvas.current.view().zoom))
+  return hand.mockupKit(async () => {
+    const chrome = JSON.parse(await window.mockupKit.invoke('chrome', window.mockupKit.canvas.current.view().zoom))
     return chrome.autoLayout?.gaps?.[0]?.value ?? null
   })
 }

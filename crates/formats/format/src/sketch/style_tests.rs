@@ -1,7 +1,7 @@
 //! Sketch styles → paints, strokes, effects, opacity, blend modes and masks.
 
-use kition_design_doc::color::{BlendMode, ColorProfile, GradientKind, ImageScaleMode, PaintKind};
-use kition_design_doc::{Document, EffectKind, NodeKind, StrokeAlign, StrokeCap, StrokeJoin};
+use kition_mockup_doc::color::{BlendMode, ColorProfile, GradientKind, ImageScaleMode, PaintKind};
+use kition_mockup_doc::{Document, EffectKind, NodeKind, StrokeAlign, StrokeCap, StrokeJoin};
 use serde_json::{Value, json};
 
 use super::fixture::*;
@@ -16,7 +16,7 @@ fn open(layers: Vec<Value>) -> (Document, Vec<String>) {
     open_doc(document(&["P"]), layers, &[])
 }
 
-fn node<'d>(doc: &'d Document, name: &str) -> &'d kition_design_doc::Node {
+fn node<'d>(doc: &'d Document, name: &str) -> &'d kition_mockup_doc::Node {
     doc.nodes().find(|n| n.name == name).unwrap_or_else(|| panic!("no layer named {name}"))
 }
 
@@ -326,7 +326,7 @@ fn alpha_masks_draw_no_copy() {
     let m = styled(with(with(r("Fade"), "hasClippingMask", json!(true)), "clippingMaskMode", json!(1)), "fills", fill);
     let (doc, _) = open(vec![group("G", 0.0, 0.0, 100.0, 50.0, vec![m, r("Photo")])]);
     assert!(!doc.nodes().any(|n| n.name == "Fade (drawn)"));
-    assert_eq!(node(&doc, "Fade").mask_type, kition_design_doc::MaskType::Alpha);
+    assert_eq!(node(&doc, "Fade").mask_type, kition_mockup_doc::MaskType::Alpha);
 }
 
 /// A progressive opacity (Fade: `contextSettings.isProgressive` with a gradient) becomes an alpha
@@ -344,7 +344,7 @@ fn fades_become_alpha_masks() {
     assert_eq!(wrap.name, "Photo");
     assert!(matches!(wrap.kind, NodeKind::Group), "{:?}", wrap.kind);
     let mask = doc.node(wrap.children[0]).unwrap();
-    assert!(mask.is_mask && mask.mask_type == kition_design_doc::MaskType::Alpha);
+    assert!(mask.is_mask && mask.mask_type == kition_mockup_doc::MaskType::Alpha);
     assert!(matches!(mask.fills[0].kind, PaintKind::Gradient(_)));
     assert_eq!(doc.world_bounds(mask.id), doc.world_bounds(photo.id));
     let b = doc.world_bounds(photo.id).unwrap();

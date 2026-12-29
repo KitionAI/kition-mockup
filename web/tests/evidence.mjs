@@ -26,7 +26,7 @@ export function evidence(page, script, which) {
 export async function traceEvents(frame) {
   await frame.evaluate(() => {
     window.__trace = []
-    const editor = window.designKit?.editor
+    const editor = window.mockupKit?.editor
     if (editor && typeof editor.run === 'function' && !editor.__traced) {
       editor.__traced = true
       const run = editor.run
@@ -76,4 +76,4 @@ export async function traceEvents(frame) {
 }
 
 export const traced = (frame) =>
-  frame.evaluate(() => `${(window.__trace ?? []).slice(-30).join(' | ')} | toast ${document.querySelector('[data-testid=design-toast]')?.textContent || 'none'} | viewport ${innerWidth}x${innerHeight}`)
+  frame.evaluate(() => `${(window.__trace ?? []).slice(-30).join(' | ')} | toast ${document.querySelector('[data-testid=mockup-toast]')?.textContent || 'none'} | viewport ${innerWidth}x${innerHeight}`)

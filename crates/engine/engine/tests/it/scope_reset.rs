@@ -1,4 +1,4 @@
-use kition_design_engine::Session;
+use kition_mockup_engine::Session;
 use serde_json::json;
 
 fn scopes(session: &Session, variable: &str) -> Option<Vec<String>> {

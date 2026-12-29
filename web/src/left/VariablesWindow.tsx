@@ -9,7 +9,7 @@
  * them are left out of its own collections, as upstream's `View::local`.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useDesignKit } from '../kit/hooks'
+import { useMockupKit } from '../kit/hooks'
 import { LibraryIcon, PlusIcon, RotateCcwIcon, SearchIcon, TypeIcon, UnlinkIcon, VariableIcon, XIcon } from '@kition/tessera/icons/react'
 import { Button, Checkbox, IconButton, NumberField, SwatchButton, TextInput, toast, ContextMenu, useLayer } from '@kition/tessera/ui'
 import { fieldActions, fieldProps } from '../ui'
@@ -45,8 +45,8 @@ const sameRename = (a: Rename | null, b: Rename) => JSON.stringify(a) === JSON.s
 type LibraryPick = { library: string; collection: string }
 
 export function VariablesWindow({ initial, onClose }: { initial?: string | null; onClose: () => void }) {
-  const designKit = useDesignKit()
-  const { t, run } = designKit
+  const mockupKit = useMockupKit()
+  const { t, run } = mockupKit
   const vars = useVariables()
   const libraryAnswer = useVariableLibraries()
   const copies = new Set(libraryAnswer?.copies.collections ?? [])
@@ -77,7 +77,7 @@ export function VariablesWindow({ initial, onClose }: { initial?: string | null;
   const pickedLibrary = picked ? libraries.find((l) => l.id === picked.library) : undefined
   const pickedCollection = picked ? pickedLibrary?.collections.find((c) => c.id === picked.collection) : undefined
   const edit = (command: string, params: Record<string, unknown>) => {
-    if (devRefuses(designKit, command)) return Promise.resolve(null)
+    if (devRefuses(mockupKit, command)) return Promise.resolve(null)
     return run<{ id?: string }>(command, params)
   }
 
@@ -95,9 +95,9 @@ export function VariablesWindow({ initial, onClose }: { initial?: string | null;
     const answer = await run<{ text?: string }>('variable.export', { format })
     if (!answer?.text) return
     // A new file next to the document, through the host.
-    const name = fileName(`${designKit.inspect.name || 'Untitled'}.variables`, format)
+    const name = fileName(`${mockupKit.inspect.name || 'Untitled'}.variables`, format)
     const bytes = new TextEncoder().encode(answer.text)
-    const { host } = designKit.editor
+    const { host } = mockupKit.editor
     try {
       let written: string
       if (host.kitFiles.served) {
@@ -117,7 +117,7 @@ export function VariablesWindow({ initial, onClose }: { initial?: string | null;
 
   // Import…: the variables JSON the host's picker gives (the editor has no file field of its own).
   const importFile = async () => {
-    const picked = await pickFile(designKit, 'import', ['json'])
+    const picked = await pickFile(mockupKit, 'import', ['json'])
     if (!picked) return
     const text = new TextDecoder().decode(picked.bytes)
     const answer = await edit('variable.import', { variables: text }) as { variables?: number; updated?: number; warnings?: unknown[] } | null
@@ -148,20 +148,20 @@ export function VariablesWindow({ initial, onClose }: { initial?: string | null;
   const left = Math.round((window.innerWidth - size.width) / 2)
   const top = Math.round((window.innerHeight - size.height) / 2)
   return (
-    <div ref={root} className="design-vars design-layer" style={{ left, top, width: size.width, height: size.height }} role="dialog" aria-label={t('Local variables')} data-testid="design-variables" onKeyDown={layer.onKeyDown}>
-      <div className="design-vars-header">
-        <span className="design-s13">{t('Local variables')}</span>
+    <div ref={root} className="mockup-vars mockup-layer" style={{ left, top, width: size.width, height: size.height }} role="dialog" aria-label={t('Local variables')} data-testid="mockup-variables" onKeyDown={layer.onKeyDown}>
+      <div className="mockup-vars-header">
+        <span className="mockup-s13">{t('Local variables')}</span>
         <span style={{ flex: 1 }} />
-        <Button size="2xs" data-testid="design-variables-import" data-tip={t('Add or update collections from a variables JSON')} onClick={() => void importFile()}>
+        <Button size="2xs" data-testid="mockup-variables-import" data-tip={t('Add or update collections from a variables JSON')} onClick={() => void importFile()}>
           {t('Import…')}
         </Button>
         <Button
           size="2xs"
-          data-testid="design-variables-export"
+          data-testid="mockup-variables-export"
           // Upstream's button keeps its pressed fill while its menu is open.
-          style={menu?.from === 'export' ? { background: 'var(--design-hover)' } : undefined}
+          style={menu?.from === 'export' ? { background: 'var(--mockup-hover)' } : undefined}
           onClick={() => {
-            const rect = document.querySelector('[data-testid="design-variables-export"]')?.getBoundingClientRect()
+            const rect = document.querySelector('[data-testid="mockup-variables-export"]')?.getBoundingClientRect()
             setMenu({
               from: 'export',
               x: rect?.left ?? 0,
@@ -176,15 +176,15 @@ export function VariablesWindow({ initial, onClose }: { initial?: string | null;
         >
           {t('Export…')}
         </Button>
-        <IconButton size="2xs" icon={XIcon} label={t('Close')} className="design-left-header-button" style={{ position: 'static', marginLeft: 4 }} data-tip={t('Close')} onClick={onClose} data-testid="design-variables-close" tooltip="none" />
+        <IconButton size="2xs" icon={XIcon} label={t('Close')} className="mockup-left-header-button" style={{ position: 'static', marginLeft: 4 }} data-tip={t('Close')} onClick={onClose} data-testid="mockup-variables-close" tooltip="none" />
       </div>
-      <div className="design-vars-body">
-        <div className="design-vars-sidebar">
-          <div className="design-vars-sidebar-header">
+      <div className="mockup-vars-body">
+        <div className="mockup-vars-sidebar">
+          <div className="mockup-vars-sidebar-header">
             <span>{t('Collections')}</span>
-            <IconButton size="2xs" icon={PlusIcon} label={t('Create collection')} className="design-left-header-button" style={{ right: 8 }} data-tip={t('Create collection')} onClick={() => void createCollection()} data-testid="design-variables-add-collection" tooltip="none" />
+            <IconButton size="2xs" icon={PlusIcon} label={t('Create collection')} className="mockup-left-header-button" style={{ right: 8 }} data-tip={t('Create collection')} onClick={() => void createCollection()} data-testid="mockup-variables-add-collection" tooltip="none" />
           </div>
-          <div className="design-vars-scroll">
+          <div className="mockup-vars-scroll">
             {own.map((c) => {
               const selected = !pickedCollection && c.id === coll?.id
               const members = vars.variables.filter((v) => v.collection === c.id)
@@ -192,9 +192,9 @@ export function VariablesWindow({ initial, onClose }: { initial?: string | null;
               return (
                 <div key={c.id}>
                   <div
-                    className="design-vars-collection"
+                    className="mockup-vars-collection"
                     data-selected={selected || undefined}
-                    data-testid={`design-variables-collection-${c.id}`}
+                    data-testid={`mockup-variables-collection-${c.id}`}
                     onClick={() => {
                       if (!selected) {
                         setGroup(null)
@@ -211,9 +211,9 @@ export function VariablesWindow({ initial, onClose }: { initial?: string | null;
                     {sameRename(rename, target) ? (
                       <RenameInput value={c.name} label={t('Rename')} style={{ left: 14, right: 40, top: 4, bottom: 4 }} onDone={(name) => (setRename(null), name != null && void edit('variable.renameCollection', { collection: c.id, name }))} />
                     ) : (
-                      <span className={`design-vars-collection-name ${selected ? 'design-s11' : 'design-r11'}`}>{c.name}</span>
+                      <span className={`mockup-vars-collection-name ${selected ? 'mockup-s11' : 'mockup-r11'}`}>{c.name}</span>
                     )}
-                    <span className="design-vars-count">{members.length}</span>
+                    <span className="mockup-vars-count">{members.length}</span>
                   </div>
                   {selected ? (
                     <GroupRows
@@ -231,33 +231,33 @@ export function VariablesWindow({ initial, onClose }: { initial?: string | null;
               )
             })}
             {libraries.map((l) => (
-              <div key={l.id} data-testid={`design-variables-library-${l.id}`}>
-                <div className="design-vars-library" data-tip={t('Library: its variables are read-only here; edit them in the library file and publish it')}>
+              <div key={l.id} data-testid={`mockup-variables-library-${l.id}`}>
+                <div className="mockup-vars-library" data-tip={t('Library: its variables are read-only here; edit them in the library file and publish it')}>
                   <LibraryIcon size={14} />
-                  <span className="design-s11">{l.name}</span>
+                  <span className="mockup-s11">{l.name}</span>
                 </div>
                 {l.collections.map((c) => (
                   <div
                     key={c.id}
-                    className="design-vars-collection"
+                    className="mockup-vars-collection"
                     data-library={l.id}
                     data-selected={(picked?.library === l.id && picked.collection === c.id) || undefined}
-                    data-testid={`design-variables-library-collection-${l.id}-${c.id}`}
+                    data-testid={`mockup-variables-library-collection-${l.id}-${c.id}`}
                     onClick={() => {
                       setGroup(null)
                       setQuery('')
                       setPicked({ library: l.id, collection: c.id })
                     }}
                   >
-                    <span className={`design-vars-collection-name ${picked?.library === l.id && picked.collection === c.id ? 'design-s11' : 'design-r11'}`}>{c.name}</span>
-                    <span className="design-vars-count">{l.variables.filter((v) => v.collection === c.id).length}</span>
+                    <span className={`mockup-vars-collection-name ${picked?.library === l.id && picked.collection === c.id ? 'mockup-s11' : 'mockup-r11'}`}>{c.name}</span>
+                    <span className="mockup-vars-count">{l.variables.filter((v) => v.collection === c.id).length}</span>
                   </div>
                 ))}
               </div>
             ))}
           </div>
         </div>
-        <div className="design-vars-table-pane">
+        <div className="mockup-vars-table-pane">
           {pickedLibrary && pickedCollection ? (
             <LibraryTable
               library={pickedLibrary}
@@ -286,16 +286,16 @@ export function VariablesWindow({ initial, onClose }: { initial?: string | null;
               details={details}
             />
           ) : (
-            <div className="design-vars-empty">
+            <div className="mockup-vars-empty">
               <div>{t('Variables store reusable values (colours, numbers, strings, booleans) with modes such as Light and Dark.')}</div>
-              <Button size="2xs" variant="primary" onClick={() => void createCollection()} data-testid="design-variables-create-first">
+              <Button size="2xs" variant="primary" onClick={() => void createCollection()} data-testid="mockup-variables-create-first">
                 {t('Create collection')}
               </Button>
             </div>
           )}
         </div>
       </div>
-      {menu ? <ContextMenu anchor={{ left: menu.x, top: menu.y, right: menu.x, bottom: menu.y }} offset={0} minWidth={160} portal returnFocus={menuReturn} onClose={() => setMenu(null)} testId="design-variables-menu">{menuRows(menu.items)}</ContextMenu> : null}
+      {menu ? <ContextMenu anchor={{ left: menu.x, top: menu.y, right: menu.x, bottom: menu.y }} offset={0} minWidth={160} portal returnFocus={menuReturn} onClose={() => setMenu(null)} testId="mockup-variables-menu">{menuRows(menu.items)}</ContextMenu> : null}
       {details ? <Details vars={vars} id={details} onClose={() => setDetails(null)} onEdit={edit} /> : null}
       {color ? <VariableColor vars={vars} variable={color.variable} mode={color.mode} onClose={() => setColor(null)} /> : null}
     </div>
@@ -306,7 +306,7 @@ type Edit = (command: string, params: Record<string, unknown>) => Promise<{ id?:
 
 /** "All variables" and the collection's groups (indented by depth), with counts. */
 function GroupRows({ vars, collection, group, onGroup, rename, onRename, onMenu, onEdit }: { vars: Variables; collection: Collection; group: string | null; onGroup: (g: string | null) => void; rename: Rename | null; onRename: (r: Rename | null) => void; onMenu: (m: MenuAt) => void; onEdit: Edit }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const members = vars.variables.filter((v) => v.collection === collection.id)
   const list = groups(members.map((v) => v.name))
   if (!list.length) return null
@@ -331,7 +331,7 @@ function GroupRows({ vars, collection, group, onGroup, rename, onRename, onMenu,
         return (
           <div
             key={g ?? '*'}
-            className="design-vars-group"
+            className="mockup-vars-group"
             data-on={group === g || undefined}
             data-all={g == null || undefined}
             onClick={() => onGroup(g)}
@@ -355,16 +355,16 @@ function GroupRows({ vars, collection, group, onGroup, rename, onRename, onMenu,
                 ],
               })
             }}
-            data-testid={`design-variables-group-${g ?? 'all'}`}
+            data-testid={`mockup-variables-group-${g ?? 'all'}`}
           >
             {target && sameRename(rename, target) ? (
               <RenameInput value={label} label={t('Rename')} style={{ left: 28 + depth * 12, right: 36, top: 3, bottom: 3 }} onDone={(next) => (onRename(null), next != null && g && renameGroup(g, next))} />
             ) : (
-              <span className="design-vars-group-name" style={{ left: 28 + depth * 12 }}>
+              <span className="mockup-vars-group-name" style={{ left: 28 + depth * 12 }}>
                 {label}
               </span>
             )}
-            <span className="design-vars-count design-r10">{count}</span>
+            <span className="mockup-vars-count mockup-r10">{count}</span>
           </div>
         )
       })}
@@ -378,7 +378,7 @@ function GroupRows({ vars, collection, group, onGroup, rename, onRename, onMenu,
  * collection of this file with its modes and variables and opens it.
  */
 function LibraryTable({ library, collection, query, onQuery, onExtended, onEdit }: { library: { id: string; name: string } & Variables; collection: Collection; query: string; onQuery: (q: string) => void; onExtended: (id: string) => void; onEdit: Edit }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const q = query.trim().toLowerCase()
   const list = library.variables
     .filter((v) => v.collection === collection.id && (q === '' || v.name.toLowerCase().includes(q)))
@@ -394,15 +394,15 @@ function LibraryTable({ library, collection, query, onQuery, onExtended, onEdit 
     const g = groupOf(v.name)
     if (g !== shownGroup) {
       shownGroup = g
-      if (g) rows.push(<div key={`g:${g}`} className="design-vars-group-header" style={{ width }}>{g}</div>)
+      if (g) rows.push(<div key={`g:${g}`} className="mockup-vars-group-header" style={{ width }}>{g}</div>)
     }
     rows.push(
-      <div key={v.id} className="design-vars-row" style={{ width }} data-testid={`design-variables-library-row-${v.id}`}>
+      <div key={v.id} className="mockup-vars-row" style={{ width }} data-testid={`mockup-variables-library-row-${v.id}`}>
         <KindGlyph vars={library} variable={v} collection={collection} />
-        <span className="design-vars-row-name">{v.name.split('/').pop() ?? v.name}</span>
+        <span className="mockup-vars-row-name">{v.name.split('/').pop() ?? v.name}</span>
         {collection.modes.map((m, i) => (
-          <span key={m.id} className="design-vars-cell" style={{ left: NAME_W + i * MODE_W + 4 }} data-testid={`design-variables-library-cell-${v.id}-${m.id}`}>
-            <span className="design-vars-cell-body" style={{ right: 26 }}>
+          <span key={m.id} className="mockup-vars-cell" style={{ left: NAME_W + i * MODE_W + 4 }} data-testid={`mockup-variables-library-cell-${v.id}-${m.id}`}>
+            <span className="mockup-vars-cell-body" style={{ right: 26 }}>
               <ReadOnlyValue vars={library} variable={v} mode={m.id} />
             </span>
           </span>
@@ -412,24 +412,24 @@ function LibraryTable({ library, collection, query, onQuery, onExtended, onEdit 
   }
   return (
     <>
-      <div className="design-vars-search-row">
-        <TextInput size="2xs" className="design-text" wrapperClassName="design-search design-vars-search" prefix={<SearchIcon size={12} />} clearable value={query} placeholder={t('Search')} aria-label={t('Search')} spellCheck={false} onChange={(event) => onQuery(event.target.value)} data-testid="design-variables-search" />
-        <span className="design-vars-note" data-testid="design-variables-library-note">{t('From the library "{name}": read-only', { name: library.name })}</span>
-        <Button size="2xs" data-tip={t('A collection of this file with these modes and variables: override their values per mode and add variables of its own')} onClick={() => void extend()} data-testid="design-variables-extend">
+      <div className="mockup-vars-search-row">
+        <TextInput size="2xs" className="mockup-text" wrapperClassName="mockup-search mockup-vars-search" prefix={<SearchIcon size={12} />} clearable value={query} placeholder={t('Search')} aria-label={t('Search')} spellCheck={false} onChange={(event) => onQuery(event.target.value)} data-testid="mockup-variables-search" />
+        <span className="mockup-vars-note" data-testid="mockup-variables-library-note">{t('From the library "{name}": read-only', { name: library.name })}</span>
+        <Button size="2xs" data-tip={t('A collection of this file with these modes and variables: override their values per mode and add variables of its own')} onClick={() => void extend()} data-testid="mockup-variables-extend">
           {t('Extend collection')}
         </Button>
       </div>
-      <div className="design-vars-table" data-testid="design-variables-table" data-library={library.id}>
-        <div className="design-vars-head" style={{ width }}>
-          <span className="design-vars-head-name">{t('Name')}</span>
+      <div className="mockup-vars-table" data-testid="mockup-variables-table" data-library={library.id}>
+        <div className="mockup-vars-head" style={{ width }}>
+          <span className="mockup-vars-head-name">{t('Name')}</span>
           {collection.modes.map((m, i) => (
-            <span key={m.id} className="design-vars-mode" style={{ left: NAME_W + i * MODE_W + 4, width: MODE_W - 12 }} data-testid={`design-variables-mode-${i}`}>
+            <span key={m.id} className="mockup-vars-mode" style={{ left: NAME_W + i * MODE_W + 4, width: MODE_W - 12 }} data-testid={`mockup-variables-mode-${i}`}>
               {m.name}
             </span>
           ))}
         </div>
         {rows}
-        {list.length === 0 && q ? <div className="design-vars-none">{t('No matching variables')}</div> : null}
+        {list.length === 0 && q ? <div className="mockup-vars-none">{t('No matching variables')}</div> : null}
       </div>
     </>
   )
@@ -437,13 +437,13 @@ function LibraryTable({ library, collection, query, onQuery, onExtended, onEdit 
 
 /** A value shown, not edited (upstream `read_only_value`): a swatch and its hex, an alias's name, or the text. */
 function ReadOnlyValue({ vars, variable, mode }: { vars: Variables; variable: Variable; mode: string }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const value = variable.values[mode]
   if (!value) return null
   if (value.type === 'alias') {
     return (
-      <span className="design-vars-readonly">
-        <span className="design-vars-alias-chip">
+      <span className="mockup-vars-readonly">
+        <span className="mockup-vars-alias-chip">
           <VariableIcon size={12} />
           <span>{vars.variables.find((x) => x.id === value.value)?.name ?? t('Missing variable')}</span>
         </span>
@@ -451,8 +451,8 @@ function ReadOnlyValue({ vars, variable, mode }: { vars: Variables; variable: Va
     )
   }
   return (
-    <span className="design-vars-readonly">
-      {value.type === 'color' ? <span className="design-left-swatch" style={{ background: colorCss(value.value) }} /> : null}
+    <span className="mockup-vars-readonly">
+      {value.type === 'color' ? <span className="mockup-left-swatch" style={{ background: colorCss(value.value) }} /> : null}
       <span>{display(value, t)}</span>
     </span>
   )
@@ -474,7 +474,7 @@ type TableProps = {
 }
 
 function Table({ vars, collection, group, query, onQuery, rename, onRename, onMenu, onDetails, onColor, onEdit, details }: TableProps) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const q = query.trim().toLowerCase()
   const parent = collection.extends ? vars.collections.find((c) => c.id === collection.extends) : null
   const list = vars.variables
@@ -504,20 +504,20 @@ function Table({ vars, collection, group, query, onQuery, rename, onRename, onMe
     const g = groupOf(v.name)
     if (g !== shownGroup) {
       shownGroup = g
-      if (g) rows.push(<div key={`g:${g}`} className="design-vars-group-header" style={{ width }}>{g}</div>)
+      if (g) rows.push(<div key={`g:${g}`} className="mockup-vars-group-header" style={{ width }}>{g}</div>)
     }
     rows.push(<VariableRow key={v.id} vars={vars} collection={collection} variable={v} width={width} rename={rename} onRename={onRename} onMenu={onMenu} onDetails={onDetails} onColor={onColor} onEdit={onEdit} open={details === v.id} />)
   }
 
   return (
     <>
-      <div className="design-vars-search-row">
-        <TextInput size="2xs" className="design-text" wrapperClassName="design-search design-vars-search" prefix={<SearchIcon size={12} />} clearable value={query} placeholder={t('Search')} aria-label={t('Search')} spellCheck={false} onChange={(event) => onQuery(event.target.value)} data-testid="design-variables-search" />
-        {parent ? <span className="design-vars-note">{t('Extends "{name}": overridden values are marked', { name: parent.name })}</span> : null}
+      <div className="mockup-vars-search-row">
+        <TextInput size="2xs" className="mockup-text" wrapperClassName="mockup-search mockup-vars-search" prefix={<SearchIcon size={12} />} clearable value={query} placeholder={t('Search')} aria-label={t('Search')} spellCheck={false} onChange={(event) => onQuery(event.target.value)} data-testid="mockup-variables-search" />
+        {parent ? <span className="mockup-vars-note">{t('Extends "{name}": overridden values are marked', { name: parent.name })}</span> : null}
       </div>
-      <div className="design-vars-table" data-testid="design-variables-table">
-        <div className="design-vars-head" style={{ width }}>
-          <span className="design-vars-head-name">{t('Name')}</span>
+      <div className="mockup-vars-table" data-testid="mockup-variables-table">
+        <div className="mockup-vars-head" style={{ width }}>
+          <span className="mockup-vars-head-name">{t('Name')}</span>
           {collection.modes.map((m, i) => {
             const target: Rename = { kind: 'mode', collection: collection.id, mode: m.id }
             if (editableModes && sameRename(rename, target))
@@ -541,7 +541,7 @@ function Table({ vars, collection, group, query, onQuery, rename, onRename, onMe
             return (
               <span
                 key={m.id}
-                className="design-vars-mode"
+                className="mockup-vars-mode"
                 data-editable={editableModes || undefined}
                 style={{ left: NAME_W + i * MODE_W + 4, width: MODE_W - 12 }}
                 onDoubleClick={() => editableModes && onRename(target)}
@@ -549,20 +549,20 @@ function Table({ vars, collection, group, query, onQuery, rename, onRename, onMe
                   event.preventDefault()
                   if (editableModes) onMenu({ x: event.clientX, y: event.clientY, items })
                 }}
-                data-testid={`design-variables-mode-${i}`}
+                data-testid={`mockup-variables-mode-${i}`}
               >
                 {m.name}
               </span>
             )
           })}
           {editableModes ? (
-            <IconButton size="2xs" icon={PlusIcon} label={t('Add mode')} className="design-left-header-button" style={{ left: NAME_W + collection.modes.length * MODE_W + 2, top: 4 }} data-tip={t('Add mode')} onClick={() => void addMode()} data-testid="design-variables-add-mode" tooltip="none" />
+            <IconButton size="2xs" icon={PlusIcon} label={t('Add mode')} className="mockup-left-header-button" style={{ left: NAME_W + collection.modes.length * MODE_W + 2, top: 4 }} data-tip={t('Add mode')} onClick={() => void addMode()} data-testid="mockup-variables-add-mode" tooltip="none" />
           ) : null}
         </div>
         {rows}
-        {list.length === 0 && q ? <div className="design-vars-none">{t('No matching variables')}</div> : null}
-        <div className="design-vars-create">
-          <Button size="2xs" onClick={() => setCreateMenu(document.querySelector<HTMLElement>('[data-testid="design-variables-create"]'))} data-testid="design-variables-create">
+        {list.length === 0 && q ? <div className="mockup-vars-none">{t('No matching variables')}</div> : null}
+        <div className="mockup-vars-create">
+          <Button size="2xs" onClick={() => setCreateMenu(document.querySelector<HTMLElement>('[data-testid="mockup-variables-create"]'))} data-testid="mockup-variables-create">
             {t('+ Create variable')}
           </Button>
         </div>
@@ -574,9 +574,9 @@ function Table({ vars, collection, group, query, onQuery, rename, onRename, onMe
           portal
           returnFocus={menuReturn}
           onClose={() => setCreateMenu(null)}
-          testId="design-variables-create-menu"
+          testId="mockup-variables-create-menu"
         >
-          {menuRows(KINDS.map(([kind, label]) => ({ label: t(label), onSelect: () => void create(kind, label), testId: `design-variables-create-${kind}` })))}
+          {menuRows(KINDS.map(([kind, label]) => ({ label: t(label), onSelect: () => void create(kind, label), testId: `mockup-variables-create-${kind}` })))}
         </ContextMenu>
       ) : null}
     </>
@@ -598,16 +598,16 @@ type RowProps = {
 }
 
 function VariableRow({ vars, collection, variable: v, width, rename, onRename, onMenu, onDetails, onColor, onEdit, open }: RowProps) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const target: Rename = { kind: 'variable', id: v.id }
   const inherited = v.extends != null
   const short = v.name.split('/').pop() ?? v.name
   return (
     <div
-      className="design-vars-row"
+      className="mockup-vars-row"
       data-open={open || undefined}
       style={{ width }}
-      data-testid={`design-variables-row-${v.id}`}
+      data-testid={`mockup-variables-row-${v.id}`}
       onContextMenu={(event) => {
         event.preventDefault()
         onMenu({
@@ -618,16 +618,16 @@ function VariableRow({ vars, collection, variable: v, width, rename, onRename, o
             ...(!inherited ? [{ label: t('Rename'), onSelect: () => onRename(target) }] : []),
             ...(v.overrides?.length ? [{ label: t('Reset overrides'), onSelect: () => void onEdit('variable.resetOverride', { variable: v.id }) }] : []),
             { label: t('Duplicate'), onSelect: () => void onEdit('variable.duplicate', { variable: v.id }) },
-            ...(!inherited ? [{ label: t('Delete variable'), onSelect: () => void onEdit('variable.delete', { variable: v.id }), testId: 'design-variables-delete' }] : []),
+            ...(!inherited ? [{ label: t('Delete variable'), onSelect: () => void onEdit('variable.delete', { variable: v.id }), testId: 'mockup-variables-delete' }] : []),
           ],
         })
       }}
     >
       <KindGlyph vars={vars} variable={v} collection={collection} />
       {sameRename(rename, target) ? (
-        <RenameInput value={v.name} label={t('Name')} style={{ left: 38, width: NAME_W - 46, top: 6, bottom: 6 }} testId="design-variables-rename" onDone={(name) => (onRename(null), name != null && void onEdit('variable.update', { variable: v.id, name }))} />
+        <RenameInput value={v.name} label={t('Name')} style={{ left: 38, width: NAME_W - 46, top: 6, bottom: 6 }} testId="mockup-variables-rename" onDone={(name) => (onRename(null), name != null && void onEdit('variable.update', { variable: v.id, name }))} />
       ) : (
-        <span className="design-vars-row-name" onDoubleClick={() => !inherited && onRename(target)}>
+        <span className="mockup-vars-row-name" onDoubleClick={() => !inherited && onRename(target)}>
           {short}
         </span>
       )}
@@ -642,23 +642,23 @@ function VariableRow({ vars, collection, variable: v, width, rename, onRename, o
 function KindGlyph({ vars, variable, collection }: { vars: Variables; variable: Variable; collection: Collection }) {
   if (variable.resolvedType === 'color') {
     const value = resolve(vars, variable.id, { [collection.id]: collection.modes[0]?.id ?? '' })
-    return <span className="design-vars-glyph design-left-swatch" style={{ background: value?.type === 'color' ? colorCss(value.value) : 'transparent' }} />
+    return <span className="mockup-vars-glyph mockup-left-swatch" style={{ background: value?.type === 'color' ? colorCss(value.value) : 'transparent' }} />
   }
-  if (variable.resolvedType === 'number') return <span className="design-vars-glyph design-s12 design-vars-hash">#</span>
+  if (variable.resolvedType === 'number') return <span className="mockup-vars-glyph mockup-s12 mockup-vars-hash">#</span>
   if (variable.resolvedType === 'string')
     return (
-      <span className="design-vars-glyph">
+      <span className="mockup-vars-glyph">
         <TypeIcon size={14} />
       </span>
     )
-  return <span className="design-vars-glyph design-vars-bool" />
+  return <span className="mockup-vars-glyph mockup-vars-bool" />
 }
 
 function ValueCell({ vars, variable: v, collection, mode, left, onColor, onEdit }: { vars: Variables; variable: Variable; collection: Collection; mode: string; left: number; onColor: (c: { variable: Variable; mode: string }) => void; onEdit: Edit }) {
-  const designKit = useDesignKit()
-  const { t } = designKit
+  const mockupKit = useMockupKit()
+  const { t } = mockupKit
   const value = v.values[mode]
-  const scrub = useRef<ReturnType<typeof designKit.interaction> | null>(null)
+  const scrub = useRef<ReturnType<typeof mockupKit.interaction> | null>(null)
   if (!value) return null
   const set = (next: unknown) => void onEdit('variable.set', { variable: v.id, mode, value: next })
   const extended = collection.extends != null
@@ -672,8 +672,8 @@ function ValueCell({ vars, variable: v, collection, mode, left, onColor, onEdit 
   if (value.type === 'alias') {
     const name = vars.variables.find((x) => x.id === value.value)?.name ?? t('Missing variable')
     body = (
-      <Button size="2xs" variant="ghost" className="design-vars-alias" data-tip={t('Change alias')} onClick={(event) => aliasPicker(event.currentTarget)} data-testid={`design-variables-alias-${v.id}`}>
-        <span className="design-vars-alias-chip">
+      <Button size="2xs" variant="ghost" className="mockup-vars-alias" data-tip={t('Change alias')} onClick={(event) => aliasPicker(event.currentTarget)} data-testid={`mockup-variables-alias-${v.id}`}>
+        <span className="mockup-vars-alias-chip">
           <VariableIcon size={12} />
           <span>{name}</span>
         </span>
@@ -682,8 +682,8 @@ function ValueCell({ vars, variable: v, collection, mode, left, onColor, onEdit 
   } else if (value.type === 'color') {
     const c = value.value
     body = (
-      <span className="design-vars-color">
-        <SwatchButton size="4xs" className="design-vars-color-swatch" color={colorCss(c)} aria-label={t('Edit colour')} data-tip={t('Edit colour')} onClick={() => onColor({ variable: v, mode })} />
+      <span className="mockup-vars-color">
+        <SwatchButton size="4xs" className="mockup-vars-color-swatch" color={colorCss(c)} aria-label={t('Edit colour')} data-tip={t('Edit colour')} onClick={() => onColor({ variable: v, mode })} />
         <HexField
           value={hexOf(c)}
           onCommit={(text) => {
@@ -694,7 +694,7 @@ function ValueCell({ vars, variable: v, collection, mode, left, onColor, onEdit 
             set(colorOf(next))
           }}
         />
-        <span className="design-vars-alpha">{Math.round((c.a ?? 1) * 100)}%</span>
+        <span className="mockup-vars-alpha">{Math.round((c.a ?? 1) * 100)}%</span>
       </span>
     )
   } else if (value.type === 'number') {
@@ -708,7 +708,7 @@ function ValueCell({ vars, variable: v, collection, mode, left, onColor, onEdit 
           (edit) => set(edit.kind === 'set' ? edit.value : edit.apply(value.value)),
           {
             begin: () => {
-              scrub.current = designKit.interaction('Edit variable')
+              scrub.current = mockupKit.interaction('Edit variable')
             },
             move: (next) => scrub.current?.update('variable.set', { variable: v.id, mode, value: next }),
             end: (cancelled) => {
@@ -730,20 +730,20 @@ function ValueCell({ vars, variable: v, collection, mode, left, onColor, onEdit 
     )
   }
   return (
-    <span className="design-vars-cell" style={{ left }} data-testid={`design-variables-cell-${v.id}-${mode}`}>
-      {overridden ? <span className="design-vars-override" data-tip={t('Overridden here (the collection it extends has another value)')} /> : null}
-      <span className="design-vars-cell-body" style={{ right: bodyRight }}>
+    <span className="mockup-vars-cell" style={{ left }} data-testid={`mockup-variables-cell-${v.id}-${mode}`}>
+      {overridden ? <span className="mockup-vars-override" data-tip={t('Overridden here (the collection it extends has another value)')} /> : null}
+      <span className="mockup-vars-cell-body" style={{ right: bodyRight }}>
         {body}
       </span>
       {overridden ? (
-        <IconButton size="2xs" icon={RotateCcwIcon} iconSize={14} className="design-vars-cell-button" style={{ right: 24 }} label={t('Reset to the inherited value')} tooltip="none" data-tip={t('Reset to the inherited value')} onClick={() => void onEdit('variable.resetOverride', { variable: v.id, mode })} />
+        <IconButton size="2xs" icon={RotateCcwIcon} iconSize={14} className="mockup-vars-cell-button" style={{ right: 24 }} label={t('Reset to the inherited value')} tooltip="none" data-tip={t('Reset to the inherited value')} onClick={() => void onEdit('variable.resetOverride', { variable: v.id, mode })} />
       ) : null}
       {value.type === 'alias' ? (
         <IconButton
           size="2xs"
           icon={UnlinkIcon}
           iconSize={14}
-          className="design-vars-cell-button"
+          className="mockup-vars-cell-button"
           label={t('Detach alias')}
           tooltip="none"
           data-tip={t('Detach alias')}
@@ -753,7 +753,7 @@ function ValueCell({ vars, variable: v, collection, mode, left, onColor, onEdit 
           }}
         />
       ) : (
-        <IconButton size="2xs" icon={VariableIcon} iconSize={14} className="design-vars-cell-button" label={t('Create alias')} tooltip="none" data-tip={t('Create alias')} onClick={(event) => aliasPicker(event.currentTarget.parentElement ?? event.currentTarget)} data-testid={`design-variables-make-alias-${v.id}`} />
+        <IconButton size="2xs" icon={VariableIcon} iconSize={14} className="mockup-vars-cell-button" label={t('Create alias')} tooltip="none" data-tip={t('Create alias')} onClick={(event) => aliasPicker(event.currentTarget.parentElement ?? event.currentTarget)} data-testid={`mockup-variables-make-alias-${v.id}`} />
       )}
     </span>
   )
@@ -761,8 +761,8 @@ function ValueCell({ vars, variable: v, collection, mode, left, onColor, onEdit 
 
 /** The hex text of a colour value, edited in place (Enter or a blur commits). */
 function HexField({ value, onCommit }: { value: string; onCommit: (text: string) => void }) {
-  const { t } = useDesignKit()
-  return <TextInput size="2xs" mode="property" className="design-vars-hex" aria-label={t('Hex')} value={value} onCommit={onCommit} onDone={fieldDone} onKeyDown={(event) => event.stopPropagation()} />
+  const { t } = useMockupKit()
+  return <TextInput size="2xs" mode="property" className="mockup-vars-hex" aria-label={t('Hex')} value={value} onCommit={onCommit} onDone={fieldDone} onKeyDown={(event) => event.stopPropagation()} />
 }
 
 /** The shared colour picker for a colour value: drags are one step ("Edit variable"). */
@@ -780,14 +780,14 @@ function VariableColor({ vars, variable, mode, onClose }: { vars: Variables; var
       onChange={(paint, phase) => write('variable.set', { variable: variable.id, mode, value: colorOf(editColor(paint)) }, phase, null)}
       // Escape mid-drag closes the picker; the drag still ends as one step (usePaintWriter).
       dragEscape="close"
-      testId="design-variables-color"
+      testId="mockup-variables-color"
     />
   )
 }
 
 /** "Edit variable": name, description, Hide from publishing, code syntax, and scoping. */
 function Details({ vars, id, onClose, onEdit }: { vars: Variables; id: string; onClose: () => void; onEdit: Edit }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   // On the layer stack over the window: Escape closes it first, then the window.
   const box = useRef<HTMLDivElement>(null)
   const latestClose = useRef(onClose)
@@ -799,31 +799,31 @@ function Details({ vars, id, onClose, onEdit }: { vars: Variables; id: string; o
   const scopes = SCOPES[v.resolvedType]
   const on = scopes.map(([sid]) => sid).filter((sid) => !v.scopes || v.scopes.includes(sid) || v.scopes.includes('ALL_SCOPES'))
   return (
-    <div ref={box} className="design-vars-details design-layer" role="dialog" aria-label={t('Edit variable')} data-testid="design-variables-details" onKeyDown={layer.onKeyDown}>
-      <div className="design-vars-details-title">
-        <span className="design-s13">{t('Edit variable')}</span>
-        <IconButton size="2xs" icon={XIcon} label={t('Close')} className="design-left-header-button" style={{ position: 'static' }} onClick={onClose} tooltip="none" />
+    <div ref={box} className="mockup-vars-details mockup-layer" role="dialog" aria-label={t('Edit variable')} data-testid="mockup-variables-details" onKeyDown={layer.onKeyDown}>
+      <div className="mockup-vars-details-title">
+        <span className="mockup-s13">{t('Edit variable')}</span>
+        <IconButton size="2xs" icon={XIcon} label={t('Close')} className="mockup-left-header-button" style={{ position: 'static' }} onClick={onClose} tooltip="none" />
       </div>
-      <div className="design-vars-caption">{t('Name')}</div>
+      <div className="mockup-vars-caption">{t('Name')}</div>
       <TextInput size="2xs" value={v.name} onCommit={(name) => update({ name })} mode="property" onDone={fieldDone} />
-      <div className="design-vars-caption">{t('Description')}</div>
+      <div className="mockup-vars-caption">{t('Description')}</div>
       <TextInput size="2xs" value={v.description ?? ''} placeholder={t("What it's for")} onCommit={(description) => update({ description })} aria-label={t("What it's for")} mode="property" onDone={fieldDone} />
       <div style={{ height: 6 }} />
       <Checkbox size="2xs" checked={v.hiddenFromPublishing === true} label={t('Hide from publishing')} onChange={(hidden) => update({ hiddenFromPublishing: hidden })} />
-      <div className="design-vars-caption" style={{ marginTop: 10 }}>{t('Code syntax')}</div>
+      <div className="mockup-vars-caption" style={{ marginTop: 10 }}>{t('Code syntax')}</div>
       {[
         ['WEB', 'Web'],
         ['iOS', 'iOS'],
         ['ANDROID', 'Android'],
       ].map(([key, label]) => (
-        <div key={key} className="design-vars-code">
+        <div key={key} className="mockup-vars-code">
           <span>{t(label)}</span>
           <TextInput size="2xs" value={v.codeSyntax?.[key] ?? ''} width={192} aria-label={t(label)} onCommit={(text) => update({ codeSyntax: { [key]: text } })} mode="property" onDone={fieldDone} />
         </div>
       ))}
       {scopes.length ? (
         <>
-          <div className="design-vars-caption" style={{ marginTop: 10 }}>{t('Scoping: where pickers offer it')}</div>
+          <div className="mockup-vars-caption" style={{ marginTop: 10 }}>{t('Scoping: where pickers offer it')}</div>
           <Checkbox size="2xs" checked={!v.scopes} label={t('All supported properties')} onChange={() => update({ scopes: v.scopes ? null : [] })} />
           {scopes.map(([sid, label]) => (
             <div key={sid} style={{ paddingLeft: 16 }}>

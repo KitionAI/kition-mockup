@@ -3,14 +3,14 @@
 
 use std::collections::BTreeSet;
 
-use kition_design_doc::{Document, Node, NodeId, NodeKind};
+use kition_mockup_doc::{Document, Node, NodeId, NodeKind};
 
 use crate::change::{Change, Json, Prop, Target};
 use crate::frac::{self, FIRST_KEY};
 use crate::{Error, docprops};
 
 /// Fractional position keys by node.
-pub type Positions = kition_design_doc::pmap::PMap<NodeId, String>;
+pub type Positions = kition_mockup_doc::pmap::PMap<NodeId, String>;
 
 /// Largest coordinate, size or transform coefficient a synced node may have.
 pub const MAX_COORD: f64 = 1e9;
@@ -323,9 +323,9 @@ enum Relist {
     All,
 }
 
-fn doc_err(e: kition_design_doc::DocError) -> Error {
+fn doc_err(e: kition_mockup_doc::DocError) -> Error {
     match e {
-        kition_design_doc::DocError::NoNode(id) => Error::Unknown(id),
+        kition_mockup_doc::DocError::NoNode(id) => Error::Unknown(id),
         other => Error::Invalid(other.to_string()),
     }
 }

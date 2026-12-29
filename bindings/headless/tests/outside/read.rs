@@ -5,8 +5,8 @@
 use super::*;
 
 /// The layers a case adds to the fixture's design before the agent observes it.
-pub(super) fn prepare(f: &Fixture, edit: impl FnOnce(&mut DesignDocument) -> Value) -> Value {
-    let mut writer = DesignDocument::open(FILE, &f.bytes()).unwrap();
+pub(super) fn prepare(f: &Fixture, edit: impl FnOnce(&mut MockupDocument) -> Value) -> Value {
+    let mut writer = MockupDocument::open(FILE, &f.bytes()).unwrap();
     let made = edit(&mut writer);
     std::fs::write(f.workspace.path().join(FILE), writer.save_file(None).unwrap()).unwrap();
     made
@@ -143,9 +143,9 @@ async fn a_new_layer_at_an_index_is_refused_to_an_agent() {
 }
 
 /// A value naming another object: a batch's steps named the layers they act on. command.batch is
-/// the person's (decision 2026-12-11): an agent's batch is refused naming design_run steps.
+/// the person's (decision 2026-12-11): an agent's batch is refused naming mockup_run steps.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_batch_is_refused_to_an_agent_naming_design_run_steps() {
+async fn a_batch_is_refused_to_an_agent_naming_mockup_run_steps() {
     closed(
         |_| Value::Null,
         |f, _| ("command.batch", json!({"commands":[{"command":"object.rename","params":{"ids":[f.a],"name":"Agent"}}]})),
@@ -355,13 +355,13 @@ async fn placing_an_instance_at_a_drop_point_is_refused_to_an_agent() {
 async fn removing_a_board_table_row_is_refused_to_an_agent() {
     closed(
         |f| {
-            let mut document = kition_design_doc::Document::new("Synthetic board");
-            document.kind = kition_design_doc::FileKind::Board;
-            let bytes = kition_design_format::save_bytes(&document).unwrap();
-            let mut board = DesignDocument::open(FILE, &bytes).unwrap();
+            let mut document = kition_mockup_doc::Document::new("Synthetic board");
+            document.kind = kition_mockup_doc::FileKind::Board;
+            let bytes = kition_mockup_format::save_bytes(&document).unwrap();
+            let mut board = MockupDocument::open(FILE, &bytes).unwrap();
             let table = board.execute("board.table", json!({"rows":2,"columns":2,"x":0,"y":0})).unwrap();
             let doc = board.session().doc().unwrap();
-            let cell = kition_design_doc::NodeId(table["cells"][1][0].as_u64().unwrap());
+            let cell = kition_mockup_doc::NodeId(table["cells"][1][0].as_u64().unwrap());
             let row = doc.node(cell).unwrap().parent.and_then(|id| doc.node(id)).unwrap().parent.unwrap();
             let made = json!({"table":table["id"],"text":cell.0,"row":row.0});
             std::fs::write(f.workspace.path().join(FILE), board.save_file(None).unwrap()).unwrap();
@@ -398,13 +398,13 @@ async fn text_size_changes_read_the_hug_parents_limits() {
                 d.execute("layout.add", json!({"ids":[parent],"direction":"horizontal"})).unwrap();
                 d.execute("node.set", json!({"id":parent,"props":{"sizingH":"hug","sizingV":"hug"}})).unwrap();
                 let text = d.execute("text.add", json!({"parent":parent,"text":"MMMMMMMMMMMM"})).unwrap()["id"].clone();
-                let width = |d: &DesignDocument| d.session().doc().unwrap().node(kition_design_doc::NodeId(parent.as_u64().unwrap())).unwrap().width;
+                let width = |d: &MockupDocument| d.session().doc().unwrap().node(kition_mockup_doc::NodeId(parent.as_u64().unwrap())).unwrap().width;
                 let before = width(d);
                 d.execute("format.increaseFontSize", json!({"ids":[text]})).unwrap();
                 let after = width(d);
                 // The size one step up is the size the agent's write gives.
                 let size =
-                    d.session().doc().unwrap().node(kition_design_doc::NodeId(text.as_u64().unwrap())).unwrap().kind.text().unwrap().style.font_size;
+                    d.session().doc().unwrap().node(kition_mockup_doc::NodeId(text.as_u64().unwrap())).unwrap().kind.text().unwrap().style.font_size;
                 d.execute("edit.undo", json!({})).unwrap();
                 assert!(after > before, "{before} -> {after}");
                 json!({"parent":parent,"text":text,"limit":(before+after)/2.0,"size":size})
@@ -429,7 +429,7 @@ async fn inserted_vectors_and_images_read_the_parents_limits() {
                 d.execute("layout.add", json!({"ids":[parent],"direction":"horizontal"})).unwrap();
                 d.execute("node.set", json!({"id":parent,"props":{"sizingH":"hug","sizingV":"hug"}})).unwrap();
                 d.execute("shape.rectangle", json!({"parent":parent,"width":50,"height":50})).unwrap();
-                let width = d.session().doc().unwrap().node(kition_design_doc::NodeId(parent.as_u64().unwrap())).unwrap().width;
+                let width = d.session().doc().unwrap().node(kition_mockup_doc::NodeId(parent.as_u64().unwrap())).unwrap().width;
                 json!({"parent":parent,"limit":width+if command == "vector.add" {50.0} else {1.0}})
             }),
             |f, made| if command == "vector.add" {

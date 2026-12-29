@@ -36,9 +36,9 @@ try {
     if (!result.ok) failures += 1
     console.log(`${result.ok ? 'PASS' : 'FAIL'} ${manifest.id} ${result.step} - ${result.detail}`)
   }
-  // Two named layers exercise the frame's multi-file naming and Design's proportional pixel bounds.
+  // Two named layers exercise the frame's multi-file naming and Mockup's proportional pixel bounds.
   const ids = await kit.evaluate(async () => {
-    const { run, inspect } = window.designKit
+    const { run, inspect } = window.mockupKit
     const add = (name, width, height) => run('node.add', { kind: 'rectangle', parent: inspect.page, name, width, height, x: 0, y: 0 })
     const wide = await add('Proof wide', 30, 10)
     const tall = await add('Proof tall', 10, 20)
@@ -46,25 +46,25 @@ try {
   })
   const mod = await kit.evaluate(() => /Mac|iPhone|iPad/i.test(navigator.platform) ? 'Meta' : 'Control')
   await kit.locator('.kui-app').press(`${mod}+f`)
-  const query = kit.getByTestId('design-find-bar-input')
+  const query = kit.getByTestId('mockup-find-bar-input')
   const names = kit.getByRole('combobox', { name: 'Layer names', exact: true })
   await names.selectOption('neither')
   await query.fill('Proof ')
   await kit.getByRole('button', { name: 'Find All', exact: true }).click()
-  await kit.waitForFunction(() => window.designKit.inspect.selection.length === 0)
+  await kit.waitForFunction(() => window.mockupKit.inspect.selection.length === 0)
   await names.selectOption('both')
   await kit.getByRole('button', { name: 'Find All', exact: true }).click()
-  await kit.waitForFunction(ids => JSON.stringify(window.designKit.inspect.selection) === JSON.stringify(ids), ids)
-  await kit.getByTestId('design-find-bar-close').click()
+  await kit.waitForFunction(ids => JSON.stringify(window.mockupKit.inspect.selection) === JSON.stringify(ids), ids)
+  await kit.getByTestId('mockup-find-bar-close').click()
 
   // The export dialog, from File ▸ Export ▸ More Export Options… (the top bar has no export button).
   const openExport = async () => {
     await kit.locator('.kui-frame-top [data-kit-ui-id="menu:File"]').first().click()
-    await kit.getByTestId('design-file-export-menu').hover()
-    await kit.getByTestId('design-file-export-more').click()
+    await kit.getByTestId('mockup-file-export-menu').hover()
+    await kit.getByTestId('mockup-file-export-more').click()
   }
   await openExport()
-  const part = (id) => kit.getByTestId(`design-export-dialog-${id}`)
+  const part = (id) => kit.getByTestId(`mockup-export-dialog-${id}`)
   await part('scope-selection').click()
   await part('field-sizing').selectOption('pixels')
   await part('field-size-preset').selectOption('A6')
@@ -74,7 +74,7 @@ try {
   await part('file-name').fill('Review')
   const before = await page.evaluate(() => window.devHost.exportNames.length)
   await part('export').click()
-  await kit.getByTestId('design-export-dialog').waitFor({ state: 'hidden' })
+  await kit.getByTestId('mockup-export-dialog').waitFor({ state: 'hidden' })
   const written = await page.evaluate(start => window.devHost.exportNames.slice(start).sort(), before)
   assert.deepEqual(written, ['Review-Proof tall.png', 'Review-Proof wide.png'])
   const dimensions = await page.evaluate(names => names.map(name => {
@@ -89,7 +89,7 @@ try {
   await part('field-perObject').click()
   await part('file-name').fill('Vector proof')
   await part('export').click()
-  await kit.getByTestId('design-export-dialog').waitFor({ state: 'hidden' })
+  await kit.getByTestId('mockup-export-dialog').waitFor({ state: 'hidden' })
   assert.deepEqual(await page.evaluate(start => window.devHost.exportNames.slice(start), before + written.length), ['Vector proof.svg'])
   // The prototype uses its own clock even after a still export with per-layer options.
   await openExport()
@@ -104,7 +104,7 @@ try {
   }
   await part('file-name').fill('Flow proof')
   await part('export').click()
-  await kit.getByTestId('design-export-dialog').waitFor({ state: 'hidden', timeout: 30000 })
+  await kit.getByTestId('mockup-export-dialog').waitFor({ state: 'hidden', timeout: 30000 })
   assert.equal(await page.evaluate(() => {
     const movie = [...window.devHost.files].find(([path]) => path.split('/').pop() === 'Flow proof.mp4')
     const bytes = new Uint8Array(movie?.[1].bytes ?? [])

@@ -1,16 +1,16 @@
 /* Comments on the canvas (2.5 §17): pins, clusters, the thread and draft popovers. */
 
-.design-comment-layer { position: fixed; z-index: 40; overflow: hidden; pointer-events: none; }
+.mockup-comment-layer { position: fixed; z-index: 40; overflow: hidden; pointer-events: none; }
 
 /* A pin and a cluster: Tessera's CommentMarker (24 px), its bottom-left corner at the spot. */
-.design-comment-pin,
-.design-comment-cluster { position: absolute; display: block; width: 24px; height: 24px; pointer-events: auto; }
-.design-comment-cluster { cursor: zoom-in; }
-.design-comment-pin > .kui-comment-marker,
-.design-comment-cluster > .kui-comment-marker { position: absolute; left: 0; top: 0; cursor: inherit; }
+.mockup-comment-pin,
+.mockup-comment-cluster { position: absolute; display: block; width: 24px; height: 24px; pointer-events: auto; }
+.mockup-comment-cluster { cursor: zoom-in; }
+.mockup-comment-pin > .kui-comment-marker,
+.mockup-comment-cluster > .kui-comment-marker { position: absolute; left: 0; top: 0; cursor: inherit; }
 
 /* The popover: 300 wide, `panel`, 1 px `border`, radius 12, padding 12. */
-.design-comment-popover {
+.mockup-comment-popover {
   position: fixed;
   z-index: 700;
   box-sizing: border-box;
@@ -18,34 +18,34 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border: 1px solid var(--design-border);
+  border: 1px solid var(--mockup-border);
   border-radius: var(--kit-radius-card);
-  background: var(--design-panel);
+  background: var(--mockup-panel);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
-  color: var(--design-text);
+  color: var(--mockup-text);
 }
 
-.design-comment-head { display: flex; align-items: center; gap: 8px; }
-.design-comment-head > span { flex: 1; font: var(--design-regular) var(--kui-font-size-sm)/1 var(--design-font); }
+.mockup-comment-head { display: flex; align-items: center; gap: 8px; }
+.mockup-comment-head > span { flex: 1; font: var(--mockup-regular) var(--kui-font-size-sm)/1 var(--mockup-font); }
 
 /* A new thread's place while its field is open: the layer outlined, dashed. */
-.design-comment-pending-box { position: absolute; box-sizing: border-box; border: 1.5px dashed var(--design-accent); border-radius: 2px; pointer-events: none; }
-.design-comment-pending { pointer-events: none; }
+.mockup-comment-pending-box { position: absolute; box-sizing: border-box; border: 1.5px dashed var(--mockup-accent); border-radius: 2px; pointer-events: none; }
+.mockup-comment-pending { pointer-events: none; }
 
 /* Asking for a place: the canvas takes one press (a crosshair), with a hint at its top. */
-.design-comment-place { position: fixed; z-index: 41; cursor: crosshair; }
-.design-comment-place-hint {
+.mockup-comment-place { position: fixed; z-index: 41; cursor: crosshair; }
+.mockup-comment-place-hint {
   position: absolute;
   top: 12px;
   left: 50%;
   transform: translateX(-50%);
   padding: 6px 10px;
   border-radius: var(--kit-radius-card);
-  background: var(--design-panel);
-  border: 1px solid var(--design-border);
+  background: var(--mockup-panel);
+  border: 1px solid var(--mockup-border);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-  color: var(--design-text);
-  font: var(--design-regular) var(--kui-font-size-sm)/1.2 var(--design-font);
+  color: var(--mockup-text);
+  font: var(--mockup-regular) var(--kui-font-size-sm)/1.2 var(--mockup-font);
   pointer-events: none;
   white-space: nowrap;
 }

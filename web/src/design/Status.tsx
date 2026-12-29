@@ -4,7 +4,7 @@
  * reason a ready layer changed (Resolve), the last change note, and Resize to fit.
  */
 import { useState } from 'react'
-import { useDesignKit } from '../kit/hooks'
+import { useMockupKit } from '../kit/hooks'
 import { Button, Checkbox, MenuButton, TextInput } from '@kition/tessera/ui'
 import { menuRows, Separator, useDropdownButton } from '../ui'
 import { useDesign, useShortcutTip } from './hooks'
@@ -31,13 +31,13 @@ const STATUSES = [
 ] as const
 
 function StatusMenu({ label, mixed, onPick }: { label: string; mixed: boolean; onPick: (status: (typeof STATUSES)[number][0]) => void }) {
-  const { t } = useDesignKit()
-  const menu = useDropdownButton({ label, icon: CodeXmlIcon, mixed, width: COL2, ariaLabel: t('Status'), testId: 'design-design-status-menu' })
-  return <MenuButton {...menu.props}>{menuRows(STATUSES.map(([id, name]) => ({ label: t(name), onSelect: () => onPick(id), testId: `design-design-status-${id}` })))}</MenuButton>
+  const { t } = useMockupKit()
+  const menu = useDropdownButton({ label, icon: CodeXmlIcon, mixed, width: COL2, ariaLabel: t('Status'), testId: 'mockup-design-status-menu' })
+  return <MenuButton {...menu.props}>{menuRows(STATUSES.map(([id, name]) => ({ label: t(name), onSelect: () => onPick(id), testId: `mockup-design-status-${id}` })))}</MenuButton>
 }
 
 export function StatusSection() {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const { answer, nodes, ids, setProps } = useDesign()
   const tipFor = useShortcutTip()
   const [draft, setDraft] = useState('')
@@ -58,7 +58,7 @@ export function StatusSection() {
     setDraft('')
   }
   return (
-    <div data-testid="design-design-status">
+    <div data-testid="mockup-design-status">
       {sections ? (
         <>
           <Sub a={t('Section color')} />
@@ -68,18 +68,18 @@ export function StatusSection() {
                 key={hex}
                 type="button"
                 role="radio"
-                className="design-d-dot"
+                className="mockup-d-dot"
                 aria-checked={fill === hex.slice(1)}
                 aria-label={t(name)}
                 data-tip={t(name)}
                 style={{ background: hex }}
                 onClick={() => setProps({ fills: [{ rgb: hex }] })}
-                data-testid={`design-design-section-color-${name}`}
+                data-testid={`mockup-design-section-color-${name}`}
               />
             ))}
           </Line>
           <Line h={28}>
-            <Checkbox size="2xs" checked={hidden} label={t('Hide contents')} onChange={() => void run('section.toggleContents', { ids, hidden: !hidden })} testId="design-design-hide-contents" />
+            <Checkbox size="2xs" checked={hidden} label={t('Hide contents')} onChange={() => void run('section.toggleContents', { ids, hidden: !hidden })} testId="mockup-design-hide-contents" />
           </Line>
         </>
       ) : null}
@@ -90,20 +90,20 @@ export function StatusSection() {
       </Line>
       {changed ? (
         <Line>
-          <TextInput size="2xs" value={draft} placeholder={t('Why it changed')} width="calc(var(--design-col) * 2 - 64px)" onCommit={setDraft} data-testid="design-design-status-reason" aria-label={t('Why it changed')} mode="property" onDone={fieldDone} />
-          <Button size="2xs" variant="primary" data-tip={t('Back to Ready for dev')} onClick={resolve} data-testid="design-design-status-resolve">
+          <TextInput size="2xs" value={draft} placeholder={t('Why it changed')} width="calc(var(--mockup-col) * 2 - 64px)" onCommit={setDraft} data-testid="mockup-design-status-reason" aria-label={t('Why it changed')} mode="property" onDone={fieldDone} />
+          <Button size="2xs" variant="primary" data-tip={t('Back to Ready for dev')} onClick={resolve} data-testid="mockup-design-status-resolve">
             {t('Resolve')}
           </Button>
         </Line>
       ) : note ? (
         <Line h={24}>
-          <span className="design-d-label design-secondary" style={{ width: COL2 }}>
+          <span className="mockup-d-label mockup-secondary" style={{ width: COL2 }}>
             {t('Last change: {note}', { note })}
           </span>
         </Line>
       ) : null}
       <Line>
-        <Button variant="ghost" size="2xs" style={{ width: COL2 }} data-tip={tipFor(t('Fit to contents'), 'object.resizeToFit')} onClick={() => void run('object.resizeToFit', { ids })} data-testid="design-design-resize-to-fit">
+        <Button variant="ghost" size="2xs" style={{ width: COL2 }} data-tip={tipFor(t('Fit to contents'), 'object.resizeToFit')} onClick={() => void run('object.resizeToFit', { ids })} data-testid="mockup-design-resize-to-fit">
           {t('Resize to fit')}
         </Button>
       </Line>

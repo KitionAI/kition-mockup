@@ -248,7 +248,7 @@ function guideLabel(overlay: Extract<EngineOverlay, { kind: 'measure' }>, at: Ov
 }
 
 /** Draws the overlays upstream draws differently from kit-editor's style; the rest go to the style. */
-export const drawDesignOverlay: OverlayDrawer = (overlay, at) => {
+export const drawMockupOverlay: OverlayDrawer = (overlay, at) => {
   const { context, toScreen, overlays, index } = at
   switch (overlay.kind) {
     case 'path': {

@@ -28,21 +28,21 @@ export function PaintSwatch({ paint, color, size = 16, className = '' }: { paint
     const opaque = cssColor(c, 1)
     layer =
       alpha >= 0.999 ? (
-        <span className="design-swatch-fill" style={{ background: opaque }} />
+        <span className="mockup-swatch-fill" style={{ background: opaque }} />
       ) : (
-        <span className="design-swatch-fill" style={{ background: `linear-gradient(to right, ${opaque} 50%, ${cssColor(c, alpha)} 50%)` }} />
+        <span className="mockup-swatch-fill" style={{ background: `linear-gradient(to right, ${opaque} 50%, ${cssColor(c, alpha)} 50%)` }} />
       )
   } else if (p?.type === 'gradient' && p.gradient) {
-    layer = <span className="design-swatch-fill" style={{ background: stripes(p.gradient, 16) }} />
+    layer = <span className="mockup-swatch-fill" style={{ background: stripes(p.gradient, 16) }} />
   } else if (p) {
     layer = (
-      <span className="design-swatch-fill design-swatch-tile">
+      <span className="mockup-swatch-fill mockup-swatch-tile">
         {p.type === 'image' ? <ImageIcon size={Math.max(8, size - 4)} /> : <LayoutGridIcon size={Math.max(8, size - 4)} />}
       </span>
     )
   }
   return (
-    <span className={`design-swatch ${className}`} style={{ width: size, height: size, ...checker(size) }}>
+    <span className={`mockup-swatch ${className}`} style={{ width: size, height: size, ...checker(size) }}>
       {layer}
     </span>
   )
@@ -63,7 +63,7 @@ export function swatchLook(paint?: Paint | null, color?: Color): Pick<SwatchButt
   if (paint?.type === 'gradient' && paint.gradient) return { color: null, paint: stripes(paint.gradient, 16) }
   if (paint) {
     const Icon = paint.type === 'image' ? ImageIcon : LayoutGridIcon
-    return { color: null, paint: 'linear-gradient(#b3b3b3, #b3b3b3)', mark: <Icon size={10} className="design-swatch-mark" /> }
+    return { color: null, paint: 'linear-gradient(#b3b3b3, #b3b3b3)', mark: <Icon size={10} className="mockup-swatch-mark" /> }
   }
   return { color: null }
 }

@@ -3,7 +3,7 @@
  * dimensions, number keys for opacity, nudge amount). Every change applies at once. The app's
  * rows (theme, language, interface size, motion, your name, auto save) are Kition's settings.
  */
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { Checkbox, Dialog, NumberField } from '@kition/tessera/ui'
 import { committed, fieldProps } from '../ui'
 import { own } from '../menus/strings'
@@ -20,8 +20,8 @@ const TOGGLES: Array<{ id: string; key: keyof Prefs; label: string }> = [
 ]
 
 export function PreferencesDialog({ onClose }: { onClose: () => void }) {
-  const designKit = useDesignKit()
-  const { t, run, refresh } = designKit
+  const mockupKit = useMockupKit()
+  const { t, run, refresh } = mockupKit
   const prefs = useQuery<Prefs>('prefs')
   const set = async (command: string, params: Record<string, unknown>) => {
     await run(command, params)
@@ -29,23 +29,23 @@ export function PreferencesDialog({ onClose }: { onClose: () => void }) {
     await refresh()
   }
   return (
-    <Dialog title={t('Preferences')} width={360} modal={false} escapeFrom="anywhere" closeButton portal onClose={onClose} testId="design-dialog-preferences" className="design-dialog design-dialog-tight">
+    <Dialog title={t('Preferences')} width={360} modal={false} escapeFrom="anywhere" closeButton portal onClose={onClose} testId="mockup-dialog-preferences" className="mockup-dialog mockup-dialog-tight">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         {TOGGLES.map((toggle) => (
-          <Checkbox size="2xs" key={toggle.id} checked={prefs?.[toggle.key] === true} label={t(toggle.label)} onChange={(on) => void set(toggle.id, { on })} testId={`design-pref-${toggle.key}`} />
+          <Checkbox size="2xs" key={toggle.id} checked={prefs?.[toggle.key] === true} label={t(toggle.label)} onChange={(on) => void set(toggle.id, { on })} testId={`mockup-pref-${toggle.key}`} />
         ))}
       </div>
-      <div className="design-dialog-row" style={{ marginTop: 14 }}>
+      <div className="mockup-dialog-row" style={{ marginTop: 14 }}>
         <label>{t('Nudge amount')}</label>
-        <span className="design-drag-value">
-          <NumberField {...fieldProps(prefs?.nudgeSmall ?? 1)} label={t('Nudge amount')} lead={false} min={0.1} max={100} width={36} onChange={committed((small) => void set('prefs.nudge', { small }))} testId="design-pref-nudge-small" />
+        <span className="mockup-drag-value">
+          <NumberField {...fieldProps(prefs?.nudgeSmall ?? 1)} label={t('Nudge amount')} lead={false} min={0.1} max={100} width={36} onChange={committed((small) => void set('prefs.nudge', { small }))} testId="mockup-pref-nudge-small" />
         </span>
-        <span className="design-drag-value">
-          <NumberField {...fieldProps(prefs?.nudgeBig ?? 10)} label={t('Nudge amount')} lead={false} min={1} max={1000} width={36} onChange={committed((big) => void set('prefs.nudge', { big }))} testId="design-pref-nudge-big" />
+        <span className="mockup-drag-value">
+          <NumberField {...fieldProps(prefs?.nudgeBig ?? 10)} label={t('Nudge amount')} lead={false} min={1} max={1000} width={36} onChange={committed((big) => void set('prefs.nudge', { big }))} testId="mockup-pref-nudge-big" />
         </span>
       </div>
       <Caption tone="secondary" style={{ marginTop: 14 }}>
-        {own(designKit, 'preferences.host')}
+        {own(mockupKit, 'preferences.host')}
       </Caption>
     </Dialog>
   )

@@ -1,4 +1,4 @@
-//! Making the design usable by hand (design.editor.canvas-input): what the editor's
+//! Making the design usable by hand (mockup.editor.canvas-input): what the editor's
 //! canvas input asks of the binding. A drag tells the editor when it pans at the canvas's edge
 //! (`drag.autopan`): moving layers, a selection box, drawing and resizing do, rotating does not.
 //! `guidePlace` says where a ruler guide dragged to a point lands (the frame under it or the page,
@@ -6,15 +6,15 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::tools::{KitTools, PointerAction, PointerButton, ToolMods, ToolPointer, ToolRequest, ToolResponse};
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
 /// A 400 × 300 design with a 120 × 80 rectangle at (20, 20) in its frame; the frame's top-left
 /// is document pixel (1000, 1000), page point (0, 0).
-fn design() -> (DesignDocument, Value) {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+fn design() -> (MockupDocument, Value) {
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     let rows = doc.query("layers", &json!({})).unwrap();
     let frame = rows["rows"].as_array().unwrap().iter().find(|r| r["kind"] == "frame").unwrap()["id"].clone();
     doc.execute("shape.rectangle", json!({ "x": 20, "y": 20, "width": 120, "height": 80, "parent": frame })).unwrap();
@@ -118,7 +118,7 @@ fn a_selected_guide_takes_delete_and_the_arrows() {
     assert!(!doc.state(0.0, 0.0, ToolMods::default(), 1.0).busy, "nothing selected");
     doc.execute("guide.select", json!({ "index": 0, "frame": frame })).unwrap();
     assert!(doc.state(0.0, 0.0, ToolMods::default(), 1.0).busy, "a selected guide takes the editing keys");
-    let guides = |doc: &mut DesignDocument| doc.chrome(1.0)["guides"].as_array().cloned().unwrap_or_default();
+    let guides = |doc: &mut MockupDocument| doc.chrome(1.0)["guides"].as_array().cloned().unwrap_or_default();
     doc.key("ArrowRight", ToolMods { shift: true, ..ToolMods::default() }, 1.0).unwrap();
     assert_eq!(guides(&mut doc)[0]["offset"], json!(60.0), "Shift+Right nudges it by the big step");
     doc.key("Delete", ToolMods::default(), 1.0).unwrap();
@@ -129,7 +129,7 @@ fn a_selected_guide_takes_delete_and_the_arrows() {
 #[test]
 fn moving_a_frame_guide_undoes_to_where_it_was() {
     let (mut doc, frame) = design();
-    let list = |doc: &mut DesignDocument| -> Vec<f64> {
+    let list = |doc: &mut MockupDocument| -> Vec<f64> {
         doc.chrome(1.0)["guides"]
             .as_array()
             .cloned()

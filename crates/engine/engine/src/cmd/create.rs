@@ -1,8 +1,8 @@
 //! Creating nodes.
 
-use kition_design_color::{ImageScaleMode, Paint};
-use kition_design_doc::*;
-use kition_design_geom::Point;
+use kition_mockup_color::{ImageScaleMode, Paint};
+use kition_mockup_doc::*;
+use kition_mockup_geom::Point;
 use serde_json::{Value, json};
 
 use super::{CommandSpec, ok};
@@ -163,8 +163,8 @@ fn create_kind(s: &mut Session, p: &Value, t: &str) -> Result<Value> {
 }
 
 /// Parse SVG path data (`M L H V C S Q T A Z`, absolute and relative) into a bezier path.
-pub fn parse_path_data(d: &str) -> Option<kition_design_geom::BezPath> {
-    kition_design_geom::path_from_svg(d).ok()
+pub fn parse_path_data(d: &str) -> Option<kition_mockup_geom::BezPath> {
+    kition_mockup_geom::path_from_svg(d).ok()
 }
 
 /// A vector's geometry made from SVG path data (see [`path_network`]).
@@ -181,7 +181,7 @@ pub(crate) struct PathShape {
 /// to the origin, and `width`/`height` scale it as [`vector_scale`] says. Data that doesn't parse
 /// or draws nothing is refused.
 pub(crate) fn path_network(cmd: &str, d: &str, width: Option<f64>, height: Option<f64>) -> Result<PathShape> {
-    use kition_design_geom::Shape;
+    use kition_mockup_geom::Shape;
     let empty = || bad(cmd, "`path` draws nothing: a vector needs a visible line or area");
     let mut path = parse_path_data(d).ok_or_else(|| bad(cmd, "`path` is not valid SVG path data"))?;
     let bb = path.bounding_box();
@@ -191,10 +191,10 @@ pub(crate) fn path_network(cmd: &str, d: &str, width: Option<f64>, height: Optio
     if bb.width() <= 1e-9 && bb.height() <= 1e-9 {
         return Err(empty());
     }
-    path.apply_affine(kition_design_geom::Affine::translate((-bb.x0, -bb.y0)));
+    path.apply_affine(kition_mockup_geom::Affine::translate((-bb.x0, -bb.y0)));
     let (sx, sy) = vector_scale(width, height, bb.width(), bb.height(), "a path").map_err(|e| bad(cmd, e))?;
     if sx != 1.0 || sy != 1.0 {
-        path.apply_affine(kition_design_geom::Affine::scale_non_uniform(sx, sy));
+        path.apply_affine(kition_mockup_geom::Affine::scale_non_uniform(sx, sy));
     }
     let network = VectorNetwork::from_path(&path);
     if network.segments.is_empty() {
@@ -249,7 +249,7 @@ pub fn create(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad(cmd, "sections go on the page or in other sections"));
     }
     // X and Y are in the frame's space: a group parent has none of its own.
-    let space = if pn.kind.bounds_follow_children() { doc.frame_relative(parent) } else { kition_design_geom::Affine::IDENTITY };
+    let space = if pn.kind.bounds_follow_children() { doc.frame_relative(parent) } else { kition_mockup_geom::Affine::IDENTITY };
     let x = num_or(p, "x", 0.0)?;
     let y = num_or(p, "y", 0.0)?;
     let (mut w, mut h) = match base {
@@ -276,7 +276,7 @@ pub fn create(s: &mut Session, p: &Value) -> Result<Value> {
             if pts.len() < 2 {
                 return Err(bad(cmd, "`points` needs at least two [x, y] pairs"));
             }
-            let bb = kition_design_geom::points_bounds(pts.iter().copied()).unwrap_or_default();
+            let bb = kition_mockup_geom::points_bounds(pts.iter().copied()).unwrap_or_default();
             if bb.width() <= 1e-9 && bb.height() <= 1e-9 {
                 return Err(bad(cmd, "`points` draws nothing: a vector needs a visible line or area"));
             }
@@ -318,12 +318,12 @@ pub fn create(s: &mut Session, p: &Value) -> Result<Value> {
     if app_text && let Some(fills) = crate::tools::readable_text_fills(doc, parent) {
         node.fills = fills;
     }
-    node.transform = space.inverse() * kition_design_geom::Affine::translate((x + offset.0, y + offset.1));
+    node.transform = space.inverse() * kition_mockup_geom::Affine::translate((x + offset.0, y + offset.1));
     if base == "Arrow" {
         node.stroke.cap_end = StrokeCap::LineArrow;
     }
     if let NodeKind::Text(_) = node.kind
-        && let Some((tw, th)) = kition_design_text::auto_size(&node)
+        && let Some((tw, th)) = kition_mockup_text::auto_size(&node)
     {
         node.width = tw;
         node.height = th;
@@ -414,7 +414,7 @@ fn add_image_fill(node: &mut Node, image: String, mode: ImageScaleMode) {
 fn set_image_fill(node: &mut Node, index: usize, image: String, mode: Option<ImageScaleMode>) {
     let Some(paint) = node.fills.get_mut(index) else { return };
     match &mut paint.kind {
-        kition_design_color::PaintKind::Image(img) => {
+        kition_mockup_color::PaintKind::Image(img) => {
             img.image = image;
             img.crop = None;
             if let Some(mode) = mode {
@@ -467,8 +467,8 @@ pub fn place_image(s: &mut Session, p: &Value) -> Result<Value> {
         {
             return Err(bad(cmd, format!("no fill at index {i}")));
         }
-        let (hash, _, _) = kition_design_format::add_image(doc, bytes).map_err(|e| bad(cmd, e.to_string()))?;
-        let profile = kition_design_render::images::profile_name(&hash, doc.images.get(&hash));
+        let (hash, _, _) = kition_mockup_format::add_image(doc, bytes).map_err(|e| bad(cmd, e.to_string()))?;
+        let profile = kition_mockup_render::images::profile_name(&hash, doc.images.get(&hash));
         let node = doc.get_mut(id)?;
         match index {
             Some(i) => set_image_fill(node, i, hash.clone(), string(p, "mode").is_some().then_some(mode)),
@@ -480,8 +480,8 @@ pub fn place_image(s: &mut Session, p: &Value) -> Result<Value> {
     let parent = crate::params::opt_id(cmd, p, "parent")?.unwrap_or(page);
     let ds = s.ds_mut()?;
     let doc = ds.doc_mut();
-    let (hash, iw, ih) = kition_design_format::add_image(doc, bytes).map_err(|e| bad(cmd, e.to_string()))?;
-    let profile = kition_design_render::images::profile_name(&hash, doc.images.get(&hash));
+    let (hash, iw, ih) = kition_mockup_format::add_image(doc, bytes).map_err(|e| bad(cmd, e.to_string()))?;
+    let profile = kition_mockup_render::images::profile_name(&hash, doc.images.get(&hash));
     let (iw, ih) = (f64::from(iw), f64::from(ih));
     // A placed image larger than 1000 px is fitted into 1000 px.
     let k = (1000.0 / iw.max(ih)).min(1.0);
@@ -490,7 +490,7 @@ pub fn place_image(s: &mut Session, p: &Value) -> Result<Value> {
     let nid = doc.alloc_id();
     let name = string(p, "name").unwrap_or_else(|| "Image".into());
     let mut node = Node::new(nid, NodeKind::Rectangle, name, w, h);
-    node.transform = kition_design_geom::Affine::translate((num_or(p, "x", 0.0)?, num_or(p, "y", 0.0)?));
+    node.transform = kition_mockup_geom::Affine::translate((num_or(p, "x", 0.0)?, num_or(p, "y", 0.0)?));
     node.fills = vec![Paint::image(hash.clone(), mode)];
     doc.insert(node, parent, None)?;
     ds.selection = vec![nid];

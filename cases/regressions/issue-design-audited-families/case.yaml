@@ -1,14 +1,14 @@
 format: 1
 id: regressions/issue-design-audited-families
-feature: design.agent.ids
+feature: mockup.agent.ids
 intent: Data fill, variable import, dev marks and resolution, code links, table edits, votes and shape builder are the person's (decision 2026-12-11); after a colleague's change of what they read, or an unrelated change, an agent's call is refused naming the kept way and the file is as the colleague left it; vector edit mode, repeated duplicate and paste declare the objects their session state points at.
 layer: gate
 dimension: collab
-source: { kind: synthetic, from: Kition Design code review, license: Apache-2.0 }
+source: { kind: synthetic, from: Kition Mockup code review, license: Apache-2.0 }
 input: []
 steps:
-  - cargo-test: { package: kition-design, test: outside, filter: "guarded_writes::audited_families" }
-  - cargo-test: { package: kition-design-kit, test: session_state_premises }
+  - cargo-test: { package: kition-mockup, test: outside, filter: "guarded_writes::audited_families" }
+  - cargo-test: { package: kition-mockup-kit, test: session_state_premises }
 expected:
   - { actual: exit, compare: exit, value: 0 }
 since: "2026-11-17"

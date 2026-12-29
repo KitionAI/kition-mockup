@@ -10,7 +10,7 @@ pub fn export_bytes(doc: &Document, ids: &[NodeId], format: ExportFormat, scale:
 /// The page area exporting `ids` with `setting` covers: what they paint (a clipping frame's own
 /// area), or their boxes with "include bounding box" and for slices. Hidden layers paint nothing,
 /// so they take no room next to visible ones (a hidden-only export keeps its own area).
-pub fn export_area(doc: &Document, ids: &[NodeId], setting: &ExportSetting) -> Option<kition_design_geom::Rect> {
+pub fn export_area(doc: &Document, ids: &[NodeId], setting: &ExportSetting) -> Option<kition_mockup_geom::Rect> {
     let any_visible = ids.iter().any(|i| doc.node(*i).is_some_and(|n| n.visible));
     ids.iter()
         .filter_map(|i| {
@@ -21,7 +21,7 @@ pub fn export_area(doc: &Document, ids: &[NodeId], setting: &ExportSetting) -> O
             } else if any_visible && node.is_some_and(|n| !n.visible) {
                 None
             } else {
-                kition_design_render::export_bounds(doc, *i)
+                kition_mockup_render::export_bounds(doc, *i)
             }
         })
         .reduce(|a, b| a.union(b))
@@ -68,9 +68,9 @@ pub fn export_bytes_with(doc: &Document, ids: &[NodeId], setting: &ExportSetting
 
 /// What Copy as PNG puts on the clipboard: the layers together, at 2x (in the document's colour
 /// profile; the clipboard wants sRGB).
-pub fn copy_png(doc: &Document, ids: &[NodeId]) -> Option<kition_design_render::Pixmap> {
+pub fn copy_png(doc: &Document, ids: &[NodeId]) -> Option<kition_mockup_render::Pixmap> {
     let area = export_area(doc, ids, &ExportSetting::default())?;
-    kition_design_render::render_area(doc, &crate::cmd::edit::z_sorted(doc, ids), area, 2.0)
+    kition_mockup_render::render_area(doc, &crate::cmd::edit::z_sorted(doc, ids), area, 2.0)
 }
 
 /// The formats `file.export` writes, as `format` names them: the manifest's `exports`.
@@ -232,8 +232,8 @@ fn page_range(text: &str, count: usize) -> Option<Vec<usize>> {
 }
 
 /// The colour and JPEG quality `p` sets for a raster export.
-fn raster_options(cmd: &str, p: &Value) -> Result<kition_design_render::RasterOptions> {
-    let mut o = kition_design_render::RasterOptions::default();
+fn raster_options(cmd: &str, p: &Value) -> Result<kition_mockup_render::RasterOptions> {
+    let mut o = kition_mockup_render::RasterOptions::default();
     match get(p, "background") {
         None | Some(Value::Null) => {}
         Some(Value::String(t)) if t.trim().eq_ignore_ascii_case("transparent") => {}
@@ -349,14 +349,14 @@ pub(super) fn export_fig(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// `doc` as a `.fig` file (with a thumbnail) and the warnings about what was left out.
 pub fn fig_bytes(doc: &Document) -> Result<(Vec<u8>, Vec<String>)> {
-    kition_design_format::fig::export(doc, thumbnail(doc).as_deref()).map_err(|e| EngineError::Other(e.to_string()))
+    kition_mockup_format::fig::export(doc, thumbnail(doc).as_deref()).map_err(|e| EngineError::Other(e.to_string()))
 }
 
 /// The scale that gives `ids` (their export area together) `setting`'s export size.
 pub fn export_scale(doc: &Document, ids: &[NodeId], setting: &ExportSetting) -> f64 {
     // Size-based exports ask for bounds before encoding. Let encoding report the depth error
     // without entering a recursive bounds walk here; SVG/PDF do not use this raster scale.
-    if setting.format.is_vector() && kition_design_render::check_export_depth(doc, ids).is_err() {
+    if setting.format.is_vector() && kition_mockup_render::check_export_depth(doc, ids).is_err() {
         return 1.0;
     }
     export_area(doc, ids, setting).map_or(1.0, |b| setting.size.scale_for(b.width(), b.height()))
@@ -529,7 +529,7 @@ fn export_by_settings(s: &mut Session, p: &Value, chosen: Option<Vec<NodeId>>, a
     let print = has_print_param(p).then(|| print_param(cmd, p, PrintSettings::default())).transpose()?;
     // And a compatibility mode for every Android Vector Drawable.
     let compat = vd_compat_param(cmd, p)?;
-    let mut r = write_jobs(cmd, doc, p, &jobs, &kition_design_render::RasterOptions::default(), print, compat)?;
+    let mut r = write_jobs(cmd, doc, p, &jobs, &kition_mockup_render::RasterOptions::default(), print, compat)?;
     let with_settings: std::collections::BTreeSet<NodeId> = jobs.iter().map(|j| j.id).collect();
     r["skipped"] = json!(ids.len().saturating_sub(with_settings.len()));
     Ok(r)
@@ -542,7 +542,7 @@ fn write_jobs(
     doc: &Document,
     p: &Value,
     jobs: &[ExportJob],
-    raster: &kition_design_render::RasterOptions,
+    raster: &kition_mockup_render::RasterOptions,
     print: Option<PrintSettings>,
     compat: Option<VdCompat>,
 ) -> Result<Value> {
@@ -579,7 +579,7 @@ fn write_jobs(
     let mut r = json!({"files": files});
     if zip {
         let archive =
-            kition_design_format::zip_files(members.iter().map(|(n, b)| (*n, b.as_slice()))).map_err(|e| EngineError::Other(e.to_string()))?;
+            kition_mockup_format::zip_files(members.iter().map(|(n, b)| (*n, b.as_slice()))).map_err(|e| EngineError::Other(e.to_string()))?;
         r["data"] = json!(base64::engine::general_purpose::STANDARD.encode(&archive));
     }
     if r["files"].as_array().is_some_and(Vec::is_empty) {
@@ -590,7 +590,7 @@ fn write_jobs(
 
 /// A PDF with one page per group of layers (an sRGB document), titled after the file; `area`
 /// sizes a single page to that page area instead of the layers' bounds.
-pub(super) fn pdf_bytes(doc: &Document, groups: &[Vec<NodeId>], print: &PrintSettings, area: Option<kition_design_geom::Rect>) -> Result<Vec<u8>> {
-    let opts = kition_design_pdf::PdfOptions { title: Some(doc.name.clone()), print: *print, area, ..Default::default() };
-    kition_design_pdf::export_groups(doc, groups, &opts).map_err(|e| EngineError::Other(e.to_string()))
+pub(super) fn pdf_bytes(doc: &Document, groups: &[Vec<NodeId>], print: &PrintSettings, area: Option<kition_mockup_geom::Rect>) -> Result<Vec<u8>> {
+    let opts = kition_mockup_pdf::PdfOptions { title: Some(doc.name.clone()), print: *print, area, ..Default::default() };
+    kition_mockup_pdf::export_groups(doc, groups, &opts).map_err(|e| EngineError::Other(e.to_string()))
 }

@@ -26,9 +26,9 @@ impl Session {
     pub(crate) fn marquee_selection(&self, r: Rect, within: Option<NodeId>, deep: bool, base: &[NodeId], additive: bool) -> Result<Vec<NodeId>> {
         let (doc, page) = (self.doc()?, self.page()?);
         let mut hits = if deep {
-            kition_design_doc::geometry::marquee_deep(doc, page, r)
+            kition_mockup_doc::geometry::marquee_deep(doc, page, r)
         } else {
-            kition_design_doc::geometry::marquee_select(doc, page, r, within)
+            kition_mockup_doc::geometry::marquee_select(doc, page, r, within)
         };
         if let Some(f) = self.ds()?.focused() {
             hits.retain(|h| *h != f && doc.is_ancestor(f, *h));

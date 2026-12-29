@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-drop-file
-feature: design.editor.file-drop
+feature: mockup.editor.file-drop
 intent: >-
   A PNG or SVG file dragged onto the canvas was not taken: the drag events were left to the browser
   and the layer count did not change. While files are over the canvas a hint
@@ -13,7 +13,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:

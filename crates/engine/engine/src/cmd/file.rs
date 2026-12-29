@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use base64::Engine as _;
-use kition_design_doc::*;
+use kition_mockup_doc::*;
 use serde_json::{Value, json};
 
 use super::{CommandSpec, ok};
@@ -72,7 +72,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "file.open",
             "Open",
-            "{path | data (base64) + name (tells the format; opens as a new unsaved document), variables? (REST: the local variables JSON as an object, JSON text or a path; default `<name>.variables.json` or `variables.json` next to the file)} (.kdesign, .json: Kition Design or REST API file JSON, .fig (best effort), .sketch (Sketch 48 or newer, best effort), .svg, .png, .jpg …); REST, .fig and .sketch imports return `warnings`; a file opened anew returns `summary` {name, pages, layers, images} (one that was already open just returns its `index`)",
+            "{path | data (base64) + name (tells the format; opens as a new unsaved document), variables? (REST: the local variables JSON as an object, JSON text or a path; default `<name>.variables.json` or `variables.json` next to the file)} (.kmockup, .json: Kition Mockup or REST API file JSON, .fig (best effort), .sketch (Sketch 48 or newer, best effort), .svg, .png, .jpg …); REST, .fig and .sketch imports return `warnings`; a file opened anew returns `summary` {name, pages, layers, images} (one that was already open just returns its `index`)",
             false,
             open
         ),
@@ -93,7 +93,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "file.saveAs",
             "Save as",
-            "{path | data: true (no path: returns the file as base64 `data` with its `name`, for a download)} (no extension adds .kdesign); a .fig path writes an experimental export copy of the shown document with `warnings`, keeping the native path, unsaved changes and version preview",
+            "{path | data: true (no path: returns the file as base64 `data` with its `name`, for a download)} (no extension adds .kmockup); a .fig path writes an experimental export copy of the shown document with `warnings`, keeping the native path, unsaved changes and version preview",
             false,
             save_as
         ),
@@ -114,7 +114,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "file.import",
             "Import",
-            "{path?, data? (base64, instead of path), name? (with data: the file's name), x?, y?, center? (SVG: centre it on x, y), variables? (REST: the local variables JSON as an object, JSON text or a path)}  SVG becomes an editable frame (shapes, text, gradients, masks, effects; with `warnings` for what it left out), images become image layers, .kdesign, REST API file JSON, .fig and .sketch pages are appended with their variables and flows (REST, .fig and .sketch: with `warnings`; those return `summary` {name, pages, layers, images} of the file read)",
+            "{path?, data? (base64, instead of path), name? (with data: the file's name), x?, y?, center? (SVG: centre it on x, y), variables? (REST: the local variables JSON as an object, JSON text or a path)}  SVG becomes an editable frame (shapes, text, gradients, masks, effects; with `warnings` for what it left out), images become image layers, .kmockup, REST API file JSON, .fig and .sketch pages are appended with their variables and flows (REST, .fig and .sketch: with `warnings`; those return `summary` {name, pages, layers, images} of the file read)",
             true,
             import
         ),
@@ -262,7 +262,7 @@ pub const MAX_EXPORT_PIXELS: f64 = 32.0 * 1024.0 * 1024.0;
 
 /// `scale`, lowered as little as it must be for `area` drawn at it (as `render_area` sizes it) to
 /// have at most [`MAX_EXPORT_PIXELS`] pixels.
-pub fn fit_export_scale(area: kition_design_geom::Rect, scale: f64) -> f64 {
+pub fn fit_export_scale(area: kition_mockup_geom::Rect, scale: f64) -> f64 {
     let pixels = |s: f64| (area.width() * s - 1e-6).ceil().max(1.0) * (area.height() * s - 1e-6).ceil().max(1.0);
     if !(scale.is_finite() && scale > 0.0) || pixels(scale) <= MAX_EXPORT_PIXELS {
         return scale;
@@ -279,7 +279,7 @@ pub fn fit_export_scale(area: kition_design_geom::Rect, scale: f64) -> f64 {
 /// [`export_bytes_with`] and what the export changed or left out (Android Vector Drawable only;
 /// empty for the other formats).
 pub fn export_file(doc: &Document, ids: &[NodeId], setting: &ExportSetting, scale: f64) -> Result<(Vec<u8>, Vec<String>)> {
-    export_file_with(doc, ids, setting, scale, &kition_design_render::RasterOptions::default())
+    export_file_with(doc, ids, setting, scale, &kition_mockup_render::RasterOptions::default())
 }
 
 /// Whether an export of `ids` with `setting` covers the layers' own area (no option or slice
@@ -299,7 +299,7 @@ pub fn export_file_with(
     ids: &[NodeId],
     setting: &ExportSetting,
     scale: f64,
-    raster: &kition_design_render::RasterOptions,
+    raster: &kition_mockup_render::RasterOptions,
 ) -> Result<(Vec<u8>, Vec<String>)> {
     let nothing = || EngineError::Disabled("file.export".into(), "nothing to export".into());
     if ids.is_empty() {
@@ -307,7 +307,7 @@ pub fn export_file_with(
     }
     let drawn = drawn_layers(doc, ids, setting);
     if setting.format.is_vector() {
-        kition_design_render::check_export_depth(doc, &drawn).map_err(|e| EngineError::Other(e.to_string()))?;
+        kition_mockup_render::check_export_depth(doc, &drawn).map_err(|e| EngineError::Other(e.to_string()))?;
     }
     let area = export_area(doc, ids, setting).ok_or_else(nothing)?;
     // The layers' own area unless an option or a slice says otherwise.
@@ -315,14 +315,14 @@ pub fn export_file_with(
     match setting.format {
         // SVG and PDF colours are sRGB: a Display P3 file exports converted (out-of-gamut colours clip).
         ExportFormat::Svg => {
-            let opts = kition_design_svg::SvgOptions {
+            let opts = kition_mockup_svg::SvgOptions {
                 include_ids: setting.svg_id_attribute,
                 outline_text: setting.svg_outline_text,
                 simplify_stroke: setting.svg_simplify_stroke,
                 bounds: Some(area),
             };
-            let svg = kition_design_svg::try_export_svg(&doc.in_srgb(), &drawn, &opts).map_err(|e| match e {
-                kition_design_svg::SvgError::Empty => nothing(),
+            let svg = kition_mockup_svg::try_export_svg(&doc.in_srgb(), &drawn, &opts).map_err(|e| match e {
+                kition_mockup_svg::SvgError::Empty => nothing(),
                 other => EngineError::Other(other.to_string()),
             })?;
             Ok((svg.into_bytes(), Vec::new()))
@@ -330,13 +330,13 @@ pub fn export_file_with(
         // Android colours are sRGB too.
         ExportFormat::VectorDrawable => {
             let compat = match setting.vd_compat {
-                VdCompat::BestEffort => kition_design_vectordrawable::Compat::BestEffort,
-                VdCompat::Exact => kition_design_vectordrawable::Compat::Exact,
-                VdCompat::Ignore => kition_design_vectordrawable::Compat::Ignore,
+                VdCompat::BestEffort => kition_mockup_vectordrawable::Compat::BestEffort,
+                VdCompat::Exact => kition_mockup_vectordrawable::Compat::Exact,
+                VdCompat::Ignore => kition_mockup_vectordrawable::Compat::Ignore,
             };
-            let opts = kition_design_vectordrawable::VdOptions { bounds: Some(area), include_names: setting.svg_id_attribute, compat };
-            let out = kition_design_vectordrawable::try_export(&doc.in_srgb(), &drawn, &opts).map_err(|e| match e {
-                kition_design_vectordrawable::VdError::Empty => nothing(),
+            let opts = kition_mockup_vectordrawable::VdOptions { bounds: Some(area), include_names: setting.svg_id_attribute, compat };
+            let out = kition_mockup_vectordrawable::try_export(&doc.in_srgb(), &drawn, &opts).map_err(|e| match e {
+                kition_mockup_vectordrawable::VdError::Empty => nothing(),
                 other => EngineError::Other(other.to_string()),
             })?;
             Ok((out.xml.into_bytes(), out.warnings))
@@ -349,9 +349,9 @@ pub fn export_file_with(
             Ok((pdf_bytes(doc, &groups, &setting.print, (!own_area).then_some(area))?, Vec::new()))
         }
         _ => {
-            let pix = kition_design_render::render_area(doc, &drawn, area, fit_export_scale(area, scale))
+            let pix = kition_mockup_render::render_area(doc, &drawn, area, fit_export_scale(area, scale))
                 .ok_or_else(|| EngineError::Other("render failed (empty or too large)".into()))?;
-            Ok((kition_design_render::encode_export_with(&pix, setting.format, doc.color_profile, raster).map_err(EngineError::Other)?, Vec::new()))
+            Ok((kition_mockup_render::encode_export_with(&pix, setting.format, doc.color_profile, raster).map_err(EngineError::Other)?, Vec::new()))
         }
     }
 }

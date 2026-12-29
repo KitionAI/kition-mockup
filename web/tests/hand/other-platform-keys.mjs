@@ -25,11 +25,11 @@ const sniff = () => {
 }
 const which = process.argv[2] ?? 'chromium'
 const hand = await openHand('hand-other-platform-keys', which, { init: `(${linux})();(${sniff})()` })
-const { page, designKit, step, part, finish, inspect, run, settle, surface } = hand
+const { page, mockupKit, step, part, finish, inspect, run, settle, surface } = hand
 
 try {
   await part('keys', async () => {
-    step('the page reports Linux', (await designKit(() => navigator.platform)) === 'Linux x86_64')
+    step('the page reports Linux', (await mockupKit(() => navigator.platform)) === 'Linux x86_64')
     const made = async (answer) => answer?.id ?? (await inspect()).selection[0]
     const ids = []
     for (const [x, width] of [[40, 60], [200, 60], [420, 80]]) ids.push(await made(await run('shape.rectangle', { x, y: 1000, width, height: 40 })))
@@ -50,10 +50,10 @@ try {
       await page.mouse.click(surface.x + surface.width - 30, surface.y + 30)
       await run('select.set', { ids })
       await settle(300)
-      await designKit(() => (window.__commands.length = 0))
+      await mockupKit(() => (window.__commands.length = 0))
       await page.keyboard.press(key)
       await settle(500)
-      const sent = await designKit(() => window.__commands.slice())
+      const sent = await mockupKit(() => window.__commands.slice())
       step(`${key} runs ${id} once`, sent.filter((c) => c === id).length === 1, JSON.stringify(sent))
       if (sent.length && (await inspect()).canUndo && sent.includes(id) && id !== 'view.pixelPreview') await run('edit.undo', {})
       if (id === 'view.pixelPreview' && sent.includes(id)) await run('view.pixelPreview', {})

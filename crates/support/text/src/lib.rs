@@ -1,8 +1,8 @@
-//! Kition Design text: fonts, shaping and layout.
+//! Kition Mockup text: fonts, shaping and layout.
 //!
 //! Inter is compiled in, the kit's other fonts are files its host brings ([`package`]), the host lends
 //! those installed where it runs ([`lent`]), and a native process can ask for the system's. [`layout`] turns a text node's
-//! [`TextData`](kition_design_doc::TextData) into positioned glyphs, lines and decorations; the renderer
+//! [`TextData`](kition_mockup_doc::TextData) into positioned glyphs, lines and decorations; the renderer
 //! fills [`Glyph::path`]s and the editor uses [`TextLayout::caret`] / [`TextLayout::hit`].
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
@@ -25,11 +25,11 @@ pub use fontdb::{
 pub use layout::{Decoration, Glyph, Line, TextLayout, layout};
 pub use onpath::OnPath;
 
-use kition_design_doc::{Node, NodeKind, TextAlignV, TextAutoResize};
+use kition_mockup_doc::{Node, NodeKind, TextAlignV, TextAutoResize};
 
 /// One cached layout: the exact text and box it was made for.
 struct Cached {
-    text: kition_design_doc::TextData,
+    text: kition_mockup_doc::TextData,
     w: Option<u64>,
     h: Option<u64>,
     layout: std::sync::Arc<TextLayout>,
@@ -68,7 +68,7 @@ pub fn layout_generation() -> u64 {
 }
 
 /// The parts of a text that usually tell texts apart, hashed cheaply (no formatting).
-fn fingerprint(t: &kition_design_doc::TextData, w: Option<u64>, h: Option<u64>) -> u64 {
+fn fingerprint(t: &kition_mockup_doc::TextData, w: Option<u64>, h: Option<u64>) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut hs = std::collections::hash_map::DefaultHasher::new();
     t.characters.hash(&mut hs);
@@ -81,7 +81,7 @@ fn fingerprint(t: &kition_design_doc::TextData, w: Option<u64>, h: Option<u64>) 
 }
 
 /// Layout with a process-wide cache keyed by the text content/style and box size.
-pub fn layout_cached(t: &kition_design_doc::TextData, w: Option<f64>, h: Option<f64>) -> std::sync::Arc<TextLayout> {
+pub fn layout_cached(t: &kition_mockup_doc::TextData, w: Option<f64>, h: Option<f64>) -> std::sync::Arc<TextLayout> {
     let (wb, hb) = (w.map(f64::to_bits), h.map(f64::to_bits));
     let key = fingerprint(t, wb, hb);
     let hit = |c: &Cached| c.w == wb && c.h == hb && c.text == *t;

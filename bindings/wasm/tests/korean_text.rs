@@ -3,21 +3,21 @@
 //! own: fonts are the process's.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_mockup_kit::MockupDocument;
 use serde_json::json;
 
 /// `text` in a new text layer (Inter, which has no Hangul), as an export draws it.
 fn drawn(text: &str) -> Vec<u8> {
-    let mut doc = DesignDocument::create("Korean.kdesign", 400, 300).unwrap();
+    let mut doc = MockupDocument::create("Korean.kmockup", 400, 300).unwrap();
     let id = doc.execute("text.add", json!({ "text": text, "x": 20, "y": 20 })).unwrap()["id"].clone();
     doc.export_node(&id.to_string(), "png", 2.0).unwrap()
 }
 
 #[test]
 fn korean_text_draws_with_the_kits_own_fonts() {
-    kition_design_text::opt_out_of_system_fonts();
-    if !kition_design_text::has_family("NanumGothic") {
+    kition_mockup_text::opt_out_of_system_fonts();
+    if !kition_mockup_text::has_family("NanumGothic") {
         eprintln!("skipped: no kition-resources checkout beside the repository");
         return;
     }

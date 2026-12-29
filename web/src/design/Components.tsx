@@ -5,7 +5,7 @@
  * variant and Description; an instance's swap, actions and property values; a layer inside an
  * instance's overrides; a slot's fill menu; and a layer inside a main component's property binding.
  */
-import { useDesignKit, useInspect, useQuery } from '../kit/hooks'
+import { useMockupKit, useInspect, useQuery } from '../kit/hooks'
 import { ComponentIcon, ComponentSetIcon, DiamondIcon, EllipsisIcon, EyeIcon, MinusIcon, PlusIcon, RotateCcwIcon, SquareDashedPlusIcon, TypeIcon, UnlinkIcon, XIcon, type IconComponent } from '@kition/tessera/icons/react'
 import { Checkbox, IconButton, MenuButton, MenuSelect, TextInput, Textarea } from '@kition/tessera/ui'
 import { DROPDOWN, menuRows, Note, Separator, useDropdownButton, type MenuEntry } from '../ui'
@@ -62,12 +62,12 @@ export function ComponentBlocks() {
 }
 
 function Combine() {
-  const { strings, run } = useDesignKit()
+  const { strings, run } = useMockupKit()
   const { answer, ids } = useDesign()
   if (answer.canCombineVariants !== true) return null
   return (
     <Line>
-      <ActionField label={strings.command('component.combineVariants', 'Combine as variants')} icon={ComponentSetIcon} width={160} onClick={() => void run('component.combineVariants', { ids })} testId="design-design-combine" />
+      <ActionField label={strings.command('component.combineVariants', 'Combine as variants')} icon={ComponentSetIcon} width={160} onClick={() => void run('component.combineVariants', { ids })} testId="mockup-design-combine" />
     </Line>
   )
 }
@@ -75,15 +75,15 @@ function Combine() {
 /** A block's heading row (36 tall): the title and, at the right, its buttons. */
 function Heading({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="design-row design-d-heading" style={{ height: 36 }}>
-      <span className="design-d-heading-title">{title}</span>
-      <span className="design-d-heading-actions">{children}</span>
+    <div className="mockup-row mockup-d-heading" style={{ height: 36 }}>
+      <span className="mockup-d-heading-title">{title}</span>
+      <span className="mockup-d-heading-actions">{children}</span>
     </div>
   )
 }
 
 function PropertiesBlock({ node }: { node: NodeJson }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const answer = useQuery<PropsAnswer>('componentProperties', { id: node.id })
   const { all, swappable } = useLocalComponents()
   const canAddVariant = useDesign().answer.canAddVariant === true
@@ -95,24 +95,24 @@ function PropertiesBlock({ node }: { node: NodeJson }) {
   const fresh = Array.from({ length: names.length + 1 }, (_, k) => `Property ${k + 1}`).find((name) => !names.includes(name)) ?? 'Property'
   const swapDefault = all.find((c) => c.id !== owner && c.id !== answer.component)?.id ?? null
   const create: MenuEntry[] = [
-    { label: t('Variant'), onSelect: () => void run('component.addProperty', { id: owner, name: fresh, kind: 'variant', default: 'Default' }), testId: 'design-design-add-property-variant' },
-    { label: t('Boolean'), onSelect: () => void run('component.addProperty', { id: owner, name: fresh, kind: 'boolean', default: true }), testId: 'design-design-add-property-boolean' },
-    { label: t('Text'), onSelect: () => void run('component.addProperty', { id: owner, name: fresh, kind: 'text', default: 'Text' }), testId: 'design-design-add-property-text' },
+    { label: t('Variant'), onSelect: () => void run('component.addProperty', { id: owner, name: fresh, kind: 'variant', default: 'Default' }), testId: 'mockup-design-add-property-variant' },
+    { label: t('Boolean'), onSelect: () => void run('component.addProperty', { id: owner, name: fresh, kind: 'boolean', default: true }), testId: 'mockup-design-add-property-boolean' },
+    { label: t('Text'), onSelect: () => void run('component.addProperty', { id: owner, name: fresh, kind: 'text', default: 'Text' }), testId: 'mockup-design-add-property-text' },
     swapDefault === null
-      ? { type: 'custom', render: () => <div className="design-d-menu-note design-tertiary">{t('Instance swap (no other component)')}</div> }
+      ? { type: 'custom', render: () => <div className="mockup-d-menu-note mockup-tertiary">{t('Instance swap (no other component)')}</div> }
       : { label: t('Instance swap'), onSelect: () => void run('component.addProperty', { id: owner, name: fresh, kind: 'instanceSwap', default: swapDefault }) },
   ]
   const edit = (name: string, change: Record<string, unknown>) => void run('component.editProperty', { id: owner, name, ...change })
   const variants = props.filter((p) => p.kind === 'variant')
   const shared = props.filter((p) => p.kind !== 'variant')
   return (
-    <div data-testid="design-design-properties">
+    <div data-testid="mockup-design-properties">
       <Separator />
       <Heading title={t('Properties')}>
-        <IconMenu icon={PlusIcon} label={t('Create component property')} items={create} menuWidth={180} testId="design-design-add-property" />
+        <IconMenu icon={PlusIcon} label={t('Create component property')} items={create} menuWidth={180} testId="mockup-design-add-property" />
       </Heading>
-      {!props.length ? <Note>{<span className="design-tertiary">{t('Add properties to make instances configurable')}</span>}</Note> : null}
-      {isSet && answer.conflicts.length ? <div className="design-note design-d-warning">{t('Some variants have the same property values: give each one a unique combination')}</div> : null}
+      {!props.length ? <Note>{<span className="mockup-tertiary">{t('Add properties to make instances configurable')}</span>}</Note> : null}
+      {isSet && answer.conflicts.length ? <div className="mockup-note mockup-d-warning">{t('Some variants have the same property values: give each one a unique combination')}</div> : null}
       {variants.map((p) => {
         const values = p.options ?? []
         const rows = []
@@ -120,15 +120,15 @@ function PropertiesBlock({ node }: { node: NodeJson }) {
         return (
           <div key={p.name}>
             <Line>
-              <ComponentSetIcon size={14} className="design-d-component-icon" />
-              <TextInput size="2xs" value={p.name} width={110} placeholder={t('Name')} onCommit={(newName) => newName && edit(p.name, { newName })} data-testid={`design-design-prop-${p.name}-name`} aria-label={t('Name')} mode="property" onDone={fieldDone} />
+              <ComponentSetIcon size={14} className="mockup-d-component-icon" />
+              <TextInput size="2xs" value={p.name} width={110} placeholder={t('Name')} onCommit={(newName) => newName && edit(p.name, { newName })} data-testid={`mockup-design-prop-${p.name}-name`} aria-label={t('Name')} mode="property" onDone={fieldDone} />
               <MenuSelect {...DROPDOWN} checks={false} value={String(p.default ?? values[0] ?? '')} placeholder={String(p.default ?? values[0] ?? '')} options={values.map((v) => ({ value: v, label: v }))} width={70} label={t('Default value (the top-left variant)')} data={{ tip: t('Default value (the top-left variant)') }} onChange={(v) => edit(p.name, { default: v })} />
-              <IconButton size="2xs" icon={MinusIcon} label={t('Delete property')} data-tip={t('Delete property')} onClick={() => void run('component.deleteProperty', { id: owner, name: p.name })} data-testid={`design-design-prop-${p.name}-delete`} tooltip="none" />
+              <IconButton size="2xs" icon={MinusIcon} label={t('Delete property')} data-tip={t('Delete property')} onClick={() => void run('component.deleteProperty', { id: owner, name: p.name })} data-testid={`mockup-design-prop-${p.name}-delete`} tooltip="none" />
             </Line>
             {rows.map((chunk, r) => (
               <Line key={r} h={30} style={{ paddingLeft: 38 }}>
                 {chunk.map((value) => (
-                  <TextInput size="2xs" key={value} value={value} width={62} onCommit={(newValue) => newValue && newValue !== value && edit(p.name, { value, newValue })} data-testid={`design-design-prop-${p.name}-value-${value}`} mode="property" onDone={fieldDone} />
+                  <TextInput size="2xs" key={value} value={value} width={62} onCommit={(newValue) => newValue && newValue !== value && edit(p.name, { value, newValue })} data-testid={`mockup-design-prop-${p.name}-value-${value}`} mode="property" onDone={fieldDone} />
                 ))}
                 {r === rows.length - 1 ? (
                   <IconButton
@@ -137,7 +137,7 @@ function PropertiesBlock({ node }: { node: NodeJson }) {
                     label={t('Add variant with a new value')}
                     data-tip={t('Add variant with a new value')}
                     onClick={() => void run('component.addVariant', { id: owner, property: p.name, value: Array.from({ length: values.length + 2 }, (_, k) => `Value ${k + values.length + 1}`).find((v) => !values.includes(v)) })}
-                    data-testid={`design-design-prop-${p.name}-add-value`}
+                    data-testid={`mockup-design-prop-${p.name}-add-value`}
                     tooltip="none"
                   />
                 ) : null}
@@ -149,11 +149,11 @@ function PropertiesBlock({ node }: { node: NodeJson }) {
       {shared.map((p) => (
         <div key={p.name}>
           <Line>
-            <PropTypeIcon type={p.kind} size={14} className="design-d-component-icon" />
-            <TextInput size="2xs" value={p.name} width={96} placeholder={t('Name')} onCommit={(newName) => newName && edit(p.name, { newName })} data-testid={`design-design-prop-${p.name}-name`} aria-label={t('Name')} mode="property" onDone={fieldDone} />
-            <span className="design-d-grow">
-              {p.kind === 'boolean' ? <Checkbox size="2xs" checked={p.default === true} label={p.default === true ? t('True') : t('False')} onChange={(on) => edit(p.name, { default: on })} testId={`design-design-prop-${p.name}-default`} /> : null}
-              {p.kind === 'text' ? <TextInput size="2xs" value={String(p.default ?? '')} width="100%" placeholder={t('Default')} onCommit={(v) => edit(p.name, { default: v })} data-testid={`design-design-prop-${p.name}-default`} aria-label={t('Default')} mode="property" onDone={fieldDone} /> : null}
+            <PropTypeIcon type={p.kind} size={14} className="mockup-d-component-icon" />
+            <TextInput size="2xs" value={p.name} width={96} placeholder={t('Name')} onCommit={(newName) => newName && edit(p.name, { newName })} data-testid={`mockup-design-prop-${p.name}-name`} aria-label={t('Name')} mode="property" onDone={fieldDone} />
+            <span className="mockup-d-grow">
+              {p.kind === 'boolean' ? <Checkbox size="2xs" checked={p.default === true} label={p.default === true ? t('True') : t('False')} onChange={(on) => edit(p.name, { default: on })} testId={`mockup-design-prop-${p.name}-default`} /> : null}
+              {p.kind === 'text' ? <TextInput size="2xs" value={String(p.default ?? '')} width="100%" placeholder={t('Default')} onCommit={(v) => edit(p.name, { default: v })} data-testid={`mockup-design-prop-${p.name}-default`} aria-label={t('Default')} mode="property" onDone={fieldDone} /> : null}
               {p.kind === 'instanceSwap' ? (
                 <MenuSelect
                   {...DROPDOWN}
@@ -167,7 +167,7 @@ function PropertiesBlock({ node }: { node: NodeJson }) {
                 />
               ) : null}
             </span>
-            <IconButton size="2xs" icon={MinusIcon} label={t('Delete property')} data-tip={t('Delete property')} onClick={() => void run('component.deleteProperty', { id: owner, name: p.name })} data-testid={`design-design-prop-${p.name}-delete`} tooltip="none" />
+            <IconButton size="2xs" icon={MinusIcon} label={t('Delete property')} data-tip={t('Delete property')} onClick={() => void run('component.deleteProperty', { id: owner, name: p.name })} data-testid={`mockup-design-prop-${p.name}-delete`} tooltip="none" />
           </Line>
           {p.kind === 'instanceSwap' || p.kind === 'slot' ? (
             <Line h={30} style={{ paddingLeft: 38 }}>
@@ -183,7 +183,7 @@ function PropertiesBlock({ node }: { node: NodeJson }) {
       ))}
       {canAddVariant ? (
         <Line>
-          <ActionField label={t('Add variant')} icon={PlusIcon} width={120} onClick={() => void run('component.addVariant', { id: owner })} testId="design-design-add-variant" />
+          <ActionField label={t('Add variant')} icon={PlusIcon} width={120} onClick={() => void run('component.addVariant', { id: owner })} testId="mockup-design-add-variant" />
         </Line>
       ) : null}
     </div>
@@ -192,7 +192,7 @@ function PropertiesBlock({ node }: { node: NodeJson }) {
 
 /** An instance-swap or slot property's preferred components: a check list of several. */
 function PreferredMenu({ prop, slot, components, onChange }: { prop: Prop; slot: boolean; components: Array<{ id: number; name: string }>; onChange: (preferred: number[]) => void }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const preferred = prop.preferred ?? []
   const menu = useDropdownButton({
     label: preferred.length ? t('{n} preferred components', { n: preferred.length }) : t('No preferred components'),
@@ -213,7 +213,7 @@ function PreferredMenu({ prop, slot, components, onChange }: { prop: Prop; slot:
 
 /** A layer field's component property: bind one, create one, detach, make or remove a slot. */
 function BindMenu({ label, items, testId }: { label: string; items: MenuEntry[]; testId: string }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const menu = useDropdownButton({ label, width: 120, tip: t('Apply a component property'), testId })
   return (
     <MenuButton {...menu.props} minWidth={180}>
@@ -223,18 +223,18 @@ function BindMenu({ label, items, testId }: { label: string; items: MenuEntry[];
 }
 
 function Description({ node }: { node: NodeJson }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   return (
-    <div data-testid="design-design-description">
+    <div data-testid="mockup-design-description">
       <Separator />
-      <div className="design-sublabels">
+      <div className="mockup-sublabels">
         <span>{t('Description')}</span>
       </div>
-      <div className="design-d-description">
+      <div className="mockup-d-description">
         <Textarea
           key={`${node.id}:${node.description ?? ''}`}
           size="2xs"
-          className="design-text design-d-textarea"
+          className="mockup-text mockup-d-textarea"
           rows={3}
           defaultValue={node.description ?? ''}
           placeholder={t('Describe how and when to use this component')}
@@ -244,7 +244,7 @@ function Description({ node }: { node: NodeJson }) {
             const next = event.currentTarget.value.slice(0, 10000)
             if (next !== (node.description ?? '')) void run('node.set', { id: node.id, props: { description: next } })
           }}
-          data-testid="design-design-description-field"
+          data-testid="mockup-design-description-field"
         />
       </div>
       <Space />
@@ -256,7 +256,7 @@ function Description({ node }: { node: NodeJson }) {
 function IconMenu({ icon, label, items, menuWidth, testId }: { icon: IconComponent; label: string; items: MenuEntry[]; menuWidth?: number; testId?: string }) {
   const menu = useMenu()
   return (
-    <span ref={menu.ref} className="design-d-anchor">
+    <span ref={menu.ref} className="mockup-d-anchor">
       <IconButton size="2xs" icon={icon} label={label} data-tip={label} onClick={menu.toggle} data-testid={testId} tooltip="none" />
       {menu.show(items, menuWidth, testId ? `${testId}-menu` : undefined)}
     </span>
@@ -264,7 +264,7 @@ function IconMenu({ icon, label, items, menuWidth, testId }: { icon: IconCompone
 }
 
 function InstanceBlock({ node, nested }: { node: NodeJson; nested: boolean }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const inspect = useInspect()
   const tipFor = useShortcutTip()
   const answer = useQuery<PropsAnswer>('componentProperties', { id: node.id })
@@ -279,7 +279,7 @@ function InstanceBlock({ node, nested }: { node: NodeJson; nested: boolean }) {
   // The components by page (a heading over each page's), the one the instance is of checked.
   const isCurrent = (c: { id: number }) => c.id === setId || c.id === main
   const currentSwap = swappable.find(isCurrent)
-  const swapOptions = swappable.map((c) => ({ value: String(c.id), label: c.name, buttonLabel: name, group: pageName(c.page), checked: isCurrent(c), testId: `design-design-swap-${c.name}` }))
+  const swapOptions = swappable.map((c) => ({ value: String(c.id), label: c.name, buttonLabel: name, group: pageName(c.page), checked: isCurrent(c), testId: `mockup-design-swap-${c.name}` }))
   const more: MenuEntry[] = [
     ...(!missing ? [{ label: t('Go to main component'), onSelect: () => void run('component.goToMain', { id }) }, { label: t('Push changes to main component'), onSelect: () => void run('component.pushChanges', { id }) }] : []),
     ...(missing && !nested ? [{ label: t('Restore main component'), onSelect: () => void run('component.restoreMain', { id }) }] : []),
@@ -288,15 +288,15 @@ function InstanceBlock({ node, nested }: { node: NodeJson; nested: boolean }) {
   ]
   const set = (properties: Record<string, unknown>) => void run('instance.setProperties', { ids: [id], properties })
   return (
-    <div data-testid="design-design-instance">
+    <div data-testid="mockup-design-instance">
       <Separator />
       <Heading title={nested ? t('Nested instance') : t('Instance')}>
-        <IconButton size="2xs" icon={RotateCcwIcon} label={t('Reset all changes')} data-tip={t('Reset all changes')} onClick={() => void run('component.resetInstance', { ids: [id] })} data-testid="design-design-instance-reset" tooltip="none" />
-        {!nested ? <IconButton size="2xs" icon={UnlinkIcon} label={t('Detach instance')} data-tip={tipFor(t('Detach instance'), 'component.detach')} onClick={() => void run('component.detach', { ids: [id] })} data-testid="design-design-instance-detach" tooltip="none" /> : null}
-        <IconMenu icon={EllipsisIcon} label={t('More instance actions')} items={more} menuWidth={220} testId="design-design-instance-more" />
+        <IconButton size="2xs" icon={RotateCcwIcon} label={t('Reset all changes')} data-tip={t('Reset all changes')} onClick={() => void run('component.resetInstance', { ids: [id] })} data-testid="mockup-design-instance-reset" tooltip="none" />
+        {!nested ? <IconButton size="2xs" icon={UnlinkIcon} label={t('Detach instance')} data-tip={tipFor(t('Detach instance'), 'component.detach')} onClick={() => void run('component.detach', { ids: [id] })} data-testid="mockup-design-instance-detach" tooltip="none" /> : null}
+        <IconMenu icon={EllipsisIcon} label={t('More instance actions')} items={more} menuWidth={220} testId="mockup-design-instance-more" />
       </Heading>
       <Line>
-        <span className="design-d-grow">
+        <span className="mockup-d-grow">
           <MenuSelect
             {...DROPDOWN}
             value={currentSwap ? String(currentSwap.id) : null}
@@ -311,25 +311,25 @@ function InstanceBlock({ node, nested }: { node: NodeJson; nested: boolean }) {
             onChange={(component) => {
               if (!swappable.some((c) => String(c.id) === component && isCurrent(c))) void run('instance.swap', { ids: [id], component: Number(component) })
             }}
-            testId="design-design-instance-swap"
+            testId="mockup-design-instance-swap"
           />
         </span>
         {missing ? (
           <IconButton size="2xs" icon={ComponentIcon} label={t('Restore main component')} data-tip={t('Restore main component')} onClick={() => void run('component.restoreMain', { id })} tooltip="none" />
         ) : (
-          <IconButton size="2xs" icon={ComponentIcon} label={t('Go to main component')} data-tip={t('Go to main component')} onClick={() => void run('component.goToMain', { id })} data-testid="design-design-go-to-main" tooltip="none" />
+          <IconButton size="2xs" icon={ComponentIcon} label={t('Go to main component')} data-tip={t('Go to main component')} onClick={() => void run('component.goToMain', { id })} data-testid="mockup-design-go-to-main" tooltip="none" />
         )}
       </Line>
       {(answer?.properties ?? []).map((p) => (
         <Line key={p.name}>
-          <span className="design-d-prop-label" data-tip={p.name}>
+          <span className="mockup-d-prop-label" data-tip={p.name}>
             <PropTypeIcon type={p.kind} size={12} />
             <span>{p.name}</span>
           </span>
-          <span className="design-d-grow">
-            {p.kind === 'variant' ? <MenuSelect {...DROPDOWN} checks={false} value={String(p.value ?? p.default ?? '')} placeholder={String(p.value ?? p.default ?? '')} options={(p.options ?? []).map((v) => ({ value: v, label: v }))} width="100%" label={p.name} onChange={(v) => set({ [p.name]: v })} testId={`design-design-instance-${p.name}`} /> : null}
-            {p.kind === 'boolean' ? <Checkbox size="2xs" checked={(p.value ?? p.default) === true} aria-label={p.name} onChange={(on) => set({ [p.name]: on })} testId={`design-design-instance-${p.name}`} /> : null}
-            {p.kind === 'text' ? <TextInput size="2xs" value={String(p.value ?? p.default ?? '')} width="100%" onCommit={(v) => set({ [p.name]: v })} data-testid={`design-design-instance-${p.name}`} mode="property" onDone={fieldDone} /> : null}
+          <span className="mockup-d-grow">
+            {p.kind === 'variant' ? <MenuSelect {...DROPDOWN} checks={false} value={String(p.value ?? p.default ?? '')} placeholder={String(p.value ?? p.default ?? '')} options={(p.options ?? []).map((v) => ({ value: v, label: v }))} width="100%" label={p.name} onChange={(v) => set({ [p.name]: v })} testId={`mockup-design-instance-${p.name}`} /> : null}
+            {p.kind === 'boolean' ? <Checkbox size="2xs" checked={(p.value ?? p.default) === true} aria-label={p.name} onChange={(on) => set({ [p.name]: on })} testId={`mockup-design-instance-${p.name}`} /> : null}
+            {p.kind === 'text' ? <TextInput size="2xs" value={String(p.value ?? p.default ?? '')} width="100%" onCommit={(v) => set({ [p.name]: v })} data-testid={`mockup-design-instance-${p.name}`} mode="property" onDone={fieldDone} /> : null}
             {p.kind === 'instanceSwap' ? (
               <MenuSelect
                 {...DROPDOWN}
@@ -355,20 +355,20 @@ function InstanceBlock({ node, nested }: { node: NodeJson; nested: boolean }) {
 }
 
 function SlotBlock({ node }: { node: NodeJson }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const { all } = useLocalComponents()
   const label = (node.childCount ?? 0) === 0 ? t('Empty') : t('Default content')
   const slotMenu = useDropdownButton({ label, icon: SquareDashedPlusIcon, width: '100%', tip: t('Add content to this slot') })
   return (
-    <div data-testid="design-design-slot">
+    <div data-testid="mockup-design-slot">
       <Separator />
       <Heading title={t('Slot')} />
       <Line>
-        <span className="design-d-prop-label">
+        <span className="mockup-d-prop-label">
           <SquareDashedPlusIcon size={12} />
           <span>{node.slot}</span>
         </span>
-        <span className="design-d-grow">
+        <span className="mockup-d-grow">
           <MenuButton {...slotMenu.props} minWidth={200}>
             {menuRows([menuHeading(t('All components')), ...all.map((c) => ({ label: c.name, onSelect: () => void run('instance.slotInsert', { id: node.id, component: c.id }) })), { label: t('Select slot'), onSelect: () => void run('select.set', { ids: [node.id] }) }, { label: t('Reset slot'), onSelect: () => void run('instance.resetSlot', { id: node.id }) }])}
           </MenuButton>
@@ -404,19 +404,19 @@ const OVERRIDE_LABELS: Record<string, string> = {
 }
 
 function Overrides({ node }: { node: NodeJson }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const groups = (node.overrides ?? []).filter((g) => g in OVERRIDE_LABELS)
   if (!groups.length) return null
   return (
-    <div data-testid="design-design-overrides">
+    <div data-testid="mockup-design-overrides">
       <Separator />
       <Heading title={t('Overrides')}>
-        <IconButton size="2xs" icon={RotateCcwIcon} label={t('Reset all overrides on this layer')} data-tip={t('Reset all overrides on this layer')} onClick={() => void run('component.resetOverride', { id: node.id })} data-testid="design-design-overrides-reset" tooltip="none" />
+        <IconButton size="2xs" icon={RotateCcwIcon} label={t('Reset all overrides on this layer')} data-tip={t('Reset all overrides on this layer')} onClick={() => void run('component.resetOverride', { id: node.id })} data-testid="mockup-design-overrides-reset" tooltip="none" />
       </Heading>
       {groups.map((g) => (
         <Line key={g} h={26}>
-          <span className="design-d-grow design-secondary">{t(OVERRIDE_LABELS[g])}</span>
-          <IconButton size="3xs" icon={XIcon} label={t('Reset this override')} data-tip={t('Reset this override')} onClick={() => void run('component.resetOverride', { id: node.id, group: g })} data-testid={`design-design-override-${g}`} tooltip="none" />
+          <span className="mockup-d-grow mockup-secondary">{t(OVERRIDE_LABELS[g])}</span>
+          <IconButton size="3xs" icon={XIcon} label={t('Reset this override')} data-tip={t('Reset this override')} onClick={() => void run('component.resetOverride', { id: node.id, group: g })} data-testid={`mockup-design-override-${g}`} tooltip="none" />
         </Line>
       ))}
     </div>
@@ -425,7 +425,7 @@ function Overrides({ node }: { node: NodeJson }) {
 
 /** Binding a layer inside main component `owner` to one of its properties (`propRefs` says which one controls each field). */
 function BindBlock({ node: n, owner }: { node: NodeJson; owner: number }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const answer = useQuery<PropsAnswer>('componentProperties', { id: owner })
   const fields: Array<[string, string, string, IconComponent]> = [['visible', 'Visibility', 'boolean', EyeIcon]]
   if (n.kind === 'text') fields.push(['characters', 'Text', 'text', TypeIcon])
@@ -433,7 +433,7 @@ function BindBlock({ node: n, owner }: { node: NodeJson; owner: number }) {
   if (n.kind === 'frame') fields.push(['slot', 'Slot', 'slot', SquareDashedPlusIcon])
   const defs = answer?.properties ?? []
   return (
-    <div data-testid="design-design-bind">
+    <div data-testid="mockup-design-bind">
       <Separator />
       <Heading title={t('Component property')} />
       {fields.map(([field, label, type, Glyph]) => {
@@ -450,10 +450,10 @@ function BindBlock({ node: n, owner }: { node: NodeJson; owner: number }) {
         ]
         return (
           <Line key={field}>
-            <Glyph size={14} className={bound ? 'design-d-component-icon' : 'design-d-icon-secondary'} />
+            <Glyph size={14} className={bound ? 'mockup-d-component-icon' : 'mockup-d-icon-secondary'} />
             {/* The label and the dropdown sit left to right, 8 apart. */}
-            <span className="design-secondary">{t(label)}</span>
-            <BindMenu label={bound ?? t('Not bound')} items={items} testId={`design-design-bind-${field}`} />
+            <span className="mockup-secondary">{t(label)}</span>
+            <BindMenu label={bound ?? t('Not bound')} items={items} testId={`mockup-design-bind-${field}`} />
           </Line>
         )
       })}

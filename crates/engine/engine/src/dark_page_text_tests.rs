@@ -2,8 +2,8 @@
 //! drawn, like text drawn with the Text tool: white on a dark page or a dark frame unless a fill is
 //! named. A session without an interface (CLI, MCP, exports) keeps the model's black everywhere.
 
-use kition_design_color::{Color, Paint};
-use kition_design_doc::NodeId;
+use kition_mockup_color::{Color, Paint};
+use kition_mockup_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;

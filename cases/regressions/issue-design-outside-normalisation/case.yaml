@@ -1,13 +1,13 @@
 format: 1
 id: regressions/issue-design-outside-normalisation
-feature: design.agent.ids
+feature: mockup.agent.ids
 intent: A fixed 300-cell matrix exercises every horizontal/vertical constraint pair with related and unrelated parent resizing or auto-layout changes in three write forms; three pinned-SDK false refusals remain explicit.
 layer: gate
 dimension: collab
-source: { kind: synthetic, from: Kition Design code review, license: Apache-2.0 }
+source: { kind: synthetic, from: Kition Mockup code review, license: Apache-2.0 }
 input: []
 steps:
-  - cargo-test: { package: kition-design, test: outside, filter: "declared_writes::normalisation" }
+  - cargo-test: { package: kition-mockup, test: outside, filter: "declared_writes::normalisation" }
 expected:
   - { actual: exit, compare: exit, value: 0 }
 since: "2026-11-17"

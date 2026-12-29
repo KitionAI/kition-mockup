@@ -1,13 +1,13 @@
 //! Session data read by a call is declared and restored with its call context.
 #![allow(clippy::unwrap_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::{EditorState, KitDocument};
+use kition_mockup_kit::MockupDocument;
 use serde_json::json;
 
 #[test]
 fn restoring_the_editor_state_restores_the_clipboard() {
-    let mut doc = DesignDocument::create("Context.kdesign", 320, 240).unwrap();
+    let mut doc = MockupDocument::create("Context.kmockup", 320, 240).unwrap();
     let frame = doc.inspect().unwrap()["tree"][0]["id"].clone();
     doc.execute("select.set", json!({"ids":[frame]})).unwrap();
     doc.execute("edit.copy", json!({})).unwrap();
@@ -22,7 +22,7 @@ fn restoring_the_editor_state_restores_the_clipboard() {
 
 #[test]
 fn rotation_origin_and_clipboard_readers_declare_mode() {
-    let doc = DesignDocument::create("Context.kdesign", 320, 240).unwrap();
+    let doc = MockupDocument::create("Context.kmockup", 320, 240).unwrap();
     let commands = doc.commands();
     for id in ["node.set", "transform.rotate", "edit.paste", "fill.paste", "effect.paste"] {
         let command = commands.iter().find(|command| command.id == id).unwrap();

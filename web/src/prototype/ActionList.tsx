@@ -7,7 +7,7 @@
  * `proto.conditional.*` command.
  */
 import { useRef, useState, type ReactNode } from 'react'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { ChevronDownIcon, ChevronRightIcon, CodeXmlIcon, EllipsisIcon, FrameIcon, MinusIcon, PlusIcon, VariableIcon, type IconComponent } from '@kition/tessera/icons/react'
 import { Button, Checkbox, IconButton, NumberField, Segmented, TextInput, toast, ContextMenu, MenuSelect, type MenuSelectOption } from '@kition/tessera/ui'
 import { committed, fieldProps, menuRows, Row, SubLabels, type MenuEntry, DROPDOWN, dropdownTip } from '../ui'
@@ -23,7 +23,7 @@ type Cx = { node: number; index: number; ids: number[]; proto: ProtoAnswer | nul
 
 /** Runs `command` on the action at `path` (for every layer edited together). */
 function useRunAt(cx: Cx) {
-  const { run } = useDesignKit()
+  const { run } = useMockupKit()
   return <R,>(path: number[], command: string, extra: Record<string, unknown> = {}) => run<R>(command, { ids: cx.ids, index: cx.index, path, ...extra })
 }
 
@@ -33,7 +33,7 @@ type DestAnswer = { kind: string; destinations: Array<{ id: number; name: string
 
 /** The destinations a default action of kind `label` needs, from `proto.destinations`. */
 function useDests(cx: Cx) {
-  const { query } = useDesignKit()
+  const { query } = useMockupKit()
   return async (label: ActionLabel): Promise<Dests> => {
     const kind = label === 'Change to' ? 'changeTo' : label === 'Scroll to' ? 'scrollTo' : null
     if (!kind) return {}
@@ -51,7 +51,7 @@ export function ActionList(props: { node: number; index: number; ids: number[]; 
   const open = useProtoState((s) => s.openPaths[openPathKey(target)]) ?? DEFAULT_OPEN
   const single = prefix.length === 0 && actions.length === 1
   return (
-    <div className="design-proto-actions" data-testid={prefix.length ? undefined : 'design-proto-actions'}>
+    <div className="mockup-proto-actions" data-testid={prefix.length ? undefined : 'mockup-proto-actions'}>
       {actions.map((action, i) => {
         const path = [...prefix, i]
         const isOpen = single || (open.length >= path.length && path.every((p, j) => open[j] === p))
@@ -64,11 +64,11 @@ export function ActionList(props: { node: number; index: number; ids: number[]; 
 
 /** The action kinds as menu entries (a separator before each group). */
 function kindEntries(t: (key: string) => string, pick: (label: ActionLabel) => void): MenuEntry[] {
-  return ACTIONS.flatMap((label, i) => [...(ACTION_GROUPS.includes(i) ? [{ type: 'separator' as const }] : []), { label: t(label), onSelect: () => pick(label), testId: `design-proto-action-kind-${label.replace(/\W+/g, '-').toLowerCase()}` }])
+  return ACTIONS.flatMap((label, i) => [...(ACTION_GROUPS.includes(i) ? [{ type: 'separator' as const }] : []), { label: t(label), onSelect: () => pick(label), testId: `mockup-proto-action-kind-${label.replace(/\W+/g, '-').toLowerCase()}` }])
 }
 
 function AddAction({ cx, path }: { cx: Cx; path: number[] }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const runAt = useRunAt(cx)
   const button = useRef<HTMLButtonElement>(null)
   const [menu, setMenu] = useState(false)
@@ -81,17 +81,17 @@ function AddAction({ cx, path }: { cx: Cx; path: number[] }) {
   }
   return (
     <Row height={28}>
-      <Button ref={button} variant="ghost" size="2xs" onClick={() => setMenu(true)} data-testid={path.length === 1 ? 'design-proto-add-action' : undefined}>
+      <Button ref={button} variant="ghost" size="2xs" onClick={() => setMenu(true)} data-testid={path.length === 1 ? 'mockup-proto-add-action' : undefined}>
         <PlusIcon />
         {t('Add action')}
       </Button>
-      {menu ? <ContextMenu anchor={button.current} minWidth={200} portal returnFocus={menuReturn} onClose={() => setMenu(false)} testId="design-proto-add-action-menu">{menuRows(kindEntries(t, (label) => void pick(label)))}</ContextMenu> : null}
+      {menu ? <ContextMenu anchor={button.current} minWidth={200} portal returnFocus={menuReturn} onClose={() => setMenu(false)} testId="mockup-proto-add-action-menu">{menuRows(kindEntries(t, (label) => void pick(label)))}</ContextMenu> : null}
     </Row>
   )
 }
 
 function ActionItem({ cx, action, path, count, open, single }: { cx: Cx; action: Action; path: number[]; count: number; open: boolean; single: boolean }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const runAt = useRunAt(cx)
   const target = { node: cx.node, index: cx.index }
   const i = path[path.length - 1] ?? 0
@@ -111,7 +111,7 @@ function ActionItem({ cx, action, path, count, open, single }: { cx: Cx; action:
   const moreItems: MenuEntry[] = [
     ...(i > 0 ? [{ label: t('Move up'), onSelect: () => void move(i - 1) }] : []),
     ...(i + 1 < count ? [{ label: t('Move down'), onSelect: () => void move(i + 1) }] : []),
-    ...(removable ? [...(count > 1 ? [{ type: 'separator' as const }] : []), { label: t('Remove'), onSelect: () => void remove(), testId: 'design-proto-action-remove' }] : []),
+    ...(removable ? [...(count > 1 ? [{ type: 'separator' as const }] : []), { label: t('Remove'), onSelect: () => void remove(), testId: 'mockup-proto-action-remove' }] : []),
   ]
   async function move(to: number) {
     const answer = await runAt<{ path?: number[] }>(path, 'proto.action.move', { to })
@@ -124,23 +124,23 @@ function ActionItem({ cx, action, path, count, open, single }: { cx: Cx; action:
     <KindDropdown current={actionLabel(action)} onPick={(label) => void replaceWith(label)} />
   )
   return (
-    <div className="design-proto-action" data-testid={`design-proto-action-${path.join('-')}`}>
+    <div className="mockup-proto-action" data-testid={`mockup-proto-action-${path.join('-')}`}>
       <Row>
         {single ? null : (
-          <IconButton icon={open ? ChevronDownIcon : ChevronRightIcon} iconSize={12} label={open ? t('Close') : t('Open')} tooltip="none" className="design-proto-chevron" aria-expanded={open} data-tip={open ? t('Close') : t('Open')} onClick={() => setOpenPath(target, open ? parentPath : path)} data-testid={`design-proto-action-toggle-${path.join('-')}`} />
+          <IconButton icon={open ? ChevronDownIcon : ChevronRightIcon} iconSize={12} label={open ? t('Close') : t('Open')} tooltip="none" className="mockup-proto-chevron" aria-expanded={open} data-tip={open ? t('Close') : t('Open')} onClick={() => setOpenPath(target, open ? parentPath : path)} data-testid={`mockup-proto-action-toggle-${path.join('-')}`} />
         )}
-        <div className="design-proto-action-main">
+        <div className="mockup-proto-action-main">
           {open ? (
             kindDropdown
           ) : (
-            <Button size="2xs" variant="ghost" className="design-proto-action-summary" data-tip={summary.length > 30 ? summary : undefined} onClick={() => setOpenPath(target, path)} data-testid={`design-proto-action-summary-${path.join('-')}`}>
+            <Button size="2xs" variant="ghost" className="mockup-proto-action-summary" data-tip={summary.length > 30 ? summary : undefined} onClick={() => setOpenPath(target, path)} data-testid={`mockup-proto-action-summary-${path.join('-')}`}>
               {summary}
             </Button>
           )}
         </div>
         {single ? null : (
           <>
-            <IconButton size="2xs" icon={EllipsisIcon} label={t('More')} ref={more} data-tip={t('More')} onClick={() => setMenu(true)} disabled={!moreItems.length} data-testid={`design-proto-action-more-${path.join('-')}`} tooltip="none" />
+            <IconButton size="2xs" icon={EllipsisIcon} label={t('More')} ref={more} data-tip={t('More')} onClick={() => setMenu(true)} disabled={!moreItems.length} data-testid={`mockup-proto-action-more-${path.join('-')}`} tooltip="none" />
             {menu ? <ContextMenu anchor={more.current} align="end" minWidth={180} portal returnFocus={menuReturn} onClose={() => setMenu(false)}>{menuRows(moreItems)}</ContextMenu> : null}
           </>
         )}
@@ -162,9 +162,9 @@ function ActionItem({ cx, action, path, count, open, single }: { cx: Cx; action:
 
 /** The action's kind (`action_kind`): the actions in their groups, the current one checked. */
 function KindDropdown({ current, onPick }: { current: ActionLabel; onPick: (label: ActionLabel) => void }) {
-  const { t } = useDesignKit()
-  const options: MenuSelectOption<ActionLabel>[] = ACTIONS.flatMap((label, i): MenuSelectOption<ActionLabel>[] => [...(ACTION_GROUPS.includes(i) ? [{ separator: true as const }] : []), { value: label, label: t(label), testId: `design-proto-action-kind-${label.replace(/\W+/g, '-').toLowerCase()}` }])
-  return <MenuSelect<ActionLabel> {...DROPDOWN} offset={4} value={current} options={options} width="100%" label={t('Action')} onChange={onPick} testId="design-proto-action-kind" />
+  const { t } = useMockupKit()
+  const options: MenuSelectOption<ActionLabel>[] = ACTIONS.flatMap((label, i): MenuSelectOption<ActionLabel>[] => [...(ACTION_GROUPS.includes(i) ? [{ separator: true as const }] : []), { value: label, label: t(label), testId: `mockup-proto-action-kind-${label.replace(/\W+/g, '-').toLowerCase()}` }])
+  return <MenuSelect<ActionLabel> {...DROPDOWN} offset={4} value={current} options={options} width="100%" label={t('Action')} onChange={onPick} testId="mockup-proto-action-kind" />
 }
 
 /**
@@ -172,7 +172,7 @@ function KindDropdown({ current, onPick }: { current: ActionLabel; onPick: (labe
  * answers for `kind` on the layer, the current one checked.
  */
 function DestDropdown({ cx, label, kind, current, onPick, testId }: { cx: Cx; label: string; kind: DestKind; current: number | null; onPick: (id: number) => void; testId?: string }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const answer = useQuery<DestAnswer>('proto.destinations', { id: cx.node, kind })
   const options = answer?.destinations ?? []
   const nameOf = nameIn(cx.tree, cx.proto?.frames)
@@ -186,12 +186,12 @@ function DestDropdown({ cx, label, kind, current, onPick, testId }: { cx: Cx; la
           offset={4}
           value={current == null ? null : String(current)}
           placeholder={text}
-          options={options.map((d) => ({ value: String(d.id), label: d.name, testId: `design-proto-destination-${d.id}` }))}
+          options={options.map((d) => ({ value: String(d.id), label: d.name, testId: `mockup-proto-destination-${d.id}` }))}
           icon={FrameIcon}
           width="100%"
           maxHeight={320}
           label={label}
-          testId={testId ?? 'design-proto-destination'}
+          testId={testId ?? 'mockup-proto-destination'}
           data={{ tip: text.length > 26 ? text : undefined }}
           onChange={(id) => onPick(Number(id))}
         />
@@ -202,14 +202,14 @@ function DestDropdown({ cx, label, kind, current, onPick, testId }: { cx: Cx; la
 
 /** The settings of an action (`action_fields`). */
 function ActionFields({ cx, action, setAction }: { cx: Cx; action: Action; setAction: (a: Action) => void }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   switch (action.kind) {
     case 'navigate':
       return (
         <>
           <DestDropdown cx={cx} label={t('Destination')} kind="navigate" current={action.dest} onPick={(dest) => setAction({ ...action, dest })} />
           <Row height={28}>
-            <Checkbox size="2xs" checked={action.preserveScroll === true} label={t('Preserve scroll position')} onChange={(on) => setAction({ ...action, preserveScroll: on })} testId="design-proto-preserve-scroll" />
+            <Checkbox size="2xs" checked={action.preserveScroll === true} label={t('Preserve scroll position')} onChange={(on) => setAction({ ...action, preserveScroll: on })} testId="mockup-proto-preserve-scroll" />
           </Row>
         </>
       )
@@ -225,9 +225,9 @@ function ActionFields({ cx, action, setAction }: { cx: Cx; action: Action; setAc
           <DestDropdown cx={cx} label={t('Scroll to layer')} kind="scrollTo" current={action.dest} onPick={(dest) => setAction({ ...action, dest })} />
           <SubLabels labels={[t('Offset')]} />
           <Row>
-            <div className="design-proto-pair">
-              <NumberField {...fieldProps(offset.x, { precision: 0 })} label="X" leadScrub={false} width="100%" onChange={committed((v) => write('x', v))} testId="design-proto-scroll-x" />
-              <NumberField {...fieldProps(offset.y, { precision: 0 })} label="Y" leadScrub={false} width="100%" onChange={committed((v) => write('y', v))} testId="design-proto-scroll-y" />
+            <div className="mockup-proto-pair">
+              <NumberField {...fieldProps(offset.x, { precision: 0 })} label="X" leadScrub={false} width="100%" onChange={committed((v) => write('x', v))} testId="mockup-proto-scroll-x" />
+              <NumberField {...fieldProps(offset.y, { precision: 0 })} label="Y" leadScrub={false} width="100%" onChange={committed((v) => write('y', v))} testId="mockup-proto-scroll-y" />
             </div>
           </Row>
         </>
@@ -238,7 +238,7 @@ function ActionFields({ cx, action, setAction }: { cx: Cx; action: Action; setAc
         <>
           <SubLabels labels={[t('Link')]} />
           <Row>
-            <TextInput size="2xs" value={action.url} placeholder="https://" width="100%" aria-label={t('Link')} onCommit={(url) => setAction({ kind: 'openUrl', url: url.trim() })} data-testid="design-proto-url" mode="property" onDone={fieldDone} />
+            <TextInput size="2xs" value={action.url} placeholder="https://" width="100%" aria-label={t('Link')} onCommit={(url) => setAction({ kind: 'openUrl', url: url.trim() })} data-testid="mockup-proto-url" mode="property" onDone={fieldDone} />
           </Row>
         </>
       )
@@ -252,7 +252,7 @@ function ActionFields({ cx, action, setAction }: { cx: Cx; action: Action; setAc
 }
 
 function OverlayFields({ cx, action, setAction }: { cx: Cx; action: Extract<Action, { kind: 'openOverlay' }>; setAction: (a: Action) => void }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const position = action.position ?? 'center'
   const anchor = action.anchor ?? 'screen'
   const closeOnOutside = action.closeOnOutside !== false
@@ -265,37 +265,37 @@ function OverlayFields({ cx, action, setAction }: { cx: Cx; action: Extract<Acti
       <DestDropdown cx={cx} label={t('Overlay')} kind="overlay" current={action.dest} onPick={(dest) => setAction({ ...action, dest })} />
       <SubLabels labels={[t('Overlay position')]} />
       <Row>
-        <MenuSelect {...DROPDOWN} value={position} width="100%" label={t('Overlay position')} testId="design-proto-overlay-position" options={OVERLAY_POSITIONS.map(([value, label]) => ({ value, label: t(label) }))} onChange={(next) => setAction({ ...action, position: next })} data={dropdownTip(OVERLAY_POSITIONS.map(([value, label]) => ({ value, label: t(label) })), position)} />
+        <MenuSelect {...DROPDOWN} value={position} width="100%" label={t('Overlay position')} testId="mockup-proto-overlay-position" options={OVERLAY_POSITIONS.map(([value, label]) => ({ value, label: t(label) }))} onChange={(next) => setAction({ ...action, position: next })} data={dropdownTip(OVERLAY_POSITIONS.map(([value, label]) => ({ value, label: t(label) })), position)} />
       </Row>
       {position !== 'manual' ? (
         <>
           <SubLabels labels={[t('Relative to')]} />
           <Row>
-            <Segmented size="2xs" tooltip="none" className="design-segmented" label={t('Relative to')} fill value={anchor === 'screen' ? 'screen' : 'trigger'} testId="design-proto-overlay-relative" groupTestId="design-proto-overlay-relative" segments={[{ value: 'screen', label: t('Whole screen') }, { value: 'trigger', label: t('Trigger layer') }]} onChange={(v) => setAction({ ...action, anchor: v === 'screen' ? 'screen' : 'triggerOutside' })} />
+            <Segmented size="2xs" tooltip="none" className="mockup-segmented" label={t('Relative to')} fill value={anchor === 'screen' ? 'screen' : 'trigger'} testId="mockup-proto-overlay-relative" groupTestId="mockup-proto-overlay-relative" segments={[{ value: 'screen', label: t('Whole screen') }, { value: 'trigger', label: t('Trigger layer') }]} onChange={(v) => setAction({ ...action, anchor: v === 'screen' ? 'screen' : 'triggerOutside' })} />
           </Row>
           {anchor !== 'screen' ? (
             <Row>
-              <Segmented size="2xs" tooltip="none" className="design-segmented" label={t('Position')} fill value={anchor} testId="design-proto-overlay-inside" groupTestId="design-proto-overlay-inside" segments={[{ value: 'triggerInside', label: t('Inside') }, { value: 'triggerOutside', label: t('Outside') }]} onChange={(v) => setAction({ ...action, anchor: v })} />
+              <Segmented size="2xs" tooltip="none" className="mockup-segmented" label={t('Position')} fill value={anchor} testId="mockup-proto-overlay-inside" groupTestId="mockup-proto-overlay-inside" segments={[{ value: 'triggerInside', label: t('Inside') }, { value: 'triggerOutside', label: t('Outside') }]} onChange={(v) => setAction({ ...action, anchor: v })} />
             </Row>
           ) : null}
         </>
       ) : (
         <Row>
-          <div className="design-proto-pair">
-            <NumberField {...fieldProps(offset ? offset.x : null, { precision: 0 })} label="X" leadScrub={false} placeholder={t('Auto')} width="100%" onChange={committed((v) => write('x', v))} testId="design-proto-overlay-x" />
-            <NumberField {...fieldProps(offset ? offset.y : null, { precision: 0 })} label="Y" leadScrub={false} placeholder={t('Auto')} width="100%" onChange={committed((v) => write('y', v))} testId="design-proto-overlay-y" />
+          <div className="mockup-proto-pair">
+            <NumberField {...fieldProps(offset ? offset.x : null, { precision: 0 })} label="X" leadScrub={false} placeholder={t('Auto')} width="100%" onChange={committed((v) => write('x', v))} testId="mockup-proto-overlay-x" />
+            <NumberField {...fieldProps(offset ? offset.y : null, { precision: 0 })} label="Y" leadScrub={false} placeholder={t('Auto')} width="100%" onChange={committed((v) => write('y', v))} testId="mockup-proto-overlay-y" />
           </div>
         </Row>
       )}
       <Row height={28}>
-        <Checkbox size="2xs" checked={closeOnOutside} label={t('Close when clicking outside')} onChange={(on) => setAction({ ...action, closeOnOutside: on })} testId="design-proto-overlay-close-outside" />
+        <Checkbox size="2xs" checked={closeOnOutside} label={t('Close when clicking outside')} onChange={(on) => setAction({ ...action, closeOnOutside: on })} testId="mockup-proto-overlay-close-outside" />
       </Row>
       <Row height={28}>
-        <Checkbox size="2xs" checked={background != null} label={t('Add background behind overlay')} onChange={(on) => setAction({ ...action, background: on ? { rgb: '#000000', alpha: 0.25 } : null })} testId="design-proto-overlay-background" />
+        <Checkbox size="2xs" checked={background != null} label={t('Add background behind overlay')} onChange={(on) => setAction({ ...action, background: on ? { rgb: '#000000', alpha: 0.25 } : null })} testId="mockup-proto-overlay-background" />
       </Row>
       {background ? (
         <Row>
-          <span className="design-proto-swatch" style={{ background: colorCss(background) }} />
+          <span className="mockup-proto-swatch" style={{ background: colorCss(background) }} />
           <TextInput
             size="2xs"
             value={colorHex(background)}
@@ -306,11 +306,11 @@ function OverlayFields({ cx, action, setAction }: { cx: Cx; action: Extract<Acti
               const alpha = colorAlpha(background)
               setAction({ ...action, background: alpha < 1 ? { ...c, alpha } : c })
             }}
-            data-testid="design-proto-overlay-background-hex"
+            data-testid="mockup-proto-overlay-background-hex"
             mode="property"
             onDone={fieldDone}
           />
-          <NumberField {...fieldProps(Math.round(colorAlpha(background) * 100), { suffix: '%', precision: 0 })} label={t('Opacity')} lead={false} width={64} min={0} max={100} onChange={committed((v) => setAction({ ...action, background: v >= 100 ? { rgb: `#${colorHex(background)}` } : { rgb: `#${colorHex(background)}`, alpha: v / 100 } }))} testId="design-proto-overlay-background-alpha" />
+          <NumberField {...fieldProps(Math.round(colorAlpha(background) * 100), { suffix: '%', precision: 0 })} label={t('Opacity')} lead={false} width={64} min={0} max={100} onChange={committed((v) => setAction({ ...action, background: v >= 100 ? { rgb: `#${colorHex(background)}` } : { rgb: `#${colorHex(background)}`, alpha: v / 100 } }))} testId="mockup-proto-overlay-background-alpha" />
         </Row>
       ) : null}
     </>
@@ -318,7 +318,7 @@ function OverlayFields({ cx, action, setAction }: { cx: Cx; action: Extract<Acti
 }
 
 function ModeFields({ cx, action, setAction }: { cx: Cx; action: Extract<Action, { kind: 'setVariableMode' }>; setAction: (a: Action) => void }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const collections = cx.variables?.collections ?? []
   const current = collections.find((c) => c.id === action.collection)
   return (
@@ -330,7 +330,7 @@ function ModeFields({ cx, action, setAction }: { cx: Cx; action: Extract<Action,
           value={current?.id ?? null}
           placeholder={t('Choose collection')}
           width="100%"
-          testId="design-proto-collection"
+          testId="mockup-proto-collection"
           options={collections.map((c) => ({ value: c.id, label: c.name }))}
           onChange={(id) => {
             const c = collections.find((x) => x.id === id)
@@ -342,7 +342,7 @@ function ModeFields({ cx, action, setAction }: { cx: Cx; action: Extract<Action,
       </Row>
       <SubLabels labels={[t('Mode')]} />
       <Row>
-        <MenuSelect {...DROPDOWN} value={current?.modes.some((m) => m.id === action.mode) ? action.mode : null} placeholder={t('Choose mode')} width="100%" testId="design-proto-mode" options={(current?.modes ?? []).map((m) => ({ value: m.id, label: m.name }))} onChange={(mode) => setAction({ ...action, mode })} label={t('Mode')} data={dropdownTip((current?.modes ?? []).map((m) => ({ value: m.id, label: m.name })), current?.modes.some((m) => m.id === action.mode) ? action.mode : null)} />
+        <MenuSelect {...DROPDOWN} value={current?.modes.some((m) => m.id === action.mode) ? action.mode : null} placeholder={t('Choose mode')} width="100%" testId="mockup-proto-mode" options={(current?.modes ?? []).map((m) => ({ value: m.id, label: m.name }))} onChange={(mode) => setAction({ ...action, mode })} label={t('Mode')} data={dropdownTip((current?.modes ?? []).map((m) => ({ value: m.id, label: m.name })), current?.modes.some((m) => m.id === action.mode) ? action.mode : null)} />
       </Row>
     </>
   )
@@ -350,7 +350,7 @@ function ModeFields({ cx, action, setAction }: { cx: Cx; action: Extract<Action,
 
 /** A variable dropdown (the shared variable picker's place; lead `Variable` icon). */
 function VariableDropdown({ cx, value, label, onPick, testId }: { cx: Cx; value: string | null; label: string; onPick: (id: string) => void; testId?: string }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const vars = cx.variables?.variables ?? []
   return (
     <MenuSelect
@@ -372,7 +372,7 @@ function VariableDropdown({ cx, value, label, onPick, testId }: { cx: Cx; value:
 
 /** A field for a literal of `kind` (`literal_field`): number, true / false, colour, text. */
 function LiteralField({ kind, value, onCommit, testId }: { kind: string; value: unknown; onCommit: (v: unknown) => void; testId?: string }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   if (kind === 'number') {
     const n = typeof value === 'number' ? value : Number(value) || 0
     return <NumberField {...fieldProps(n)} label={t('Value')} lead={false} width="100%" onChange={committed(onCommit)} testId={testId} />
@@ -385,7 +385,7 @@ function LiteralField({ kind, value, onCommit, testId }: { kind: string; value: 
     const hex = typeof value === 'object' && value ? colorHex(value) : '000000'
     return (
       <>
-        <span className="design-proto-swatch" style={{ background: `#${hex}` }} />
+        <span className="mockup-proto-swatch" style={{ background: `#${hex}` }} />
         <TextInput
           size="2xs"
           value={hex}
@@ -409,7 +409,7 @@ type ExprError = { error: string; at: number | null }
 
 /** Checks `text` with `proto.parseExpression` (null when it holds; else why, and where). */
 function useCheckExpression() {
-  const { query } = useDesignKit()
+  const { query } = useMockupKit()
   return async (text: string, expect: 'condition' | 'value', variable?: string): Promise<ExprError | null> => {
     try {
       const answer = await query<{ ok: boolean; error: string | null; at: number | null }>('proto.parseExpression', { text, expect, ...(variable ? { variable } : {}) })
@@ -451,9 +451,9 @@ function ExprField({ shown, placeholder, onCommit, trailing, testId }: { shown: 
         {trailing}
       </Row>
       {live ? (
-        <div className="design-proto-expr-error" data-testid={testId ? `${testId}-error` : undefined} data-at={at ?? undefined}>
+        <div className="mockup-proto-expr-error" data-testid={testId ? `${testId}-error` : undefined} data-at={at ?? undefined}>
           {at != null ? (
-            <code className="design-proto-expr-at">
+            <code className="mockup-proto-expr-at">
               {chars.slice(0, at).join('')}
               <mark>{chars[at] ?? ' '}</mark>
               {chars.slice(at + 1).join('')}
@@ -470,7 +470,7 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 
 /** A set variable action (`set_variable_fields`): the variable and its fixed value or expression. */
 function SetVariableFields({ cx, path, action, setAction }: { cx: Cx; path: number[]; action: Extract<Action, { kind: 'setVariable' }>; setAction: (a: Action) => void }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const check = useCheckExpression()
   const vars = cx.variables
   const variable = vars?.variables.find((v) => v.id === action.variable)
@@ -495,7 +495,7 @@ function SetVariableFields({ cx, path, action, setAction }: { cx: Cx; path: numb
           setAction({ kind: 'setVariable', variable: variable.id, value: fixed })
         } else setAction({ ...action, expr: { kind: 'value', value: lit('alias', variable.id) } })
       }}
-      data-testid="design-proto-expression-toggle"
+      data-testid="mockup-proto-expression-toggle"
       tooltip="none"
     />
   )
@@ -503,7 +503,7 @@ function SetVariableFields({ cx, path, action, setAction }: { cx: Cx; path: numb
     <>
       <SubLabels labels={[t('Variable')]} />
       <Row>
-        <VariableDropdown cx={cx} value={action.variable} label={variable?.name ?? t('Choose variable')} onPick={pick} testId="design-proto-variable" />
+        <VariableDropdown cx={cx} value={action.variable} label={variable?.name ?? t('Choose variable')} onPick={pick} testId="mockup-proto-variable" />
       </Row>
       {variable ? (
         <>
@@ -513,7 +513,7 @@ function SetVariableFields({ cx, path, action, setAction }: { cx: Cx; path: numb
               shown={exprDisplay(expression, vars)}
               placeholder={t('e.g. count + 1')}
               trailing={toggle}
-              testId="design-proto-expression"
+              testId="mockup-proto-expression"
               onCommit={async (text) => {
                 const problem = await check(text, 'value', variable.id)
                 if (problem) return problem
@@ -524,8 +524,8 @@ function SetVariableFields({ cx, path, action, setAction }: { cx: Cx; path: numb
             />
           ) : (
             <Row>
-              <div className="design-proto-literal">
-                <LiteralField kind={variable.resolvedType} value={action.value} onCommit={(value) => setAction({ ...action, value })} testId="design-proto-variable-value" />
+              <div className="mockup-proto-literal">
+                <LiteralField kind={variable.resolvedType} value={action.value} onCommit={(value) => setAction({ ...action, value })} testId="mockup-proto-variable-value" />
               </div>
               {toggle}
             </Row>
@@ -563,38 +563,38 @@ const opsFor = (kind: string | undefined) => (kind === 'number' ? ['equals', 'no
 
 /** If / else if / else (`conditional_blocks`): each block's condition and actions, then "Else if" and "Else". */
 function ConditionalBlocks({ cx, path, blocks }: { cx: Cx; path: number[]; blocks: Array<{ condition?: Expr; actions: Action[] }> }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const runAt = useRunAt(cx)
   const [textMode, setTextMode] = useState<Record<number, boolean>>({})
   const hasElse = blocks.length > 0 && blocks[blocks.length - 1]!.condition == null
   return (
-    <div className="design-proto-conditional" data-testid="design-proto-conditional">
+    <div className="mockup-proto-conditional" data-testid="mockup-proto-conditional">
       {blocks.map((block, b) => {
         const label = block.condition ? (b === 0 ? t('If') : t('Else if')) : t('Else')
         const builder = block.condition ? simple(block.condition) : null
         const asText = block.condition != null && (!builder || textMode[b] === true)
         const tip = !builder ? t('This condition is edited as an expression') : asText ? t('Edit with the builder') : t('Edit as an expression')
         return (
-          <div key={b} className="design-proto-block" data-testid={`design-proto-block-${b}`}>
+          <div key={b} className="mockup-proto-block" data-testid={`mockup-proto-block-${b}`}>
             <Row height={28}>
-              <span className="design-proto-block-label">{label}</span>
+              <span className="mockup-proto-block-label">{label}</span>
               {block.condition ? <IconButton size="2xs" icon={CodeXmlIcon} label={tip} data-tip={tip} pressed={asText} onClick={() => builder && setTextMode((m) => ({ ...m, [b]: !asText }))} tooltip="none" /> : null}
-              <IconButton size="2xs" icon={MinusIcon} label={block.condition ? t('Remove this condition and its actions') : t('Remove the else and its actions')} data-tip={block.condition ? t('Remove this condition and its actions') : t('Remove the else and its actions')} onClick={() => void runAt(path, 'proto.conditional.removeBlock', { block: b })} data-testid={`design-proto-block-remove-${b}`} tooltip="none" />
+              <IconButton size="2xs" icon={MinusIcon} label={block.condition ? t('Remove this condition and its actions') : t('Remove the else and its actions')} data-tip={block.condition ? t('Remove this condition and its actions') : t('Remove the else and its actions')} onClick={() => void runAt(path, 'proto.conditional.removeBlock', { block: b })} data-testid={`mockup-proto-block-remove-${b}`} tooltip="none" />
             </Row>
             {block.condition ? asText || !builder ? <ConditionText cx={cx} path={path} block={b} condition={block.condition} /> : <ConditionBuilder cx={cx} path={path} block={b} s={builder} /> : null}
-            <div className="design-proto-block-actions">
+            <div className="mockup-proto-block-actions">
               <ActionList node={cx.node} index={cx.index} ids={cx.ids} actions={block.actions} prefix={[...path, b]} proto={cx.proto} tree={cx.tree} variables={cx.variables} />
             </div>
           </div>
         )
       })}
       <Row height={28}>
-        <Button variant="ghost" size="2xs" data-tip={t('Add another condition')} onClick={() => void runAt(path, 'proto.conditional.addBlock', {})} data-testid="design-proto-else-if">
+        <Button variant="ghost" size="2xs" data-tip={t('Add another condition')} onClick={() => void runAt(path, 'proto.conditional.addBlock', {})} data-testid="mockup-proto-else-if">
           <PlusIcon />
           {t('Else if')}
         </Button>
         {hasElse ? null : (
-          <Button variant="ghost" size="2xs" data-tip={t('Add actions for when no condition holds')} onClick={() => void runAt(path, 'proto.conditional.addBlock', { else: true })} data-testid="design-proto-else">
+          <Button variant="ghost" size="2xs" data-tip={t('Add actions for when no condition holds')} onClick={() => void runAt(path, 'proto.conditional.addBlock', { else: true })} data-testid="mockup-proto-else">
             <PlusIcon />
             {t('Else')}
           </Button>
@@ -605,13 +605,13 @@ function ConditionalBlocks({ cx, path, blocks }: { cx: Cx; path: number[]; block
 }
 
 function ConditionText({ cx, path, block, condition }: { cx: Cx; path: number[]; block: number; condition: Expr }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const check = useCheckExpression()
   return (
     <ExprField
       shown={exprDisplay(condition, cx.variables)}
       placeholder={t('e.g. count >= 3 and not done')}
-      testId={`design-proto-condition-${block}`}
+      testId={`mockup-proto-condition-${block}`}
       onCommit={async (text) => {
         const problem = await check(text, 'condition')
         if (problem) return problem
@@ -623,7 +623,7 @@ function ConditionText({ cx, path, block, condition }: { cx: Cx; path: number[];
 }
 
 function ConditionBuilder({ cx, path, block, s }: { cx: Cx; path: number[]; block: number; s: Simple }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const runAt = useRunAt(cx)
   const vars = cx.variables
   const variable = vars?.variables.find((v) => v.id === s.variable)
@@ -635,29 +635,29 @@ function ConditionBuilder({ cx, path, block, s }: { cx: Cx; path: number[]; bloc
   }
   return (
     <Row>
-      <div className="design-proto-builder">
+      <div className="mockup-proto-builder">
         <VariableDropdown
           cx={cx}
           value={s.variable}
           label={variable?.name ?? t('Missing variable')}
-          testId={`design-proto-condition-variable-${block}`}
+          testId={`mockup-proto-condition-variable-${block}`}
           onPick={(id) => {
             const picked = vars?.variables.find((v) => v.id === id)
             if (!picked || !vars) return
             set(picked.resolvedType === variable?.resolvedType ? { ...s, variable: id } : { variable: id, op: 'equals', rhs: { value: startValue(vars, id) } })
           }}
         />
-        <MenuSelect {...DROPDOWN} value={s.op} width={48} menuWidth={80} testId={`design-proto-condition-op-${block}`} options={opsFor(variable?.resolvedType).map((op) => ({ value: op, label: opSymbol(op) }))} onChange={(op) => set(withOp(op))} label={t('Conditional')} data={dropdownTip(opsFor(variable?.resolvedType).map((op) => ({ value: op, label: opSymbol(op) })), s.op)} />
+        <MenuSelect {...DROPDOWN} value={s.op} width={48} menuWidth={80} testId={`mockup-proto-condition-op-${block}`} options={opsFor(variable?.resolvedType).map((op) => ({ value: op, label: opSymbol(op) }))} onChange={(op) => set(withOp(op))} label={t('Conditional')} data={dropdownTip(opsFor(variable?.resolvedType).map((op) => ({ value: op, label: opSymbol(op) })), s.op)} />
         {s.rhs == null ? <span /> : 'variable' in s.rhs ? (
-          <span className="design-proto-bound" data-tip={vars?.variables.find((v) => v.id === (s.rhs as { variable: string }).variable)?.name}>
+          <span className="mockup-proto-bound" data-tip={vars?.variables.find((v) => v.id === (s.rhs as { variable: string }).variable)?.name}>
             {vars?.variables.find((v) => v.id === (s.rhs as { variable: string }).variable)?.name ?? t('Missing variable')}
           </span>
         ) : (
-          <div className="design-proto-literal">
+          <div className="mockup-proto-literal">
             <LiteralField
               kind={s.rhs.value.kind}
               value={s.rhs.value.kind === 'color' ? valueOf(s.rhs.value) : valueOf(s.rhs.value)}
-              testId={`design-proto-condition-value-${block}`}
+              testId={`mockup-proto-condition-value-${block}`}
               onCommit={(v) => {
                 const type = (s.rhs as { value: VariableValue }).value.kind
                 const value = type === 'color' && typeof v === 'string' ? hexToColor(v) : v

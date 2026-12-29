@@ -1,7 +1,7 @@
 //! Node geometry: local outline paths, and hit testing with the editor's click-target rules.
 
 use crate::{Document, Node, NodeId, NodeKind};
-use kition_design_geom::{BezPath, Point, Rect, Shape};
+use kition_mockup_geom::{BezPath, Point, Rect, Shape};
 
 /// The node's outline in its local space (`None` for groups, booleans, text and pages, whose
 /// geometry comes from children or glyphs).
@@ -14,14 +14,14 @@ pub fn shape_path(n: &Node) -> Option<BezPath> {
         | NodeKind::Component { .. }
         | NodeKind::ComponentSet { .. }
         | NodeKind::Instance { .. }
-        | NodeKind::Section { .. } => kition_design_geom::rounded_rect(w, h, c.radii, c.smoothing),
-        NodeKind::Slice => kition_design_geom::rounded_rect(w, h, [0.0; 4], 0.0),
-        NodeKind::Ellipse { start, sweep, inner } => kition_design_geom::ellipse(w, h, *start, *sweep, *inner),
+        | NodeKind::Section { .. } => kition_mockup_geom::rounded_rect(w, h, c.radii, c.smoothing),
+        NodeKind::Slice => kition_mockup_geom::rounded_rect(w, h, [0.0; 4], 0.0),
+        NodeKind::Ellipse { start, sweep, inner } => kition_mockup_geom::ellipse(w, h, *start, *sweep, *inner),
         NodeKind::Polygon { count } => {
-            kition_design_geom::smoothed_polygon(&kition_design_geom::polygon_points(w, h, *count), c.radii[0], c.smoothing)
+            kition_mockup_geom::smoothed_polygon(&kition_mockup_geom::polygon_points(w, h, *count), c.radii[0], c.smoothing)
         }
         NodeKind::Star { count, inner_ratio } => {
-            kition_design_geom::smoothed_polygon(&kition_design_geom::star_points(w, h, *count, *inner_ratio), c.radii[0], c.smoothing)
+            kition_mockup_geom::smoothed_polygon(&kition_mockup_geom::star_points(w, h, *count, *inner_ratio), c.radii[0], c.smoothing)
         }
         NodeKind::Line => {
             let mut p = BezPath::new();
@@ -33,7 +33,7 @@ pub fn shape_path(n: &Node) -> Option<BezPath> {
             let f = network.fill_path();
             if f.elements().is_empty() { network.stroke_path() } else { f }
         }
-        NodeKind::Text(_) => kition_design_geom::rounded_rect(w, h, [0.0; 4], 0.0),
+        NodeKind::Text(_) => kition_mockup_geom::rounded_rect(w, h, [0.0; 4], 0.0),
         NodeKind::Page { .. } | NodeKind::Group | NodeKind::BooleanOp { .. } => return None,
     })
 }
@@ -117,7 +117,7 @@ fn hits_result(doc: &Document, id: NodeId, n: &Node, pt: Point, tol: f64, result
 }
 
 fn near_path(path: &BezPath, p: Point, dist: f64) -> bool {
-    use kition_design_geom::kurbo::ParamCurveNearest;
+    use kition_mockup_geom::kurbo::ParamCurveNearest;
     path.segments().any(|s| s.nearest(p, 0.01).distance_sq <= dist * dist)
 }
 

@@ -13,13 +13,13 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use kition_design_doc::{Comment, Document};
-use kition_design_engine::cmd::comment as engine;
 use kition_kit::KitCommand;
 use kition_kit::comments::{self, Anchors, WRITES};
 use kition_kit::kdm::Tx;
 use kition_kit::kdm::comment::CommentAnchor;
 use kition_kit::session::KitError;
+use kition_mockup_doc::{Comment, Document};
+use kition_mockup_engine::cmd::comment as engine;
 use serde_json::{Map, Value, json};
 
 use super::ids::{self, COMMENT, Names, PAGE, THREAD};
@@ -31,9 +31,9 @@ const PLACE: &str = "{page: \"page:…\", point: {x, y}} on a page, or {ids: [\"
 const PERSONS: [&str; 3] = ["author", "name", "created"];
 
 /// A design's anchor, for the shared commands' schemas.
-struct DesignAnchors;
+struct MockupAnchors;
 
-impl Anchors for DesignAnchors {
+impl Anchors for MockupAnchors {
     fn schema(&self) -> Value {
         json!({
             "type": "object",
@@ -68,7 +68,7 @@ impl Anchors for DesignAnchors {
 fn shared() -> &'static HashMap<String, KitCommand> {
     static SHARED: OnceLock<HashMap<String, KitCommand>> = OnceLock::new();
     SHARED.get_or_init(|| {
-        let mut commands = comments::commands(&DesignAnchors);
+        let mut commands = comments::commands(&MockupAnchors);
         for command in &mut commands {
             let Some(Value::Object(schema)) = command.schema.as_mut() else { continue };
             // The engine writes the time itself.
@@ -223,7 +223,7 @@ fn named(command: &str) -> &'static str {
 /// The thread holding message `message`, and what the engine calls the message in it.
 fn thread_of_message(doc: &Document, message: u64) -> Option<(u64, String)> {
     doc.comments.iter().find_map(|thread| {
-        let held = |m: &kition_design_doc::Message| m.id == message || (m.id == 0 && thread.id == message);
+        let held = |m: &kition_mockup_doc::Message| m.id == message || (m.id == 0 && thread.id == message);
         thread.messages().enumerate().find(|(_, m)| held(m)).map(|(index, m)| (thread.id, engine::comment_id(m, index)))
     })
 }

@@ -1,8 +1,8 @@
 //! Declarations are checked independently of the binding's metadata builder.
 #![allow(clippy::unwrap_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_mockup_kit::MockupDocument;
 
 // Each exception is a non-object parameter or a schema member the handler never reads.
 // Embedded history/category records and assets in a lent library still need separate guards.
@@ -68,7 +68,7 @@ const ALLOW: &[(&str, &str, &str)] = &[
 
 #[test]
 fn every_integer_id_parameter_is_marked() {
-    let doc = DesignDocument::create("Ids.kdesign", 320, 240).unwrap();
+    let doc = MockupDocument::create("Ids.kmockup", 320, 240).unwrap();
     let commands = doc.agent_commands();
     for (command, path, reason) in ALLOW {
         assert!(!reason.is_empty());
@@ -84,7 +84,7 @@ fn every_integer_id_parameter_is_marked() {
 
 #[test]
 fn saved_version_ids_are_strings_not_node_targets() {
-    let doc = DesignDocument::create("Records.kdesign", 320, 240).unwrap();
+    let doc = MockupDocument::create("Records.kmockup", 320, 240).unwrap();
     for command in doc.commands().into_iter().filter(|c| matches!(c.id.as_str(), "version.restore" | "version.preview")) {
         assert!(command.targets.is_none(), "{}: saved version, not a layer: {:?}", command.id, command.targets);
         assert!(command.schema.as_ref().unwrap().get("snapshot").is_some(), "{}: carries the saved version's snapshot", command.id);
@@ -96,7 +96,7 @@ fn saved_version_ids_are_strings_not_node_targets() {
 
 #[test]
 fn update_library_ids_name_library_links() {
-    let doc = DesignDocument::create("Libraries.kdesign", 320, 240).unwrap();
+    let doc = MockupDocument::create("Libraries.kmockup", 320, 240).unwrap();
     let command = doc.commands().into_iter().find(|c| c.id == "library.acceptUpdates").unwrap();
     // A list naming objects declares its items: the SDK reads the names of a list only there.
     assert!(command.objects.contains(&"ids[]"));
@@ -146,7 +146,7 @@ fn name_parameters(command: &str) -> Vec<(&'static str, &'static str)> {
 fn resources_keep_their_command_ids_in_the_model_after_reopen() {
     use kition_kit::session::model::Exchange;
 
-    let mut doc = DesignDocument::create("Ids.kdesign", 320, 240).unwrap();
+    let mut doc = MockupDocument::create("Ids.kmockup", 320, 240).unwrap();
     let style = doc.execute("style.add", serde_json::json!({"kind":"paint", "name":"Accent", "value":[]})).unwrap()["id"].clone();
     let collection = doc.execute("variable.addCollection", serde_json::json!({"name":"Theme", "modes":["Day"]})).unwrap()["id"].clone();
     let variable =
@@ -155,7 +155,7 @@ fn resources_keep_their_command_ids_in_the_model_after_reopen() {
     let _thread =
         doc.execute("comment.add", serde_json::json!({"body":"Review", "anchor":{"ids":[], "point":{"x":5, "y":5}}})).unwrap()["id"].clone();
     let bytes = doc.save_file(None).unwrap();
-    for mut doc in [doc, DesignDocument::open("Ids.kdesign", &bytes).unwrap()] {
+    for mut doc in [doc, MockupDocument::open("Ids.kmockup", &bytes).unwrap()] {
         let mut exchange = Exchange::new();
         let loaded = exchange
             .batch(&mut doc, &serde_json::json!({"ops":[], "load":[{"target":"root", "fields":["styles","collections","variables"]}]}), false)
@@ -170,7 +170,7 @@ fn resources_keep_their_command_ids_in_the_model_after_reopen() {
 
 #[test]
 fn references_are_typed_and_nested_style_members_are_marked() {
-    let doc = DesignDocument::create("Ids.kdesign", 320, 240).unwrap();
+    let doc = MockupDocument::create("Ids.kmockup", 320, 240).unwrap();
     for c in doc.commands() {
         for path in c.targets.into_iter().chain(c.objects.iter().copied()) {
             assert!(c.object_types.iter().any(|(p, ts)| *p == path && !ts.is_empty()), "{} {path}", c.id);
@@ -215,7 +215,7 @@ fn name_gaps(commands: &[kition_kit::KitCommand]) -> Vec<String> {
 
 #[test]
 fn resource_name_parameters_are_typed_and_declared() {
-    let doc = DesignDocument::create("Ids.kdesign", 320, 240).unwrap();
+    let doc = MockupDocument::create("Ids.kmockup", 320, 240).unwrap();
     let mut commands = doc.commands();
     let gaps = name_gaps(&commands);
     assert!(gaps.is_empty(), "{}", gaps.join("\n"));

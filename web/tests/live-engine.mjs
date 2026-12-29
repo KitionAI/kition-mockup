@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
-import init, { DesignDocument } from '../public/engine/kition_design_kit.js'
+import init, { MockupDocument } from '../public/engine/kition_mockup_kit.js'
 
-await init({ module_or_path: await readFile(new URL('../public/engine/kition_design_kit_bg.wasm', import.meta.url)) })
-const name = 'Shared.kdesign'
+await init({ module_or_path: await readFile(new URL('../public/engine/kition_mockup_kit_bg.wasm', import.meta.url)) })
+const name = 'Shared.kmockup'
 const empty = new Uint8Array()
 const run = (doc, command, params = {}) => JSON.parse(doc.execute(command, JSON.stringify(params)))
 const query = (doc, request, params = {}) => JSON.parse(doc.query(request, JSON.stringify(params)))
@@ -13,7 +13,7 @@ const sameBytes = (a, b, why) => assert(Buffer.from(a).equals(Buffer.from(b)), w
 const checkpoint = doc => [doc.save(name), doc.snapshot(), doc.blobs()]
 
 function room(t) {
-  const first = DesignDocument.create(name, 640, 480)
+  const first = MockupDocument.create(name, 640, 480)
   const docs = [first]
   t.after(() => docs.forEach(doc => doc.free()))
   const rect = x => run(first, 'shape.rectangle', { x, y: 100, width: 40, height: 40 }).id
@@ -22,7 +22,7 @@ function room(t) {
   let seq = 0n
   first.startLive(seq)
   const join = (pair = checkpoint(first)) => {
-    const doc = DesignDocument.openWithKdmState(name, ...pair)
+    const doc = MockupDocument.openWithKdmState(name, ...pair)
     docs.push(doc)
     sameBytes(doc.version(), first.version(), 'joining preserves the saved version')
     sameBytes(doc.snapshot(), first.snapshot(), 'joining preserves the entire snapshot')
@@ -47,7 +47,7 @@ function room(t) {
 test('two writers keep distinct edits and a multi-layer Undo belongs to the author', t => {
   const { first, join, submit, docs, a, b, c } = room(t)
   const second = join()
-  const history = DesignDocument.openWithKdmState(name, ...checkpoint(first))
+  const history = MockupDocument.openWithKdmState(name, ...checkpoint(first))
   t.after(() => history.free())
   const names = [a, b].map(id => node(first, id).name)
   run(first, 'object.rename', { ids: [a, b], name: 'Pair' })

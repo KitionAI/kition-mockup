@@ -42,7 +42,7 @@ mod tree_tests;
 
 use std::collections::BTreeSet;
 
-use kition_design_doc::Document;
+use kition_mockup_doc::Document;
 use serde_json::{Value, json};
 
 use crate::FormatError;
@@ -141,15 +141,15 @@ fn import_parts(
     let images = |r: &str| archive.image(r);
     let (mut doc, more) = crate::rest::import_with_networks_plain(&map.json, &images, map.networks, max_nodes)?;
     if archive.document.get("colorSpace").and_then(Value::as_i64) == Some(2) {
-        doc.color_profile = kition_design_doc::color::ColorProfile::DisplayP3;
+        doc.color_profile = kition_mockup_doc::color::ColorProfile::DisplayP3;
     }
     warnings.extend(more);
     Ok((doc, warnings))
 }
 
 /// The note about fonts the file carries (Sketch 7x and newer can embed them, as `fontReferences`
-/// with `fontData`): Kition Design doesn't use fonts from inside documents, so their text shows in
-/// installed fonts. To do once `.kdesign` documents can carry fonts (loading them only for the
+/// with `fontData`): Kition Mockup doesn't use fonts from inside documents, so their text shows in
+/// installed fonts. To do once `.kmockup` documents can carry fonts (loading them only for the
 /// session would lose them on the first save and reopen).
 fn embedded_fonts(document: &Value) -> Option<String> {
     let refs = document.get("fontReferences").and_then(Value::as_array)?;
@@ -165,7 +165,7 @@ fn embedded_fonts(document: &Value) -> Option<String> {
         return None;
     }
     let list: Vec<&str> = families.iter().map(String::as_str).collect();
-    Some(format!("the file has embedded fonts Kition Design doesn't use ({}); install them to see the text as designed", list.join(", ")))
+    Some(format!("the file has embedded fonts Kition Mockup doesn't use ({}); install them to see the text as designed", list.join(", ")))
 }
 
 fn corrupt(msg: impl Into<String>) -> FormatError {
@@ -207,7 +207,7 @@ impl<'b> Archive<'b> {
                 let why = other.err().map_or_else(|| "not an object".to_string(), |e| e.to_string());
                 warnings.push(format!(
                     "the document's shared styles and library symbols were skipped: {}",
-                    why.trim_start_matches("not a valid Kition Design file: ")
+                    why.trim_start_matches("not a valid Kition Mockup file: ")
                 ));
                 let pages: Vec<Value> = z
                     .file_names()
@@ -227,7 +227,7 @@ impl<'b> Archive<'b> {
             match json_member(&mut z, &format!("pages/{id}.json"), max_member, &mut total) {
                 Ok(page) if page.is_object() => pages.push((id.to_string(), page)),
                 Ok(_) => warnings.push("pages that aren't JSON objects were skipped".into()),
-                Err(e) => warnings.push(format!("a page was skipped: {}", e.to_string().trim_start_matches("not a valid Kition Design file: "))),
+                Err(e) => warnings.push(format!("a page was skipped: {}", e.to_string().trim_start_matches("not a valid Kition Mockup file: "))),
             }
         }
         if refs.len() > MAX_PAGES {

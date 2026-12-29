@@ -1,4 +1,4 @@
-//! What the `kition-design` executable serves beside the engine: where a `.kdesign` file keeps the
+//! What the `kition-mockup` executable serves beside the engine: where a `.kmockup` file keeps the
 //! design's KDM state (`file.identity` and `file.fork`, Kit Process Protocol section 5.6).
 
 use std::sync::Arc;
@@ -6,17 +6,17 @@ use std::sync::Arc;
 use kition_kit::kdm::Schema;
 use kition_kit_server::{ErrorReason, RpcError};
 
-/// Where a `.kdesign` file keeps the design's KDM state (`docs/features/kdm.md` section 3): its
+/// Where a `.kmockup` file keeps the design's KDM state (`docs/features/kdm.md` section 3): its
 /// `kdm/` entries, `content.json` (the KDM state's content: no history) and `meta.json` naming
 /// the document. A fork's file holds the copy's content, with `meta.json`'s docId the copy's
-/// (`kition_design_kdm::file::fork_entries`), no branches, and only the images its state and its
-/// published library use (`kition_design_format::replace_kdm_state`).
-pub struct DesignFiles(Arc<Schema>);
+/// (`kition_mockup_kdm::file::fork_entries`), no branches, and only the images its state and its
+/// published library use (`kition_mockup_format::replace_kdm_state`).
+pub struct MockupFiles(Arc<Schema>);
 
-impl DesignFiles {
-    /// With the `kit.design` schema the engine ships; errs only on a build whose schema is broken.
+impl MockupFiles {
+    /// With the `kit.mockup` schema the engine ships; errs only on a build whose schema is broken.
     pub fn new() -> Result<Self, String> {
-        kition_design_kdm::schema().map(Self).map_err(|error| format!("the kit.design schema: {error}"))
+        kition_mockup_kdm::schema().map(Self).map_err(|error| format!("the kit.mockup schema: {error}"))
     }
 }
 
@@ -24,7 +24,7 @@ fn unsupported(error: impl std::fmt::Display) -> RpcError {
     RpcError::kit_detail(ErrorReason::UnsupportedFormat, error.to_string())
 }
 
-impl kition_headless::EmbeddedKdmState for DesignFiles {
+impl kition_headless::EmbeddedKdmState for MockupFiles {
     fn schema(&self) -> Arc<Schema> {
         Arc::clone(&self.0)
     }
@@ -32,12 +32,12 @@ impl kition_headless::EmbeddedKdmState for DesignFiles {
     /// The file's content snapshot, or `None` for a file without KDM state entries (an empty file,
     /// an import).
     fn kdm_state(&self, file: &[u8]) -> Result<Option<Vec<u8>>, RpcError> {
-        let entries = kition_design_format::kdm_state_entries(file).map_err(unsupported)?;
-        kition_design_kdm::file::embedded_kdm_state(&entries).map_err(unsupported)
+        let entries = kition_mockup_format::kdm_state_entries(file).map_err(unsupported)?;
+        kition_mockup_kdm::file::embedded_kdm_state(&entries).map_err(unsupported)
     }
 
     fn replace(&self, file: &[u8], snapshot: &[u8]) -> Result<Vec<u8>, RpcError> {
-        let entries = kition_design_kdm::file::fork_entries(snapshot).map_err(unsupported)?;
-        kition_design_format::replace_kdm_state(file, &entries).map_err(unsupported)
+        let entries = kition_mockup_kdm::file::fork_entries(snapshot).map_err(unsupported)?;
+        kition_mockup_format::replace_kdm_state(file, &entries).map_err(unsupported)
     }
 }

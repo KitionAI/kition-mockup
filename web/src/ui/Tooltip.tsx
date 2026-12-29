@@ -75,7 +75,7 @@ export function TooltipLayer() {
 
   if (!shown) return null
   return createPortal(
-    <div ref={box} className="design-tooltip" role="tooltip" data-testid="design-tooltip" style={at ?? { left: -9999, top: -9999 }}>
+    <div ref={box} className="mockup-tooltip" role="tooltip" data-testid="mockup-tooltip" style={at ?? { left: -9999, top: -9999 }}>
       {shown.text}
     </div>,
     document.body,

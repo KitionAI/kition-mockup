@@ -13,7 +13,7 @@
  */
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { useDesignKit } from '../kit/hooks'
+import { useMockupKit } from '../kit/hooks'
 import { BlendIcon, FillSolidIcon, GradientAngularIcon, GradientDiamondIcon, GradientIcon, GradientRadialIcon, ImageIcon, LayoutGridIcon, PaddingHorizontalIcon, PaddingVerticalIcon, PipetteIcon, RotateCwIcon, ScalingIcon, TriangleAlertIcon, XIcon, type IconComponent } from '@kition/tessera/icons/react'
 import { Button, IconButton, NumberField, Segmented, TextInput, toast, MenuSelect, type MenuSelectOption, useLayer } from '@kition/tessera/ui'
 import { fieldActions, fieldProps, iconLead, type FieldDrag, DROPDOWN, dropdownTip, tipped } from '../ui'
@@ -118,7 +118,7 @@ const sameFilters = (a: Record<string, number>, b: Record<string, number>) => FI
 
 /** The default position: left of the Design panel, 100 px under its top (upstream: 140 in a window with a 40 px tab strip). */
 export function besideRightPanel(): { left: number; top: number } {
-  const right = document.querySelector('.design-right')?.getBoundingClientRect()
+  const right = document.querySelector('.mockup-right')?.getBoundingClientRect()
   if (!right) return { left: Math.max(8, window.innerWidth - 500), top: 100 }
   return { left: Math.max(8, right.left - 260), top: right.top + 100 }
 }
@@ -175,8 +175,8 @@ function dragIn(event: ReactPointerEvent<HTMLElement>, move: (x: number, y: numb
 }
 
 export function ColorPicker(props: ColorPickerProps) {
-  const { t } = useDesignKit()
-  const { paint, onChange, onClose, kinds = true, title, documentColors = [], recent = [], testId = 'design-color-picker' } = props
+  const { t } = useMockupKit()
+  const { paint, onChange, onClose, kinds = true, title, documentColors = [], recent = [], testId = 'mockup-color-picker' } = props
   const ref = useRef<HTMLDivElement>(null)
   const [at, setAt] = useState(props.position ?? null)
   const [internalStop, setInternalStop] = useState(0)
@@ -235,17 +235,17 @@ export function ColorPicker(props: ColorPickerProps) {
 
   if (!at) return null
   return createPortal(
-    <div ref={ref} className="design-layer design-cp" style={{ left: at.left, top: at.top }} role="dialog" aria-label={title ?? t('Custom')} data-testid={testId} onPointerDown={(event) => event.stopPropagation()} onKeyDown={layer.onKeyDown}>
-      <div className="design-cp-header">
-        <span className="design-s11">{title ?? t('Custom')}</span>
-        <IconButton size="2xs" icon={XIcon} iconSize={12} className="design-cp-close" label={t('Close')} tooltip="none" data-tip={t('Close')} onClick={onClose} data-testid={`${testId}-close`} />
+    <div ref={ref} className="mockup-layer mockup-cp" style={{ left: at.left, top: at.top }} role="dialog" aria-label={title ?? t('Custom')} data-testid={testId} onPointerDown={(event) => event.stopPropagation()} onKeyDown={layer.onKeyDown}>
+      <div className="mockup-cp-header">
+        <span className="mockup-s11">{title ?? t('Custom')}</span>
+        <IconButton size="2xs" icon={XIcon} iconSize={12} className="mockup-cp-close" label={t('Close')} tooltip="none" data-tip={t('Close')} onClick={onClose} data-testid={`${testId}-close`} />
       </div>
       {kinds ? (
         <>
-          <div className="design-cp-row" style={{ paddingLeft: 12 }}>
-            <Segmented size="2xs" tooltip="none" className="design-segmented" value={active} cellWidth={30} segments={tipped(KINDS.map((k) => ({ value: k.value, label: t(k.label), icon: k.icon })))} onChange={chooseKind} testId={`${testId}-kind`} groupTestId={`${testId}-kind`} label={t('Paint type')} />
+          <div className="mockup-cp-row" style={{ paddingLeft: 12 }}>
+            <Segmented size="2xs" tooltip="none" className="mockup-segmented" value={active} cellWidth={30} segments={tipped(KINDS.map((k) => ({ value: k.value, label: t(k.label), icon: k.icon })))} onChange={chooseKind} testId={`${testId}-kind`} groupTestId={`${testId}-kind`} label={t('Paint type')} />
           </div>
-          <div className="design-cp-row" data-tip={t('Blend mode')}>
+          <div className="mockup-cp-row" data-tip={t('Blend mode')}>
             <MenuSelect {...DROPDOWN} checks={false} value={paint.blend} options={blendOptions} icon={BlendIcon} width={208} menuWidth={200} onChange={(blend) => onChange({ ...paint, blend }, 'done')} label={t('Blend mode')} testId={`${testId}-blend`} data={dropdownTip(blendOptions, paint.blend)} />
           </div>
         </>
@@ -265,13 +265,13 @@ export function ColorPicker(props: ColorPickerProps) {
       {edited ? <ColorArea color={edited} onColor={(c, phase) => onChange(withColor(c), phase)} onEyedropper={props.onEyedropper} displayP3={props.displayP3} dragEscape={props.dragEscape ?? 'cancel'} testId={testId} /> : null}
       {documentColors.length ? (
         <>
-          <div className="design-cp-label">{t('On this page')}</div>
+          <div className="mockup-cp-label">{t('On this page')}</div>
           <Swatches colors={documentColors.slice(0, 21)} onPick={(c) => edited && onChange(withColor(c), 'done')} testId={`${testId}-page`} />
         </>
       ) : null}
       {recent.length ? (
         <>
-          <div className="design-cp-label">{t('Recent')}</div>
+          <div className="mockup-cp-label">{t('Recent')}</div>
           <Swatches colors={recent.slice(0, 14)} onPick={(c) => edited && onChange(withColor(c), 'done')} testId={`${testId}-recent`} />
         </>
       ) : null}
@@ -282,9 +282,9 @@ export function ColorPicker(props: ColorPickerProps) {
 
 function Swatches({ colors, onPick, testId }: { colors: Color[]; onPick: (c: Color) => void; testId: string }) {
   return (
-    <div className="design-cp-swatches" data-testid={testId}>
+    <div className="mockup-cp-swatches" data-testid={testId}>
       {colors.map((c, i) => (
-        <button key={`${toHex(c)}-${i}`} type="button" className="design-cp-swatch" data-tip={toHex(c)} aria-label={toHex(c)} data-color={toCssHex(c)} onClick={() => onPick(c)}>
+        <button key={`${toHex(c)}-${i}`} type="button" className="mockup-cp-swatch" data-tip={toHex(c)} aria-label={toHex(c)} data-color={toCssHex(c)} onClick={() => onPick(c)}>
           <PaintSwatch color={c} size={14} />
         </button>
       ))}
@@ -294,7 +294,7 @@ function Swatches({ colors, onPick, testId }: { colors: Color[]; onPick: (c: Col
 
 /** The saturation/brightness square, hue and alpha sliders, the model fields and the gamut note. */
 function ColorArea({ color, onColor, onEyedropper, displayP3, dragEscape, testId }: { color: Color; onColor: (c: Color, phase: ChangePhase) => void; onEyedropper?: () => void; displayP3?: boolean; dragEscape: 'cancel' | 'close'; testId: string }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   // The hue and saturation stay while the colour is theirs (a grey keeps its hue).
   const kept = useRef<{ hsb: Hsb; key: string } | null>(null)
   const key = rgba8(color).join()
@@ -330,35 +330,35 @@ function ColorArea({ color, onColor, onEyedropper, displayP3, dragEscape, testId
   return (
     <>
       <div
-        className="design-cp-sv"
+        className="mockup-cp-sv"
         style={{ background: `linear-gradient(to bottom, transparent, #000), linear-gradient(to right, #fff, ${hue})` }}
         data-testid={`${testId}-sv`}
         onPointerDown={(event) => drag(event, (x, y) => emit({ h: latest.current.hsb.h, s: x, b: 1 - y }, latest.current.alpha, 'live'))}
       >
-        <span className="design-cp-knob" style={{ left: `${hsb.s * 100}%`, top: `${(1 - hsb.b) * 100}%` }} />
+        <span className="mockup-cp-knob" style={{ left: `${hsb.s * 100}%`, top: `${(1 - hsb.b) * 100}%` }} />
       </div>
-      <div className="design-cp-slider-row" style={{ height: 28 }}>
+      <div className="mockup-cp-slider-row" style={{ height: 28 }}>
         {onEyedropper ? (
-          <span className="design-cp-eyedropper">
+          <span className="mockup-cp-eyedropper">
             <IconButton size="2xs" icon={PipetteIcon} label={t('Pick color (I)')} data-tip={t('Pick color (I)')} onClick={onEyedropper} data-testid={`${testId}-eyedropper`} tooltip="none" />
           </span>
         ) : null}
         <div
-          className="design-cp-slider design-cp-hue"
+          className="mockup-cp-slider mockup-cp-hue"
           data-testid={`${testId}-hue`}
           onPointerDown={(event) => drag(event, (x) => emit({ ...latest.current.hsb, h: Math.min(359.9, x * 360) }, latest.current.alpha, 'live'))}
         >
-          <span className="design-cp-ring" style={{ left: `${(hsb.h / 360) * 100}%` }} />
+          <span className="mockup-cp-ring" style={{ left: `${(hsb.h / 360) * 100}%` }} />
         </div>
       </div>
-      <div className="design-cp-slider-row design-cp-alpha-row" style={{ height: 20 }}>
+      <div className="mockup-cp-slider-row mockup-cp-alpha-row" style={{ height: 20 }}>
         <div
-          className="design-cp-slider design-cp-alpha"
+          className="mockup-cp-slider mockup-cp-alpha"
           data-testid={`${testId}-alpha`}
           onPointerDown={(event) => drag(event, (x) => emit(latest.current.hsb, x, 'live'))}
         >
-          <span className="design-cp-alpha-fill" style={{ background: `linear-gradient(to right, transparent, ${cssColor(color, 1)})` }} />
-          <span className="design-cp-ring" style={{ left: `${color.a * 100}%` }} />
+          <span className="mockup-cp-alpha-fill" style={{ background: `linear-gradient(to right, transparent, ${cssColor(color, 1)})` }} />
+          <span className="mockup-cp-ring" style={{ left: `${color.a * 100}%` }} />
         </div>
       </div>
       <ModelFields
@@ -370,7 +370,7 @@ function ColorArea({ color, onColor, onEyedropper, displayP3, dragEscape, testId
         testId={testId}
       />
       {displayP3 && outsideSrgb(color) ? (
-        <div className="design-cp-row design-cp-gamut" data-tip="sRGB screens and files can't show this Display P3 color: the canvas shows the nearest sRGB color, P3 exports keep it">
+        <div className="mockup-cp-row mockup-cp-gamut" data-tip="sRGB screens and files can't show this Display P3 color: the canvas shows the nearest sRGB color, P3 exports keep it">
           <TriangleAlertIcon size={14} />
           <span>Outside sRGB</span>
         </div>
@@ -437,7 +437,7 @@ function ModelNumber({ value, decimals, step, width, label, suffix, onValue, tes
 }
 
 function ModelFields({ color, onColor, testId }: { color: Color; onColor: (c: Color, phase: ChangePhase) => void; testId: string }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const [model, setModel] = useState<Model>(lastModel)
   const wide = model === 'LCH' || model === 'OKLCH'
   // Polar values typed are kept while the colour is theirs (a clipped chroma or a grey's hue).
@@ -543,7 +543,7 @@ function ModelFields({ color, onColor, testId }: { color: Color; onColor: (c: Co
     )
   }
   return (
-    <div className="design-cp-row design-cp-models">
+    <div className="mockup-cp-row mockup-cp-models">
       <MenuSelect
         {...DROPDOWN}
         checks={false}
@@ -577,17 +577,17 @@ function ModelFields({ color, onColor, testId }: { color: Color; onColor: (c: Co
 
 /** The gradient stop bar, its buttons, and the selected stop's chip. */
 function GradientBar({ paint, stop, onStop, onChange, extra, testId }: { paint: Paint; stop: number; onStop: (i: number) => void; onChange: (p: Paint, phase: ChangePhase) => void; extra?: ReactNode; testId: string }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const g = paint.gradient!
   const bar = useRef<HTMLDivElement>(null)
   const set = (stops = g.stops, more: Partial<typeof g> = {}, phase: ChangePhase = 'done') => onChange({ ...paint, gradient: { ...g, ...more, stops } }, phase)
   const selected = g.stops[stop]
   return (
     <>
-      <div className="design-cp-bar-row">
+      <div className="mockup-cp-bar-row">
         <div
           ref={bar}
-          className="design-cp-bar"
+          className="mockup-cp-bar"
           data-testid={`${testId}-bar`}
           onPointerDown={(event) => {
             if (event.button !== 0 || event.target !== event.currentTarget) return
@@ -598,11 +598,11 @@ function GradientBar({ paint, stop, onStop, onChange, extra, testId }: { paint: 
             set(stops)
           }}
         >
-          <span className="design-cp-bar-fill" style={{ background: barStripes(g, 24) }} />
+          <span className="mockup-cp-bar-fill" style={{ background: barStripes(g, 24) }} />
           {g.stops.map((s, i) => (
             <span
               key={i}
-              className="design-cp-stop"
+              className="mockup-cp-stop"
               data-selected={i === stop || undefined}
               data-testid={`${testId}-stop-${i}`}
               style={{ left: `${s.position * 100}%`, background: cssColor(s.color, 1) }}
@@ -641,7 +641,7 @@ function GradientBar({ paint, stop, onStop, onChange, extra, testId }: { paint: 
           ))}
         </div>
       </div>
-      <div className="design-cp-row design-cp-small-buttons">
+      <div className="mockup-cp-row mockup-cp-small-buttons">
         <Button
           variant="ghost"
           size="3xs"
@@ -671,9 +671,9 @@ function GradientBar({ paint, stop, onStop, onChange, extra, testId }: { paint: 
         </Button>
       </div>
       {selected ? (
-        <div className="design-cp-row">
+        <div className="mockup-cp-row">
           {extra ?? (
-            <div className="design-cp-stop-chip" data-testid={`${testId}-stop-chip`}>
+            <div className="mockup-cp-stop-chip" data-testid={`${testId}-stop-chip`}>
               <PaintSwatch color={selected.color} size={14} />
               <span>{t('Stop {n}  {hex}', { n: stop + 1, hex: toHex(selected.color) })}</span>
             </div>
@@ -686,7 +686,7 @@ function GradientBar({ paint, stop, onStop, onChange, extra, testId }: { paint: 
 
 /** The image paint's scale mode, rotation, profile, presets and adjustment sliders. */
 function ImageControls({ paint, onChange, presets, onPreset, profile, testId }: { paint: Paint; onChange: (p: Paint, phase: ChangePhase) => void; presets: ImagePreset[]; onPreset?: ColorPickerProps['onImagePreset']; profile?: string; testId: string }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const img = paint.image!
   const filters = (img.filters ?? {}) as Record<string, number>
   const mode = String(img.scaleMode ?? 'fill')
@@ -713,7 +713,7 @@ function ImageControls({ paint, onChange, presets, onPreset, profile, testId }: 
   ]
   return (
     <>
-      <div className="design-cp-row">
+      <div className="mockup-cp-row">
         <MenuSelect
           {...DROPDOWN}
           checks={false}
@@ -731,8 +731,8 @@ function ImageControls({ paint, onChange, presets, onPreset, profile, testId }: 
         />
         <IconButton size="2xs" icon={RotateCwIcon} label={t('Rotate 90°')} data-tip={t('Rotate 90°')} onClick={() => setImage({ rotation: ((Number(img.rotation ?? 0) + 90) % 360 + 360) % 360 })} data-testid={`${testId}-image-rotate`} tooltip="none" />
       </div>
-      {profile ? <div className="design-cp-row design-cp-profile">{t('Color profile: {name}', { name: profile })}</div> : null}
-      <div className="design-cp-row" data-tip={t('Adjustment presets')}>
+      {profile ? <div className="mockup-cp-row mockup-cp-profile">{t('Color profile: {name}', { name: profile })}</div> : null}
+      <div className="mockup-cp-row" data-tip={t('Adjustment presets')}>
         <MenuSelect
           {...DROPDOWN}
           checks={false}
@@ -753,7 +753,7 @@ function ImageControls({ paint, onChange, presets, onPreset, profile, testId }: 
         </Button>
       </div>
       {naming !== null ? (
-        <div className="design-cp-row">
+        <div className="mockup-cp-row">
           <TextInput size="2xs" value={naming} width={136} autoFocus onCommit={setNaming} aria-label={t('Name')} mode="property" onDone={fieldDone} />
           <Button
             size="2xs"
@@ -772,10 +772,10 @@ function ImageControls({ paint, onChange, presets, onPreset, profile, testId }: 
         const k = filterKey(label)
         const value = filters[k] ?? 0
         return (
-          <div key={label} className="design-cp-row design-cp-filter">
-            <span className="design-cp-filter-label">{t(label)}</span>
+          <div key={label} className="mockup-cp-row mockup-cp-filter">
+            <span className="mockup-cp-filter-label">{t(label)}</span>
             <div
-              className="design-cp-range"
+              className="mockup-cp-range"
               data-testid={`${testId}-filter-${k}`}
               onPointerDown={(event) => {
                 let v = value
@@ -791,8 +791,8 @@ function ImageControls({ paint, onChange, presets, onPreset, profile, testId }: 
                 )
               }}
             >
-              <span className="design-cp-range-fill" style={{ width: `${((value + 1) / 2) * 100}%` }} />
-              <span className="design-cp-range-knob" style={{ left: `${((value + 1) / 2) * 100}%` }} />
+              <span className="mockup-cp-range-fill" style={{ width: `${((value + 1) / 2) * 100}%` }} />
+              <span className="mockup-cp-range-knob" style={{ left: `${((value + 1) / 2) * 100}%` }} />
             </div>
           </div>
         )
@@ -802,7 +802,7 @@ function ImageControls({ paint, onChange, presets, onPreset, profile, testId }: 
 }
 
 function PatternControls({ paint, onChange, sources, testId }: { paint: Paint; onChange: (p: Paint, phase: ChangePhase) => void; sources: PatternSource[]; testId: string }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const pt = paint.pattern!
   const set = (next: Record<string, unknown>, phase: ChangePhase = 'done') => onChange({ ...paint, pattern: { ...pt, ...next } }, phase)
   const source = Number(pt.source)
@@ -832,10 +832,10 @@ function PatternControls({ paint, onChange, sources, testId }: { paint: Paint; o
   }
   return (
     <>
-      <div className="design-cp-row">
+      <div className="mockup-cp-row">
         <MenuSelect {...DROPDOWN} checks={false} value={String(source)} placeholder={name} options={sources.map((s) => ({ value: String(s.id), label: s.name }))} width={208} onChange={(v) => set({ source: Number(v) })} label={t('Pattern source')} testId={`${testId}-pattern-source`} data={dropdownTip(sources.map((s) => ({ value: String(s.id), label: s.name })), String(source))} />
       </div>
-      <div className="design-cp-row">
+      <div className="mockup-cp-row">
         <MenuSelect
           {...DROPDOWN}
           checks={false}
@@ -864,7 +864,7 @@ function PatternControls({ paint, onChange, sources, testId }: { paint: Paint; o
           label={t('Pattern alignment')}
         />
       </div>
-      <div className="design-cp-row">
+      <div className="mockup-cp-row">
         <NumberField {...fieldProps(Math.round(Number(pt.scale ?? 1) * 100), { suffix: '%' })} {...iconLead(ScalingIcon, t('Pattern scale'))} width={64} {...fieldActions((e) => e.kind === 'set' && set({ scale: Math.min(100, Math.max(0.01, e.value / 100)) }), scrubFor((v) => ({ scale: Math.min(100, Math.max(0.01, v / 100)) })))} />
         <NumberField {...fieldProps(spacing.x ?? 0)} {...iconLead(PaddingHorizontalIcon, t('Horizontal spacing'))} width={64} {...fieldActions((e) => e.kind === 'set' && set({ spacing: { x: Math.max(0, e.value), y: spacing.y ?? 0 } }), scrubFor((v) => ({ spacing: { x: Math.max(0, v), y: spacing.y ?? 0 } })))} />
         <NumberField {...fieldProps(spacing.y ?? 0)} {...iconLead(PaddingVerticalIcon, t('Vertical spacing'))} width={64} {...fieldActions((e) => e.kind === 'set' && set({ spacing: { x: spacing.x ?? 0, y: Math.max(0, e.value) } }), scrubFor((v) => ({ spacing: { x: spacing.x ?? 0, y: Math.max(0, v) } })))} />

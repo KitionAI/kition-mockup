@@ -9,7 +9,7 @@ use crate::cmd::file::saved_version;
 use crate::params::id_of;
 use crate::{EngineError, Session};
 
-fn rect(s: &mut Session, x: f64) -> kition_design_doc::NodeId {
+fn rect(s: &mut Session, x: f64) -> kition_mockup_doc::NodeId {
     id_of(&s.execute("shape.rectangle", &json!({"x": x, "y": 0, "width": 10, "height": 10})).unwrap()["id"]).unwrap()
 }
 
@@ -86,9 +86,9 @@ fn bad_versions_are_rejected() {
 
 #[test]
 fn versions_stay_out_of_the_file() {
-    let dir = std::env::temp_dir().join(format!("kition-design-versions-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("kition-mockup-versions-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("history.kdesign").to_string_lossy().to_string();
+    let path = dir.join("history.kmockup").to_string_lossy().to_string();
     let mut s = Session::new();
     rect(&mut s, 0.0);
     let one = count(&s);

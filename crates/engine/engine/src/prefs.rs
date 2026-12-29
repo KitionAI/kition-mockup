@@ -60,7 +60,7 @@ pub struct Prefs {
     pub auto_save: bool,
     /// Start on the Home screen instead of in a new file.
     pub start_on_home: bool,
-    /// `kition-design://` invite links open this app (`collab.registerLinks`); `None`: on for installed
+    /// `kition-mockup://` invite links open this app (`collab.registerLinks`); `None`: on for installed
     /// builds, off for development builds.
     pub invite_links: Option<bool>,
     /// Installed plugins (Plugins menu), in menu order.
@@ -161,18 +161,18 @@ pub struct UiRequest {
 #[derive(Clone, Debug, Default)]
 pub struct Clipboard {
     /// Copied subtrees: (root, nodes) in z-order.
-    pub nodes: Vec<(NodeId, Vec<kition_design_doc::Node>)>,
-    pub images: std::collections::BTreeMap<String, kition_design_doc::ImageData>,
+    pub nodes: Vec<(NodeId, Vec<kition_mockup_doc::Node>)>,
+    pub images: std::collections::BTreeMap<String, kition_mockup_doc::ImageData>,
     /// Copied properties (Copy properties / Paste properties).
     pub props: Option<Value>,
     /// A copied fill or stroke row (`fill.copy`, `stroke.copy`): whether it's a fill, and the paint.
-    pub paint: Option<(bool, kition_design_color::Paint)>,
+    pub paint: Option<(bool, kition_mockup_color::Paint)>,
     /// The stroke settings (`weight`, alignment, sides…) copied with a stroke's paint.
-    pub stroke: Option<kition_design_doc::StrokeProps>,
+    pub stroke: Option<kition_mockup_doc::StrokeProps>,
     /// A copied effect row (`effect.copy`).
-    pub effect: Option<kition_design_doc::Effect>,
+    pub effect: Option<kition_mockup_doc::Effect>,
     /// The page-space bounds of the copied selection.
-    pub bounds: Option<kition_design_geom::Rect>,
+    pub bounds: Option<kition_mockup_geom::Rect>,
     pub source_doc: u64,
     /// Copied component/set roots, excluding cuts and originals discarded by undo (ids are reused).
     pub copied_components: std::collections::BTreeSet<NodeId>,

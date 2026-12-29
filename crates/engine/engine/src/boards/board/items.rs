@@ -42,7 +42,7 @@ pub(crate) fn add_text(doc: &mut Document, parent: NodeId, text: &str, size: f64
         n.child_layout.sizing_h = Sizing::Fill;
     })?;
     if let Some(n) = doc.node(id)
-        && let Some((w, h)) = kition_design_text::auto_size(n)
+        && let Some((w, h)) = kition_mockup_text::auto_size(n)
         && let Some(n) = doc.node_mut(id)
     {
         (n.width, n.height) = (w, h);
@@ -248,7 +248,7 @@ pub(super) fn stamp_cmd(s: &mut Session, p: &Value) -> Result<Value> {
         n.board = Some(BoardItem::Stamp { stamp, author });
     })?;
     for part in stamp.mark() {
-        let path = kition_design_geom::path_from_svg(part.d).map_err(|e| EngineError::Other(format!("stamp mark: {e}")))?;
+        let path = kition_mockup_geom::path_from_svg(part.d).map_err(|e| EngineError::Other(format!("stamp mark: {e}")))?;
         add(doc, id, NodeKind::Vector { network: VectorNetwork::from_path(&path) }, "Mark", (0.0, 0.0), (STAMP_SIZE, STAMP_SIZE), |n| {
             if part.filled {
                 n.fills = vec![Paint::solid(Color::WHITE)];
@@ -278,7 +278,7 @@ pub(super) fn ink_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     let page = s.page()?;
     let select = bool_opt(p, "select")?.unwrap_or(true);
     let mut q = json!({"kind": "vector", "parent": page, "closed": false, "select": select, "name": if high { "Highlight" } else { "Ink" }, "props": {
-        "fills": [], "strokes": [kition_design_color::kdm::json(color)], "strokeWeight": weight, "strokeCap": "round", "strokeJoin": "round", "strokeAlign": "center",
+        "fills": [], "strokes": [kition_mockup_color::kdm::json(color)], "strokeWeight": weight, "strokeCap": "round", "strokeJoin": "round", "strokeAlign": "center",
     }});
     for k in ["path", "points"] {
         if let (Some(v), Some(o)) = (get(p, k), q.as_object_mut()) {

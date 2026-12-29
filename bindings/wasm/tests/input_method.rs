@@ -5,14 +5,14 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::tools::{KitTools, ToolMods};
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
 /// A design with a text "one two" in its frame, being edited with the caret at `caret`.
-fn editing(caret: usize) -> (DesignDocument, Value) {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+fn editing(caret: usize) -> (MockupDocument, Value) {
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     let rows = doc.query("layers", &json!({})).unwrap();
     let frame = rows["rows"].as_array().unwrap().iter().find(|r| r["kind"] == "frame").unwrap()["id"].clone();
     doc.execute("text.add", json!({ "text": "one two", "x": 40, "y": 40, "parent": frame, "props": { "fontSize": 16 } })).unwrap();
@@ -22,16 +22,16 @@ fn editing(caret: usize) -> (DesignDocument, Value) {
     (doc, id)
 }
 
-fn characters(doc: &DesignDocument, id: &Value) -> String {
+fn characters(doc: &MockupDocument, id: &Value) -> String {
     doc.query("node", &json!({ "id": id })).unwrap()["characters"].as_str().unwrap().to_owned()
 }
 
-fn caret(doc: &DesignDocument) -> (f64, f64, f64, f64) {
+fn caret(doc: &MockupDocument) -> (f64, f64, f64, f64) {
     let c = doc.query("textCaret", &json!({})).unwrap();
     (c["x0"].as_f64().unwrap(), c["y0"].as_f64().unwrap(), c["x1"].as_f64().unwrap(), c["y1"].as_f64().unwrap())
 }
 
-fn undo_depth(doc: &DesignDocument) -> usize {
+fn undo_depth(doc: &MockupDocument) -> usize {
     doc.query("history", &json!({})).map(|h| h["undo"].as_array().map_or(0, Vec::len)).unwrap_or(0)
 }
 
@@ -71,7 +71,7 @@ fn an_empty_composition_cancels_it() {
 
 #[test]
 fn the_caret_query_is_null_outside_text_editing() {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     assert_eq!(doc.query("textCaret", &json!({})).unwrap(), Value::Null);
     let (mut doc2, _) = editing(0);
     doc2.execute("text.edit.end", json!({})).unwrap();
@@ -84,7 +84,7 @@ fn ctrl() -> ToolMods {
     ToolMods { command: true, control: true, ..ToolMods::default() }
 }
 
-fn caret_index(doc: &DesignDocument) -> u64 {
+fn caret_index(doc: &MockupDocument) -> u64 {
     doc.query("textSelection", &json!({})).unwrap()["caret"].as_u64().unwrap()
 }
 

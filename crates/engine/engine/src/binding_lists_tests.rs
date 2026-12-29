@@ -2,8 +2,8 @@
 //! effect bindings follow their effects when the list is reordered or shrinks, and removing the
 //! first fill takes its binding with it.
 
-use kition_design_color::{Color, PaintKind};
-use kition_design_doc::{EffectKind, NodeId};
+use kition_mockup_color::{Color, PaintKind};
+use kition_mockup_doc::{EffectKind, NodeId};
 use serde_json::json;
 
 use crate::Session;

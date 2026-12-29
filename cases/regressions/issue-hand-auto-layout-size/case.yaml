@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-auto-layout-size
-feature: design.editor.text-and-view
+feature: mockup.editor.text-and-view
 intent: >-
   Shift+A on a frame with an inside stroke keeps the frame's size: a 327 x 48 input with a 1 px
   stroke and a line of text became 329 x 50 (the fifth stop of the login page
@@ -11,11 +11,11 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:
-  - cargo-test: { package: kition-design-engine, filter: "al_behaviour_tests::adding_auto_layout_to_a_stroked_frame_keeps_its_size" }
+  - cargo-test: { package: kition-mockup-engine, filter: "al_behaviour_tests::adding_auto_layout_to_a_stroked_frame_keeps_its_size" }
 expected:
   - actual: out:cargo-test
     compare: exit

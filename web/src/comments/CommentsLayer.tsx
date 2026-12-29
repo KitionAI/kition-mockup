@@ -18,7 +18,7 @@ import { createPortal } from 'react-dom'
 import { useFrameComments, type CommentAnchor } from '@kition/base/editor'
 import { XIcon } from '@kition/tessera/icons/react'
 import { CommentComposer, CommentMarker, CommentThread, IconButton, toast, AnchoredPanel } from '@kition/tessera/ui'
-import { useDesignKit, useQuery, useView } from '../kit/hooks'
+import { useMockupKit, useQuery, useView } from '../kit/hooks'
 import { useUiRequest } from '../kit/requests'
 import { KeyboardReturn } from '../kit/focus'
 import { useProtoState } from '../prototype/store'
@@ -96,8 +96,8 @@ function Popover({ spot, rect, children, testId, onClose, focusField = false }: 
   const top = Math.max(rect.top + 8, Math.min(spot.y - 28, rect.bottom - 200))
   const corner = useMemo(() => ({ left, top, right: left, bottom: top }), [left, top])
   return (
-    <span className="design-panel-presses" onPointerDown={(event) => event.stopPropagation()}>
-      <AnchoredPanel open anchor={corner} offset={0} flip={false} closeOnPressOutside={false} onClose={onClose} initialFocus={focusField ? 'textarea' : undefined} ownKeys width={POPOVER_W} className="design-comment-popover" testId={testId}>
+    <span className="mockup-panel-presses" onPointerDown={(event) => event.stopPropagation()}>
+      <AnchoredPanel open anchor={corner} offset={0} flip={false} closeOnPressOutside={false} onClose={onClose} initialFocus={focusField ? 'textarea' : undefined} ownKeys width={POPOVER_W} className="mockup-comment-popover" testId={testId}>
         <KeyboardReturn />
         {children}
       </AnchoredPanel>
@@ -107,11 +107,11 @@ function Popover({ spot, rect, children, testId, onClose, focusField = false }: 
 
 /** The popover's header: the place's name and Close. */
 function Head({ title, onClose }: { title: string; onClose: () => void }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   return (
-    <div className="design-comment-head">
+    <div className="mockup-comment-head">
       <span>{title}</span>
-      <IconButton size="2xs" icon={XIcon} label={t('Close')} data-tip={t('Close')} onClick={onClose} data-testid="design-comment-close" tooltip="none" />
+      <IconButton size="2xs" icon={XIcon} label={t('Close')} data-tip={t('Close')} onClick={onClose} data-testid="mockup-comment-close" tooltip="none" />
     </div>
   )
 }
@@ -119,7 +119,7 @@ function Head({ title, onClose }: { title: string; onClose: () => void }) {
 /** A shared marker and its anchored thread, for both the design canvas and the presenter. */
 export function ThreadMarker({ id, open, initial, unread, testId }: { id: number; open: boolean; initial?: string; unread?: boolean; testId?: string }) {
   const comments = useFrameComments()
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const marker = comments?.markerProps(String(id))
   if (!marker || !comments) return null
   const thread = comments.threadProps(String(id))
@@ -139,10 +139,10 @@ export function ThreadMarker({ id, open, initial, unread, testId }: { id: number
         }
       }}
       renderThread={(close) => thread && (
-        <div data-testid="design-comment-thread" onPointerDown={(event) => event.stopPropagation()}>
+        <div data-testid="mockup-comment-thread" onPointerDown={(event) => event.stopPropagation()}>
           <KeyboardReturn />
           <Head title={thread.thread.anchor.label ?? t('Comment')} onClose={close} />
-          <CommentThread {...thread} autoFocus onClose={close} testId="design-comment" />
+          <CommentThread {...thread} autoFocus onClose={close} testId="mockup-comment" />
         </div>
       )}
     />
@@ -150,13 +150,13 @@ export function ThreadMarker({ id, open, initial, unread, testId }: { id: number
 }
 
 export function CommentsLayer() {
-  const designKit = useDesignKit()
+  const mockupKit = useMockupKit()
   const comments = useFrameComments()
-  const { t, run, inspect, refresh, editor } = designKit
+  const { t, run, inspect, refresh, editor } = mockupKit
   const { open, draft, posted } = useCommentState()
   const { view, rect } = useSurface()
   const me = comments?.me ?? null
-  const canComment = !designKit.readOnly || editor.host.init.document.comments?.canComment === true
+  const canComment = !mockupKit.readOnly || editor.host.init.document.comments?.canComment === true
   const zoom = view ? Math.round(view.zoom * 1000) / 1000 : 1
   // Resolved threads have no pin, except the open one (a thread selected in the panel opens): rule
   // H5 of the comments by hand.
@@ -221,13 +221,13 @@ export function CommentsLayer() {
       setState({ draft: { x: at.x, y: at.y, ...(anchor === undefined ? {} : { anchor }) }, open: null })
       return
     }
-    const bounds = designKit.inspect.selectionArea
-    const first = designKit.inspect.selection[0]
+    const bounds = mockupKit.inspect.selectionArea
+    const first = mockupKit.inspect.selection[0]
     if (!bounds || first === undefined) {
       toast.info(t('Select a layer to comment on, or click with the Comment tool'))
       return
     }
-    const area = designKit.inspect.area
+    const area = mockupKit.inspect.area
     setState({ draft: { x: area.x + bounds.x + bounds.width, y: area.y + bounds.y, anchor: anchor ?? first }, open: null })
   })
 
@@ -235,7 +235,7 @@ export function CommentsLayer() {
   // clusters and the open thread have their own; a press elsewhere on the canvas closes the open
   // thread or draft and goes on (the Comment tool then asks for a draft).
   usePressLayer('comments', (event) => {
-    if (event.target instanceof Element && event.target.closest('.design-comment-layer, .design-comment-popover')) return 'own'
+    if (event.target instanceof Element && event.target.closest('.mockup-comment-layer, .mockup-comment-popover')) return 'own'
     if ((open !== null || draft !== null) && onSurface(event.target)) setState({ open: null, draft: null })
     return undefined
   })
@@ -274,7 +274,7 @@ export function CommentsLayer() {
 
   centre.current = (id: number) => {
     const pin = pins?.pins.find((one) => one.id === id)
-    const handle = designKit.canvas.current
+    const handle = mockupKit.canvas.current
     const now = handle?.view()
     if (pin && handle && now) handle.panTo(pin.x - now.width / now.zoom / 2, pin.y - now.height / now.zoom / 2)
   }
@@ -343,7 +343,7 @@ export function CommentsLayer() {
   }
 
   const zoomTo = (ids: number[]) => {
-    const handle = designKit.canvas.current
+    const handle = mockupKit.canvas.current
     const chosenPins = pins.pins.filter((pin) => ids.includes(pin.id))
     if (!handle || !chosenPins.length) return
     const xs = chosenPins.map((pin) => pin.x)
@@ -377,7 +377,7 @@ export function CommentsLayer() {
     <>
       {shown
         ? createPortal(
-            <div className="design-comment-layer" style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }} data-testid="design-comment-layer">
+            <div className="mockup-comment-layer" style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }} data-testid="mockup-comment-layer">
               {pins.pins
                 .filter((pin) => !clustered.has(pin.id) || pin.id === open)
                 .sort((a, b) => Number(a.id === open) - Number(b.id === open))
@@ -386,12 +386,12 @@ export function CommentsLayer() {
                   return (
                     <span
                       key={pin.id}
-                      className="design-comment-pin"
+                      className="mockup-comment-pin"
                       data-open={pin.id === open || undefined}
                       data-resolved={pin.resolved || undefined}
                       style={{ left: spot.x - rect.left, top: spot.y - rect.top - PIN, cursor: dragAt?.id === pin.id ? 'grabbing' : 'pointer' }}
                       onPointerDown={pinDown(pin)}
-                      data-testid={`design-comment-pin-${pin.id}`}
+                      data-testid={`mockup-comment-pin-${pin.id}`}
                     >
                       <ThreadMarker id={pin.id} initial={pin.initials} unread={pin.unread} open={pin.id === open && !presenting && !posted} />
                     </span>
@@ -401,14 +401,14 @@ export function CommentsLayer() {
                 const at = toScreen(cluster.x, cluster.y)
                 const count = cluster.ids.filter((id) => id !== open).length
                 return (
-                  <span key={cluster.ids.join(',')} className="design-comment-cluster" style={{ left: at.x - rect.left, top: at.y - rect.top - PIN }} onPointerDown={(event) => event.stopPropagation()} data-testid="design-comment-cluster">
+                  <span key={cluster.ids.join(',')} className="mockup-comment-cluster" style={{ left: at.x - rect.left, top: at.y - rect.top - PIN }} onPointerDown={(event) => event.stopPropagation()} data-testid="mockup-comment-cluster">
                     <CommentMarker variant="pin" count={count} label={t('{n} comments', { n: cluster.ids.length })} onPress={() => zoomTo(cluster.ids)} />
                   </span>
                 )
               })}
               {pendingBox ? (
                 <span
-                  className="design-comment-pending-box"
+                  className="mockup-comment-pending-box"
                   style={{
                     left: toScreen(pendingBox.x - area.x, pendingBox.y - area.y).x - rect.left,
                     top: toScreen(pendingBox.x - area.x, pendingBox.y - area.y).y - rect.top,
@@ -418,12 +418,12 @@ export function CommentsLayer() {
                 />
               ) : null}
               {pendingSpot ? (
-                <span className="design-comment-pin design-comment-pending" data-testid="design-comment-pending" style={{ left: toScreen(pendingSpot.x - area.x, pendingSpot.y - area.y).x - rect.left, top: toScreen(pendingSpot.x - area.x, pendingSpot.y - area.y).y - rect.top - PIN }}>
+                <span className="mockup-comment-pin mockup-comment-pending" data-testid="mockup-comment-pending" style={{ left: toScreen(pendingSpot.x - area.x, pendingSpot.y - area.y).x - rect.left, top: toScreen(pendingSpot.x - area.x, pendingSpot.y - area.y).y - rect.top - PIN }}>
                   <CommentMarker variant="pin" initial="+" selected />
                 </span>
               ) : null}
               {draft ? (
-                <span className="design-comment-pin" data-open="true" style={{ left: toScreen(draft.x - area.x, draft.y - area.y).x - rect.left, top: toScreen(draft.x - area.x, draft.y - area.y).y - rect.top - PIN }}>
+                <span className="mockup-comment-pin" data-open="true" style={{ left: toScreen(draft.x - area.x, draft.y - area.y).x - rect.left, top: toScreen(draft.x - area.x, draft.y - area.y).y - rect.top - PIN }}>
                   <CommentMarker variant="pin" initial="+" selected />
                 </span>
               ) : null}
@@ -434,9 +434,9 @@ export function CommentsLayer() {
       {placing
         ? createPortal(
             <div
-              className="design-comment-place"
+              className="mockup-comment-place"
               style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }}
-              data-testid="design-comment-place"
+              data-testid="mockup-comment-place"
               onMouseDown={(event) => event.preventDefault()}
               onPointerDown={(event) => {
                 if (event.button !== 0) return
@@ -446,22 +446,22 @@ export function CommentsLayer() {
                 answerPlace({ x: view.x + (event.clientX - rect.left) / view.zoom + area.x, y: view.y + (event.clientY - rect.top) / view.zoom + area.y })
               }}
             >
-              <span className="design-comment-place-hint">{t('Click where the comment goes (Esc cancels)')}</span>
+              <span className="mockup-comment-place-hint">{t('Click where the comment goes (Esc cancels)')}</span>
             </div>,
             document.body,
           )
         : null}
       {/* After posting, the canvas owns the next tool key. A marker opened by a press focuses its reply field. */}
       {justPosted && postedThread ? (
-        <Popover spot={spotOf(justPosted)} rect={rect} testId="design-comment-thread" onClose={() => openThread(null)}>
+        <Popover spot={spotOf(justPosted)} rect={rect} testId="mockup-comment-thread" onClose={() => openThread(null)}>
           <Head title={postedThread.thread.anchor.label ?? t('Comment')} onClose={() => openThread(null)} />
-          <CommentThread {...postedThread} autoFocus={false} onClose={() => openThread(null)} testId="design-comment" />
+          <CommentThread {...postedThread} autoFocus={false} onClose={() => openThread(null)} testId="mockup-comment" />
         </Popover>
       ) : null}
       {draft ? (
-        <Popover spot={toScreen(draft.x - area.x, draft.y - area.y)} rect={rect} testId="design-comment-draft" onClose={() => setState({ open: null, draft: null })} focusField>
+        <Popover spot={toScreen(draft.x - area.x, draft.y - area.y)} rect={rect} testId="mockup-comment-draft" onClose={() => setState({ open: null, draft: null })} focusField>
           <Head title={t('Comment')} onClose={() => setState({ draft: null })} />
-          <CommentComposer key={`${draft.x},${draft.y}`} autoFocus placeholder={t('Add a comment')} people={comments?.panelProps.people} onSubmit={post} onCancel={() => setState({ open: null, draft: null })} testId="design-comment-draft-text" />
+          <CommentComposer key={`${draft.x},${draft.y}`} autoFocus placeholder={t('Add a comment')} people={comments?.panelProps.people} onSubmit={post} onCancel={() => setState({ open: null, draft: null })} testId="mockup-comment-draft-text" />
         </Popover>
       ) : null}
     </>

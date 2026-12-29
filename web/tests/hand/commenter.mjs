@@ -6,25 +6,25 @@ import assert from 'node:assert/strict'
 import { openHand } from './harness.mjs'
 
 const [browser = 'chromium'] = process.argv.slice(2)
-const { page, designKit, run, node, until, finish } = await openHand('commenter', browser)
+const { page, mockupKit, run, node, until, finish } = await openHand('commenter', browser)
 try {
   const { id: pageId } = await run('page.add', { name: 'Review' })
   const { id: frame } = await run('node.add', { kind: 'frame', parent: pageId, name: 'Card', x: 0, y: 0, width: 300, height: 200 })
-  await designKit(() => window.designKit.editor.save())
-  const bytes = await page.evaluate(() => Array.from(new Uint8Array(window.devHost.files.get('Sample.kdesign').bytes)))
+  await mockupKit(() => window.mockupKit.editor.save())
+  const bytes = await page.evaluate(() => Array.from(new Uint8Array(window.devHost.files.get('Sample.kmockup').bytes)))
   const url = new URL(page.url())
   url.searchParams.set('role', 'commenter')
   await page.goto(url.href)
   await page.waitForFunction(() => document.getElementById('status')?.textContent.includes(' open in '))
-  await page.evaluate(bytes => window.devHost.open('Review.kdesign', Uint8Array.from(bytes).buffer), bytes)
-  assert.ok(await until(() => designKit(() => window.designKit?.readOnly && window.designKit.editor.host.init.document.path === 'Review.kdesign' && window.designKit.canvas.current?.view()), 200))
+  await page.evaluate(bytes => window.devHost.open('Review.kmockup', Uint8Array.from(bytes).buffer), bytes)
+  assert.ok(await until(() => mockupKit(() => window.mockupKit?.readOnly && window.mockupKit.editor.host.init.document.path === 'Review.kmockup' && window.mockupKit.canvas.current?.view()), 200))
   const before = await node(frame)
-  const editorRun = (command, params) => designKit(([command, params]) => window.designKit.editor.run(command, params), [command, params])
+  const editorRun = (command, params) => mockupKit(([command, params]) => window.mockupKit.editor.run(command, params), [command, params])
     .then(answer => (typeof answer === 'string' ? JSON.parse(answer) : answer))
-  const threads = () => designKit(async () => (await window.designKit.query('comments', { page: 'all' })).threads)
+  const threads = () => mockupKit(async () => (await window.mockupKit.query('comments', { page: 'all' })).threads)
 
   // As the comments panel writes them: as the person the host names.
-  const who = await designKit(() => window.designKit.editor.host.init.document.comments)
+  const who = await mockupKit(() => window.mockupKit.editor.host.init.document.comments)
   const added = await editorRun('comment.add', { body: 'Is this the final size?', anchor: { page: String(pageId), ids: [String(frame)] }, author: who.me, name: who.name })
   assert.ok(added?.id, 'the commenter starts a thread: ' + JSON.stringify(added))
   assert.ok(await until(async () => (await threads()).some(t => t.id === String(added.id))))

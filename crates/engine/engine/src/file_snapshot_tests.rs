@@ -12,9 +12,9 @@ fn rect(s: &mut Session, x: f64) {
 #[test]
 fn a_file_encoded_elsewhere_is_saved_as_of_its_snapshot() {
     use crate::cmd::file::FileSnapshot;
-    let dir = std::env::temp_dir().join(format!("kition-design-snapshot-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("kition-mockup-snapshot-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("snap.kdesign").to_string_lossy().to_string();
+    let path = dir.join("snap.kmockup").to_string_lossy().to_string();
     let mut s = Session::new();
     s.execute("file.save", &json!({"path": path})).unwrap();
     rect(&mut s, 0.0);
@@ -44,7 +44,7 @@ fn a_file_encoded_elsewhere_is_saved_as_of_its_snapshot() {
 /// (regressions/issue-save-during-edit).
 #[test]
 fn a_save_during_a_gesture_keeps_the_gesture_unsaved() {
-    let dir = std::env::temp_dir().join(format!("kition-design-snapshot-gesture-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("kition-mockup-snapshot-gesture-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let right = |s: &Session| s.doc().unwrap().page_content_bounds(s.ds().unwrap().page).unwrap().x1;
     let on_disk = |path: &str| {
@@ -53,7 +53,7 @@ fn a_save_during_a_gesture_keeps_the_gesture_unsaved() {
         right(&t)
     };
     for bridged in [false, true] {
-        let path = |name: &str| dir.join(format!("{name}-{bridged}.kdesign")).to_string_lossy().to_string();
+        let path = |name: &str| dir.join(format!("{name}-{bridged}.kmockup")).to_string_lossy().to_string();
         let (first, second) = (path("first"), path("second"));
         let mut s = Session::new();
         if bridged {

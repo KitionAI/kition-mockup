@@ -7,7 +7,7 @@ fn kit_json_declares_the_engines_editor_state() {
     let manifest: serde_json::Value = serde_json::from_str(include_str!("../../../kit.json")).unwrap();
     assert_eq!(
         manifest["engine"]["editorState"],
-        serde_json::json!(kition_design_kit::EDITOR_STATE),
+        serde_json::json!(kition_mockup_kit::EDITOR_STATE),
         "kit.json engine.editorState is not the engine's EDITOR_STATE"
     );
 }

@@ -1,4 +1,4 @@
-/** A paint as the engine serializes it (`kition_design_color::Paint`), drawn as a CSS background for swatches. */
+/** A paint as the engine serializes it (`kition_mockup_color::Paint`), drawn as a CSS background for swatches. */
 
 import { readColor } from '../paint/color'
 
@@ -24,5 +24,5 @@ export function paintCss(value: unknown): string {
     const stops = paint.stops.map((s) => `${colorCss(s.color, opacity)} ${Math.round(s.position * 100)}%`).join(', ')
     return `linear-gradient(90deg, ${stops})`
   }
-  return 'var(--design-border-strong)'
+  return 'var(--mockup-border-strong)'
 }

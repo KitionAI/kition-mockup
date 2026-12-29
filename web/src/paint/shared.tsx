@@ -4,7 +4,7 @@
  * a context menu at the pointer, and list rows that drag to reorder.
  */
 import { useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { GripVerticalIcon, StylesIcon, TypeIcon, UnlinkIcon } from '@kition/tessera/icons/react'
 import { IconButton, ContextMenu } from '@kition/tessera/ui'
 import { menuRows, Row, type MenuEntry } from '../ui'
@@ -54,7 +54,7 @@ export function clipboardState(): ClipboardState {
  * it): `items` can offer Paste from `clipboardState()`.
  */
 export function useContextMenu(items: () => MenuEntry[], testId?: string) {
-  const { invoke } = useDesignKit()
+  const { invoke } = useMockupKit()
   const [at, setAt] = useState<AnchorRect | null>(null)
   const open = (event: MouseEvent) => {
     event.preventDefault()
@@ -78,7 +78,7 @@ export function useContextMenu(items: () => MenuEntry[], testId?: string) {
  * at +12, name at +26, hover fill), with Detach at the right.
  */
 export function StyleChip({ ids, slot, nodes, testId }: { ids: number[]; slot: StyleSlot; nodes: Array<Record<string, unknown>>; testId?: string }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const styles = useStyles()
   const linked = linkedStyle(nodes, slot)
   if (linked === null) return null
@@ -87,7 +87,7 @@ export function StyleChip({ ids, slot, nodes, testId }: { ids: number[]; slot: S
   const paints = style && (slot === 'fill' || slot === 'stroke') ? readPaints(style.paints) : []
   return (
     <Row testId={testId}>
-      <div className="design-style-chip" data-tip={t('Change style')} data-mixed={linked === 'mixed' || undefined} onClick={(event) => openStyles(ids, slot, event)}>
+      <div className="mockup-style-chip" data-tip={t('Change style')} data-mixed={linked === 'mixed' || undefined} onClick={(event) => openStyles(ids, slot, event)}>
         {paints[0] ? <PaintSwatch paint={paints[0]} size={14} /> : slot === 'text' ? <TypeIcon size={14} /> : <StylesIcon size={14} />}
         <span>{name}</span>
       </div>
@@ -110,14 +110,14 @@ export function openStyles(ids: number[], slot: StyleSlot, at?: { clientY: numbe
  * `hover` chip with a 1 px `border` (the full name on hover), and Detach right of it.
  */
 export function BoundChip({ name, onDetach, testId }: { name: string; onDetach: () => void; testId?: string }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const short = name.split('/').pop() ?? name
   return (
-    <span className="design-bound" data-testid={testId}>
-      <span className="design-bound-chip" data-tip={name}>
+    <span className="mockup-bound" data-testid={testId}>
+      <span className="mockup-bound-chip" data-tip={name}>
         {short}
       </span>
-      <IconButton size="3xs" icon={UnlinkIcon} iconSize={12} className="design-bound-detach" label={t('Detach variable')} tooltip="none" data-tip={t('Detach variable')} onClick={onDetach} data-testid={testId ? `${testId}-detach` : undefined} />
+      <IconButton size="3xs" icon={UnlinkIcon} iconSize={12} className="mockup-bound-detach" label={t('Detach variable')} tooltip="none" data-tip={t('Detach variable')} onClick={onDetach} data-testid={testId ? `${testId}-detach` : undefined} />
     </span>
   )
 }
@@ -171,7 +171,7 @@ export function useListDrag(count: number, onMove: (from: number, to: number) =>
     'data-dragging': drag?.from === index || undefined,
   })
   const grip = (index: number, label: string): ReactNode => (
-    <span className="design-list-grip" aria-hidden="true" data-tip={label} onPointerDown={(event) => start(index, event)}>
+    <span className="mockup-list-grip" aria-hidden="true" data-tip={label} onPointerDown={(event) => start(index, event)}>
       <GripVerticalIcon size={10} />
     </span>
   )

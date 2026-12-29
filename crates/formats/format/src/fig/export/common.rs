@@ -4,7 +4,7 @@ use super::*;
 const MAX_STASH: usize = 1 << 20;
 
 /// Whether a width profile reaches further on one side of the path than on the other.
-pub(super) fn one_sided(p: &kition_design_doc::WidthProfile) -> bool {
+pub(super) fn one_sided(p: &kition_mockup_doc::WidthProfile) -> bool {
     p.points.iter().any(|q| q.bias.abs() > 1e-6)
 }
 
@@ -28,12 +28,12 @@ pub(super) fn outlined(n: &Node) -> Option<(Node, String)> {
     {
         return None;
     }
-    let path = kition_design_doc::geometry::stroke_geometry(n)?;
+    let path = kition_mockup_doc::geometry::stroke_geometry(n)?;
     let net = match &n.kind {
         NodeKind::Vector { network } => Some(network),
         _ => None,
     };
-    let area = kition_design_pathops::stroke_outline_of(&path, sp, kition_design_doc::geometry::is_closed(n), net);
+    let area = kition_mockup_pathops::stroke_outline_of(&path, sp, kition_mockup_doc::geometry::is_closed(n), net);
     if area.elements().is_empty() || area.elements().len() > MAX_NETWORK / 4 {
         return None;
     }
@@ -319,7 +319,7 @@ pub(super) fn style_fields(st: &TextStyle, f: &mut Fields) {
 }
 
 /// Layout grid `index` of a layer, with the variables `bound` to its fields.
-pub(super) fn layout_grid(g: &kition_design_doc::LayoutGrid, index: usize, bound: &Bound) -> Kv<'static> {
+pub(super) fn layout_grid(g: &kition_mockup_doc::LayoutGrid, index: usize, bound: &Bound) -> Kv<'static> {
     let (pattern, axis) = match g.kind {
         GridKind::Grid => ("GRID", "X"),
         GridKind::Columns => ("STRIPES", "X"),
@@ -347,14 +347,14 @@ pub(super) fn layout_grid(g: &kition_design_doc::LayoutGrid, index: usize, bound
     o(f)
 }
 
-pub(super) fn export_setting(x: &kition_design_doc::ExportSetting) -> Kv<'static> {
+pub(super) fn export_setting(x: &kition_mockup_doc::ExportSetting) -> Kv<'static> {
     let format = match x.format {
         // The format has no WebP export setting.
-        kition_design_doc::ExportFormat::Png | kition_design_doc::ExportFormat::Webp => "PNG",
-        kition_design_doc::ExportFormat::Jpg => "JPEG",
+        kition_mockup_doc::ExportFormat::Png | kition_mockup_doc::ExportFormat::Webp => "PNG",
+        kition_mockup_doc::ExportFormat::Jpg => "JPEG",
         // Nor an Android Vector Drawable one: the nearest is the other vector format.
-        kition_design_doc::ExportFormat::Svg | kition_design_doc::ExportFormat::VectorDrawable => "SVG",
-        kition_design_doc::ExportFormat::Pdf => "PDF",
+        kition_mockup_doc::ExportFormat::Svg | kition_mockup_doc::ExportFormat::VectorDrawable => "SVG",
+        kition_mockup_doc::ExportFormat::Pdf => "PDF",
     };
     let (ty, value) = match x.size {
         ExportSize::Scale { value } => ("CONTENT_SCALE", value),

@@ -4,8 +4,8 @@
 //! recognised the same way. The test is geometric: every sampled point of the outline lies on the
 //! candidate's outline and the lengths agree.
 
-use kition_design_geom::kurbo::{ParamCurve, PathEl};
-use kition_design_geom::{Affine, BezPath, Point, Rect, Shape, Vec2};
+use kition_mockup_geom::kurbo::{ParamCurve, PathEl};
+use kition_mockup_geom::{Affine, BezPath, Point, Rect, Shape, Vec2};
 
 /// A primitive found in a path, in the path's own coordinates.
 #[derive(Clone, Copy, Debug, PartialEq)]

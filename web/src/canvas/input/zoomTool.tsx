@@ -6,7 +6,7 @@
  * a field or a text on the canvas takes the keys, nor with Cmd or Ctrl (Cmd+Z undoes).
  */
 import { useEffect, useRef, useState } from 'react'
-import type { DesignKit } from '../../kit/context'
+import type { MockupKit } from '../../kit/context'
 import { composingKey } from '../inputMethod'
 import { canvasSurface, followPress, onControl, usePressLayer } from './order'
 
@@ -27,9 +27,9 @@ function typing(target: EventTarget | null) {
  * Holds the zoom tool while Z is down: `held` is null when it is not, else whether it zooms out
  * (Alt); `area` is the area being dragged, in canvas pixels.
  */
-export function useZoomTool(designKit: DesignKit) {
-  const latest = useRef(designKit)
-  latest.current = designKit
+export function useZoomTool(mockupKit: MockupKit) {
+  const latest = useRef(mockupKit)
+  latest.current = mockupKit
   const [held, setHeld] = useState<boolean | null>(null)
   const heldRef = useRef<boolean | null>(null)
   const [area, setArea] = useState<Area | null>(null)
@@ -115,8 +115,8 @@ export function ZoomArea({ area }: { area: Area | null }) {
   if (!area) return null
   return (
     <div
-      className="design-zoom-area"
-      data-testid="design-zoom-area"
+      className="mockup-zoom-area"
+      data-testid="mockup-zoom-area"
       style={{ left: Math.min(area.x0, area.x1), top: Math.min(area.y0, area.y1), width: Math.abs(area.x1 - area.x0), height: Math.abs(area.y1 - area.y0) }}
     />
   )

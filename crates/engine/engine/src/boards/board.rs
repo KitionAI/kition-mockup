@@ -6,14 +6,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use kition_design_color::{BlendMode, Color, Paint};
-use kition_design_doc::{
+use kition_mockup_color::{BlendMode, Color, Paint};
+use kition_mockup_doc::{
     AutoLayout, BOARD_COLORS, BoardItem, BoardShape, Connector, Constraints, CrossAlign, DocError, Document, Effect, EffectKind, End, FileKind,
     HConstraint, LayoutMode, MainAlign, Node, NodeId, NodeKind, Routing, STAMP_SIZE, Shadow, Side, Sizing, Stamp, StrokeAlign, StrokeCap, StrokeJoin,
     TextAlignH, TextAutoResize, TextData, VConstraint, VectorNetwork, board_color,
 };
-use kition_design_geom::kurbo::PathEl;
-use kition_design_geom::{Affine, BezPath, Point, Rect, Shape, Vec2};
+use kition_mockup_geom::kurbo::PathEl;
+use kition_mockup_geom::{Affine, BezPath, Point, Rect, Shape, Vec2};
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;

@@ -1,16 +1,16 @@
 /**
  * The design's images in the host's asset store (Kit UI protocol section 7k, `asset.put` and
- * `asset.get`; the kit asset standard). The KDM state, its changes and the `.kdesign` file name an
+ * `asset.get`; the kit asset standard). The KDM state, its changes and the `.kmockup` file name an
  * image `kition-asset:<sha256>` and never hold its bytes: the host keeps them (on the person's
  * machine in the workspace's `.kition/objects/`, on Kition One in its object store).
  *
  * - An image placed, pasted, dropped or chosen as a fill is kept in the host's store first
  *   ([`keepImage`]), and refused with the person's notice where the host keeps no assets
  *   ([`ImagesUnavailable`]): the bytes never go into the file instead (K1, K4).
- * - Every image the design names is kept in the host's store once ([`DesignAssets.sync`]), so one
+ * - Every image the design names is kept in the host's store once ([`MockupAssets.sync`]), so one
  *   an import brought (a `.fig` with its images) reaches other people and later sessions too.
- * - A file written for another tab (Save as Kition design) waits for all it names, and is not
- *   written without one ([`DesignAssets.keepAll`]); what was sent, or is on its way, is not sent
+ * - A file written for another tab (Save as Kition mockup) waits for all it names, and is not
+ *   written without one ([`MockupAssets.keepAll`]); what was sent, or is on its way, is not sent
  *   again for it.
  * - The engine draws images itself, so it is handed the bytes of those it names and lacks (a
  *   collaborator's image, a design opened from its file), read from the host (`wantedAssets`, then
@@ -27,12 +27,12 @@ export type AssetStore = {
 }
 
 /** An image as the engine lists it: its reference and its type. */
-export type DesignImage = { asset: string; mime: string }
+export type MockupImage = { asset: string; mime: string }
 
 /** The engine's asset members. */
 export type AssetEngine = {
   /** Every image the design names. */
-  assets(): Promise<DesignImage[]>
+  assets(): Promise<MockupImage[]>
   /** The bytes of one, when the engine holds them (else empty). */
   bytes(ref: string): Promise<Uint8Array>
   /** The references of the images it names and lacks. */
@@ -77,7 +77,7 @@ export async function keepImage(store: AssetStore, bytes: Uint8Array, unavailabl
  * Keeps the design's images in the host's store and hands the engine the ones it lacks. One `sync`
  * runs at a time; a call made meanwhile runs once more after it.
  */
-export class DesignAssets {
+export class MockupAssets {
   private readonly kept = new Set<string>()
   /** The images on their way to the host's store. */
   private readonly sending = new Map<string, Promise<boolean>>()
@@ -121,7 +121,7 @@ export class DesignAssets {
    * when the host does not have one: with its reason when it refused it, with `unavailable` where
    * it keeps no assets, and with `missing` when the engine lacks the bytes too.
    */
-  async keepAll(images: DesignImage[], notices: { unavailable: string; missing: string }): Promise<void> {
+  async keepAll(images: MockupImage[], notices: { unavailable: string; missing: string }): Promise<void> {
     for (const { asset: ref, mime } of images) {
       if (this.kept.has(ref)) continue
       const keeps = this.store.keeps()

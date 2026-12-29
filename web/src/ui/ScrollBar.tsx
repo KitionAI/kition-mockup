@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 
 /**
  * Upstream's floating scroll bar over a scroll area whose native
- * bar is hidden (`design-scroll-hidden`): nothing until the pointer is over the area, then a 2 px
+ * bar is hidden (`mockup-scroll-hidden`): nothing until the pointer is over the area, then a 2 px
  * handle in `text` at 60 % on the area's right edge (its track in `field` at 40 %); over the bar it
  * widens to 10 px at full strength. The handle is `scroll / content` of the area's height (at least
  * 12 px). Drag the handle to scroll; a press on the track jumps there. Render it next to the area,
@@ -66,7 +66,7 @@ export function ScrollBar({ target, testId }: { target: RefObject<HTMLElement | 
   };
   return (
     <div
-      className="design-scrollbar"
+      className="mockup-scrollbar"
       data-shown={shown || undefined}
       data-wide={wide || undefined}
       data-testid={testId}
@@ -97,7 +97,7 @@ export function ScrollBar({ target, testId }: { target: RefObject<HTMLElement | 
         setDrag(false);
       }}
     >
-      <span className="design-scrollbar-handle" style={{ top: box.start, height: box.size }} />
+      <span className="mockup-scrollbar-handle" style={{ top: box.start, height: box.size }} />
     </div>
   );
 }

@@ -3,11 +3,11 @@
 
 use std::sync::Arc;
 
-use kition_design_doc::{DevStatus, Document, NodeId};
-use kition_design_engine::devcompare::{self, ChangeKind, Comparison};
+use kition_mockup_doc::{DevStatus, Document, NodeId};
+use kition_mockup_engine::devcompare::{self, ChangeKind, Comparison};
 use serde_json::{Map, Value, json};
 
-use crate::DesignDocument;
+use crate::MockupDocument;
 
 /// The compare view's longest image side (upstream's texture side).
 pub const COMPARE_SIDE: f64 = 1400.0;
@@ -24,12 +24,12 @@ pub const MAX_PLAYGROUND_SIDE: f64 = 2048.0;
 ///   canStep,        // Previous / Next lead somewhere (dev.focus { direction: "previous" | "next" })
 ///   canCompare }    // Compare changes shows (ready for dev and changed)
 /// ```
-pub fn focus_state(doc: &DesignDocument) -> Result<Value, String> {
+pub fn focus_state(doc: &MockupDocument) -> Result<Value, String> {
     let ds = doc.ds()?;
     let (Some(id), None) = (ds.focused(), ds.preview.as_ref()) else { return Ok(Value::Null) };
     let d: &Document = &ds.doc;
     let Some(n) = d.node(id) else { return Ok(Value::Null) };
-    let list: Vec<NodeId> = kition_design_engine::devinspect::dev_items(d, Some(DevStatus::ReadyForDev), None).into_iter().map(|i| i.id).collect();
+    let list: Vec<NodeId> = kition_mockup_engine::devinspect::dev_items(d, Some(DevStatus::ReadyForDev), None).into_iter().map(|i| i.id).collect();
     let index = list.iter().position(|i| *i == id);
     Ok(json!({
         "id": id,
@@ -49,7 +49,7 @@ type Compared = (NodeId, Option<String>, Comparison, Option<Arc<Document>>, Arc<
 /// The two documents a compare view shows for layer `id` and `snapshot` (a saved version's KDM
 /// snapshot, base64, as the host's checkpoint carries it; none: the snapshot from when it was
 /// marked ready for dev), with the comparison and the KDM state version of the snapshot compared.
-fn compared(doc: &DesignDocument, params: &Value) -> Result<Compared, String> {
+fn compared(doc: &MockupDocument, params: &Value) -> Result<Compared, String> {
     let ds = doc.ds()?;
     let id = super::target(doc, params)?;
     let now = ds.doc.clone();
@@ -63,8 +63,8 @@ fn compared(doc: &DesignDocument, params: &Value) -> Result<Compared, String> {
     };
     let (cmp, before, version) = match &snapshot {
         Some(v) => {
-            let b = kition_design_engine::cmd::file::content_at("dev.compare", ds, v).map_err(crate::engine_error)?;
-            let version = kition_design_engine::cmd::file::snapshot_version("dev.compare", v).map_err(crate::engine_error)?;
+            let b = kition_mockup_engine::cmd::file::content_at("dev.compare", ds, v).map_err(crate::engine_error)?;
+            let version = kition_mockup_engine::cmd::file::snapshot_version("dev.compare", v).map_err(crate::engine_error)?;
             (devcompare::compare_with(&b, &now, id), Some(b), Some(version))
         }
         None => (devcompare::compare(&now, id), devcompare::before_doc(&now, id).map(Arc::new), None),
@@ -73,8 +73,8 @@ fn compared(doc: &DesignDocument, params: &Value) -> Result<Compared, String> {
 }
 
 /// Where a side's picture is: its page-space area and the image's size at the picture's scale.
-fn shot(d: &Document, id: NodeId, max_side: f64) -> Option<(kition_design_geom::Rect, f64)> {
-    let area = kition_design_render::export_bounds(d, id)?;
+fn shot(d: &Document, id: NodeId, max_side: f64) -> Option<(kition_mockup_geom::Rect, f64)> {
+    let area = kition_mockup_render::export_bounds(d, id)?;
     let side = area.width().max(area.height());
     (side.is_finite() && side > 0.0).then(|| (area, (max_side / side).min(2.0)))
 }
@@ -95,7 +95,7 @@ fn shot(d: &Document, id: NodeId, max_side: f64) -> Option<(kition_design_geom::
 ///
 /// The before side outlines what was removed, the after side what was added or changed (depth
 /// > 0), as upstream draws them. `devCompareRender` draws each side at the same scale.
-pub fn compare(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
+pub fn compare(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
     let (id, version, cmp, before, now) = compared(doc, params)?;
     let max_side = max_side(params, COMPARE_SIDE)?;
     let side = |d: &Document, old: bool| -> Value {
@@ -139,12 +139,12 @@ fn max_side(params: &Value, default: f64) -> Result<f64, String> {
     }
 }
 
-fn png(mut pix: kition_design_render::Pixmap, profile: kition_design_color::ColorProfile) -> Result<Vec<u8>, String> {
-    kition_design_render::to_srgb(&mut pix, profile);
-    kition_design_render::encode_png(&pix)
+fn png(mut pix: kition_mockup_render::Pixmap, profile: kition_mockup_color::ColorProfile) -> Result<Vec<u8>, String> {
+    kition_mockup_render::to_srgb(&mut pix, profile);
+    kition_mockup_render::encode_png(&pix)
 }
 
-impl DesignDocument {
+impl MockupDocument {
     /// `devCompareRender { id?, snapshot?, side: "before" | "after", maxSide? }`: one side of the
     /// compare view as a PNG, the size and scale `dev.compare` gives for that side (longest side
     /// `maxSide`, default 1400, at most 2x). An error when the side is not known (`before`
@@ -158,7 +158,7 @@ impl DesignDocument {
             _ => return Err("invalid-params: `side` is \"before\" or \"after\"".into()),
         };
         let (_, scale) = shot(&d, id, max_side).ok_or_else(|| format!("layer {id} draws nothing there"))?;
-        let pix = kition_design_render::render_node(&d, id, scale).ok_or_else(|| format!("cannot draw layer {id}"))?;
+        let pix = kition_mockup_render::render_node(&d, id, scale).ok_or_else(|| format!("cannot draw layer {id}"))?;
         png(pix, d.color_profile)
     }
 
@@ -186,14 +186,14 @@ impl DesignDocument {
         };
         let max_side = max_side(params, MAX_PLAYGROUND_SIDE)?;
         let d: &Document = &self.ds()?.doc;
-        let (copy, inst) = crate::no_files(|| kition_design_engine::playground::build(d, id, &values)).map_err(|e| e.to_string())?;
-        let b = kition_design_render::export_bounds(&copy, inst).ok_or("the playground instance draws nothing")?;
+        let (copy, inst) = crate::no_files(|| kition_mockup_engine::playground::build(d, id, &values)).map_err(|e| e.to_string())?;
+        let b = kition_mockup_render::export_bounds(&copy, inst).ok_or("the playground instance draws nothing")?;
         let side = b.width().max(b.height());
         if !(side.is_finite() && side > 0.0) {
             return Err("the playground instance draws nothing".into());
         }
         let scale = scale.min(max_side / side);
-        let pix = kition_design_render::render_node(&copy, inst, scale).ok_or("cannot draw the playground instance")?;
+        let pix = kition_mockup_render::render_node(&copy, inst, scale).ok_or("cannot draw the playground instance")?;
         png(pix, copy.color_profile)
     }
 }

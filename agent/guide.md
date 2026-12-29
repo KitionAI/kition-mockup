@@ -1,6 +1,6 @@
-# Design kit
+# Mockup kit
 
-The Design kit makes and changes interface designs (`.kdesign`): pages of layers (frames,
+The Mockup kit makes and changes interface designs (`.kmockup`): pages of layers (frames,
 rectangles, ellipses, text, vectors, components and their instances), with auto layout, styles
 and comments. It checks a design for text that does not fit, off-pixel layers, low contrast and
 broken references, and exports PNG, JPEG, WebP, SVG, PDF, Android Vector Drawable (XML), .fig or an MP4 of a prototype.
@@ -10,21 +10,21 @@ broken references, and exports PNG, JPEG, WebP, SVG, PDF, Android Vector Drawabl
 
 One way for each thing. Name a page or a layer by the `id` an answer gave (`"page:…"`,
 `"shape:…"`); a number, a name or the selection names nothing. Write each value as
-`design_query` reads it in the layer's stored fields; a layer's box is `frame`
-`{x, y, width, height, rotation?}` in px in its parent, as `design_inspect` lists it.
-A command's members: `design_commands {"path": …, "query": "<command id>"}`.
+`mockup_query` reads it in the layer's stored fields; a layer's box is `frame`
+`{x, y, width, height, rotation?}` in px in its parent, as `mockup_inspect` lists it.
+A command's members: `mockup_commands {"path": …, "query": "<command id>"}`.
 
 ### Make a design
 
-1. `design_create {"path": "Card.kdesign"}`, then `design_inspect {"path": …}`: each page's `id`
+1. `mockup_create {"path": "Card.kmockup"}`, then `mockup_inspect {"path": …}`: each page's `id`
    (below, `"page:…"` is the one it lists).
-2. One `design_run`: `node.add {kind, parent, frame, props}` makes a layer with its look;
+2. One `mockup_run`: `node.add {kind, parent, frame, props}` makes a layer with its look;
    `"as": "card"` names it and a later step writes `"$card"`. Then `text.style`, `node.set`.
-3. Look: `design_inspect {"path": …, "target": {"id": "page:…"}, "preview": true}` lists the
-   page's layers and draws it; then `design_check`.
+3. Look: `mockup_inspect {"path": …, "target": {"id": "page:…"}, "preview": true}` lists the
+   page's layers and draws it; then `mockup_check`.
 
 ```json
-design_run {"path": "Card.kdesign", "steps": [
+mockup_run {"path": "Card.kmockup", "steps": [
   {"command": "node.add", "as": "card", "params": {"kind": "frame", "parent": "page:…",
     "frame": {"x": 0, "y": 0, "width": 360, "height": 200},
     "props": {"name": "Card", "fills": [{"kind": "solid", "color": {"rgb": "#FFFFFF"}}], "corners": 16,
@@ -40,8 +40,8 @@ design_run {"path": "Card.kdesign", "steps": [
 
 ### Change a design
 
-`design_inspect` with `"target": {"id": "page:…"}` lists a page's layers with their `frame`;
-`design_query` reads a layer's other values. Send them back changed in
+`mockup_inspect` with `"target": {"id": "page:…"}` lists a page's layers with their `frame`;
+`mockup_query` reads a layer's other values. Send them back changed in
 `node.set {"ids": ["shape:…"], "props": {…}}`; a member left out stays.
 
 ### When something is wrong
@@ -59,14 +59,14 @@ design_run {"path": "Card.kdesign", "steps": [
 
 | Tool | Does |
 |---|---|
-| `design_inspect` | The design: its pages, each with its `id`, `name` and layer count. `target: {"id": "page:…"}` lists that page's layers (`part.layers`: `id`, `name`, `kind`, `frame`, children, topmost first); with `preview: true` it draws the page, or a layer given as `{"id": "shape:…"}` |
-| `design_query` | Reads a layer's stored fields by its id: `fills`, `strokes`, `stroke`, `effects`, `corners`, `layout`, `childLayout`, `constraints`, `kind`, `props`, `text` |
-| `design_commands` | The commands, each with its members |
-| `design_run` | Runs 1 to 50 steps in order; one failing step rolls the whole run back |
-| `design_check` | What is wrong with the design: each diagnostic names its layer (`target.objectId`, `shape:…`) and page (`target.part`); its `fix` is a step for `design_run` as it is, and one without a `fix` needs your own step or is the person's to change; `design_inspect` with that `target` as it is and `preview: true` draws the layer |
-| `design_create`, `design_export` | Create a design or export a new file |
-| A prototype movie | `design_export {"path":"Flow.kdesign","to":"Preview.mp4","options":{"duration":3000,"fps":24}}`. Starts at the first flow or first frame. Set `options.ids` to one frame id in an array to choose the start. Video fills, timers and transitions run automatically. Visible video fills loop with sound. Set `options.sourceAudio` to false to mute them. Add music with `options.audio` such as `[{"path":"music.wav","gain":0.25,"loop":true}]`. Cue times (`at`, `offset`, `duration`, `fadeIn`, `fadeOut`) are seconds. No clicks are simulated. |
-| `design_draft_ready`, `design_draft_reopen` | Asks the person to review your draft, or takes it back |
+| `mockup_inspect` | The design: its pages, each with its `id`, `name` and layer count. `target: {"id": "page:…"}` lists that page's layers (`part.layers`: `id`, `name`, `kind`, `frame`, children, topmost first); with `preview: true` it draws the page, or a layer given as `{"id": "shape:…"}` |
+| `mockup_query` | Reads a layer's stored fields by its id: `fills`, `strokes`, `stroke`, `effects`, `corners`, `layout`, `childLayout`, `constraints`, `kind`, `props`, `text` |
+| `mockup_commands` | The commands, each with its members |
+| `mockup_run` | Runs 1 to 50 steps in order; one failing step rolls the whole run back |
+| `mockup_check` | What is wrong with the design: each diagnostic names its layer (`target.objectId`, `shape:…`) and page (`target.part`); its `fix` is a step for `mockup_run` as it is, and one without a `fix` needs your own step or is the person's to change; `mockup_inspect` with that `target` as it is and `preview: true` draws the layer |
+| `mockup_create`, `mockup_export` | Create a design or export a new file |
+| A prototype movie | `mockup_export {"path":"Flow.kmockup","to":"Preview.mp4","options":{"duration":3000,"fps":24}}`. Starts at the first flow or first frame. Set `options.ids` to one frame id in an array to choose the start. Video fills, timers and transitions run automatically. Visible video fills loop with sound. Set `options.sourceAudio` to false to mute them. Add music with `options.audio` such as `[{"path":"music.wav","gain":0.25,"loop":true}]`. Cue times (`at`, `offset`, `duration`, `fadeIn`, `fadeOut`) are seconds. No clicks are simulated. |
+| `mockup_draft_ready`, `mockup_draft_reopen` | Asks the person to review your draft, or takes it back |
 
 ## Commands
 

@@ -1,9 +1,9 @@
 //! Boolean groups whose operands carry their own operations: the fold bottom to top, its
 //! agreement with a uniform operation, and single steps.
 
-use kition_design_doc::BoolOp;
-use kition_design_geom::Rect;
-use kition_design_geom::kurbo::{BezPath, Shape};
+use kition_mockup_doc::BoolOp;
+use kition_mockup_geom::Rect;
+use kition_mockup_geom::kurbo::{BezPath, Shape};
 
 use crate::{boolean, boolean_ops, boolean_step};
 
@@ -42,7 +42,7 @@ fn area_eo(p: &BezPath) -> f64 {
 }
 
 fn split(p: &BezPath) -> Vec<BezPath> {
-    use kition_design_geom::kurbo::PathEl;
+    use kition_mockup_geom::kurbo::PathEl;
     let mut out: Vec<BezPath> = Vec::new();
     for el in p.elements() {
         if matches!(el, PathEl::MoveTo(_)) {

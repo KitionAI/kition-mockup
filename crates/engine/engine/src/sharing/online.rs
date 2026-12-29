@@ -15,9 +15,9 @@
 
 use std::collections::BTreeMap;
 
-use kition_design_collab::Change;
-use kition_design_collab::code;
-use kition_design_collab::message::{Admin, AdminReply, OwnedFile, Resume};
+use kition_mockup_collab::Change;
+use kition_mockup_collab::code;
+use kition_mockup_collab::message::{Admin, AdminReply, OwnedFile, Resume};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Value, json};
 
@@ -310,7 +310,7 @@ impl Session {
         let (Some(client), Some(uid)) = (live.client(), live.doc_uid) else { return };
         let name = r.copy.doc.name.clone();
         let me = client.resume();
-        let ahead = kition_design_collab::diff(client.view(), &r.copy.doc).map(|d| d.changes);
+        let ahead = kition_mockup_collab::diff(client.view(), &r.copy.doc).map(|d| d.changes);
         if ahead.as_ref().is_ok_and(Vec::is_empty) {
             return;
         }

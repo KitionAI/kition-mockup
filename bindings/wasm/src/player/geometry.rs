@@ -5,9 +5,9 @@
 
 use std::collections::HashMap;
 
-use kition_design_doc::proto::{Overflow, OverlayAnchor, OverlayPosition, PrototypeSettings, ScrollPosition};
-use kition_design_doc::{Document, HConstraint, NodeId, NodeKind, VConstraint};
-use kition_design_geom::{Affine, Rect};
+use kition_mockup_doc::proto::{Overflow, OverlayAnchor, OverlayPosition, PrototypeSettings, ScrollPosition};
+use kition_mockup_doc::{Document, HConstraint, NodeId, NodeKind, VConstraint};
+use kition_mockup_geom::{Affine, Rect};
 
 /// The prototype settings of the page holding `id` (defaults when there's none).
 pub fn page_settings(doc: &Document, id: NodeId) -> PrototypeSettings {
@@ -42,7 +42,7 @@ pub fn scroll_range_in(doc: &Document, frame: NodeId, viewport: Option<(f64, f64
         if !cn.visible || cn.scroll_position == ScrollPosition::Fixed {
             continue;
         }
-        let b = kition_design_geom::transform_rect_bbox(cn.transform, cn.local_rect());
+        let b = kition_mockup_geom::transform_rect_bbox(cn.transform, cn.local_rect());
         x1 = x1.max(b.x1);
         y1 = y1.max(b.y1);
     }
@@ -121,7 +121,7 @@ pub fn apply_scroll(doc: &Document, scroll: &HashMap<NodeId, (f64, f64)>) -> Doc
                 ScrollPosition::Fixed => continue,
                 ScrollPosition::Scrolls => (-sx, -sy),
                 ScrollPosition::Sticky => {
-                    let b = kition_design_geom::transform_rect_bbox(cn.transform, cn.local_rect());
+                    let b = kition_mockup_geom::transform_rect_bbox(cn.transform, cn.local_rect());
                     (sticky(b.x0, sx), sticky(b.y0, sy))
                 }
             };

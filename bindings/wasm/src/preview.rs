@@ -4,11 +4,11 @@
 //! text style browser (`widgets/font_preview.rs`), and the colour under a point for the colour
 //! picker's eyedropper (`canvas/tools/click.rs` `eyedrop`). None of them changes the document.
 
-use kition_design_color::{Color, Paint};
-use kition_design_doc::{Document, Node, NodeId, NodeKind, StyleKind, TextData, TextStyle};
+use kition_mockup_color::{Color, Paint};
+use kition_mockup_doc::{Document, Node, NodeId, NodeKind, StyleKind, TextData, TextStyle};
 use serde_json::Value;
 
-use crate::DesignDocument;
+use crate::MockupDocument;
 
 /// The largest thumbnail side, in pixels.
 pub const MAX_THUMBNAIL: f64 = 2048.0;
@@ -16,15 +16,15 @@ pub const MAX_THUMBNAIL: f64 = 2048.0;
 pub const MAX_PREVIEW_WIDTH: f64 = 2000.0;
 pub const MAX_PREVIEW_HEIGHT: f64 = 400.0;
 
-fn png(mut pix: kition_design_render::Pixmap, profile: kition_design_color::ColorProfile) -> Result<Vec<u8>, String> {
-    kition_design_render::to_srgb(&mut pix, profile);
-    kition_design_render::encode_png(&pix)
+fn png(mut pix: kition_mockup_render::Pixmap, profile: kition_mockup_color::ColorProfile) -> Result<Vec<u8>, String> {
+    kition_mockup_render::to_srgb(&mut pix, profile);
+    kition_mockup_render::encode_png(&pix)
 }
 
 /// Layer `id` drawn to fit a `size` × `size` square (at most 2x its own size), as a transparent
 /// PNG: the Assets tab's tiles, instance swap menus and layer thumbnails. A slice shows the layers
 /// its first export setting writes (it paints nothing itself).
-pub fn node_thumbnail(doc: &DesignDocument, id: &str, size: f64) -> Result<Vec<u8>, String> {
+pub fn node_thumbnail(doc: &MockupDocument, id: &str, size: f64) -> Result<Vec<u8>, String> {
     let id: NodeId = id.parse().map_err(|_| format!("invalid-params: {id:?} is not a layer id"))?;
     thumbnail_of(&doc.ds()?.doc, id, size)
 }
@@ -38,7 +38,7 @@ pub(crate) fn thumbnail_of(d: &Document, id: NodeId, size: f64) -> Result<Vec<u8
         return Err(format!("invalid-params: {id} is a page"));
     }
     let slice = matches!(n.kind, NodeKind::Slice);
-    let b = if slice { d.world_bounds(id) } else { kition_design_render::export_bounds(d, id) }.ok_or_else(|| format!("layer {id} draws nothing"))?;
+    let b = if slice { d.world_bounds(id) } else { kition_mockup_render::export_bounds(d, id) }.ok_or_else(|| format!("layer {id} draws nothing"))?;
     let side = b.width().max(b.height());
     if !(side.is_finite() && side > 0.0) {
         return Err(format!("layer {id} draws nothing"));
@@ -46,10 +46,10 @@ pub(crate) fn thumbnail_of(d: &Document, id: NodeId, size: f64) -> Result<Vec<u8
     let scale = (size / side).min(2.0);
     let pix = if slice {
         let setting = n.exports.first().cloned().unwrap_or_default();
-        let layers = kition_design_engine::cmd::file::drawn_layers(d, &[id], &setting);
-        kition_design_render::render_area(d, &layers, b, scale)
+        let layers = kition_mockup_engine::cmd::file::drawn_layers(d, &[id], &setting);
+        kition_mockup_render::render_area(d, &layers, b, scale)
     } else {
-        kition_design_render::render_node(d, id, scale)
+        kition_mockup_render::render_node(d, id, scale)
     };
     png(pix.ok_or_else(|| format!("cannot draw layer {id} at {size} px"))?, d.color_profile)
 }
@@ -73,7 +73,7 @@ fn color_param(params: &Value) -> Result<Color, String> {
 ///   overrides its size); with `library`, the style that enabled library publishes.
 /// - `color?` (CSS, default `#000000`), `scale?` (device pixels per CSS pixel, 1–3, default 1),
 ///   `maxWidth?` (default 400) and `maxHeight?` (default 60) in CSS pixels: longer text is cut.
-pub fn text_preview(doc: &DesignDocument, params: &Value) -> Result<Vec<u8>, String> {
+pub fn text_preview(doc: &MockupDocument, params: &Value) -> Result<Vec<u8>, String> {
     if !params.is_object() {
         return Err("invalid-params: params must be an object".into());
     }
@@ -100,12 +100,12 @@ pub fn text_preview(doc: &DesignDocument, params: &Value) -> Result<Vec<u8>, Str
         (style.clone(), s.name.rsplit('/').next().unwrap_or(&s.name).trim().to_owned())
     } else {
         let family = string("family").filter(|f| !f.trim().is_empty()).ok_or("invalid-params: pass `family` or `styleId`")?;
-        let styles = kition_design_text::family_styles(&family);
+        let styles = kition_mockup_text::family_styles(&family);
         let font_style = match string("style") {
             Some(s) => s,
             None => styles.iter().find(|s| s.eq_ignore_ascii_case("Regular")).or(styles.first()).cloned().unwrap_or_else(|| "Regular".into()),
         };
-        let face = kition_design_text::find_face(&family, &font_style).ok_or_else(|| format!("no-preview: no font {family}"))?;
+        let face = kition_mockup_text::find_face(&family, &font_style).ok_or_else(|| format!("no-preview: no font {family}"))?;
         let text = string("text").unwrap_or_else(|| family.clone());
         if !face.is_named(&family) || !text.chars().all(|c| c.is_whitespace() || face.has_char(c)) {
             return Err(format!("no-preview: {family} does not draw this text"));
@@ -134,17 +134,17 @@ pub fn text_preview(doc: &DesignDocument, params: &Value) -> Result<Vec<u8>, Str
     td.style = TextStyle { fills: None, link: None, style_id: None, ..style };
     let mut n = Node::new(id, NodeKind::Text(td), "preview", 1.0, 1.0);
     n.fills = vec![Paint::solid(color)];
-    let (w, h) = kition_design_text::auto_size(&n).ok_or("no-preview: the text does not lay out")?;
+    let (w, h) = kition_mockup_text::auto_size(&n).ok_or("no-preview: the text does not lay out")?;
     n.width = w.min(max_w);
     n.height = h.min(max_h);
     d.insert(n, page, None).map_err(|e| e.to_string())?;
-    let pix = kition_design_render::render_node(&d, id, scale).ok_or("no-preview: nothing to draw")?;
-    kition_design_render::encode_png(&pix)
+    let pix = kition_mockup_render::render_node(&d, id, scale).ok_or("no-preview: nothing to draw")?;
+    kition_mockup_render::encode_png(&pix)
 }
 
 /// The colour the canvas shows at document pixel (`x`, `y`) at `zoom`, as the eyedropper samples
 /// it (the page's background under transparent layers): `#rrggbb`.
-pub fn sample_pixel(doc: &DesignDocument, x: f64, y: f64, zoom: f64) -> Result<String, String> {
+pub fn sample_pixel(doc: &MockupDocument, x: f64, y: f64, zoom: f64) -> Result<String, String> {
     if !(x.is_finite() && y.is_finite()) {
         return Err("invalid-params: the point is not finite".into());
     }

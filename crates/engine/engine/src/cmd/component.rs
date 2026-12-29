@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use kition_design_doc::*;
+use kition_mockup_doc::*;
 use serde_json::{Value, json};
 
 use super::edit::{roots, z_sorted};
@@ -276,12 +276,12 @@ pub fn specs() -> Vec<CommandSpec> {
 pub(crate) fn place(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "instance.place";
     let c = req_id(cmd, p, "component")?;
-    let pt = kition_design_geom::Point::new(req_num(cmd, p, "x")?, req_num(cmd, p, "y")?);
+    let pt = kition_mockup_geom::Point::new(req_num(cmd, p, "x")?, req_num(cmd, p, "y")?);
     let page = s.page()?;
     let doc = s.doc_mut()?;
     let (c, slot) = crate::drop::instance_place_slot(doc, page, pt, c).ok_or_else(|| bad(cmd, "`component` must be a component or component set"))?;
     let (w, h) = doc.node(c).map(|n| (n.width, n.height)).unwrap_or((0.0, 0.0));
-    let local = doc.world_transform(slot.parent).inverse() * kition_design_geom::Point::new(pt.x - w / 2.0, pt.y - h / 2.0);
+    let local = doc.world_transform(slot.parent).inverse() * kition_mockup_geom::Point::new(pt.x - w / 2.0, pt.y - h / 2.0);
     let i = crate::components::create_instance_at(doc, c, slot.parent, local.x, local.y, slot.index)?;
     s.set_selection(vec![i]);
     Ok(json!({"id": i, "parent": slot.parent}))
@@ -330,7 +330,7 @@ fn create(s: &mut Session, p: &Value) -> Result<Value> {
     if was_group {
         n.fills.clear();
         n.clip = false;
-        n.blend = kition_design_color::BlendMode::PassThrough;
+        n.blend = kition_mockup_color::BlendMode::PassThrough;
     }
     s.set_selection(vec![target]);
     Ok(json!({"id": target}))

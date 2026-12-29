@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use kition_design_color::{ImageScaleMode, Paint};
-use kition_design_doc::{Document, ImageData, NodeId, NodeKind};
+use kition_mockup_color::{ImageScaleMode, Paint};
+use kition_mockup_doc::{Document, ImageData, NodeId, NodeKind};
 
 use crate::{Options, Pixmap, Retained, View, encode_png, render_view};
 

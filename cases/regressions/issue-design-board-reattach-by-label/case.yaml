@@ -1,13 +1,13 @@
 format: 1
 id: regressions/issue-design-board-reattach-by-label
-feature: design.agent.ids
+feature: mockup.agent.ids
 intent: Reattaching a board connector through its label is the person's (decision 2026-12-11; a design has no board items for an agent); after a moved fixed endpoint, a routing change or unrelated opacity, an agent's call is refused naming the kept way and the file is as the colleague left it.
 layer: gate
 dimension: collab
-source: { kind: synthetic, from: Kition Design code review (board handlers), license: Apache-2.0 }
+source: { kind: synthetic, from: Kition Mockup code review (board handlers), license: Apache-2.0 }
 input: []
 steps:
-  - cargo-test: { package: kition-design, test: outside, filter: reattaching_a_board_connector_is_refused_to_an_agent }
+  - cargo-test: { package: kition-mockup, test: outside, filter: reattaching_a_board_connector_is_refused_to_an_agent }
 expected:
   - { actual: exit, compare: exit, value: 0 }
 since: "2026-11-17"

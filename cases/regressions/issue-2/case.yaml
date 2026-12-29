@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-2
-feature: design.agent.observe
+feature: mockup.agent.observe
 intent: >-
   Answers use the keys the inputs take: interactions in node.get have duration (not
   duration_ms), text styles in style.list fontFamily and fontSize; an ellipse's arc reads back in
@@ -8,11 +8,11 @@ intent: >-
 layer: gate
 source:
   kind: issue
-  from: Kition Design regression suite
+  from: Kition Mockup regression suite
   license: owned
 input: []
 steps:
-  - cargo-test: { package: kition-design-kit, test: answer_shapes, filter: issue_2_answers_use_the_inputs_keys }
+  - cargo-test: { package: kition-mockup-kit, test: answer_shapes, filter: issue_2_answers_use_the_inputs_keys }
 expected:
   - actual: out:cargo-test
     compare: exit

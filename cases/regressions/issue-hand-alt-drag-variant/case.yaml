@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-alt-drag-variant
-feature: design.editor.canvas-picking
+feature: mockup.editor.canvas-picking
 intent: >-
   Alt+dragging a variant out of its component set onto a screen gives an instance of that
   variant there, at the variant's size, and leaves the set, the variant and their sizes as they
@@ -12,11 +12,11 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:
-  - cargo-test: { package: kition-design-engine, filter: "hand_select_tests::alt_dragging_a_variant_out_of_its_set_places_an_instance" }
+  - cargo-test: { package: kition-mockup-engine, filter: "hand_select_tests::alt_dragging_a_variant_out_of_its_set_places_an_instance" }
 expected:
   - actual: out:cargo-test
     compare: exit

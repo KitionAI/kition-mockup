@@ -6,7 +6,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useDesignKit } from '../kit/hooks'
+import { useMockupKit } from '../kit/hooks'
 import { Button, IconButton, NumberField, Segmented, MenuButton, MenuSelect, useLayer } from '@kition/tessera/ui'
 import { committed, fieldActions, fieldProps, Row, Separator, SubLabels, type FieldDrag, type MenuEntry, DROPDOWN, menuRows, useDropdownButton, dropdownTip, tipped } from '../ui'
 import { ActionList } from './ActionList'
@@ -24,7 +24,7 @@ type Props = { node: number; index: number; interaction: Interaction; anchor: HT
 export type Patch = (fields: Record<string, unknown>) => void
 
 export function InteractionEditor({ node, index, interaction, anchor, proto, tree, variables }: Props) {
-  const { run, t } = useDesignKit()
+  const { run, t } = useMockupKit()
   const box = useRef<HTMLDivElement>(null)
   const [at, setAt] = useState<{ left: number; top: number; maxHeight: number } | null>(null)
   const ids = targetsFor(proto, node)
@@ -43,7 +43,7 @@ export function InteractionEditor({ node, index, interaction, anchor, proto, tre
   // Top-right corner at (the panel's left − 8, the row's top), clamped to the window.
   useLayoutEffect(() => {
     const place = () => {
-      const panel = document.querySelector('.design-right')?.getBoundingClientRect()
+      const panel = document.querySelector('.mockup-right')?.getBoundingClientRect()
       const row = anchor?.getBoundingClientRect()
       if (!panel) return
       const y = row ? row.top : panel.top + 80
@@ -53,7 +53,7 @@ export function InteractionEditor({ node, index, interaction, anchor, proto, tre
     }
     place()
     window.addEventListener('resize', place)
-    const scroller = anchor?.closest('.design-panel-scroll')
+    const scroller = anchor?.closest('.mockup-panel-scroll')
     scroller?.addEventListener('scroll', place)
     return () => {
       window.removeEventListener('resize', place)
@@ -63,13 +63,13 @@ export function InteractionEditor({ node, index, interaction, anchor, proto, tre
 
   const animated = walkActions(interaction.actions).some(animates)
   return createPortal(
-    <div ref={box} className="design-proto-editor design-layer" style={at ? { left: at.left, top: at.top } : { left: -9999, top: -9999 }} role="dialog" aria-label={t('Interaction')} data-testid="design-proto-editor" onKeyDown={layer.onKeyDown}>
-      <div className="design-proto-editor-header">
+    <div ref={box} className="mockup-proto-editor mockup-layer" style={at ? { left: at.left, top: at.top } : { left: -9999, top: -9999 }} role="dialog" aria-label={t('Interaction')} data-testid="mockup-proto-editor" onKeyDown={layer.onKeyDown}>
+      <div className="mockup-proto-editor-header">
         <span>{t('Interaction')}</span>
-        <IconButton size="2xs" icon={XIcon} label={t('Close')} data-tip={t('Close')} iconSize={12} onClick={() => openEditor(null)} data-testid="design-proto-editor-close" tooltip="none" />
+        <IconButton size="2xs" icon={XIcon} label={t('Close')} data-tip={t('Close')} iconSize={12} onClick={() => openEditor(null)} data-testid="mockup-proto-editor-close" tooltip="none" />
       </div>
       <Separator />
-      <div className="design-proto-editor-body" style={{ maxHeight: at?.maxHeight }}>
+      <div className="mockup-proto-editor-body" style={{ maxHeight: at?.maxHeight }}>
         <TriggerRows interaction={interaction} patch={patch} node={node} index={index} />
         <Separator />
         <SubLabels labels={[interaction.actions.length > 1 ? t('Actions') : t('Action')]} />
@@ -89,14 +89,14 @@ export function InteractionEditor({ node, index, interaction, anchor, proto, tre
 
 /** The trigger, its delay, and the key or controller button (`trigger_rows`). */
 function TriggerRows({ interaction, patch, node, index }: { interaction: Interaction; patch: Patch; node: number; index: number }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const trigger = interaction.trigger
   const capturing = useProtoState((s) => s.capturing)
   const options = TRIGGERS.flatMap((label, i) => [...(i === 4 || i === 5 || i === 9 ? [{ separator: true as const }] : []), { value: label, label: t(label) }])
   const delayField = (value: number, write: (v: number) => void) => (
     <Row>
-      <span className="design-proto-row-label">{t('Delay')}</span>
-      <NumberField {...fieldProps(value, { suffix: 'ms', precision: 0 })} label={t('Delay')} lead={false} width={96} step={10} min={0} max={600000} onChange={committed(write)} testId="design-proto-delay" />
+      <span className="mockup-proto-row-label">{t('Delay')}</span>
+      <NumberField {...fieldProps(value, { suffix: 'ms', precision: 0 })} label={t('Delay')} lead={false} width={96} step={10} min={0} max={600000} onChange={committed(write)} testId="mockup-proto-delay" />
     </Row>
   )
   // Key capture: the next key press (with held modifiers) is the trigger's key; Escape cancels unless the key is empty.
@@ -126,7 +126,7 @@ function TriggerRows({ interaction, patch, node, index }: { interaction: Interac
           value={triggerKind(trigger)}
           width="100%"
           label={t('Trigger')}
-          testId="design-proto-trigger"
+          testId="mockup-proto-trigger"
           options={options}
           onChange={(label) => {
             const next = triggerOf(label, trigger)
@@ -140,7 +140,7 @@ function TriggerRows({ interaction, patch, node, index }: { interaction: Interac
       {trigger.kind === 'afterDelay' ? delayField(trigger.delay, (v) => patch({ trigger: { kind: 'afterDelay', delay: v } })) : null}
       {trigger.kind === 'keyPress' ? (
         <Row>
-          <Button size="2xs" className="design-proto-key" data-capturing={capturing || undefined} data-empty={!trigger.key || undefined} onClick={() => setCapturing(true)} data-testid="design-proto-key">
+          <Button size="2xs" className="mockup-proto-key" data-capturing={capturing || undefined} data-empty={!trigger.key || undefined} onClick={() => setCapturing(true)} data-testid="mockup-proto-key">
             {capturing ? t('Press a key…') : trigger.key || t('Click to record a key')}
           </Button>
           <MenuSelect
@@ -150,7 +150,7 @@ function TriggerRows({ interaction, patch, node, index }: { interaction: Interac
             width={92}
             menuWidth={160}
             label={t('Controller')}
-            testId="design-proto-controller"
+            testId="mockup-proto-controller"
             options={GAMEPAD_BUTTONS.map((b) => ({ value: b, label: b, checked: trigger.key.toLowerCase() === b.toLowerCase() }))}
             onChange={(b) => {
               setCapturing(false)
@@ -172,7 +172,7 @@ const DIRECTIONS: Array<{ value: Direction; label: string; icon: IconComponent }
 
 /** One undo step for a scrub of `proto.interaction.set` (upstream `begin_interaction("Edit")`). */
 function useScrub(ids: number[], index: number, fields: (value: number) => Record<string, unknown>): FieldDrag {
-  const { interaction } = useDesignKit()
+  const { interaction } = useMockupKit()
   const live = useRef<ReturnType<typeof interaction> | null>(null)
   const latest = useRef(fields)
   latest.current = fields
@@ -191,13 +191,13 @@ function useScrub(ids: number[], index: number, fields: (value: number) => Recor
 
 /** The transition, its direction, the easing and duration, custom curve fields and the curve preview (`animation_rows`). */
 function AnimationRows({ interaction, patch, ids, index }: { interaction: Interaction; patch: Patch; ids: number[]; index: number }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const { transition, easing } = interaction
   const duration = interaction.duration
   const clampDuration = (v: number) => Math.round(Math.min(10000, Math.max(1, v)))
   const durationScrub = useScrub(ids, index, (v) => ({ duration: clampDuration(v) }))
   const transitionOptions = TRANSITIONS.flatMap(([value, label], i) => [...(i === 3 ? [{ separator: true as const }] : []), { value, label: t(label) }])
-  const easingMenu = useDropdownButton({ label: t(easingLabel(easing)), width: 'calc(100% - 80px)', offset: 4, ariaLabel: t('Easing'), testId: 'design-proto-easing' })
+  const easingMenu = useDropdownButton({ label: t(easingLabel(easing)), width: 'calc(100% - 80px)', offset: 4, ariaLabel: t('Easing'), testId: 'mockup-proto-easing' })
   const easingItems = (): MenuEntry[] => {
     const all: Easing[] = [...EASINGS.map(([id]): Easing => ({ kind: id })), CUSTOM_BEZIER, CUSTOM_SPRING]
     return all.flatMap((e, i) => {
@@ -205,7 +205,7 @@ function AnimationRows({ interaction, patch, ids, index }: { interaction: Intera
       const row: MenuEntry = {
         label: t(easingLabel(e)),
         art: <CurveThumb easing={e} />,
-        testId: `design-proto-easing-${kind}`,
+        testId: `mockup-proto-easing-${kind}`,
         onSelect: () => patch({ easing: easingKind(easing) === kind ? easing : e }),
       }
       return i === 7 || i === EASINGS.length ? [{ type: 'separator' as const }, row] : [row]
@@ -215,15 +215,15 @@ function AnimationRows({ interaction, patch, ids, index }: { interaction: Intera
     <>
       <SubLabels labels={[t('Animation')]} />
       <Row>
-        <MenuSelect<TransitionType> {...DROPDOWN} value={transition.kind} width="100%" label={t('Animation')} testId="design-proto-transition" options={transitionOptions} onChange={(type) => patch({ transition: transitionOf(type, transition) })} data={dropdownTip(transitionOptions, transition.kind)} />
+        <MenuSelect<TransitionType> {...DROPDOWN} value={transition.kind} width="100%" label={t('Animation')} testId="mockup-proto-transition" options={transitionOptions} onChange={(type) => patch({ transition: transitionOf(type, transition) })} data={dropdownTip(transitionOptions, transition.kind)} />
       </Row>
       {hasDirection(transition.kind) ? (
         <Row>
-          <Segmented size="2xs" tooltip="none" className="design-segmented"
+          <Segmented size="2xs" tooltip="none" className="mockup-segmented"
             value={transition.direction ?? 'left'}
             cellWidth={32}
             label={t('Direction')}
-            testId="design-proto-direction" groupTestId="design-proto-direction"
+            testId="mockup-proto-direction" groupTestId="mockup-proto-direction"
             segments={tipped(DIRECTIONS.map((d) => ({ value: d.value, label: t(d.label), icon: d.icon })))}
             onChange={(direction) => patch({ transition: { ...transition, direction } })}
           />
@@ -234,11 +234,11 @@ function AnimationRows({ interaction, patch, ids, index }: { interaction: Intera
           <Row>
             <MenuButton {...easingMenu.props} minWidth={220}>{easingMenu.open ? menuRows(easingItems()) : null}</MenuButton>
             {isSpring(easing) ? (
-              <span className="design-proto-spring-ms" data-tip={t('A spring plays until it settles: its mass, stiffness and damping set how long')} data-testid="design-proto-spring-ms">
+              <span className="mockup-proto-spring-ms" data-tip={t('A spring plays until it settles: its mass, stiffness and damping set how long')} data-testid="mockup-proto-spring-ms">
                 {`${Math.round(easingSeconds(easing, duration) * 1000)} ms`}
               </span>
             ) : (
-              <NumberField {...fieldProps(duration, { suffix: 'ms', precision: 0 })} label={t('Duration')} lead={false} width={72} step={10} min={1} max={10000} {...fieldActions((edit) => patch({ duration: clampDuration(numberOf(edit, duration)) }), durationScrub)} testId="design-proto-duration" />
+              <NumberField {...fieldProps(duration, { suffix: 'ms', precision: 0 })} label={t('Duration')} lead={false} width={72} step={10} min={1} max={10000} {...fieldActions((edit) => patch({ duration: clampDuration(numberOf(edit, duration)) }), durationScrub)} testId="mockup-proto-duration" />
             )}
           </Row>
           <CustomEasingFields easing={easing} patch={patch} ids={ids} index={index} />
@@ -251,7 +251,7 @@ function AnimationRows({ interaction, patch, ids, index }: { interaction: Intera
 
 /** Fields for a custom bezier (X1, Y1, X2, Y2) or spring (mass, stiffness, damping) (`custom_easing_fields`). */
 function CustomEasingFields({ easing, patch, ids, index }: { easing: Easing; patch: Patch; ids: number[]; index: number }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const bezier = easing.kind === 'customBezier' ? easing : null
   const springValues = easing.kind === 'customSpring' ? easing : null
   const values = bezier ? [bezier.x1, bezier.y1, bezier.x2, bezier.y2] : springValues ? [springValues.mass, springValues.stiffness, springValues.damping] : []
@@ -269,7 +269,7 @@ function CustomEasingFields({ easing, patch, ids, index }: { easing: Easing; pat
   return (
     <>
       <Row>
-        <div className="design-proto-easing-fields" data-count={values.length}>
+        <div className="mockup-proto-easing-fields" data-count={values.length}>
           {values.map((value, i) => (
             <NumberField
               key={names[i]}
@@ -280,7 +280,7 @@ function CustomEasingFields({ easing, patch, ids, index }: { easing: Easing; pat
               step={steps[i]}
               width="100%"
               {...fieldActions((edit) => patch({ easing: make(values.map((x, j) => (j === i ? numberOf(edit, x) : x))) }), scrubbers[i])}
-              testId={`design-proto-easing-field-${i}`}
+              testId={`mockup-proto-easing-field-${i}`}
             />
           ))}
         </div>
@@ -306,7 +306,7 @@ function curvePath(easing: Easing, w: number, h: number) {
 /** The easing menu's 28 × 18 curve thumbnail. */
 function CurveThumb({ easing }: { easing: Easing }) {
   return (
-    <svg className="design-proto-curve-thumb" width="28" height="18" viewBox="0 0 28 18" overflow="visible" aria-hidden="true">
+    <svg className="mockup-proto-curve-thumb" width="28" height="18" viewBox="0 0 28 18" overflow="visible" aria-hidden="true">
       <path d={curvePath(easing, 28, 18)} fill="none" stroke="currentColor" strokeWidth="1.5" />
     </svg>
   )
@@ -353,11 +353,11 @@ function CurvePreview({ easing, duration }: { easing: Easing; duration: number }
   const x = w * phase
   const y = h - h * easingEval(easing, phase)
   return (
-    <div className="design-proto-curve-row">
-      <div ref={box} className="design-proto-curve" onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)} data-testid="design-proto-curve">
+    <div className="mockup-proto-curve-row">
+      <div ref={box} className="mockup-proto-curve" onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)} data-testid="mockup-proto-curve">
         <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} overflow="visible" aria-hidden="true">
-          <path d={curvePath(easing, w, h)} fill="none" stroke="var(--design-accent-line)" strokeWidth="1.5" />
-          <circle cx={x} cy={y} r="3" fill="var(--design-accent-line)" />
+          <path d={curvePath(easing, w, h)} fill="none" stroke="var(--mockup-accent-line)" strokeWidth="1.5" />
+          <circle cx={x} cy={y} r="3" fill="var(--mockup-accent-line)" />
         </svg>
       </div>
     </div>

@@ -87,7 +87,7 @@ fn text_that_looks_like_a_reference_is_left_alone() {
         .execute("command.batch", &json!({"commands": [{"command": "node.add", "params": {"kind": "text", "text": "$step 0 {\"$step\": 0}"}}]}))
         .unwrap();
     let n = s.doc().unwrap().node(id(&results[0])).unwrap().clone();
-    assert!(matches!(n.kind, kition_design_doc::NodeKind::Text(t) if t.characters == "$step 0 {\"$step\": 0}"));
+    assert!(matches!(n.kind, kition_mockup_doc::NodeKind::Text(t) if t.characters == "$step 0 {\"$step\": 0}"));
 }
 
 #[test]
@@ -223,7 +223,7 @@ fn text_that_looks_like_a_named_reference_is_left_alone() {
     let text = "{\"$ref\": \"card\"} $ref";
     let results = s.execute("command.batch", &json!({"commands": [{"command": "node.add", "params": {"kind": "text", "text": text}}]})).unwrap();
     let n = s.doc().unwrap().node(id(&results[0])).unwrap().clone();
-    assert!(matches!(n.kind, kition_design_doc::NodeKind::Text(t) if t.characters == text));
+    assert!(matches!(n.kind, kition_mockup_doc::NodeKind::Text(t) if t.characters == text));
 }
 
 /// A nested batch has its own names: it can't see the outer batch's, may reuse them, and the
@@ -276,7 +276,7 @@ fn a_failing_command_names_its_step_and_rolls_back() {
     );
     // Still the command's own kind of error, its message saying which step.
     assert!(msg.starts_with("step 1: ") && msg.contains("is not text"), "{msg}");
-    assert!(matches!(&s.doc().unwrap().node(text).unwrap().kind, kition_design_doc::NodeKind::Text(t) if t.characters == "orig"));
+    assert!(matches!(&s.doc().unwrap().node(text).unwrap().kind, kition_mockup_doc::NodeKind::Text(t) if t.characters == "orig"));
     assert_eq!(s.doc().unwrap().node(s.page().unwrap()).unwrap().name, name);
     assert_eq!(s.ds().unwrap().history.undo.len(), undo);
 }

@@ -1,7 +1,7 @@
-//! Sketch shared styles → Kition Design styles; Color Variables (swatches) → colour variables.
+//! Sketch shared styles → Kition Mockup styles; Color Variables (swatches) → colour variables.
 
-use kition_design_doc::color::PaintKind;
-use kition_design_doc::{Document, Node, StyleKind};
+use kition_mockup_doc::color::PaintKind;
+use kition_mockup_doc::{Document, Node, StyleKind};
 use serde_json::{Value, json};
 
 use super::fixture::*;
@@ -18,7 +18,7 @@ fn node<'d>(doc: &'d Document, name: &str) -> &'d Node {
     doc.nodes().find(|n| n.name == name).unwrap_or_else(|| panic!("no {name}"))
 }
 
-fn style<'d>(doc: &'d Document, id: &str) -> &'d kition_design_doc::Style {
+fn style<'d>(doc: &'d Document, id: &str) -> &'d kition_mockup_doc::Style {
     doc.styles.iter().find(|s| s.id == id).unwrap_or_else(|| panic!("no style {id}: {:?}", doc.styles.iter().map(|s| &s.id).collect::<Vec<_>>()))
 }
 

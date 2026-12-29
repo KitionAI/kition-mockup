@@ -1,0 +1,18 @@
+format: 1
+id: mockup.agent.context/page-inspect
+feature: mockup.agent.context
+intent: >-
+  page.inspect is the person's (decision 2026-12-11): an agent's call, for a page or a layer's subtree, is refused naming mockup_inspect with target, which lists any page without going there (premise.rs inspect_lists_and_previews_any_page_by_id_without_going_there). The person's page.inspect lists any page's layers by id, topmost first, without going there: context.rs a_persons_page_inspect_lists_any_page_without_going_there.
+layer: gate
+source:
+  kind: synthetic
+  from: bindings/wasm/tests/context.rs
+  license: Apache-2.0
+input: []
+steps:
+  - cargo-test: { package: kition-mockup-kit, test: context, filter: page_inspect_is_refused_to_an_agent_naming_mockup_inspect }
+expected:
+  - actual: out:cargo-test
+    compare: exit
+    value: 0
+since: "2026-11-17"

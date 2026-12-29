@@ -3,7 +3,7 @@
  * dialogs (Create link, Offset path, Move to page). Find and replace is the editor frame's find bar.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { Button, Checkbox, Dialog, NumberField, TextInput } from '@kition/tessera/ui'
 import { committed, fieldProps } from '../ui'
 import { Caption } from './Caption'
@@ -15,7 +15,7 @@ function Input({ value, onChange, placeholder, width, onEnter, autoFocus, testId
     <TextInput
         size="2xs"
         width={width}
-        className="design-text"
+        className="mockup-text"
         value={value}
         placeholder={placeholder}
         aria-label={placeholder}
@@ -39,7 +39,7 @@ type LayerRow = { id: number; name: string }
 
 /** The layers' names in stacking order, bottom first (the order `object.batchRename` numbers them in). */
 function useStackedNames(ids: readonly number[]): LayerRow[] | null {
-  const { query, revision } = useDesignKit()
+  const { query, revision } = useMockupKit()
   const [rows, setRows] = useState<LayerRow[] | null>(null)
   const key = ids.join(',')
   useEffect(() => {
@@ -75,7 +75,7 @@ const PREVIEW_ROWS = 5
 
 /** Rename layers (§4.4): a match (or none: the whole name), a pattern with codes, a preview, Rename. */
 export function BatchRenameDialog({ ids, onClose }: { ids: number[]; onClose: () => void }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const layers = useStackedNames(ids)
   const [find, setFind] = useState('')
   const [regex, setRegex] = useState(false)
@@ -103,28 +103,28 @@ export function BatchRenameDialog({ ids, onClose }: { ids: number[]; onClose: ()
       closeButton
       portal
       onClose={onClose}
-      testId="design-dialog-rename"
+      testId="mockup-dialog-rename"
       actions={
         <>
-          <Button size="2xs" onClick={onClose} data-testid="design-rename-cancel">
+          <Button size="2xs" onClick={onClose} data-testid="mockup-rename-cancel">
             {t('Cancel')}
           </Button>
-          <Button size="2xs" variant="primary" disabled={!ready} onClick={() => void apply()} data-testid="design-rename-apply">
+          <Button size="2xs" variant="primary" disabled={!ready} onClick={() => void apply()} data-testid="mockup-rename-apply">
             {t('Rename')}
           </Button>
         </>
       }
-      className="design-dialog"
+      className="mockup-dialog"
     >
       <Caption tone="secondary" style={{ marginBottom: 6 }}>
         {t('{n} layers', { n })}
       </Caption>
-      <Input value={find} onChange={setFind} placeholder={t('Match (empty: the whole name)')} width={300} testId="design-rename-find" />
-      <Checkbox size="2xs" checked={regex} label={t('Regular expression')} onChange={setRegex} testId="design-rename-regex" />
+      <Input value={find} onChange={setFind} placeholder={t('Match (empty: the whole name)')} width={300} testId="mockup-rename-find" />
+      <Checkbox size="2xs" checked={regex} label={t('Regular expression')} onChange={setRegex} testId="mockup-rename-regex" />
       <div ref={target}>
-        <Input value={to} onChange={setTo} placeholder={t('Rename to')} width={300} onEnter={() => void apply()} testId="design-rename-to" />
+        <Input value={to} onChange={setTo} placeholder={t('Rename to')} width={300} onEnter={() => void apply()} testId="mockup-rename-to" />
       </div>
-      <div className="design-dialog-row">
+      <div className="mockup-dialog-row">
         <Button variant="ghost" size="2xs" onClick={() => append('$&')}>
           {t('Current name')}
         </Button>
@@ -135,19 +135,19 @@ export function BatchRenameDialog({ ids, onClose }: { ids: number[]; onClose: ()
           {t('Number ↓')}
         </Button>
       </div>
-      <div className="design-dialog-row">
+      <div className="mockup-dialog-row">
         <label>{t('Start ascending from / stop descending at')}</label>
-        <span className="design-drag-value">
-          <NumberField {...fieldProps(start, { precision: 0 })} label={t('Start ascending from / stop descending at')} lead={false} min={0} max={1_000_000} width={56} onChange={committed(setStart)} testId="design-rename-start" />
+        <span className="mockup-drag-value">
+          <NumberField {...fieldProps(start, { precision: 0 })} label={t('Start ascending from / stop descending at')} lead={false} min={0} max={1_000_000} width={56} onChange={committed(setStart)} testId="mockup-rename-start" />
         </span>
       </div>
-      <div style={{ marginTop: 2, display: 'flex', flexDirection: 'column', gap: 4 }} data-testid="design-rename-preview">
+      <div style={{ marginTop: 2, display: 'flex', flexDirection: 'column', gap: 4 }} data-testid="mockup-rename-preview">
         {'error' in plan ? (
           <Caption tone="danger">{plan.error}</Caption>
         ) : !ready ? null : (
           (layers ?? []).slice(0, PREVIEW_ROWS).map((layer, k) => (
             <Caption key={layer.id}>
-              <span style={{ color: 'var(--design-text-secondary)' }}>{layer.name}</span> → {plan.apply(layer.name, k, n)}
+              <span style={{ color: 'var(--mockup-text-secondary)' }}>{layer.name}</span> → {plan.apply(layer.name, k, n)}
             </Caption>
           ))
         )}
@@ -159,17 +159,17 @@ export function BatchRenameDialog({ ids, onClose }: { ids: number[]; onClose: ()
 
 /** Create link (§4.5): a URL and Done (`text.link {url}`). */
 export function LinkDialog({ onClose }: { onClose: () => void }) {
-  const { t, run, strings } = useDesignKit()
+  const { t, run, strings } = useMockupKit()
   const [url, setUrl] = useState('')
   const ok = url.trim() !== ''
   const done = async () => {
     if (ok && (await run('text.link', { url: url.trim() }))) onClose()
   }
   return (
-    <Dialog title={strings.menuLabel('text.link', 'Create link')} width={320} modal={false} escapeFrom="anywhere" closeButton portal onClose={onClose} testId="design-dialog-link" className="design-dialog">
-      <div className="design-dialog-row">
-        <Input value={url} onChange={setUrl} placeholder="https://" width={250} onEnter={() => void done()} testId="design-link-url" />
-        <Button size="2xs" variant="primary" disabled={!ok} onClick={() => void done()} data-testid="design-link-done">
+    <Dialog title={strings.menuLabel('text.link', 'Create link')} width={320} modal={false} escapeFrom="anywhere" closeButton portal onClose={onClose} testId="mockup-dialog-link" className="mockup-dialog">
+      <div className="mockup-dialog-row">
+        <Input value={url} onChange={setUrl} placeholder="https://" width={250} onEnter={() => void done()} testId="mockup-link-url" />
+        <Button size="2xs" variant="primary" disabled={!ok} onClick={() => void done()} data-testid="mockup-link-done">
           {t('Done')}
         </Button>
       </div>
@@ -179,20 +179,20 @@ export function LinkDialog({ onClose }: { onClose: () => void }) {
 
 /** Offset path (§4.5): an amount (±100000) and Offset (`vector.offset {offset}`). */
 export function OffsetDialog({ onClose }: { onClose: () => void }) {
-  const { t, run, strings } = useDesignKit()
+  const { t, run, strings } = useMockupKit()
   const [offset, setOffset] = useState(0)
   const clamp = (value: number) => Math.max(-100_000, Math.min(100_000, value))
   return (
-    <Dialog title={strings.menuLabel('vector.offset', 'Offset path')} width={320} modal={false} escapeFrom="anywhere" closeButton portal onClose={onClose} testId="design-dialog-offset" className="design-dialog">
-      <div className="design-dialog-row">
-        <NumberField {...fieldProps(offset)} label={t('Offset')} lead={false} width={120} onChange={committed((value) => setOffset(clamp(value)))} testId="design-offset-value" />
+    <Dialog title={strings.menuLabel('vector.offset', 'Offset path')} width={320} modal={false} escapeFrom="anywhere" closeButton portal onClose={onClose} testId="mockup-dialog-offset" className="mockup-dialog">
+      <div className="mockup-dialog-row">
+        <NumberField {...fieldProps(offset)} label={t('Offset')} lead={false} width={120} onChange={committed((value) => setOffset(clamp(value)))} testId="mockup-offset-value" />
         <Button
           size="2xs"
           variant="primary"
           onClick={() => {
             void run('vector.offset', { offset }).then((answer) => answer && onClose())
           }}
-          data-testid="design-offset-apply"
+          data-testid="mockup-offset-apply"
         >
           {t('Offset')}
         </Button>
@@ -203,17 +203,17 @@ export function OffsetDialog({ onClose }: { onClose: () => void }) {
 
 /** Move to page (§4.5): one button per other page (dividers skipped). */
 export function MoveToPageDialog({ onClose }: { onClose: () => void }) {
-  const { t, run, strings } = useDesignKit()
+  const { t, run, strings } = useMockupKit()
   const pages = useQuery<{ current: number; pages: Array<{ id: number; name: string; divider: boolean }> }>('pages')
   const others = (pages?.pages ?? []).filter((page) => page.id !== pages?.current && !page.divider)
   return (
-    <Dialog title={strings.menuLabel('object.moveToPage', 'Move to page')} width={320} modal={false} escapeFrom="anywhere" closeButton portal onClose={onClose} testId="design-dialog-move" className="design-dialog">
+    <Dialog title={strings.menuLabel('object.moveToPage', 'Move to page')} width={320} modal={false} escapeFrom="anywhere" closeButton portal onClose={onClose} testId="mockup-dialog-move" className="mockup-dialog">
       {pages && !others.length ? <Caption tone="secondary">{t('No other pages')}</Caption> : null}
       {/* One button per other page, stacked (a vertical layout, 6 apart). */}
       {others.length ? (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}>
           {others.map((page) => (
-            <Button size="2xs" key={page.id} onClick={() => void run('object.moveToPage', { page: page.id }).then((answer) => answer && onClose())} data-testid={`design-move-page-${page.id}`}>
+            <Button size="2xs" key={page.id} onClick={() => void run('object.moveToPage', { page: page.id }).then((answer) => answer && onClose())} data-testid={`mockup-move-page-${page.id}`}>
               {page.name}
             </Button>
           ))}

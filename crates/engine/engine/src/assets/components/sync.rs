@@ -223,7 +223,7 @@ pub(super) fn sync_instance_depth(doc: &mut Document, inst: NodeId, depth: usize
     // A resized instance: children follow their constraints (auto layout re-flows later).
     let (iw, ih) = doc.node(inst).map(|n| (n.width, n.height)).unwrap_or((comp.width, comp.height));
     if (iw - comp.width).abs() > 1e-9 || (ih - comp.height).abs() > 1e-9 {
-        kition_design_layout::apply_constraints(doc, inst, comp.width, comp.height);
+        kition_mockup_layout::apply_constraints(doc, inst, comp.width, comp.height);
         remeasure = map.values().copied().collect();
     }
     // Geometry overrides of children win over constraints.
@@ -237,7 +237,7 @@ pub(super) fn sync_instance_depth(doc: &mut Document, inst: NodeId, depth: usize
             && doc.node(nid).is_some_and(|n| n.kind.is_frame_like() && n.layout.is_none())
             && let Some((mw, mh)) = doc.node(*s).map(|m| (m.width, m.height))
         {
-            kition_design_layout::apply_constraints(doc, nid, mw, mh);
+            kition_mockup_layout::apply_constraints(doc, nid, mw, mh);
         }
         if !o.overrides.contains("size") && !o.overrides.contains("position") {
             continue;
@@ -246,9 +246,9 @@ pub(super) fn sync_instance_depth(doc: &mut Document, inst: NodeId, depth: usize
         let Some((ow, oh)) = doc.node(nid).map(|n| (n.width, n.height)) else { continue };
         if o.overrides.contains("size") {
             // Through set_size so vector networks scale with the box.
-            kition_design_layout::set_size(doc, nid, o.width, o.height);
+            kition_mockup_layout::set_size(doc, nid, o.width, o.height);
             if doc.node(nid).is_some_and(|n| n.kind.is_frame_like() && n.layout.is_none()) {
-                kition_design_layout::apply_constraints(doc, nid, ow, oh);
+                kition_mockup_layout::apply_constraints(doc, nid, ow, oh);
             }
         }
         if let Some(n) = doc.node_mut(nid) {
@@ -258,10 +258,10 @@ pub(super) fn sync_instance_depth(doc: &mut Document, inst: NodeId, depth: usize
     // Text whose characters or style differ from the main re-measures.
     for nid in remeasure {
         if let Some(n) = doc.node(nid)
-            && let Some((w, h)) = kition_design_text::auto_size(n)
+            && let Some((w, h)) = kition_mockup_text::auto_size(n)
             && ((w - n.width).abs() > 1e-6 || (h - n.height).abs() > 1e-6)
         {
-            kition_design_layout::set_size(doc, nid, w, h);
+            kition_mockup_layout::set_size(doc, nid, w, h);
         }
     }
     // Nested instances showing another main than the main's copy (swapped): rebuild from it,

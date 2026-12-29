@@ -1,30 +1,30 @@
 [package]
-name = "kition-design-engine"
+name = "kition-mockup-engine"
 version.workspace = true
 publish = false
 edition.workspace = true
 license.workspace = true
-description = "Kition Design engine: sessions, undo history, the command registry the editor and agents dispatch through, pointer tools, components and the menu catalog"
+description = "Kition Mockup engine: sessions, undo history, the command registry the editor and agents dispatch through, pointer tools, components and the menu catalog"
 
 [lints]
 workspace = true
 
 [dependencies]
-kition-design-geom = { workspace = true }
-kition-design-color = { workspace = true }
-kition-design-doc = { workspace = true }
-kition-design-collab = { workspace = true }
-kition-design-layout = { workspace = true }
-kition-design-text = { workspace = true }
-kition-design-pathops = { workspace = true }
-kition-design-render = { workspace = true }
-kition-design-format = { workspace = true }
-kition-design-svg = { workspace = true }
-kition-design-pdf = { workspace = true }
-kition-design-vectordrawable = { workspace = true }
-kition-design-docpath = { workspace = true }
-kition-design-plugin = { workspace = true }
-kition-design-kdm = { workspace = true }
+kition-mockup-geom = { workspace = true }
+kition-mockup-color = { workspace = true }
+kition-mockup-doc = { workspace = true }
+kition-mockup-collab = { workspace = true }
+kition-mockup-layout = { workspace = true }
+kition-mockup-text = { workspace = true }
+kition-mockup-pathops = { workspace = true }
+kition-mockup-render = { workspace = true }
+kition-mockup-format = { workspace = true }
+kition-mockup-svg = { workspace = true }
+kition-mockup-pdf = { workspace = true }
+kition-mockup-vectordrawable = { workspace = true }
+kition-mockup-docpath = { workspace = true }
+kition-mockup-plugin = { workspace = true }
+kition-mockup-kdm = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -36,7 +36,7 @@ same-file = { workspace = true }
 web-time = "1.1.0"
 
 [dev-dependencies]
-kition-design-text = { workspace = true, features = ["testing"] }
+kition-mockup-text = { workspace = true, features = ["testing"] }
 zip = { workspace = true }
 wat = { workspace = true }
 image = { workspace = true }

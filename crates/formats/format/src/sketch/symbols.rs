@@ -11,7 +11,7 @@
 
 use std::collections::BTreeMap;
 
-use kition_design_doc::geom::Affine;
+use kition_mockup_doc::geom::Affine;
 use serde_json::{Map as JsonMap, Value, json};
 
 use super::shared::Shared;

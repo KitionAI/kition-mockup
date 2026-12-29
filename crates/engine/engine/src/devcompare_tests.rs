@@ -3,7 +3,7 @@
 use crate::components::tests::{card, copy_of, ex, idv, node};
 use crate::devcompare::{ChangeKind, Comparison, compare};
 use crate::{EngineError, Session};
-use kition_design_doc::*;
+use kition_mockup_doc::*;
 use serde_json::json;
 
 /// A ready-for-dev "Screen" frame holding a "Title" text, a "Button" rectangle and a "Badge" group.
@@ -203,20 +203,20 @@ fn the_compare_command_and_its_errors() {
 fn snapshots_are_saved_and_old_files_open() {
     let mut s = Session::new();
     let sc = screen(&mut s);
-    let plain = kition_design_format::to_json(s.doc().unwrap()).unwrap();
+    let plain = kition_mockup_format::to_json(s.doc().unwrap()).unwrap();
     assert!(plain.get("devSnapshots").is_none() && plain.get("devSnapshots").is_none(), "nothing written without a change");
     ex(&mut s, "node.set", json!({"id": sc.button, "props": {"width": 136}}));
-    let bytes = kition_design_format::save_bytes(s.doc().unwrap()).unwrap();
-    let (back, issues) = kition_design_format::load_bytes(&bytes).unwrap();
+    let bytes = kition_mockup_format::save_bytes(s.doc().unwrap()).unwrap();
+    let (back, issues) = kition_mockup_format::load_bytes(&bytes).unwrap();
     assert!(issues.is_empty(), "{issues:?}");
     assert_eq!(back.dev_snapshots, s.doc().unwrap().dev_snapshots);
     assert_eq!(texts(&compare(&back, sc.frame), sc.button), vec!["width 120 → 136"]);
     // A file from before snapshots (the field missing) still opens.
-    let mut v = kition_design_format::to_json(&back).unwrap();
+    let mut v = kition_mockup_format::to_json(&back).unwrap();
     if let Some(o) = v.as_object_mut() {
         o.retain(|k, _| !k.to_lowercase().contains("snapshot"));
     }
-    let (old, _) = kition_design_format::from_json(&v.to_string()).unwrap();
+    let (old, _) = kition_mockup_format::from_json(&v.to_string()).unwrap();
     assert!(old.dev_snapshots.is_empty());
     assert!(!compare(&old, sc.frame).snapshot);
 }

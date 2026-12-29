@@ -282,7 +282,7 @@ pub fn read_dir(path: impl AsRef<Path>) -> Result<Vec<PathBuf>> {
 }
 
 /// Write `bytes` to `path` through a uniquely named staging file and one atomic rename (see
-/// [`kition_design_format::write_file_atomic`]).
+/// [`kition_mockup_format::write_file_atomic`]).
 pub fn write(path: impl AsRef<Path>, bytes: &[u8]) -> Result<()> {
     let path = path.as_ref();
     write_atomic(&allow(path, Access::Write)?, bytes).map_err(io(path))
@@ -290,7 +290,7 @@ pub fn write(path: impl AsRef<Path>, bytes: &[u8]) -> Result<()> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    kition_design_format::write_file_atomic(path, bytes)
+    kition_mockup_format::write_file_atomic(path, bytes)
 }
 
 #[cfg(target_arch = "wasm32")]

@@ -11,9 +11,9 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
-use kition_design_doc::{Comment, DevSnapshot, Document, ImageData, LibraryLink, Node, NodeId, NodeKind, Style, Variable, Variables};
 use kition_kit::kdm::{KdmError, KdmState, ObjectId};
 use kition_kit::session::BlobSource;
+use kition_mockup_doc::{Comment, DevSnapshot, Document, ImageData, LibraryLink, Node, NodeId, NodeKind, Style, Variable, Variables};
 use serde_json::{Map, Value, json};
 
 use crate::fields::{self, NODE_REGISTERS};
@@ -52,7 +52,7 @@ pub(crate) fn comparable(doc: &Document) -> Document {
     }
     // The KDM state lists only the images the design uses, by hash: their bytes are the host's
     // (a hash names one content), so whether the engine holds them yet is no difference.
-    let used = kition_design_doc::used_images(&d);
+    let used = kition_mockup_doc::used_images(&d);
     d.images.retain(|hash, _| used.contains(hash));
     for img in d.images.values_mut() {
         img.bytes = Arc::new(Vec::new());

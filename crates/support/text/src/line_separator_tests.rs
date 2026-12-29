@@ -2,7 +2,7 @@
 //! line inside its paragraph: no paragraph spacing or new list marker after it, and no glyph.
 
 use super::*;
-use kition_design_doc::{LineHeight, ListStyle, TextAutoResize, TextData};
+use kition_mockup_doc::{LineHeight, ListStyle, TextAutoResize, TextData};
 
 const EPS: f64 = 1e-6;
 

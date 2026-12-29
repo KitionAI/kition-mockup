@@ -66,7 +66,7 @@
 //!
 //! ```
 //! use std::path::Path;
-//! use kition_design_docpath::{resolve, resolve_absolute, Refused};
+//! use kition_mockup_docpath::{resolve, resolve_absolute, Refused};
 //!
 //! let doc = Path::new(r"\\server\share\docs\report.doc");
 //! assert!(resolve(r"img\logo.png", Some(doc)).is_ok());

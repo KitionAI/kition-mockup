@@ -3,7 +3,7 @@
 //! keys, in one undo step, and optionally each copy exported as a file. Agents make a series with
 //! one call instead of a duplicate, a lookup and an edit per layer and an export per copy.
 
-use kition_design_doc::NodeId;
+use kition_mockup_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::cmd::CommandSpec;
@@ -163,7 +163,7 @@ fn fill_layers(s: &mut Session, copy: NodeId, (key, value): (&str, &Value), miss
     };
     let mut texts = Vec::new();
     for t in targets {
-        let is_text = s.doc()?.node(t).is_some_and(|n| matches!(n.kind, kition_design_doc::NodeKind::Text(_)));
+        let is_text = s.doc()?.node(t).is_some_and(|n| matches!(n.kind, kition_mockup_doc::NodeKind::Text(_)));
         if let Some(text) = text.as_ref().filter(|_| is_text) {
             s.execute("text.set", &json!({"id": t, "characters": text}))?;
         }

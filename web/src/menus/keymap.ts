@@ -17,10 +17,10 @@
 import { useMemo } from 'react'
 import { isMac, shortcutMatches, type KitShortcutRow } from '@kition/base/editor'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
-import type { DesignKit } from '../kit/context'
+import type { MockupKit } from '../kit/context'
 import { composingKey } from '../canvas/inputMethod'
 import { VIEWER_COMMANDS } from './catalog'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { prettyShortcut } from '../ui/shortcuts'
 import { invoke, isKitCommand, runKit } from './invoke'
 
@@ -105,7 +105,7 @@ let knownKeymap: Keymap | null = null
 /** The keymap for this platform (engine and editor bindings). */
 export function useKeymap(): Keymap {
   const mac = isMac()
-  const { inspect: { kind }, readOnly, editor } = useDesignKit()
+  const { inspect: { kind }, readOnly, editor } = useMockupKit()
   const canComment = editor.host.init.document.comments?.canComment === true
   const answered = useQuery<Keymap>('keymap', { platform: mac ? 'mac' : 'other' })
   // The keymap is static: kept once answered, so menus opened later show their keys at once.
@@ -139,10 +139,10 @@ export function useKitShortcuts(): ReadonlyMap<string, string> {
 }
 
 /** `mac`: on the Mac only; `other`: on Windows and Linux only. */
-type Key = { keys: string[]; context: Binding['context']; run: (designKit: DesignKit) => void; mac?: boolean; other?: boolean }
+type Key = { keys: string[]; context: Binding['context']; run: (mockupKit: MockupKit) => void; mac?: boolean; other?: boolean }
 
-const command = (id: string) => (designKit: DesignKit) => invoke(designKit, id)
-const own = (id: string) => (designKit: DesignKit) => runKit(designKit, id)
+const command = (id: string) => (mockupKit: MockupKit) => invoke(mockupKit, id)
+const own = (id: string) => (mockupKit: MockupKit) => runKit(mockupKit, id)
 
 /**
  * The keys this dispatcher runs (the rest are the frame's, the tools' and the shell's). Cmd+K is
@@ -158,8 +158,8 @@ const KEYS: Key[] = [
   { keys: ['Alt+3'], context: 'canvas', run: own('libraries.open') },
   { keys: ['=', 'Shift+='], context: 'canvas', run: own('view.zoomIn') },
   { keys: ['-', 'Shift+-'], context: 'canvas', run: own('view.zoomOut') },
-  { keys: ['Home'], context: 'canvas', run: (designKit) => void designKit.viewTo('view.prevFrame') },
-  { keys: ['End'], context: 'canvas', run: (designKit) => void designKit.viewTo('view.nextFrame') },
+  { keys: ['Home'], context: 'canvas', run: (mockupKit) => void mockupKit.viewTo('view.prevFrame') },
+  { keys: ['End'], context: 'canvas', run: (mockupKit) => void mockupKit.viewTo('view.nextFrame') },
   { keys: ['I'], context: 'canvas', run: command('edit.pickColor') },
   { keys: ['Ctrl+C'], context: 'canvas', run: command('edit.pickColor'), mac: true },
   { keys: ["Cmd+'"], context: 'canvas', run: command('view.pixelGrid') },
@@ -208,18 +208,18 @@ function matches(spec: string, event: KeyboardEvent, mac: boolean) {
  * Runs the key if it is one of this dispatcher's (see the module comment): answers whether it
  * did. Not while typing in a field, in a dialog, or with a menu open.
  */
-export function menuKeyDown(designKit: DesignKit, event: KeyboardEvent): boolean {
+export function menuKeyDown(mockupKit: MockupKit, event: KeyboardEvent): boolean {
   if (composingKey(event) || event.defaultPrevented || isField(event.target)) return false
   const target = event.target instanceof Element ? event.target : null
-  if (target?.closest('.kui-dialog, .kui-layer, .design-popover')) return false
+  if (target?.closest('.kui-dialog, .kui-layer, .mockup-popover')) return false
   const mac = isMac()
-  const text = designKit.inspect.editing === 'text' || designKit.tools.wantsText
+  const text = mockupKit.inspect.editing === 'text' || mockupKit.tools.wantsText
   for (const key of KEYS) {
     if ((key.mac && !mac) || (key.other && mac)) continue
     if (key.context === 'text' && !text) continue
     if (key.context === 'canvas' && text) continue
     if (!key.keys.some((spec) => matches(spec, event, mac))) continue
-    key.run(designKit)
+    key.run(mockupKit)
     return true
   }
   return false
@@ -229,18 +229,18 @@ export function menuKeyDown(designKit: DesignKit, event: KeyboardEvent): boolean
 const EDITING_KEYS = /(^|\+)(Escape|Enter|Tab|Delete|Backspace|Space|ArrowLeft|ArrowRight|ArrowUp|ArrowDown|Home|End|PageUp|PageDown)$/
 
 /** Runs binding `id` as a key does: a tool is chosen, a frame step moves the canvas, a command runs. */
-function runBinding(designKit: DesignKit, id: string) {
+function runBinding(mockupKit: MockupKit, id: string) {
   const tool = id.startsWith('tool.') ? id.slice(5) : null
-  if (tool && designKit.tools.tools.some((item) => item.id === tool)) {
-    designKit.tools.select(tool)
+  if (tool && mockupKit.tools.tools.some((item) => item.id === tool)) {
+    mockupKit.tools.select(tool)
     return true
   }
   if (id === 'view.prevFrame' || id === 'view.nextFrame') {
-    void designKit.viewTo(id)
+    void mockupKit.viewTo(id)
     return true
   }
-  if (!isKitCommand(id) && !designKit.editor.byId.has(id)) return false
-  invoke(designKit, id)
+  if (!isKitCommand(id) && !mockupKit.editor.byId.has(id)) return false
+  invoke(mockupKit, id)
   return true
 }
 
@@ -249,21 +249,21 @@ function runBinding(designKit: DesignKit, id: string) {
  * and the tools their one letter): for the frame's `onKeyDown`, which runs after the tools had the
  * key and before the command shortcuts. Answers whether it ran one.
  */
-export function keymapKeyDown(designKit: DesignKit, keymap: Keymap, event: ReactKeyboardEvent | KeyboardEvent): boolean {
+export function keymapKeyDown(mockupKit: MockupKit, keymap: Keymap, event: ReactKeyboardEvent | KeyboardEvent): boolean {
   const native = 'nativeEvent' in event ? event.nativeEvent : event
   if (composingKey(native) || event.defaultPrevented) return false
   const mac = isMac()
-  const text = designKit.inspect.editing === 'text' || designKit.tools.wantsText
+  const text = mockupKit.inspect.editing === 'text' || mockupKit.tools.wantsText
   for (const binding of keymap.bindings) {
     if (binding.context === 'text' && !text) continue
     if (binding.context === 'canvas' && text) continue
     // kit-editor's frame binds the Mac's first key (the engine's catalog); off the Mac a binding
     // whose first key differs from it (Alt+Shift+H for Ctrl+Alt+H) is run here too.
-    const frameKey = designKit.editor.byId.get(binding.id)?.shortcut
+    const frameKey = mockupKit.editor.byId.get(binding.id)?.shortcut
     const from = !mac && frameKey !== undefined && binding.keys[0] !== frameKey ? 0 : 1
     const later = binding.keys.slice(from).filter((spec) => !EDITING_KEYS.test(spec))
     if (!later.some((spec) => matches(spec, native, mac))) continue
-    if (runBinding(designKit, binding.id)) return true
+    if (runBinding(mockupKit, binding.id)) return true
   }
   return false
 }

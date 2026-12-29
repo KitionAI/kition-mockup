@@ -6,8 +6,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useFrameComments, type KitCanvasView } from '@kition/base/editor'
 import type { RefObject } from 'react'
-import { DesignCanvas } from '../canvas/DesignCanvas'
-import { useDesignKit } from '../kit/hooks'
+import { MockupCanvas } from '../canvas/MockupCanvas'
+import { useMockupKit } from '../kit/hooks'
 import { regionKeyDown, regionProps } from '../kit/regions'
 import { useUiRequest } from '../kit/requests'
 import { LeftPanel } from '../left/LeftPanel'
@@ -29,7 +29,7 @@ import { Toolbar, ViewerTools } from './Toolbar'
 import { panArrow } from './keys'
 import { PANEL_DEFAULT, fitPanels } from './layout'
 
-const WIDTHS_KEY = 'kit.design.panelWidths'
+const WIDTHS_KEY = 'kit.mockup.panelWidths'
 
 function storedWidths() {
   try {
@@ -42,9 +42,9 @@ function storedWidths() {
 }
 
 export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
-  const designKit = useDesignKit()
+  const mockupKit = useMockupKit()
   const panelScroll = useRef<HTMLDivElement>(null)
-  const { ui, t, readOnly } = designKit
+  const { ui, t, readOnly } = mockupKit
   const root = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(1440)
   const [asked, setAsked] = useState(storedWidths)
@@ -100,7 +100,7 @@ export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
   useUiRequest('palette.actions', () => ui.setActions(true))
   useUiRequest('canvas.pan', (data) => {
     const arrow = data as { key: string; shift: boolean }
-    panArrow(designKit, arrow.key, arrow.shift)
+    panArrow(mockupKit, arrow.key, arrow.shift)
   })
 
   // Escape and a press move the keyboard region; the region system handles F6.
@@ -108,7 +108,7 @@ export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
     const el = root.current
     if (!el) return undefined
     const down = (event: PointerEvent) => {
-      const region = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-design-region]')?.dataset.designRegion : undefined
+      const region = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-mockup-region]')?.dataset.mockupRegion : undefined
       el.dataset.region = region ?? 'canvas'
     }
     el.addEventListener('pointerdown', down, true)
@@ -129,45 +129,45 @@ export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
   return (
     <div
       ref={root}
-      className="design-shell"
+      className="mockup-shell"
       data-viewer={readOnly || undefined}
       data-left={leftShown ? 'open' : 'closed'}
       data-ui={hidden ? 'hidden' : undefined}
       data-tab={ui.rightTab}
-      style={{ ['--design-left' as string]: `${widths.left}px`, ['--design-right' as string]: readOnly ? '0px' : `${widths.right}px` }}
+      style={{ ['--mockup-left' as string]: `${widths.left}px`, ['--mockup-right' as string]: readOnly ? '0px' : `${widths.right}px` }}
       onKeyDownCapture={keyDownCapture}
-      data-testid="design-shell"
+      data-testid="mockup-shell"
     >
-      <nav className="design-rail" {...regionProps('layers', t('Sidebar'))} data-testid="design-rail">
+      <nav className="mockup-rail" {...regionProps('layers', t('Sidebar'))} data-testid="mockup-rail">
         <LeftRail />
       </nav>
-      <aside id="design-left-panel" className="design-left" {...regionProps('layers', t('Layers'))} aria-label={t(ui.leftTab === 'assets' ? 'Assets' : 'Layers')}>
+      <aside id="mockup-left-panel" className="mockup-left" {...regionProps('layers', t('Layers'))} aria-label={t(ui.leftTab === 'assets' ? 'Assets' : 'Layers')}>
         {leftShown ? versions && !readOnly ? <VersionHistory /> : <LeftPanel /> : null}
       </aside>
-      <main className="design-canvas-cell" {...regionProps('canvas', t('region.canvas'))}>
+      <main className="mockup-canvas-cell" {...regionProps('canvas', t('region.canvas'))}>
         {readOnly && !hidden && (
-          <div className="design-viewer-bar" {...regionProps('toolbar', t('region.toolbar'))}>
+          <div className="mockup-viewer-bar" {...regionProps('toolbar', t('region.toolbar'))}>
             <ViewerTools />
-            <div className="design-viewer-present">
+            <div className="mockup-viewer-present">
               <PresentButton />
             </div>
           </div>
         )}
-        <DesignCanvas onView={onView} />
+        <MockupCanvas onView={onView} />
         {!hidden && !readOnly && <Toolbar />}
         {hidden ? null : <HelpButton />}
         {!readOnly && <DevHost />}
         <MenusHost />
         {!readOnly && <LeftHost />}
       </main>
-      {!readOnly && <aside className="design-right" {...regionProps('properties', t(ui.rightTab === 'prototype' ? 'Prototype' : ui.rightTab === 'inspect' ? 'Dev Mode' : 'Design'))} data-testid="design-right">
+      {!readOnly && <aside className="mockup-right" {...regionProps('properties', t(ui.rightTab === 'prototype' ? 'Prototype' : ui.rightTab === 'inspect' ? 'Dev Mode' : 'Design'))} data-testid="mockup-right">
         <RightHeader />
-        <div ref={panelScroll} className="design-panel-scroll design-scroll-hidden">{body}</div>
-        <ScrollBar target={panelScroll} testId="design-right-scrollbar" />
+        <div ref={panelScroll} className="mockup-panel-scroll mockup-scroll-hidden">{body}</div>
+        <ScrollBar target={panelScroll} testId="mockup-right-scrollbar" />
       </aside>}
-      {leftShown ? <PanelEdge x={56 + widths.left} side="left" width={widths.left} onWidth={resize('left')} label={t('panel.resize')} testId="design-edge-left" /> : null}
+      {leftShown ? <PanelEdge x={56 + widths.left} side="left" width={widths.left} onWidth={resize('left')} label={t('panel.resize')} testId="mockup-edge-left" /> : null}
       <CommentsShown root={root} />
-      {hidden || readOnly ? null : <PanelEdge x={width - widths.right} side="right" width={widths.right} onWidth={resize('right')} label={t('panel.resize')} testId="design-edge-right" />}
+      {hidden || readOnly ? null : <PanelEdge x={width - widths.right} side="right" width={widths.right} onWidth={resize('right')} label={t('panel.resize')} testId="mockup-edge-right" />}
       <PrototypeHost />
       <TooltipLayer />
     </div>

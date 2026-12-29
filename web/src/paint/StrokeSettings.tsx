@@ -5,7 +5,7 @@
  * paths.
  */
 import { useEffect, useState, type ReactNode } from 'react'
-import { useDesignKit, useNumberProp } from '../kit/hooks'
+import { useMockupKit, useNumberProp } from '../kit/hooks'
 import { EllipsisIcon, FlipHorizontalIcon, GapHorizontalIcon, MenuIcon, RotateCwIcon, ScalingIcon, ScanIcon } from '@kition/tessera/icons/react'
 import { IconButton, NumberField, ContextMenu, MenuButton, MenuSelect } from '@kition/tessera/ui'
 import { committed, fieldProps, iconLead, menuRows, Row, SubLabels, columnWidth, type MenuEntry, DROPDOWN, useDropdownButton } from '../ui'
@@ -56,7 +56,7 @@ const brushArt = new Map<string, Promise<string | null>>()
  * text colour (upstream draws the outline, not the fill), from the engine's path data.
  */
 function BrushArt({ preset, width }: { preset: string; width: number }) {
-  const { invoke } = useDesignKit()
+  const { invoke } = useMockupKit()
   const [path, setPath] = useState<string | null>(null)
   useEffect(() => {
     let live = true
@@ -72,7 +72,7 @@ function BrushArt({ preset, width }: { preset: string; width: number }) {
     }
   }, [invoke, preset, width])
   return (
-    <svg className="design-brush-art" width={width} height={10} viewBox={`0 0 ${width} 10`} aria-hidden data-testid={`design-brush-art-${preset}`}>
+    <svg className="mockup-brush-art" width={width} height={10} viewBox={`0 0 ${width} 10`} aria-hidden data-testid={`mockup-brush-art-${preset}`}>
       {path ? <path d={path} fill="none" stroke="currentColor" strokeWidth={1} strokeLinejoin="round" /> : null}
     </svg>
   )
@@ -128,7 +128,7 @@ export function ProfileArt({ points, width = 56, height = 10 }: { points: Array<
     bottom.unshift(`${(t * width).toFixed(2)},${(height / 2 + half).toFixed(2)}`)
   }
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="design-stroke-art" aria-hidden="true">
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="mockup-stroke-art" aria-hidden="true">
       {/* The mesh is not anti-aliased: its edges are smoothed with 0.75 px hairlines. */}
       <polygon points={[...top, ...bottom].join(' ')} fill="currentColor" stroke="currentColor" strokeWidth={0.75} />
     </svg>
@@ -200,7 +200,7 @@ export function CapArt({ cap, start }: { cap: string; start: boolean }) {
       shape = line(at(0), 4)
   }
   return (
-    <svg width={56} height={12} viewBox="0 0 56 12" className="design-stroke-art" aria-hidden="true">
+    <svg width={56} height={12} viewBox="0 0 56 12" className="mockup-stroke-art" aria-hidden="true">
       {shape}
     </svg>
   )
@@ -215,7 +215,7 @@ function profilePoints(profile: Profile | null | undefined): Array<[number, numb
 }
 
 export function StrokeSettings({ data }: { data: SelectionData }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const ids = data.ids
   const { strokeAdvanced } = usePaintState()
   const weight = v(common<number>(data, 'strokeWeight'))
@@ -233,10 +233,10 @@ export function StrokeSettings({ data }: { data: SelectionData }) {
     [t('Bottom'), { top: 0, right: 0, bottom: w, left: 0 }],
     [t('Left'), { top: 0, right: 0, bottom: 0, left: w }],
     [t('Custom'), { top: w, right: w, bottom: w, left: w }],
-  ].map(([label, value]) => ({ label: label as string, onSelect: () => void run('node.set', { ids, props: { strokeSides: value } }), testId: `design-stroke-sides-${String(label).toLowerCase()}` }))
+  ].map(([label, value]) => ({ label: label as string, onSelect: () => void run('node.set', { ids, props: { strokeSides: value } }), testId: `mockup-stroke-sides-${String(label).toLowerCase()}` }))
   return (
     <>
-      <Row testId="design-stroke-settings">
+      <Row testId="mockup-stroke-settings">
         <MenuSelect
           {...DROPDOWN}
           checks={false}
@@ -250,7 +250,7 @@ export function StrokeSettings({ data }: { data: SelectionData }) {
           onChange={(strokeAlign) => void run('node.set', { ids, props: { strokeAlign } })}
           mixed={align == null}
           label={t('Stroke alignment')}
-          testId="design-stroke-align"
+          testId="mockup-stroke-align"
         />
         <NumberField
           {...fieldProps(weight ?? null)}
@@ -259,12 +259,12 @@ export function StrokeSettings({ data }: { data: SelectionData }) {
           min={0}
           width={`calc((100% - 8px) / 2 - ${sided ? 60 : 32}px)`}
           {...weightProp}
-          testId="design-stroke-weight"
+          testId="mockup-stroke-weight"
         />
-        {sided ? <IconButton size="2xs" icon={ScanIcon} label={t('Individual strokes')} data-tip={t('Individual strokes')} onClick={() => setSidesMenu(document.querySelector('[data-testid="design-stroke-sides"]'))} data-testid="design-stroke-sides" tooltip="none" /> : null}
-        <IconButton size="2xs" icon={EllipsisIcon} label={t('Advanced stroke')} data-tip={t('Advanced stroke')} pressed={strokeAdvanced} onClick={() => setStrokeAdvanced(!strokeAdvanced)} data-testid="design-stroke-advanced" tooltip="none" />
+        {sided ? <IconButton size="2xs" icon={ScanIcon} label={t('Individual strokes')} data-tip={t('Individual strokes')} onClick={() => setSidesMenu(document.querySelector('[data-testid="mockup-stroke-sides"]'))} data-testid="mockup-stroke-sides" tooltip="none" /> : null}
+        <IconButton size="2xs" icon={EllipsisIcon} label={t('Advanced stroke')} data-tip={t('Advanced stroke')} pressed={strokeAdvanced} onClick={() => setStrokeAdvanced(!strokeAdvanced)} data-testid="mockup-stroke-advanced" tooltip="none" />
       </Row>
-      {sidesMenu ? <ContextMenu anchor={sidesMenu} offset={0} minWidth={48} portal returnFocus={menuReturn} onClose={() => setSidesMenu(null)} testId="design-stroke-sides-menu">{menuRows(sideItems)}</ContextMenu> : null}
+      {sidesMenu ? <ContextMenu anchor={sidesMenu} offset={0} minWidth={48} portal returnFocus={menuReturn} onClose={() => setSidesMenu(null)} testId="mockup-stroke-sides-menu">{menuRows(sideItems)}</ContextMenu> : null}
       {sides ? <SideWeights data={data} sides={sides} /> : null}
       {strokeAdvanced ? <Advanced data={data} /> : null}
     </>
@@ -277,9 +277,9 @@ const SIDE_PROPS = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight'
 type Sides = { top: number; right: number; bottom: number; left: number }
 
 function SideField({ ids, index, value }: { ids: number[]; index: number; value: number | null }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const prop = useNumberProp(ids, SIDE_PROPS[index], t('Stroke weight'))
-  return <NumberField {...fieldProps(value)} label={['T', 'R', 'B', 'L'][index]} min={0} width={columnWidth(240)} {...prop} testId={`design-stroke-side-${index}`} />
+  return <NumberField {...fieldProps(value)} label={['T', 'R', 'B', 'L'][index]} min={0} width={columnWidth(240)} {...prop} testId={`mockup-stroke-side-${index}`} />
 }
 
 function SideWeights({ data, sides }: { data: SelectionData; sides: number[] }) {
@@ -296,7 +296,7 @@ function SideWeights({ data, sides }: { data: SelectionData; sides: number[] }) 
 }
 
 function Advanced({ data }: { data: SelectionData }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const ids = data.ids
   const set = (props: Record<string, unknown>) => void run('node.set', { ids, props })
   const dashes = v(common<number[]>(data, 'dashes')) ?? []
@@ -319,10 +319,10 @@ function Advanced({ data }: { data: SelectionData }) {
     return CAPS.find(([id]) => id.toLowerCase() === cap)?.[0] ?? 'None'
   }
   const pts = profileMixed ? null : profilePoints(profile)
-  const profileMenu = useDropdownButton({ label: profileLabel, mixed: profileMixed, art: profileMixed ? null : <ProfileArt points={pts} />, width: 'calc(100% - 32px)', testId: 'design-stroke-profile' })
-  const brushMenu = useDropdownButton({ label: brushMixed ? t('Mixed') : t(brushPreset?.[1] ?? 'None'), mixed: brushMixed, art: !brushMixed && brushPreset ? <BrushArt preset={brushPreset[0]} width={56} /> : null, width: '100%', testId: 'design-stroke-brush' })
+  const profileMenu = useDropdownButton({ label: profileLabel, mixed: profileMixed, art: profileMixed ? null : <ProfileArt points={pts} />, width: 'calc(100% - 32px)', testId: 'mockup-stroke-profile' })
+  const brushMenu = useDropdownButton({ label: brushMixed ? t('Mixed') : t(brushPreset?.[1] ?? 'None'), mixed: brushMixed, art: !brushMixed && brushPreset ? <BrushArt preset={brushPreset[0]} width={56} /> : null, width: '100%', testId: 'mockup-stroke-brush' })
   return (
-    <div data-testid="design-stroke-advanced-panel">
+    <div data-testid="mockup-stroke-advanced-panel">
       <SubLabels labels={[t('Stroke style')]} />
       <Row>
         <MenuSelect
@@ -335,7 +335,7 @@ function Advanced({ data }: { data: SelectionData }) {
           ]}
           width="calc((100% - 8px) / 2)"
           onChange={(style) => set({ dashes: style === 'dash' ? [weight * 4, weight * 4] : [] })}
-          testId="design-stroke-style"
+          testId="mockup-stroke-style"
           label={t('Stroke style')}
         />
       </Row>
@@ -343,20 +343,20 @@ function Advanced({ data }: { data: SelectionData }) {
         <>
           <SubLabels labels={[t('Dash'), t('Gap')]} />
           <Row>
-            <NumberField {...fieldProps(dash)} label={t('Dash')} lead={false} width="calc((100% - 8px) / 2)" min={0} onChange={committed((value) => set({ dashes: [value, gap] }))} testId="design-stroke-dash" />
-            <NumberField {...fieldProps(gap)} label={t('Gap')} lead={false} width="calc((100% - 8px) / 2)" min={0} onChange={committed((value) => set({ dashes: [dash, value] }))} testId="design-stroke-gap" />
+            <NumberField {...fieldProps(dash)} label={t('Dash')} lead={false} width="calc((100% - 8px) / 2)" min={0} onChange={committed((value) => set({ dashes: [value, gap] }))} testId="mockup-stroke-dash" />
+            <NumberField {...fieldProps(gap)} label={t('Gap')} lead={false} width="calc((100% - 8px) / 2)" min={0} onChange={committed((value) => set({ dashes: [dash, value] }))} testId="mockup-stroke-gap" />
           </Row>
         </>
       ) : null}
       <SubLabels labels={[t('Width profile')]} />
       <Row>
-        <MenuButton {...profileMenu.props}>{menuRows(PRESETS.map(([id, label, points]) => ({ label: t(label), art: <ProfileArt points={points} width={64} />, onSelect: () => void run('stroke.widthProfile', { ids, preset: id }), testId: `design-stroke-profile-${id}` })))}</MenuButton>
+        <MenuButton {...profileMenu.props}>{menuRows(PRESETS.map(([id, label, points]) => ({ label: t(label), art: <ProfileArt points={points} width={64} />, onSelect: () => void run('stroke.widthProfile', { ids, preset: id }), testId: `mockup-stroke-profile-${id}` })))}</MenuButton>
         <IconButton
           size="2xs"
           icon={FlipHorizontalIcon}
           label={t('Flip width profile')}
           data-tip={t('Flip width profile')}
-          data-testid="design-stroke-profile-flip"
+          data-testid="mockup-stroke-profile-flip"
           onClick={() => {
             if (!pts) return
             void run('stroke.widthProfile', { ids, points: [...pts].reverse().map(([x, s]) => [1 - x, s]) })
@@ -368,8 +368,8 @@ function Advanced({ data }: { data: SelectionData }) {
       <Row>
         <MenuButton {...brushMenu.props}>
           {menuRows([
-            { label: t('None'), onSelect: () => void run('stroke.brush', { ids, preset: null }), testId: 'design-stroke-brush-none' },
-            ...BRUSHES.map(([id, label]) => ({ label: t(label), art: <BrushArt preset={id} width={64} />, onSelect: () => void run('stroke.brush', { ids, preset: id }), testId: `design-stroke-brush-${id}` })),
+            { label: t('None'), onSelect: () => void run('stroke.brush', { ids, preset: null }), testId: 'mockup-stroke-brush-none' },
+            ...BRUSHES.map(([id, label]) => ({ label: t(label), art: <BrushArt preset={id} width={64} />, onSelect: () => void run('stroke.brush', { ids, preset: id }), testId: `mockup-stroke-brush-${id}` })),
           ])}
         </MenuButton>
       </Row>
@@ -387,10 +387,10 @@ function Advanced({ data }: { data: SelectionData }) {
           ]}
           width="calc((100% - 8px) / 2)"
           onChange={(strokeJoin) => set({ strokeJoin })}
-          testId="design-stroke-join"
+          testId="mockup-stroke-join"
           label={t('Join|stroke').split('|')[0]}
         />
-        {join === 'miter' ? <NumberField {...fieldProps(Math.round(miter * 100) / 100, { suffix: '°' })} label={t('Miter angle')} lead={false} width="calc((100% - 8px) / 2)" onChange={committed((miterAngle) => set({ miterAngle }))} testId="design-stroke-miter" /> : null}
+        {join === 'miter' ? <NumberField {...fieldProps(Math.round(miter * 100) / 100, { suffix: '°' })} label={t('Miter angle')} lead={false} width="calc((100% - 8px) / 2)" onChange={committed((miterAngle) => set({ miterAngle }))} testId="mockup-stroke-miter" /> : null}
       </Row>
       {open ? (
         <>
@@ -409,13 +409,13 @@ function Advanced({ data }: { data: SelectionData }) {
 
 /** A line's start or end point: its cap (`cap` null: mixed), each row drawing its cap. */
 function CapMenu({ side, cap, set }: { side: 'startCap' | 'endCap'; cap: string | null; set: (props: Record<string, unknown>) => void }) {
-  const { t } = useDesignKit()
-  const menu = useDropdownButton({ label: cap === null ? t('Mixed') : t(CAPS.find(([id]) => id === cap)?.[1] ?? 'None'), mixed: cap === null, width: 'calc((100% - 8px) / 2)', testId: `design-stroke-${side}` })
-  return <MenuButton {...menu.props}>{menuRows(CAPS.map(([id, l]) => ({ label: t(l), art: <CapArt cap={id} start={side === 'startCap'} />, onSelect: () => set({ [side]: id }), testId: `design-stroke-${side}-${id}` })))}</MenuButton>
+  const { t } = useMockupKit()
+  const menu = useDropdownButton({ label: cap === null ? t('Mixed') : t(CAPS.find(([id]) => id === cap)?.[1] ?? 'None'), mixed: cap === null, width: 'calc((100% - 8px) / 2)', testId: `mockup-stroke-${side}` })
+  return <MenuButton {...menu.props}>{menuRows(CAPS.map(([id, l]) => ({ label: t(l), art: <CapArt cap={id} start={side === 'startCap'} />, onSelect: () => set({ [side]: id }), testId: `mockup-stroke-${side}-${id}` })))}</MenuButton>
 }
 
 function ScatterFields({ ids, brush }: { ids: number[]; brush: Record<string, unknown> }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const set = (patch: Record<string, unknown>) => void run('node.set', { ids, props: { brush: { ...brush, ...patch } } })
   const n = (key: string, fallback: number) => Number(brush[key] ?? fallback)
   const half = 'calc((100% - 8px) / 2)'

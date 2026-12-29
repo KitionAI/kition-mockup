@@ -5,28 +5,28 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::kdm::{Origin, UndoScope};
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
-fn design() -> DesignDocument {
-    DesignDocument::create("Design.kdesign", 400, 300).unwrap()
+fn design() -> MockupDocument {
+    MockupDocument::create("Design.kmockup", 400, 300).unwrap()
 }
 
-fn text(doc: &mut DesignDocument, words: &str, y: f64) -> Value {
+fn text(doc: &mut MockupDocument, words: &str, y: f64) -> Value {
     doc.execute("text.add", json!({ "text": words, "x": 10, "y": y })).unwrap()["id"].clone()
 }
 
-fn words(doc: &DesignDocument, id: &Value) -> String {
+fn words(doc: &MockupDocument, id: &Value) -> String {
     doc.query("node", &json!({ "id": id })).unwrap()["characters"].as_str().unwrap().to_owned()
 }
 
-fn node(doc: &DesignDocument, id: &Value) -> kition_design_doc::Node {
-    doc.session().ds().unwrap().doc.node(kition_design_doc::NodeId(id.as_u64().unwrap())).unwrap().clone()
+fn node(doc: &MockupDocument, id: &Value) -> kition_mockup_doc::Node {
+    doc.session().ds().unwrap().doc.node(kition_mockup_doc::NodeId(id.as_u64().unwrap())).unwrap().clone()
 }
 
-fn agent(doc: &mut DesignDocument, command: &str, params: Value) -> Value {
+fn agent(doc: &mut MockupDocument, command: &str, params: Value) -> Value {
     doc.execute_as(command, params, &Origin::agent("agent:test")).unwrap()
 }
 
@@ -165,8 +165,8 @@ fn an_agents_width_alone_leaves_the_height_automatic() {
     doc.execute("node.set", json!({ "id": id, "props": { "textAutoResize": "height" } })).unwrap();
     agent(&mut doc, "node.set", json!({ "ids": [format!("shape:{id}")], "props": { "frame": { "width": 60 } } }));
     let now = node(&doc, &id);
-    let kition_design_doc::NodeKind::Text(kind) = &now.kind else { panic!("a text") };
-    assert_eq!((now.width, kind.auto_resize), (60.0, kition_design_doc::TextAutoResize::Height));
+    let kition_mockup_doc::NodeKind::Text(kind) = &now.kind else { panic!("a text") };
+    assert_eq!((now.width, kind.auto_resize), (60.0, kition_mockup_doc::TextAutoResize::Height));
     // More words make it taller, as before the width was set.
     doc.execute("node.set", json!({ "id": id, "props": { "characters": "Some words that wrap, and a good many more of them after those" } }))
         .unwrap();
@@ -184,7 +184,7 @@ fn an_agents_width_alone_keeps_a_turned_text_in_place() {
     agent(&mut doc, "node.set", json!({ "ids": [target], "props": { "frame": { "x": 100, "y": 50, "rotation": 90 } } }));
     let answer = agent(&mut doc, "node.set", json!({ "ids": [target], "props": { "frame": { "x": 120, "width": 60 } } }));
     let now = node(&doc, &id);
-    let centre = now.transform * kition_design_geom::Point::new(now.width / 2.0, now.height / 2.0);
+    let centre = now.transform * kition_mockup_geom::Point::new(now.width / 2.0, now.height / 2.0);
     let (x, y) = (centre.x - now.width / 2.0, centre.y - now.height / 2.0);
     assert!((x - 120.0).abs() < 0.01 && (y - 50.0).abs() < 0.01, "at {x}, {y}: {answer}");
 }
@@ -209,7 +209,7 @@ fn an_agents_outline_with_one_side_is_where_its_coordinates_put_it() {
 #[test]
 fn an_agents_call_is_one_step_or_nothing() {
     let mut doc = design();
-    let steps = |doc: &DesignDocument| doc.session().undo_depth_in(UndoScope::Agent).0;
+    let steps = |doc: &MockupDocument| doc.session().undo_depth_in(UndoScope::Agent).0;
     let id = text(&mut doc, "Some words that wrap", 10.0);
     let target = format!("shape:{id}");
     doc.execute("node.set", json!({ "id": id, "props": { "textAutoResize": "height" } })).unwrap();

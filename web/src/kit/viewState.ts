@@ -14,7 +14,7 @@ import { readViewState, writeViewState, type HostConnection, type KitViewState }
 export type Camera = { x: number; y: number; zoom: number }
 /** A thread read with this many messages: one that got more since is unread again. */
 export type ReadThread = { id: string; messages: number }
-export type DesignViewState = { v: 1; page?: string; camera?: Camera; read?: ReadThread[] }
+export type MockupViewState = { v: 1; page?: string; camera?: Camera; read?: ReadThread[] }
 
 /** How long the view rests before it is written, ms. */
 export const VIEW_STATE_PAUSE_MS = 1000
@@ -24,10 +24,10 @@ const MOST_READ = 2000
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 
 /** A kept view state, or null for anything else (another version, a malformed one). */
-export function parseViewState(state: unknown): DesignViewState | null {
+export function parseViewState(state: unknown): MockupViewState | null {
   const value = state as { v?: unknown; page?: unknown; camera?: { x?: unknown; y?: unknown; zoom?: unknown }; read?: unknown } | null
   if (!value || typeof value !== 'object' || value.v !== 1) return null
-  const out: DesignViewState = { v: 1 }
+  const out: MockupViewState = { v: 1 }
   if (typeof value.page === 'string' && value.page) out.page = value.page
   const camera = value.camera
   if (camera && finite(camera.x) && finite(camera.y) && finite(camera.zoom) && camera.zoom > 0) out.camera = { x: camera.x, y: camera.y, zoom: camera.zoom }
@@ -78,7 +78,7 @@ type Options = {
   markUnread: (ids: string[]) => Promise<unknown>
 }
 
-export type DesignViewStateKeeper = {
+export type MockupViewStateKeeper = {
   /** The kept view was read (and its page shown): the canvas may fit or place the view. */
   ready: boolean
   /** The camera to open with, once ready; null for the canvas's own (Zoom to fit). */
@@ -90,7 +90,7 @@ export type DesignViewStateKeeper = {
 }
 
 /** Reads the kept view as a design opens and keeps the person's view as it changes. */
-export function useDesignViewState({ host, doc, pages, page, activate, camera, threads, markUnread }: Options): DesignViewStateKeeper {
+export function useMockupViewState({ host, doc, pages, page, activate, camera, threads, markUnread }: Options): MockupViewStateKeeper {
   const path = host.init.document.path
   // A host that keeps no view state has nothing to read: the design opens as it always did.
   const keeps = host.files.viewState !== undefined
@@ -151,7 +151,7 @@ export function useDesignViewState({ host, doc, pages, page, activate, camera, t
     const shown = latest.current.page
     const view = latest.current.camera()
     const read = (latest.current.threads() ?? []).filter((thread) => !thread.unread).slice(0, MOST_READ).map((thread) => ({ id: thread.id, messages: thread.comments.length }))
-    const state: DesignViewState = {
+    const state: MockupViewState = {
       v: 1,
       ...(shown ? { page: shown } : {}),
       ...(view ? { camera: { x: view.x, y: view.y, zoom: view.zoom } } : {}),

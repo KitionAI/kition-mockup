@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-menu-bar-keys
-feature: design.editor.keyboard
+feature: mockup.editor.keyboard
 intent: >-
   The top bar's menus write a shortcut as the main menu and the Keyboard shortcuts dialog do:
   symbols on a Mac (⌥⌘G, ⇧⌘Z), Ctrl+Alt+G and Ctrl+Shift+Z on Windows and Linux. They showed the
@@ -12,7 +12,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26 and 2026-11-27
+  from: Kition Mockup hand walkthrough 2026-11-26 and 2026-11-27
   license: owned
 input: []
 steps:

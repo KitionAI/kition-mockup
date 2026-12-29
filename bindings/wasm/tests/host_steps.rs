@@ -1,26 +1,26 @@
-//! A host's steps through the tools (`origin: "system"`) are in the form `design_commands` lists, as
+//! A host's steps through the tools (`origin: "system"`) are in the form `mockup_commands` lists, as
 //! an agent's are, on a closed design and on an open one (agent-interface R16), and the design is
 //! summed up by what is in it.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::dispatch::{Role, in_published_form};
 use kition_kit::kdm::Origin;
 use kition_kit::testing::check_host_steps;
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
-fn design() -> DesignDocument {
-    DesignDocument::create("Card.kdesign", 400, 300).unwrap()
+fn design() -> MockupDocument {
+    MockupDocument::create("Card.kmockup", 400, 300).unwrap()
 }
 
 /// The design's page, as an agent reads it.
-fn page(doc: &DesignDocument) -> Value {
+fn page(doc: &MockupDocument) -> Value {
     doc.agent_inspect().unwrap()["pages"][0]["id"].clone()
 }
 
 /// Runs `step`; `page:…` stands for the design's page, as in the guide.
-fn step(doc: &mut DesignDocument, step: &Value, origin: &Origin) -> Result<Value, String> {
+fn step(doc: &mut MockupDocument, step: &Value, origin: &Origin) -> Result<Value, String> {
     let mut params = step["params"].clone();
     if params["parent"] == "page:…" {
         params["parent"] = page(doc);
@@ -28,10 +28,10 @@ fn step(doc: &mut DesignDocument, step: &Value, origin: &Origin) -> Result<Value
     doc.execute_as(step["command"].as_str().unwrap(), params, origin)
 }
 
-/// The steps of the guide's `design_run`.
+/// The steps of the guide's `mockup_run`.
 fn guide() -> Value {
     let guide = include_str!("../../../agent/guide.md");
-    let run = guide.split("design_run ").nth(1).unwrap();
+    let run = guide.split("mockup_run ").nth(1).unwrap();
     serde_json::Deserializer::from_str(run).into_iter::<Value>().next().unwrap().unwrap()["steps"].clone()
 }
 
@@ -55,7 +55,7 @@ fn a_hosts_comment_names_layers_as_an_agents_does() {
 }
 
 /// How many steps `scope` has to undo and to redo.
-fn steps(doc: &DesignDocument, scope: &str) -> (usize, usize) {
+fn steps(doc: &MockupDocument, scope: &str) -> (usize, usize) {
     let read = doc.query("history", &json!({ "scope": scope })).unwrap();
     let count = |list: &str| read[list].as_array().unwrap().len();
     (count("undo"), count("redo"))
@@ -68,21 +68,21 @@ fn a_hosts_change_is_in_no_undo_history() {
     let mut doc = design();
     let parent = page(&doc);
     let square = |x: u32| json!({ "kind": "rectangle", "parent": parent, "frame": { "x": x, "y": 10, "width": 20, "height": 20 } });
-    let layers = |doc: &DesignDocument| doc.inspect().unwrap()["layers"].as_u64().unwrap();
+    let layers = |doc: &MockupDocument| doc.inspect().unwrap()["layers"].as_u64().unwrap();
     doc.execute_as("node.add", square(0), &agent).unwrap();
     doc.execute("shape.rectangle", json!({ "x": 100, "y": 10, "width": 20, "height": 20 })).unwrap();
     let (person, agents, before) = (steps(&doc, "person"), steps(&doc, "agent"), layers(&doc));
     let version = doc.version().unwrap();
 
     // A host's step comes through the tools, in the form they list.
-    let by_host = |doc: &mut DesignDocument, params: Value| in_published_form(Role::System, || doc.execute_as("node.add", params, &host)).unwrap();
+    let by_host = |doc: &mut MockupDocument, params: Value| in_published_form(Role::System, || doc.execute_as("node.add", params, &host)).unwrap();
     let made = by_host(&mut doc, square(200))["id"].clone();
     assert_eq!(layers(&doc), before + 1, "the host's change is made");
     assert!(doc.version().unwrap() != version, "and goes to the others in the design");
     assert_eq!(steps(&doc, "person"), person, "no step in the person's history");
     assert_eq!(steps(&doc, "agent"), agents, "nor in the agents'");
 
-    let held = |doc: &DesignDocument, id: &Value| {
+    let held = |doc: &MockupDocument, id: &Value| {
         let id: u64 = id.as_str().unwrap().rsplit(':').next().unwrap().parse().unwrap();
         doc.query("node", &json!({ "id": id })).is_ok()
     };

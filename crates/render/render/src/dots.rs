@@ -3,7 +3,7 @@
 //! pixels are computed from its page position alone, so bands and partial renders line up. Nothing
 //! is allocated per dot.
 
-use kition_design_color::Color;
+use kition_mockup_color::Color;
 use tiny_skia::Pixmap;
 
 use crate::View;

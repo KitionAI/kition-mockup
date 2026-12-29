@@ -17,9 +17,9 @@ use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, Mutex, OnceLock};
 
-use kition_design_doc::Glass;
-use kition_design_geom::Affine;
-use kition_design_geom::kurbo::Shape as _;
+use kition_mockup_doc::Glass;
+use kition_mockup_geom::Affine;
+use kition_mockup_geom::kurbo::Shape as _;
 use tiny_skia::Pixmap;
 
 use crate::fx;

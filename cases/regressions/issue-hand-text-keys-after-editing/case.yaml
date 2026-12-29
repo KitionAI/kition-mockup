@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-text-keys-after-editing
-feature: design.editor.text-and-view
+feature: mockup.editor.text-and-view
 intent: >-
   When text editing on the canvas ends (Escape, an undo), the tools' letters work again: the
   hidden text field the editor types through kept the keyboard, its keys counted as text, and T,
@@ -10,7 +10,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:

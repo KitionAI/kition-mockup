@@ -1,12 +1,12 @@
-//! # kition-design-kit
+//! # kition-mockup-kit
 //!
-//! The Design engine for Kition's in-page editor, on the Kition SDK (engine contract 1).
-//! [`DesignDocument`] implements [`KitDocument`] for a Kition Design design (`.kdesign`, and the files the
+//! The Mockup engine for Kition's in-page editor, on the Kition SDK (engine contract 1).
+//! [`MockupDocument`] implements [`KitDocument`] for a Kition Mockup design (`.kmockup`, and the files the
 //! engine imports from bytes: `.fig`, REST API file `.json`, `.sketch`, `.svg`, and raster
 //! images), and [`KitTools`](kition_kit::tools::KitTools) for the engine's own pointer tools, so
 //! the host runs the Move, Frame, shape, Pen, Pencil, Text and Comment tools unchanged.
 //!
-//! **Document pixels.** A Design page is an infinite canvas. The document frame ([`area::Area`]) is
+//! **Document pixels.** A Mockup page is an infinite canvas. The document frame ([`area::Area`]) is
 //! the current page's content (its top-level layers' render bounds) with a margin of
 //! [`area::MARGIN`] canvas units on every side, out to whole [`area::CHUNK`]s of 1000 × 1000
 //! canvas units, at least [`area::MIN_WIDTH`] × [`area::MIN_HEIGHT`]; an empty page is that size
@@ -67,14 +67,14 @@ mod viewer_tests;
 use std::cell::RefCell;
 use std::sync::{Arc, Weak};
 
-use kition_design_engine::Session;
-use kition_design_engine::file_access::{Roots, confined};
 use kition_kit::{KitCommand, KitDocument};
+use kition_mockup_engine::Session;
+use kition_mockup_engine::file_access::{Roots, confined};
 use serde_json::{Value, json};
 
 pub use area::Area;
 
-/// Commands whose file parameters the engine reads through lent files (`kition-design`'s SANDBOXED
+/// Commands whose file parameters the engine reads through lent files (`kition-mockup`'s SANDBOXED
 /// list): none. The engine never reaches the file system here (every call runs confined to no
 /// folder at all, [`no_files`]), so a command naming a path fails.
 pub const SANDBOXED: &[&str] = &["image.place"];
@@ -105,11 +105,11 @@ pub const EDITOR_STATE: &[&str] = &[
 ];
 
 /// The native extension.
-pub const EXTENSION: &str = "kdesign";
+pub const EXTENSION: &str = "kmockup";
 
-/// One open Kition Design design.
-pub struct DesignDocument {
-    /// A host-mounted viewer checks Design's own mutation declarations on every command.
+/// One open Kition Mockup design.
+pub struct MockupDocument {
+    /// A host-mounted viewer checks Mockup's own mutation declarations on every command.
     viewer: bool,
     session: Session,
     /// The zoom of the last tool event, for the overlays a command run since needs.
@@ -118,17 +118,17 @@ pub struct DesignDocument {
     /// the pointer when the gesture grows the content; the frame follows the content again when
     /// the gesture ends.
     held: Option<Area>,
-    /// The editor opened the engine's interaction ([`DesignDocument::begin_interaction`]).
+    /// The editor opened the engine's interaction ([`MockupDocument::begin_interaction`]).
     interaction: bool,
     /// The person's commands since the editor's interaction began, to run again on top of a change
-    /// made by someone else meanwhile ([`DesignDocument::aside`]).
+    /// made by someone else meanwhile ([`MockupDocument::aside`]).
     pub(crate) replay: Vec<(String, Value)>,
-    /// The editor told the engine its view ([`DesignDocument::set_viewport`]): the view's centre is
+    /// The editor told the engine its view ([`MockupDocument::set_viewport`]): the view's centre is
     /// the editor's, not the last pointer position.
     viewport: bool,
     /// The prototype player, while one plays ([`player`]).
     pub(crate) player: Option<Box<player::Player>>,
-    /// The `kit.design` KDM schema the document's KDM state reads ([`collab`]).
+    /// The `kit.mockup` KDM schema the document's KDM state reads ([`collab`]).
     pub(crate) schema: Arc<kition_kit::kdm::Schema>,
     /// The library files the engine reads: what the editor lent, else the host's lent files
     /// ([`libraries`]).
@@ -139,9 +139,9 @@ pub struct DesignDocument {
     kept: context::Kept,
     /// The tool the editor was last told is chosen (its own choice or a `switchTool`): a command
     /// that changes the tool (`tool.rectangle` from a panel or an agent) is told on the next answer.
-    told_tool: kition_design_engine::tools::ToolId,
+    told_tool: kition_mockup_engine::tools::ToolId,
     /// The hovered layer the editor was last told of (`canvas.hover`, [`crate::tools`]).
-    told_hover: Option<kition_design_doc::NodeId>,
+    told_hover: Option<kition_mockup_doc::NodeId>,
     /// The revision whose chrome and selection geometry a gesture's answer last carried
     /// (`canvas.chrome`, `canvas.gesture`); none outside a gesture.
     told_gesture: Option<u64>,
@@ -150,17 +150,17 @@ pub struct DesignDocument {
     told_autopan: bool,
     removed_edits: u64,
     /// The design's text was looked through for the fonts it needs since it last changed from
-    /// outside ([`DesignDocument::fonts_needed`]).
+    /// outside ([`MockupDocument::fonts_needed`]).
     fonts_looked: std::cell::Cell<bool>,
-    /// The fonts the design names, and the design they were looked up in ([`DesignDocument::fonts_named`]).
-    fonts_named: RefCell<(Weak<kition_design_doc::Document>, Vec<kition_kit::fonts::FontUse>)>,
+    /// The fonts the design names, and the design they were looked up in ([`MockupDocument::fonts_named`]).
+    fonts_named: RefCell<(Weak<kition_mockup_doc::Document>, Vec<kition_kit::fonts::FontUse>)>,
     /// The last inspected copy-on-write content and its revision, also for hosts without a KDM state.
-    inspected_content: RefCell<(Weak<kition_design_doc::Document>, u64)>,
+    inspected_content: RefCell<(Weak<kition_mockup_doc::Document>, u64)>,
     /// The area the last tool event changed, for its answer's `damage` ([`damage`]).
     damage: Option<kition_kit::tools::ToolDamage>,
-    /// The keyboard's platform the editor reported ([`DesignDocument::set_platform`]): text keys
+    /// The keyboard's platform the editor reported ([`MockupDocument::set_platform`]): text keys
     /// move by word with Alt on a Mac, with Ctrl elsewhere. A Mac until told.
-    platform: kition_design_engine::keymap::Platform,
+    platform: kition_mockup_engine::keymap::Platform,
 }
 
 /// Runs `f` with the engine's file access confined to no folder: in a page there is no file system
@@ -174,17 +174,17 @@ fn engine_error(error: impl std::fmt::Display) -> String {
     error.to_string()
 }
 
-/// The KDM state a `.kdesign` file embeds, or `None` for an import: the function headless
-/// `DesignFiles` reads a file's identity with.
+/// The KDM state a `.kmockup` file embeds, or `None` for an import: the function headless
+/// `MockupFiles` reads a file's identity with.
 fn kdm_state_of(file: &[u8]) -> Result<Option<Vec<u8>>, String> {
-    let entries = kition_design_format::kdm_state_entries(file).map_err(|error| error.to_string())?;
-    kition_design_kdm::file::embedded_kdm_state(&entries).map_err(|error| error.to_string())
+    let entries = kition_mockup_format::kdm_state_entries(file).map_err(|error| error.to_string())?;
+    kition_mockup_kdm::file::embedded_kdm_state(&entries).map_err(|error| error.to_string())
 }
 
-/// `file` holding the KDM state `snapshot` in place of its own, as headless `DesignFiles` writes it.
+/// `file` holding the KDM state `snapshot` in place of its own, as headless `MockupFiles` writes it.
 fn with_kdm_state(file: &[u8], snapshot: &[u8]) -> Result<Vec<u8>, String> {
-    let entries = kition_design_kdm::file::fork_entries(snapshot).map_err(|error| error.to_string())?;
-    kition_design_format::replace_kdm_state(file, &entries).map_err(|error| error.to_string())
+    let entries = kition_mockup_kdm::file::fork_entries(snapshot).map_err(|error| error.to_string())?;
+    kition_mockup_format::replace_kdm_state(file, &entries).map_err(|error| error.to_string())
 }
 
 /// The lower-case extension of `name`.
@@ -201,20 +201,20 @@ fn title_of(name: &str) -> String {
 /// Whether this process serves Kition's agent tools ([`serve_agents`]).
 static SERVES_AGENTS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// Says this process is the kit executable for agents (`kition-design`): what it reads out names
+/// Says this process is the kit executable for agents (`kition-mockup`): what it reads out names
 /// pages and layers by their ids (`page:<n>`, `shape:<n>`), as its commands take them. The
 /// person's editor (this crate in a page) keeps the engine's numbers.
 pub fn serve_agents() {
     SERVES_AGENTS.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
-/// The extensions [`DesignDocument::open`] reads.
-pub const OPENS: &[&str] = &["kdesign", "fig", "json", "sketch", "svg", "png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff"];
+/// The extensions [`MockupDocument::open`] reads.
+pub const OPENS: &[&str] = &["kmockup", "fig", "json", "sketch", "svg", "png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff"];
 
 /// The largest file opened (the engine's own `.fig` and zip readers cap what they inflate).
 const MAX_FILE: usize = 1 << 30;
 
-impl DesignDocument {
+impl MockupDocument {
     /// Refuses a parameter `command` does not take (a typo or a guessed name) before it runs,
     /// naming the one it resembles, instead of running without it (engine rule E7a). The schemas
     /// are the ones the catalogue offers agents, read once.
@@ -226,17 +226,17 @@ impl DesignDocument {
 
     /// The document of an opened session, with its KDM state (engine contract 2, [`collab`]).
     fn from_session(mut session: Session) -> Result<Self, String> {
-        let schema = kition_design_kdm::schema().map_err(engine_error)?;
+        let schema = kition_mockup_kdm::schema().map_err(engine_error)?;
         if let Ok(ds) = session.ds_mut() {
             let mut taken: std::collections::HashSet<_> = ds.doc.ids().map(|n| n.0).collect();
             if ds.doc.comments.iter().any(|c| !taken.insert(c.id)) {
-                kition_design_kdm::repair_comment_ids(Arc::make_mut(&mut ds.doc));
+                kition_mockup_kdm::repair_comment_ids(Arc::make_mut(&mut ds.doc));
                 ds.saved_as_committed();
             }
         }
         session.enable_kdm();
         let libraries = Arc::new(libraries::LentLibraries::default());
-        session.libraries.lend(Some(libraries.clone() as Arc<dyn kition_design_engine::library::LibraryFiles>));
+        session.libraries.lend(Some(libraries.clone() as Arc<dyn kition_mockup_engine::library::LibraryFiles>));
         Ok(Self {
             session,
             viewer: false,
@@ -249,7 +249,7 @@ impl DesignDocument {
             schema,
             libraries,
             kept: context::Kept::default(),
-            told_tool: kition_design_engine::tools::ToolId::Move,
+            told_tool: kition_mockup_engine::tools::ToolId::Move,
             told_hover: None,
             told_gesture: None,
             told_autopan: false,
@@ -258,7 +258,7 @@ impl DesignDocument {
             fonts_named: RefCell::default(),
             inspected_content: Default::default(),
             damage: None,
-            platform: kition_design_engine::keymap::Platform::Mac,
+            platform: kition_mockup_engine::keymap::Platform::Mac,
         })
     }
 
@@ -266,7 +266,7 @@ impl DesignDocument {
     /// reports it: the text keys' motions follow it (Alt+Left by word on a Mac, Ctrl+Left
     /// elsewhere). Never changes the document.
     pub fn set_platform(&mut self, mac: bool) {
-        self.platform = if mac { kition_design_engine::keymap::Platform::Mac } else { kition_design_engine::keymap::Platform::Other };
+        self.platform = if mac { kition_mockup_engine::keymap::Platform::Mac } else { kition_mockup_engine::keymap::Platform::Other };
     }
 
     /// The engine session (read access, for tests and hosts).
@@ -329,7 +329,7 @@ impl DesignDocument {
             "selectionArea": selection_bounds,
             "layers": doc.nodes().filter(|n| !n.is_page()).count(),
             // The current page's layers as the Layers panel lists them (at most 500).
-            "tree": kition_design_engine::inspect::layer_tree(doc, ds.page, 500).0,
+            "tree": kition_mockup_engine::inspect::layer_tree(doc, ds.page, 500).0,
             "tool": self.session.tool.tool.id(),
             // A pointer gesture runs (a drag, a resize, a marquee): the editor holds its panels until it ends.
             "gesture": self.session.tool.busy(),
@@ -345,7 +345,7 @@ impl DesignDocument {
         }))
     }
 
-    pub(crate) fn ds(&self) -> Result<&kition_design_engine::DocState, String> {
+    pub(crate) fn ds(&self) -> Result<&kition_mockup_engine::DocState, String> {
         self.session.ds().map_err(engine_error)
     }
 
@@ -354,9 +354,9 @@ impl DesignDocument {
         self.held.unwrap_or_else(|| self.ds().map_or_else(|_| Area::empty(), |ds| Area::of(&ds.doc, ds.page)))
     }
 
-    /// The document frame on `page`: the current page's ([`DesignDocument::area`]) for the current
+    /// The document frame on `page`: the current page's ([`MockupDocument::area`]) for the current
     /// page or none, else that page's own (what it is once that page is the current one).
-    pub fn area_on(&self, page: Option<kition_design_doc::NodeId>) -> Area {
+    pub fn area_on(&self, page: Option<kition_mockup_doc::NodeId>) -> Area {
         match (page, self.ds()) {
             (Some(page), Ok(ds)) if page != ds.page && ds.doc.pages.contains(&page) => Area::of(&ds.doc, page),
             _ => self.area(),
@@ -400,7 +400,7 @@ impl DesignDocument {
 /// Why a file does not open.
 pub(crate) struct NotOpened {
     pub(crate) why: String,
-    /// It is a newer Kition Design's.
+    /// It is a newer Kition Mockup's.
     pub(crate) newer: bool,
 }
 
@@ -421,7 +421,7 @@ impl From<NotOpened> for String {
 pub(crate) fn open_session(name: &str, bytes: &[u8]) -> Result<Session, NotOpened> {
     let ext = extension(name);
     if !OPENS.contains(&ext.as_str()) {
-        return Err(format!("Design opens {} files, not {name:?}", OPENS.iter().map(|e| format!(".{e}")).collect::<Vec<_>>().join(", ")).into());
+        return Err(format!("Mockup opens {} files, not {name:?}", OPENS.iter().map(|e| format!(".{e}")).collect::<Vec<_>>().join(", ")).into());
     }
     if bytes.is_empty() {
         return Err(format!("{name} is empty").into());
@@ -432,7 +432,7 @@ pub(crate) fn open_session(name: &str, bytes: &[u8]) -> Result<Session, NotOpene
     let mut session = Session::empty();
     let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, bytes);
     no_files(|| session.execute("file.open", &json!({ "name": name, "data": data })))
-        .map_err(|error| NotOpened { newer: matches!(error, kition_design_engine::EngineError::NewerFile(_)), why: error.to_string() })?;
+        .map_err(|error| NotOpened { newer: matches!(error, kition_mockup_engine::EngineError::NewerFile(_)), why: error.to_string() })?;
     session.ui_requests.clear();
     if session.ds().is_err() {
         return Err(format!("{name} opened no document").into());
@@ -444,9 +444,9 @@ pub(crate) fn open_session(name: &str, bytes: &[u8]) -> Result<Session, NotOpene
     Ok(session)
 }
 
-impl KitDocument for DesignDocument {
-    /// Opens a `.kdesign` design, or imports a `.fig` file, a REST API file `.json`, a `.sketch`
-    /// file, an SVG, or a picture: `name`'s extension picks the reader (`.kdesign` also tries the
+impl KitDocument for MockupDocument {
+    /// Opens a `.kmockup` design, or imports a `.fig` file, a REST API file `.json`, a `.sketch`
+    /// file, an SVG, or a picture: `name`'s extension picks the reader (`.kmockup` also tries the
     /// import formats, as upstream's open does).
     fn open(name: &str, bytes: &[u8]) -> Result<Self, String> {
         Self::from_session(open_session(name, bytes)?)
@@ -456,7 +456,7 @@ impl KitDocument for DesignDocument {
     /// canvas origin (upstream's "New design file" with a first frame, so the document has a
     /// size).
     fn create(name: &str, width: u32, height: u32) -> Result<Self, String> {
-        let mut session = Session::with_document(kition_design_doc::Document::new(title_of(name)));
+        let mut session = Session::with_document(kition_mockup_doc::Document::new(title_of(name)));
         let (w, h) = (f64::from(width.clamp(1, 100_000)), f64::from(height.clamp(1, 100_000)));
         no_files(|| session.execute("frame.add", &json!({ "x": 0, "y": 0, "width": w, "height": h }))).map_err(engine_error)?;
         session.ui_requests.clear();
@@ -484,7 +484,7 @@ impl KitDocument for DesignDocument {
     }
 
     fn dirty(&self) -> bool {
-        self.ds().is_ok_and(kition_design_engine::DocState::is_dirty)
+        self.ds().is_ok_and(kition_mockup_engine::DocState::is_dirty)
     }
 
     fn render(&self, x: f64, y: f64, scale: f64, width: u32, height: u32) -> Result<Vec<u8>, String> {
@@ -508,12 +508,12 @@ impl KitDocument for DesignDocument {
         }
         // A comment always has an author: the local person's, when the host names nobody.
         if command.starts_with("comment.") && !self.session.named_caller() {
-            return self.execute_as(command, params, &kition_design_engine::kdm::local_person());
+            return self.execute_as(command, params, &kition_mockup_engine::kdm::local_person());
         }
         // Some selection commands change paints. A shared host may classify the whole
         // select namespace as navigation. Refuse before a command reaches the KDM state.
         if self.viewer && !(command == "file.properties" && params.get("set").is_none()) {
-            let writes = kition_design_engine::find_command(command).is_some_and(|spec| commands::mutates(&self.session, spec));
+            let writes = kition_mockup_engine::find_command(command).is_some_and(|spec| commands::mutates(&self.session, spec));
             // Besides the writes: starting to type, previews, and reading threads (opening one
             // marks it read: the person's own read state, not in the file, so no write). Marking
             // threads unread stays open: the editor restores the person's kept read state with it.
@@ -606,7 +606,7 @@ impl KitDocument for DesignDocument {
     /// The design as JSON (cheap: it runs after every change): history, the document frame, the
     /// current page, the pages, the selection and the area it covers (`selectionArea`) in document pixels, the tool and the
     /// editing modes, the area the editor opens on, the hovered layer (`hover`: id or null, shared
-    /// by the canvas and the layers panel, see [`DesignDocument::set_hover`]) and the page's content
+    /// by the canvas and the layers panel, see [`MockupDocument::set_hover`]) and the page's content
     /// (`contentArea`: the area the top-level layers cover in document pixels, null on an empty page).
     fn inspect(&self) -> Result<Value, String> {
         self.inspected(self.reads_for_agent())
@@ -640,7 +640,7 @@ impl KitDocument for DesignDocument {
     }
 
     /// The engine's commands with the upstream menus' titles, paths and shortcuts, as the person's
-    /// editor runs them ([`DesignDocument::editor_commands`]); in the kit executable for agents
+    /// editor runs them ([`MockupDocument::editor_commands`]); in the kit executable for agents
     /// ([`serve_agents`]), the agent's ([`KitDocument::agent_commands`]). Board-only commands
     /// (`board.*`, the board tools) stay listed for board files and are disabled on designs
     /// ([`commands`]).
@@ -717,7 +717,7 @@ impl KitDocument for DesignDocument {
             .collect())
     }
 
-    /// The design as `.kdesign` bytes: its content (the KDM state's `content.json`: no version, no
+    /// The design as `.kmockup` bytes: its content (the KDM state's `content.json`: no version, no
     /// history, kition-sdk data model 7.4) and the images it uses. Other extensions are exports
     /// (`file.export`), not saves.
     fn save(&self, name: Option<&str>) -> Result<Vec<u8>, String> {
@@ -728,19 +728,19 @@ impl KitDocument for DesignDocument {
             }
         }
         let ds = self.ds()?;
-        kition_design_engine::cmd::file::file_bytes(ds).map_err(engine_error)
+        kition_mockup_engine::cmd::file::file_bytes(ds).map_err(engine_error)
     }
 
-    /// A `.kdesign` as a new document (`KitTemplates 1.0` TI1): its KDM state copied under a new
+    /// A `.kmockup` as a new document (`KitTemplates 1.0` TI1): its KDM state copied under a new
     /// id with no history, through the functions the headless executable's `file.identity` and
-    /// `file.fork` use (`DesignFiles`), so a page forks as headless does. An import holds no KDM
+    /// `file.fork` use (`MockupFiles`), so a page forks as headless does. An import holds no KDM
     /// state and comes back as it was.
     fn fork_file(bytes: &[u8], _format: &str) -> Result<Vec<u8>, String> {
-        let schema = kition_design_kdm::schema().map_err(|error| format!("the kit.design schema: {error}"))?;
+        let schema = kition_mockup_kdm::schema().map_err(|error| format!("the kit.mockup schema: {error}"))?;
         kition_kit::session::fork_embedded(bytes, schema, kdm_state_of, with_kdm_state)
     }
 
-    /// A design made from a template (`KitTemplates 1.0` TI5): a `.kdesign` keeps its comment
+    /// A design made from a template (`KitTemplates 1.0` TI5): a `.kmockup` keeps its comment
     /// threads in its KDM state, so they are left out unless the caller keeps them. The file has
     /// no template format, no times, no revision and no properties: everything else stays.
     fn instantiate_format(
@@ -749,12 +749,12 @@ impl KitDocument for DesignDocument {
         params: &kition_kit::template::InstantiateFormatParams,
     ) -> Result<kition_kit::template::InstantiatedFormat, kition_kit::template::TemplateError> {
         let schema =
-            kition_design_kdm::schema().map_err(|error| kition_kit::template::TemplateError::invalid(format!("the kit.design schema: {error}")))?;
+            kition_mockup_kdm::schema().map_err(|error| kition_kit::template::TemplateError::invalid(format!("the kit.mockup schema: {error}")))?;
         kition_kit::session::instantiate_embedded(bytes, format, params, schema, kdm_state_of, with_kdm_state)
     }
 
     fn exports() -> Vec<&'static str> {
-        let mut formats = kition_design_engine::cmd::file::EXPORT_FORMATS.to_vec();
+        let mut formats = kition_mockup_engine::cmd::file::EXPORT_FORMATS.to_vec();
         formats.push("mp4");
         formats
     }
@@ -768,7 +768,7 @@ impl KitDocument for DesignDocument {
     }
 
     fn add_package_resource(path: &str, bytes: Vec<u8>) -> bool {
-        kition_kit::resources::file_of(kition_kit::resources::FONTS, path).is_some_and(|file| kition_design_text::package::add(file, bytes) > 0)
+        kition_kit::resources::file_of(kition_kit::resources::FONTS, path).is_some_and(|file| kition_mockup_text::package::add(file, bytes) > 0)
     }
 
     fn font_families(&self) -> Vec<kition_kit::fonts::FontUse> {
@@ -781,11 +781,11 @@ impl KitDocument for DesignDocument {
     }
 
     fn add_fonts(files: Vec<kition_kit::fonts::FontFile>) -> usize {
-        kition_design_text::lent::add(files.into_iter().map(|file| (file.bytes, file.indices)).collect())
+        kition_mockup_text::lent::add(files.into_iter().map(|file| (file.bytes, file.indices)).collect())
     }
 
     fn set_font_families(families: &[kition_kit::fonts::FontFamilyEntry]) {
-        kition_design_text::lent::set_lendable(families.iter().map(|family| (family.font_family.clone(), family.local_names.clone())));
+        kition_mockup_text::lent::set_lendable(families.iter().map(|family| (family.font_family.clone(), family.local_names.clone())));
     }
 
     fn resources_came(&mut self) {
@@ -828,13 +828,13 @@ impl KitDocument for DesignDocument {
         if self.reads_for_agent() { self.agent_check() } else { self.found() }
     }
 
-    /// The check as an agent reads it: every `fix` a step `design_run` takes ([`face::fixes`]).
+    /// The check as an agent reads it: every `fix` a step `mockup_run` takes ([`face::fixes`]).
     fn agent_check(&self) -> Vec<kition_kit::diagnostics::Diagnostic> {
         self.ds().map(|ds| face::fixes::for_agent(&ds.doc, self.found())).unwrap_or_default()
     }
 }
 
-impl DesignDocument {
+impl MockupDocument {
     /// What the check finds, its fixes as the person's editor runs them.
     fn found(&self) -> Vec<kition_kit::diagnostics::Diagnostic> {
         let unreadable = libraries::unreadable(self);
@@ -842,7 +842,7 @@ impl DesignDocument {
     }
 }
 
-impl DesignDocument {
+impl MockupDocument {
     /// The person's catalogue: every command as the engine and the person's editor take it, with
     /// its parameters' schema ([`KitDocument::agent_commands`] is the agent's).
     #[must_use]
@@ -914,7 +914,7 @@ impl DesignDocument {
     }
 
     /// An agent's command ([`face`]), or a host's step through the tools: its ids turned into the
-    /// engine's numbers, run on the page it names with the editor's state put back afterwards ([`DesignDocument::bracketed`]), and its
+    /// engine's numbers, run on the page it names with the editor's state put back afterwards ([`MockupDocument::bracketed`]), and its
     /// answer's layers and pages named by their ids.
     fn execute_for_agent(&mut self, command: &str, params: &Value) -> Result<Value, String> {
         face::refuse_editor_only(command, params)?;
@@ -922,7 +922,7 @@ impl DesignDocument {
             return face::kept::run(self, command, params);
         }
         if !face::PASSED.contains(&command) {
-            return Err(format!("unknown-command: {command} is not a command of this kit; design_commands lists them"));
+            return Err(format!("unknown-command: {command} is not a command of this kit; mockup_commands lists them"));
         }
         let before = self.ds()?.doc.clone();
         if command == "comment.list" {
@@ -978,25 +978,25 @@ impl DesignDocument {
     }
 }
 
-kition_kit::export_kit_document!(DesignDocument as "DesignDocument");
-kition_kit::export_comment_members!(__kition_kit_export::WebDocument as "DesignDocument");
-kition_kit::export_kit_tools!(DesignDocument as "DesignDocument");
+kition_kit::export_kit_document!(MockupDocument as "MockupDocument");
+kition_kit::export_comment_members!(__kition_kit_export::WebDocument as "MockupDocument");
+kition_kit::export_kit_tools!(MockupDocument as "MockupDocument");
 
 /// Has this process draw with Inter and the files its host brings, as a page does, and never with the
 /// machine's fonts: what the headless program does before it serves.
-pub use kition_design_text::package::fonts_from_package;
+pub use kition_mockup_text::package::fonts_from_package;
 
-impl DesignDocument {
+impl MockupDocument {
     /// The design's file as a host saves it ([`KitDocument::save`]), for code that holds the
     /// document itself (tests, fixture builders).
     pub fn save_file(&mut self, name: Option<&str>) -> Result<Vec<u8>, String> {
         self.save(name)
     }
 
-    /// The design as a `.kdesign` for another place: the document and its saved state stay as they
+    /// The design as a `.kmockup` for another place: the document and its saved state stay as they
     /// are.
     pub fn copy_file(&self) -> Result<Vec<u8>, String> {
-        kition_design_engine::cmd::file::copy_bytes(self.ds()?).map_err(engine_error)
+        kition_mockup_engine::cmd::file::copy_bytes(self.ds()?).map_err(engine_error)
     }
 
     /// `query(name, params)`: the editor's panels' answers ([`query`]).
@@ -1030,10 +1030,10 @@ impl DesignDocument {
         panels::stroke_preview_outline(params)
     }
 
-    /// A PNG thumbnail of the first page (a picture for a host; never part of a `.kdesign`).
+    /// A PNG thumbnail of the first page (a picture for a host; never part of a `.kmockup`).
     pub fn thumbnail(&self) -> Result<Vec<u8>, String> {
         let ds = self.ds()?;
-        kition_design_engine::cmd::file::thumbnail(&ds.doc).ok_or_else(|| "the first page is empty".to_owned())
+        kition_mockup_engine::cmd::file::thumbnail(&ds.doc).ok_or_else(|| "the first page is empty".to_owned())
     }
 
     /// Layer `id` as a PNG fitting a `size` × `size` square ([`preview::node_thumbnail`]).
@@ -1052,7 +1052,7 @@ impl DesignDocument {
     }
 }
 
-/// Design's own additions to the exported class, for its editor.
+/// Mockup's own additions to the exported class, for its editor.
 #[cfg(target_arch = "wasm32")]
 pub mod web {
     use kition_kit::wasm_bindgen::prelude::*;
@@ -1063,7 +1063,7 @@ pub mod web {
         JsError::new(&message)
     }
 
-    #[wasm_bindgen(js_class = "DesignDocument", wasm_bindgen = kition_kit::wasm_bindgen)]
+    #[wasm_bindgen(js_class = "MockupDocument", wasm_bindgen = kition_kit::wasm_bindgen)]
     impl WebDocument {
         /// The answer of panel query `name` (see `query.rs`) as JSON; `params` is a JSON object
         /// (an empty string is `{}`).
@@ -1127,7 +1127,7 @@ pub mod web {
         /// that the editor read with the host: its `bytes`, or `null` when it can't be read.
         /// Never an edit; `true` when what the path reads changed (see `libraries.rs`).
         #[wasm_bindgen(js_name = nativeFile)]
-        /// The design as a `.kdesign` file, for Save as Kition design of an imported file (`.fig`,
+        /// The design as a `.kmockup` file, for Save as Kition mockup of an imported file (`.fig`,
         /// `.sketch`): the native bytes; the document and its saved state stay as they are.
         pub fn native_file(&mut self) -> Result<Vec<u8>, JsError> {
             self.0.copy_file().map_err(error)

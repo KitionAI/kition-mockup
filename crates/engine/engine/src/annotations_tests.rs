@@ -2,7 +2,7 @@
 
 use crate::components::tests::{ex, idv, node};
 use crate::{EngineError, Session};
-use kition_design_doc::*;
+use kition_mockup_doc::*;
 use serde_json::json;
 
 fn rect(s: &mut Session) -> NodeId {

@@ -3,11 +3,11 @@
 //! substitutions). As upstream's `available`, a row is enabled when the kit offers its command:
 //! running one that has nothing to act on is a no-op or answers its own error.
 
-use kition_design_doc::{Document, NodeId, NodeKind};
-use kition_design_engine::keymap::{self, Platform};
+use kition_mockup_doc::{Document, NodeId, NodeKind};
+use kition_mockup_engine::keymap::{self, Platform};
 use serde_json::{Value, json};
 
-use crate::DesignDocument;
+use crate::MockupDocument;
 
 /// A separator row.
 const SEP: (&str, &str) = ("-", "");
@@ -75,7 +75,7 @@ fn entries(d: &Document, ids: &[NodeId], selection: &[NodeId], guide: bool) -> V
     }
     // Frames on the page (or in a section) convert to sections, and sections to frames.
     let on_board =
-        |n: &kition_design_doc::Node| n.parent.and_then(|p| d.node(p)).is_some_and(|p| p.is_page() || matches!(p.kind, NodeKind::Section { .. }));
+        |n: &kition_mockup_doc::Node| n.parent.and_then(|p| d.node(p)).is_some_and(|p| p.is_page() || matches!(p.kind, NodeKind::Section { .. }));
     let convert = if nodes.is_empty() {
         None
     } else if nodes.iter().all(|n| matches!(n.kind, NodeKind::Section { .. })) {
@@ -91,7 +91,7 @@ fn entries(d: &Document, ids: &[NodeId], selection: &[NodeId], guide: bool) -> V
         e.insert(at + 1, entry);
     }
     // Judged on the selection the command acts on, as upstream does.
-    if kition_design_engine::cmd::component::can_combine_variants(d, selection)
+    if kition_mockup_engine::cmd::component::can_combine_variants(d, selection)
         && let Some(at) = e.iter().position(|x| x.1 == "component.add")
     {
         e.insert(at + 1, ("Combine as variants", "component.combineVariants"));
@@ -131,11 +131,11 @@ fn shortcut(id: &str) -> Option<String> {
 /// Paste with nothing copied, Ungroup on a rectangle or Detach on a frame stay enabled and do
 /// nothing or say why). `checked`: a View toggle that is on (Rulers, Pixel grid). `ui`:
 /// the editor runs it itself (Show/Hide UI, Zoom to fit). Labels are upstream's English text.
-pub fn context(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
+pub fn context(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
     let ds = doc.ds()?;
     let d: &Document = &ds.doc;
     let ids: Vec<NodeId> = match params.get("ids").and_then(Value::as_array) {
-        Some(a) => a.iter().filter_map(kition_design_engine::params::id_of).filter(|i| d.node(*i).is_some_and(|n| !n.is_page())).collect(),
+        Some(a) => a.iter().filter_map(kition_mockup_engine::params::id_of).filter(|i| d.node(*i).is_some_and(|n| !n.is_page())).collect(),
         None => ds.selection.clone(),
     };
     let at = match params.get("at") {
@@ -155,7 +155,7 @@ pub fn context(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
             run_params = json!({ "x": p.x, "y": p.y });
         }
         let enabled = ui || (crate::commands::offered(id) && !disabled.iter().any(|x| x == id));
-        let checked = kition_design_engine::cmd::view::checked(doc.session(), id).unwrap_or(false);
+        let checked = kition_mockup_engine::cmd::view::checked(doc.session(), id).unwrap_or(false);
         let mut v = json!({ "command": id, "label": label, "shortcut": shortcut(id), "enabled": enabled, "checked": checked, "ui": ui });
         if id == "edit.paste" && at.is_some() {
             v["params"] = run_params;

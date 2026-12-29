@@ -1,6 +1,6 @@
 //! The picture a saved file carries of itself: `thumbnail.png` inside a `.fig` zip,
 //! `previews/preview.png` inside a `.sketch` zip (the home screen's recent files show it), and the
-//! colour of the page it sits on. A `.kdesign` carries no picture (only its content): its page
+//! colour of the page it sits on. A `.kmockup` carries no picture (only its content): its page
 //! colour is all it shows. Image files are their own picture. Everything is read within caps: a missing, damaged or oversized picture gives
 //! `None`, never an error or a panic.
 
@@ -13,7 +13,7 @@ pub const MAX_THUMBNAIL_BYTES: u64 = 8 * 1024 * 1024;
 pub const MAX_IMAGE_FILE_BYTES: u64 = 32 * 1024 * 1024;
 /// Widest or tallest picture decoded (pixels); a larger one gives none.
 pub const MAX_THUMBNAIL_SIDE: u32 = 8192;
-/// Largest `.kdesign` content read for its page colour, and `.fig` `meta.json`.
+/// Largest `.kmockup` content read for its page colour, and `.fig` `meta.json`.
 const MAX_DOCUMENT_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_META_BYTES: u64 = 1024 * 1024;
 /// Most memory one decode may take.
@@ -62,8 +62,8 @@ pub fn decode_thumbnail(bytes: &[u8], fit: u32) -> Option<Thumbnail> {
 /// What kind of file `path` is, for its picture and its icon.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FileKind {
-    /// `.kdesign`
-    KitionDesign,
+    /// `.kmockup`
+    KitionMockup,
     /// `.fig`
     Fig,
     /// `.sketch`
@@ -79,7 +79,7 @@ impl FileKind {
     pub fn of(path: &Path) -> FileKind {
         let ext = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
         match ext.as_str() {
-            "kdesign" => FileKind::KitionDesign,
+            "kmockup" => FileKind::KitionMockup,
             "fig" => FileKind::Fig,
             "sketch" => FileKind::Sketch,
             "svg" => FileKind::Svg,
@@ -91,7 +91,7 @@ impl FileKind {
 
 /// The picture of the file at `path`, at most `fit` pixels on its longer side: the thumbnail a
 /// `.fig` or `.sketch` file carries, or an image file itself (up to [`MAX_IMAGE_FILE_BYTES`]).
-/// `None` for anything else (a `.kdesign` carries none), and for a file that is missing,
+/// `None` for anything else (a `.kmockup` carries none), and for a file that is missing,
 /// unreadable or damaged.
 pub fn file_thumbnail(path: &Path, fit: u32) -> Option<Thumbnail> {
     match FileKind::of(path) {
@@ -114,7 +114,7 @@ pub fn file_thumbnail(path: &Path, fit: u32) -> Option<Thumbnail> {
             }
             decode_thumbnail(&bytes, fit)
         }
-        FileKind::KitionDesign | FileKind::Svg | FileKind::Other => None,
+        FileKind::KitionMockup | FileKind::Svg | FileKind::Other => None,
     }
 }
 
@@ -126,14 +126,14 @@ pub struct Preview {
     pub page: Option<[f32; 4]>,
     pub picture: Option<Thumbnail>,
     /// A design file or a board (`.fig` and `.sketch` files and images: design).
-    pub kind: kition_design_doc::FileKind,
+    pub kind: kition_mockup_doc::FileKind,
 }
 
 /// The [`Preview`] of the file at `path`, its picture at most `fit` pixels on its longer side.
 /// Empty for a file that is missing, unreadable, damaged or of another kind.
 pub fn file_preview(path: &Path, fit: u32) -> Preview {
     match FileKind::of(path) {
-        FileKind::KitionDesign | FileKind::Fig => {
+        FileKind::KitionMockup | FileKind::Fig => {
             let Ok(file) = std::fs::File::open(path) else { return Preview::default() };
             archive_preview(std::io::BufReader::new(file), fit)
         }
@@ -143,31 +143,31 @@ pub fn file_preview(path: &Path, fit: u32) -> Preview {
     }
 }
 
-/// The [`Preview`] of a `.kdesign` or `.fig` archive: the first page's colour from the content
-/// (`.kdesign`, which carries no picture), or `meta.json` and `thumbnail.png` (`.fig`).
+/// The [`Preview`] of a `.kmockup` or `.fig` archive: the first page's colour from the content
+/// (`.kmockup`, which carries no picture), or `meta.json` and `thumbnail.png` (`.fig`).
 pub fn archive_preview<R: Read + Seek>(archive: R, fit: u32) -> Preview {
     let Ok(mut z) = zip::ZipArchive::new(archive) else { return Preview::default() };
-    if z.file_names().any(|n| n == kition_design_kdm::file::CONTENT) {
-        let (page, kind) = kition_design_page(&mut z);
+    if z.file_names().any(|n| n == kition_mockup_kdm::file::CONTENT) {
+        let (page, kind) = kition_mockup_page(&mut z);
         return Preview { page, picture: None, kind };
     }
     let picture = crate::read_member(&mut z, "thumbnail.png", MAX_THUMBNAIL_BYTES).ok().and_then(|png| decode_thumbnail(&png, fit));
     let page = crate::read_member(&mut z, "meta.json", MAX_META_BYTES).ok().and_then(|json| fig_page(&json));
-    Preview { page, picture, kind: kition_design_doc::FileKind::Design }
+    Preview { page, picture, kind: kition_mockup_doc::FileKind::Design }
 }
 
-/// The first page's background in a `.kdesign`'s content, and the file's kind.
-fn kition_design_page<R: Read + Seek>(z: &mut zip::ZipArchive<R>) -> (Option<[f32; 4]>, kition_design_doc::FileKind) {
+/// The first page's background in a `.kmockup`'s content, and the file's kind.
+fn kition_mockup_page<R: Read + Seek>(z: &mut zip::ZipArchive<R>) -> (Option<[f32; 4]>, kition_mockup_doc::FileKind) {
     let mut entries = Vec::new();
-    for name in [kition_design_kdm::file::META, kition_design_kdm::file::CONTENT] {
+    for name in [kition_mockup_kdm::file::META, kition_mockup_kdm::file::CONTENT] {
         match crate::read_member(z, name, MAX_DOCUMENT_BYTES) {
             Ok(data) => entries.push((name.to_owned(), data)),
-            Err(_) => return (None, kition_design_doc::FileKind::Design),
+            Err(_) => return (None, kition_mockup_doc::FileKind::Design),
         }
     }
-    let Ok(doc) = kition_design_kdm::file::read_content(&entries, Default::default()) else { return (None, kition_design_doc::FileKind::Design) };
+    let Ok(doc) = kition_mockup_kdm::file::read_content(&entries, Default::default()) else { return (None, kition_mockup_doc::FileKind::Design) };
     let page = doc.first_page().and_then(|p| doc.node(p)).and_then(|n| match &n.kind {
-        kition_design_doc::NodeKind::Page { background, .. } => {
+        kition_mockup_doc::NodeKind::Page { background, .. } => {
             Some([background.r, background.g, background.b, background.a].map(|c| c.clamp(0.0, 1.0)))
         }
         _ => None,

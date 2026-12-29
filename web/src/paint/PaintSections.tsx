@@ -7,7 +7,7 @@
  */
 import { useEffect } from 'react'
 import { registerCanvasLayer } from '../canvas/overlays'
-import { useDesignKit } from '../kit/hooks'
+import { useMockupKit } from '../kit/hooks'
 import { onUiRequest } from '../kit/requests'
 import { useSelectionData } from './data'
 import { EffectsSection } from './Effects'
@@ -60,7 +60,7 @@ onUiRequest('picker.open', (request) => {
 onUiRequest('picker.close', () => closePicker())
 
 export function PaintSections(_props: { text?: boolean } = {}) {
-  const { inspect } = useDesignKit()
+  const { inspect } = useMockupKit()
   const data = useSelectionData()
   selectionNow = inspect.selection
   // A selection colour's picker closes once the selection moves on.
@@ -71,7 +71,7 @@ export function PaintSections(_props: { text?: boolean } = {}) {
   if (!data) return null
   const text = data.nodes.some((n) => n.kind === 'text')
   return (
-    <div className="design-paint-sections" data-testid="design-paint-sections">
+    <div className="mockup-paint-sections" data-testid="mockup-paint-sections">
       {text ? <TypographySection data={data} /> : null}
       <PaintSection data={data} fills />
       <PaintSection data={data} fills={false} />

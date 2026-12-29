@@ -6,7 +6,7 @@
  * Typography, Fill, Stroke and Effects, Selection colors, Layout grid and Export.
  */
 import { useMemo } from 'react'
-import { useDesignKit, useInspect, useQuery } from '../kit/hooks'
+import { useMockupKit, useInspect, useQuery } from '../kit/hooks'
 import { Separator } from '../ui'
 import { PaintSections } from '../paint/PaintSections'
 import { AppearanceSection } from './Appearance'
@@ -28,7 +28,7 @@ import { VectorSection } from './VectorPanel'
 import './design.css'
 
 export function DesignPanel() {
-  const { run } = useDesignKit()
+  const { run } = useMockupKit()
   const inspect = useInspect()
   const answer = useQuery<SelectionAnswer>('selection')
   const design = useMemo<Design | null>(() => {
@@ -45,14 +45,14 @@ export function DesignPanel() {
 
   if (inspect.tool === 'frame') {
     return (
-      <div className="design-design">
+      <div className="mockup-design">
         <FramePresets />
       </div>
     )
   }
   if (inspect.selection.length === 0 || !design) {
     return (
-      <div className="design-design">
+      <div className="mockup-design">
         <PageSection answer={answer && answer.count === 0 ? answer : null} />
       </div>
     )
@@ -60,7 +60,7 @@ export function DesignPanel() {
   const anyText = design.nodes.some((n) => n.kind === 'text')
   return (
     <DesignContext.Provider value={design}>
-      <div className="design-design" data-testid="design-design-panel" data-selection={design.answer.kind ?? 'mixed'}>
+      <div className="mockup-design" data-testid="mockup-design-panel" data-selection={design.answer.kind ?? 'mixed'}>
         <SelectionHeader />
         <ComponentBlocks />
         <Separator />

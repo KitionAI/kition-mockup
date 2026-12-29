@@ -7,7 +7,7 @@
 //! main component to its instances (derived.rs:63 `sync_after_edit`) and re-flows what the text
 //! is in.
 
-use kition_design_doc::{NodeId, NodeKind, TextAutoResize};
+use kition_mockup_doc::{NodeId, NodeKind, TextAutoResize};
 
 use super::Rest;
 use super::layout::{created, settle};
@@ -199,7 +199,7 @@ fn refit(rest: &mut Rest<'_>) {
     }
     for &t in &found {
         if doc.node(t).is_some_and(|node| {
-            kition_design_text::auto_size(node)
+            kition_mockup_text::auto_size(node)
                 .is_some_and(|(width, height)| (width - node.width).abs() > 1e-6 || (height - node.height).abs() > 1e-6)
         }) {
             settle(rest, t);

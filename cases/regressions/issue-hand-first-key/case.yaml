@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-first-key
-feature: design.editor.keyboard
+feature: mockup.editor.keyboard
 intent: >-
   The keyboard works as soon as the editor opens, before anything is clicked: the development host
   never gave its frame the focus and the editor never took it, so R, Shift+1 and Cmd+A did nothing
@@ -10,7 +10,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:

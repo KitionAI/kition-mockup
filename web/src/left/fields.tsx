@@ -17,12 +17,12 @@ export function SearchRow({ value, placeholder, onChange, onClose, testId }: { v
     input.current?.focus()
   }, [])
   return (
-    <div className="design-left-search">
+    <div className="mockup-left-search">
       <TextInput
           ref={input}
           size="2xs"
-          className="design-text"
-          wrapperClassName="design-search design-left-search-field"
+          className="mockup-text"
+          wrapperClassName="mockup-search mockup-left-search-field"
           prefix={<SearchIcon size={12} />}
           clearable
           value={value}
@@ -81,7 +81,7 @@ export function RenameInput({
     returnKeyboardLater()
   }
   return (
-    <span className={`design-left-rename ${bold ? 'design-s11' : 'design-r11'}`} style={style}>
+    <span className={`mockup-left-rename ${bold ? 'mockup-s11' : 'mockup-r11'}`} style={style}>
       <RenameField value={text} label={label} testId={testId} onChange={setText} onDone={(commit) => finish(commit)} />
     </span>
   )

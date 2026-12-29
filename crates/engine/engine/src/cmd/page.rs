@@ -1,7 +1,7 @@
 //! Pages.
 
-use kition_design_doc::proto::Flow;
-use kition_design_doc::*;
+use kition_mockup_doc::proto::Flow;
+use kition_mockup_doc::*;
 use serde_json::{Value, json};
 
 use super::{CommandSpec, ok};

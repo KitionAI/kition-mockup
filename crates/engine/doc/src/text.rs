@@ -1,6 +1,6 @@
 //! Text node data: characters plus a base style and styled runs.
 
-use kition_design_color::{Color, Paint};
+use kition_mockup_color::{Color, Paint};
 use serde::{Deserialize, Serialize};
 
 /// A line height: `Auto`, pixels, or a percentage of the font size. Stored as `{"kind":"auto"}`,
@@ -333,9 +333,9 @@ pub struct TextStyle {
     pub style_id: Option<String>,
 }
 
-/// The font new text starts in. A build can name another (`KITION_DESIGN_DEFAULT_FONT="Noto Sans Thai"`,
+/// The font new text starts in. A build can name another (`KITION_MOCKUP_DEFAULT_FONT="Noto Sans Thai"`,
 /// for a distribution whose users mostly write a script Inter lacks); empty means Inter.
-pub const DEFAULT_FONT: &str = match option_env!("KITION_DESIGN_DEFAULT_FONT") {
+pub const DEFAULT_FONT: &str = match option_env!("KITION_MOCKUP_DEFAULT_FONT") {
     Some(family) if !family.is_empty() => family,
     _ => "Inter",
 };
@@ -528,13 +528,13 @@ pub struct TextPath {
 
 impl TextPath {
     /// A text path following `path` (layer space).
-    pub fn new(path: &kition_design_geom::BezPath) -> Self {
+    pub fn new(path: &kition_mockup_geom::BezPath) -> Self {
         Self { d: path.to_svg(), start: 0.0, flip: false }
     }
 
     /// The path (empty when `d` doesn't parse).
-    pub fn path(&self) -> kition_design_geom::BezPath {
-        kition_design_geom::path_from_svg(&self.d).unwrap_or_default()
+    pub fn path(&self) -> kition_mockup_geom::BezPath {
+        kition_mockup_geom::path_from_svg(&self.d).unwrap_or_default()
     }
 
     /// The start offset clamped into 0..1 (NaN: 0).
@@ -546,7 +546,7 @@ impl TextPath {
     pub fn scale(&mut self, sx: f64, sy: f64) {
         if sx.is_finite() && sy.is_finite() {
             let mut p = self.path();
-            p.apply_affine(kition_design_geom::Affine::scale_non_uniform(sx, sy));
+            p.apply_affine(kition_mockup_geom::Affine::scale_non_uniform(sx, sy));
             self.d = p.to_svg();
         }
     }
@@ -903,8 +903,8 @@ mod case_tests {
 
     #[test]
     fn new_text_starts_in_the_builds_default_font() {
-        // Inter, unless the build names another with `KITION_DESIGN_DEFAULT_FONT` (empty means Inter).
-        let named = option_env!("KITION_DESIGN_DEFAULT_FONT").filter(|f| !f.is_empty());
+        // Inter, unless the build names another with `KITION_MOCKUP_DEFAULT_FONT` (empty means Inter).
+        let named = option_env!("KITION_MOCKUP_DEFAULT_FONT").filter(|f| !f.is_empty());
         assert_eq!(DEFAULT_FONT, named.unwrap_or("Inter"));
         let st = TextStyle::default();
         assert_eq!(st.font_family, DEFAULT_FONT);

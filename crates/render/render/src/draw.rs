@@ -4,9 +4,9 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex, OnceLock};
 
-use kition_design_color::{BlendMode, Paint, PaintKind};
-use kition_design_doc::{Document, EffectKind, Node, NodeId, NodeKind, StrokeAlign};
-use kition_design_geom::{Affine, BezPath, Rect, Shape};
+use kition_mockup_color::{BlendMode, Paint, PaintKind};
+use kition_mockup_doc::{Document, EffectKind, Node, NodeId, NodeKind, StrokeAlign};
+use kition_mockup_geom::{Affine, BezPath, Rect, Shape};
 use tiny_skia::{FillRule, FilterQuality, IntRect, Mask, MaskType, Pixmap, PixmapPaint, Transform};
 
 use crate::backdrop::{self, Under};
@@ -103,7 +103,7 @@ pub fn ts_transform(a: Affine) -> Transform {
 
 /// kurbo path → tiny-skia path (None when empty or degenerate).
 pub fn ts_path(p: &BezPath) -> Option<tiny_skia::Path> {
-    use kition_design_geom::kurbo::PathEl;
+    use kition_mockup_geom::kurbo::PathEl;
     let mut b = tiny_skia::PathBuilder::new();
     for el in p.elements() {
         match *el {
@@ -158,7 +158,7 @@ fn stroke_cache() -> &'static Mutex<PathCache> {
 
 pub(crate) fn hash_path(p: &BezPath, h: &mut impl Hasher) {
     for el in p.elements() {
-        use kition_design_geom::kurbo::PathEl::*;
+        use kition_mockup_geom::kurbo::PathEl::*;
         match *el {
             MoveTo(a) | LineTo(a) => (0u8, a.x.to_bits(), a.y.to_bits()).hash(h),
             QuadTo(a, b) => (1u8, a.x.to_bits(), a.y.to_bits(), b.x.to_bits(), b.y.to_bits()).hash(h),
@@ -177,9 +177,9 @@ fn side_strokes(n: &Node) -> Option<Arc<BezPath>> {
     }
     let c = &n.corners;
     Some(Arc::new(if c.uniform() == Some(0.0) {
-        kition_design_pathops::rect_side_strokes(n.width, n.height, sides, props.align)
+        kition_mockup_pathops::rect_side_strokes(n.width, n.height, sides, props.align)
     } else {
-        kition_design_pathops::rounded_side_strokes(n.width, n.height, c.radii, c.smoothing, sides, props.align)
+        kition_mockup_pathops::rounded_side_strokes(n.width, n.height, c.radii, c.smoothing, sides, props.align)
     }))
 }
 
@@ -207,12 +207,12 @@ pub fn stroke_area(n: &Node, path: &BezPath, closed: bool) -> Arc<BezPath> {
                     if n.corners.smoothing == 0.0 =>
                 {
                     let radii = n.corners.radii.map(|r| if r > 0.0 { (r - inset).max(0.0) } else { 0.0 });
-                    let mut p = kition_design_geom::rounded_rect(ww, hh, radii, 0.0);
+                    let mut p = kition_mockup_geom::rounded_rect(ww, hh, radii, 0.0);
                     p.apply_affine(Affine::translate((x0, y0)));
                     Some(p)
                 }
                 NodeKind::Ellipse { sweep, inner, .. } if sweep.abs() >= std::f64::consts::TAU - 1e-9 && inner == 0.0 => {
-                    Some(kition_design_geom::kurbo::Ellipse::from_rect(Rect::new(x0, y0, x0 + ww, y0 + hh)).to_path(0.05))
+                    Some(kition_mockup_geom::kurbo::Ellipse::from_rect(Rect::new(x0, y0, x0 + ww, y0 + hh)).to_path(0.05))
                 }
                 _ => None,
             }
@@ -253,7 +253,7 @@ fn cached_stroke_outline(n: &Node, path: &BezPath, closed: bool) -> Arc<BezPath>
         NodeKind::Vector { network } => Some(network),
         _ => None,
     };
-    net.is_some_and(|n| n.regions.iter().any(|r| r.winding == kition_design_doc::WindingRule::EvenOdd)).hash(&mut h);
+    net.is_some_and(|n| n.regions.iter().any(|r| r.winding == kition_mockup_doc::WindingRule::EvenOdd)).hash(&mut h);
     for v in net.map(|n| n.vertices.as_slice()).unwrap_or_default() {
         (v.cap.map(|c| c as u8), v.join.map(|j| j as u8)).hash(&mut h);
     }
@@ -267,7 +267,7 @@ fn cached_stroke_outline(n: &Node, path: &BezPath, closed: bool) -> Arc<BezPath>
     if let Some(p) = locked(stroke_cache()).get(key) {
         return p;
     }
-    let out = Arc::new(kition_design_pathops::stroke_outline_of(path, props, closed, net));
+    let out = Arc::new(kition_mockup_pathops::stroke_outline_of(path, props, closed, net));
     locked(stroke_cache()).insert(key, out.clone());
     out
 }
@@ -278,11 +278,11 @@ pub fn stroke_fill(doc: &Document, n: &Node) -> Option<(Arc<BezPath>, FillRule)>
     if !n.has_visible_stroke() {
         return None;
     }
-    let closed = kition_design_doc::geometry::is_closed(n) || matches!(n.kind, NodeKind::BooleanOp { .. });
+    let closed = kition_mockup_doc::geometry::is_closed(n) || matches!(n.kind, NodeKind::BooleanOp { .. });
     let geom = match &n.kind {
         NodeKind::BooleanOp { .. } => node_outline(doc, n).map(|(p, _)| p),
         NodeKind::Text(_) | NodeKind::Group | NodeKind::Page { .. } => None,
-        _ => kition_design_doc::geometry::stroke_geometry(n),
+        _ => kition_mockup_doc::geometry::stroke_geometry(n),
     }?;
     Some((stroke_area(n, &geom, closed), stroke_rule(n, closed)))
 }
@@ -306,7 +306,7 @@ pub fn node_outline(doc: &Document, n: &Node) -> Option<(BezPath, FillRule)> {
 fn node_outline_at(doc: &Document, n: &Node, depth: usize) -> Option<(BezPath, FillRule)> {
     match &n.kind {
         NodeKind::BooleanOp { op } => {
-            let operands: Vec<(BezPath, kition_design_doc::BoolOp)> = n
+            let operands: Vec<(BezPath, kition_mockup_doc::BoolOp)> = n
                 .children
                 .iter()
                 .filter_map(|c| doc.node(*c))
@@ -320,20 +320,20 @@ fn node_outline_at(doc: &Document, n: &Node, depth: usize) -> Option<(BezPath, F
             Some((crate::boolean::fold_cached(&operands), FillRule::EvenOdd))
         }
         NodeKind::Text(_) => {
-            let (l, dy) = kition_design_text::layout_node(n)?;
+            let (l, dy) = kition_mockup_text::layout_node(n)?;
             let mut p = l.to_path();
             p.apply_affine(Affine::translate((0.0, dy)));
             Some((p, FillRule::Winding))
         }
         NodeKind::Vector { network } => {
-            let rule = if network.regions.iter().any(|r| r.winding == kition_design_doc::WindingRule::EvenOdd) {
+            let rule = if network.regions.iter().any(|r| r.winding == kition_mockup_doc::WindingRule::EvenOdd) {
                 FillRule::EvenOdd
             } else {
                 FillRule::Winding
             };
             Some((network.fill_path(), rule))
         }
-        _ => kition_design_doc::geometry::shape_path(n).map(|p| (p, FillRule::Winding)),
+        _ => kition_mockup_doc::geometry::shape_path(n).map(|p| (p, FillRule::Winding)),
     }
 }
 
@@ -351,7 +351,7 @@ fn subtree_outline_at(doc: &Document, n: &Node, depth: usize, stroke_only: bool)
         NodeKind::Group | NodeKind::Frame | NodeKind::Component { .. } | NodeKind::Instance { .. } if !n.children.is_empty() => {
             let mut out = BezPath::new();
             if n.kind.is_frame_like()
-                && let Some(p) = kition_design_doc::geometry::shape_path(n)
+                && let Some(p) = kition_mockup_doc::geometry::shape_path(n)
             {
                 if n.fills.iter().any(|f| f.visible) {
                     out.extend(p.elements().iter().copied());
@@ -372,8 +372,8 @@ fn subtree_outline_at(doc: &Document, n: &Node, depth: usize, stroke_only: bool)
         }
         _ if stroke_only && !n.fills.iter().any(|p| p.visible) && n.has_visible_stroke() => {
             let (path, _) = node_outline_at(doc, n, depth)?;
-            let path = if matches!(n.kind, NodeKind::Text(_)) { path } else { kition_design_doc::geometry::stroke_geometry(n).unwrap_or(path) };
-            let closed = kition_design_doc::geometry::is_closed(n) || matches!(n.kind, NodeKind::BooleanOp { .. });
+            let path = if matches!(n.kind, NodeKind::Text(_)) { path } else { kition_mockup_doc::geometry::stroke_geometry(n).unwrap_or(path) };
+            let closed = kition_mockup_doc::geometry::is_closed(n) || matches!(n.kind, NodeKind::BooleanOp { .. });
             Some(((*operand_stroke(n, &path, closed)).clone(), FillRule::Winding))
         }
         _ => node_outline_at(doc, n, depth),
@@ -381,7 +381,7 @@ fn subtree_outline_at(doc: &Document, n: &Node, depth: usize, stroke_only: bool)
 }
 
 fn device_rect(xf: Affine, r: Rect) -> Rect {
-    kition_design_geom::transform_rect_bbox(xf, r)
+    kition_mockup_geom::transform_rect_bbox(xf, r)
 }
 
 /// The area text may paint without its glyphs being looked at: its box, generously grown.
@@ -428,7 +428,7 @@ pub(crate) fn bounds_within<'a>(
                 }
                 let (cb, c_levels) = bounds_within(doc, c, depth + 1, greek_scale, memo);
                 below = below.zip(c_levels).map(|(b, l)| b.max(l));
-                r = r.union(kition_design_geom::transform_rect_bbox(c.transform, cb));
+                r = r.union(kition_mockup_geom::transform_rect_bbox(c.transform, cb));
             }
             levels = below.map(|b| b + 1);
         } else if !n.children.is_empty() {
@@ -439,10 +439,10 @@ pub(crate) fn bounds_within<'a>(
     if let NodeKind::Text(_) = n.kind {
         r = r.union(text_box_bounds(n).inflate(reach, reach));
         if !greek_scale.is_some_and(|s| lod::greeked(n, s))
-            && let Some((l, dy)) = kition_design_text::layout_node(n)
+            && let Some((l, dy)) = kition_mockup_text::layout_node(n)
             && let Some(ink) = l.ink_bounds()
         {
-            r = r.union(ink + kition_design_geom::kurbo::Vec2::new(0.0, dy));
+            r = r.union(ink + kition_mockup_geom::kurbo::Vec2::new(0.0, dy));
         }
     }
     if let (Some(m), Some(l)) = (memo, levels) {
@@ -461,7 +461,7 @@ pub fn effect_margin(n: &Node) -> f64 {
             EffectKind::LayerBlur(b) => b.max_radius() * 2.0,
             EffectKind::BackgroundBlur { .. } | EffectKind::Glass(_) => e.backdrop_radius() * 2.0,
             EffectKind::DropShadow(s) => {
-                s.radius * 2.0 + s.spread.abs() * kition_design_doc::SPREAD_MITER_LIMIT + s.offset.0.abs() + s.offset.1.abs()
+                s.radius * 2.0 + s.spread.abs() * kition_mockup_doc::SPREAD_MITER_LIMIT + s.offset.0.abs() + s.offset.1.abs()
             }
             EffectKind::Texture(t) => t.radius.abs(),
             // A group's inner shadows are cast from around its pixels: a layer cut off at the
@@ -479,7 +479,7 @@ pub fn paint_bounds(doc: &Document, id: NodeId) -> Option<Rect> {
     let n = doc.node(id)?;
     let m = effect_margin(n).abs();
     let local = local_paint_bounds(doc, n, 0, None);
-    Some(kition_design_geom::transform_rect_bbox(doc.world_transform(id), local).inflate(m, m))
+    Some(kition_mockup_geom::transform_rect_bbox(doc.world_transform(id), local).inflate(m, m))
 }
 
 fn needs_layer(n: &Node) -> bool {
@@ -693,7 +693,7 @@ fn draw_outline(ctx: &Ctx, pix: &mut Pixmap, n: &Node, xf: Affine, depth: usize)
     let boxed = matches!(n.kind, NodeKind::Rectangle) && n.corners.uniform() == Some(0.0) || n.kind.is_frame_like();
     if ctx.outline.bounds
         && !boxed
-        && let Some(tp) = ts_path(&kition_design_geom::kurbo::Shape::to_path(&n.local_rect(), 0.1))
+        && let Some(tp) = ts_path(&kition_mockup_geom::kurbo::Shape::to_path(&n.local_rect(), 0.1))
     {
         pix.stroke_path(&tp, &paint, &stroke, ts_transform(xf), None);
     }
@@ -723,7 +723,7 @@ fn draw_content(ctx: &Ctx, pix: &mut Pixmap, n: &Node, xf: Affine, depth: usize,
             }
         }
         NodeKind::Text(t) => {
-            let Some((layout, dy)) = kition_design_text::layout_node(n) else { return };
+            let Some((layout, dy)) = kition_mockup_text::layout_node(n) else { return };
             let gxf = xf * Affine::translate((0.0, dy));
             // Colour glyphs (emoji) carry their own ink, which draws instead of their outline: a
             // bitmap the font ships, or COLR layers with a colour each.
@@ -733,8 +733,8 @@ fn draw_content(ctx: &Ctx, pix: &mut Pixmap, n: &Node, xf: Affine, depth: usize,
             let mut by_style: HashMap<usize, BezPath> = HashMap::new();
             for g in &layout.glyphs {
                 match g.color(gs) {
-                    Some(kition_design_text::ColorInk::Bitmap(bitmap, place)) => ink.push((g.style, Ink::Bitmap(bitmap, place))),
-                    Some(kition_design_text::ColorInk::Layers(layers)) => {
+                    Some(kition_mockup_text::ColorInk::Bitmap(bitmap, place)) => ink.push((g.style, Ink::Bitmap(bitmap, place))),
+                    Some(kition_mockup_text::ColorInk::Layers(layers)) => {
                         for layer in layers.iter() {
                             ink.push((g.style, Ink::Layer(g.layer_path(layer.gid), layer.rgba)));
                         }
@@ -785,7 +785,7 @@ fn draw_content(ctx: &Ctx, pix: &mut Pixmap, n: &Node, xf: Affine, depth: usize,
             let _ = t;
         }
         _ => {
-            let closed = kition_design_doc::geometry::is_closed(n) || matches!(n.kind, NodeKind::BooleanOp { .. });
+            let closed = kition_mockup_doc::geometry::is_closed(n) || matches!(n.kind, NodeKind::BooleanOp { .. });
             let splatted = ctx.lod && closed && lod::splat_fills(pix, n, xf);
             let clips = n.clip && n.kind.is_frame_like() && !n.children.is_empty();
             // The outline fills, clips children to rounded corners and strokes booleans.
@@ -810,7 +810,7 @@ fn draw_content(ctx: &Ctx, pix: &mut Pixmap, n: &Node, xf: Affine, depth: usize,
             if n.has_visible_stroke() {
                 let geom = match &n.kind {
                     NodeKind::BooleanOp { .. } => outline.as_ref().map(|(p, _)| p.clone()),
-                    _ => kition_design_doc::geometry::stroke_geometry(n),
+                    _ => kition_mockup_doc::geometry::stroke_geometry(n),
                 };
                 if let Some(g) = geom {
                     let area = stroke_area(n, &g, closed);
@@ -847,7 +847,7 @@ fn draw_masked(ctx: &Ctx, pix: &mut Pixmap, mask_id: NodeId, content: &[NodeId],
         let mut m2 = m.clone();
         m2.is_mask = false;
         let mxf = xf * m2.transform;
-        if mask_type == kition_design_doc::MaskType::Vector {
+        if mask_type == kition_mockup_doc::MaskType::Vector {
             if let Some((outline, rule)) = subtree_outline(ctx.doc, &m2, depth + 1)
                 && let Some(path) = ts_path(&outline)
             {
@@ -868,7 +868,7 @@ fn draw_masked(ctx: &Ctx, pix: &mut Pixmap, mask_id: NodeId, content: &[NodeId],
         }
     }
     let Some(mut layer) = Pixmap::new(w, h) else { return };
-    let kind = if mask_type == kition_design_doc::MaskType::Luminance { MaskType::Luminance } else { MaskType::Alpha };
+    let kind = if mask_type == kition_mockup_doc::MaskType::Luminance { MaskType::Luminance } else { MaskType::Alpha };
     let mask = Mask::from_pixmap(mask_px.as_ref(), kind);
     {
         let under = Under { clip: Some(&mask), ..Under::new(pix, (0, 0), ctx.under) };
@@ -920,14 +920,14 @@ fn draw_children_clipped(ctx: &Ctx, pix: &mut Pixmap, n: &Node, xf: Affine, dept
 /// bitmap-strike glyph has no outline to stroke.
 enum Ink {
     /// An embedded bitmap and the transform from its pixels into layout coordinates.
-    Bitmap(Arc<kition_design_text::ColorBitmap>, Affine),
+    Bitmap(Arc<kition_mockup_text::ColorBitmap>, Affine),
     /// One COLR layer: its outline in layout coordinates and the colour to fill it with.
     Layer(BezPath, [u8; 4]),
 }
 
 /// Draw a colour bitmap (premultiplied RGBA) under a transform, sampled smoothly when the
 /// transform scales it.
-fn blit(pix: &mut Pixmap, bitmap: &kition_design_text::ColorBitmap, transform: Transform) {
+fn blit(pix: &mut Pixmap, bitmap: &kition_mockup_text::ColorBitmap, transform: Transform) {
     let Some(image) = tiny_skia::PixmapRef::from_bytes(&bitmap.rgba, bitmap.width, bitmap.height) else { return };
     let paint = PixmapPaint { quality: tiny_skia::FilterQuality::Bilinear, ..Default::default() };
     pix.draw_pixmap(0, 0, image, &paint, transform, None);

@@ -9,15 +9,15 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kits::tools::{self, CallOptions, Guard};
 use kition_kits::{KitDefinition, KitManager};
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
 use super::applied;
 
-const FILE: &str = "Families.kdesign";
+const FILE: &str = "Families.kmockup";
 
 /// The design every row starts from: each object by a short name, as the engine's number (a style
 /// by its key, a thread by its number).
@@ -27,12 +27,12 @@ struct Design {
 }
 
 fn design() -> Design {
-    let mut doc = DesignDocument::create(FILE, 800, 600).unwrap();
+    let mut doc = MockupDocument::create(FILE, 800, 600).unwrap();
     let mut ids = HashMap::new();
     let page = doc.inspect().unwrap()["page"].clone();
     let frame = doc.inspect().unwrap()["tree"][0]["id"].clone();
-    let add = |doc: &mut DesignDocument, command: &str, params: Value| doc.execute(command, params).unwrap_or_else(|e| panic!("{command}: {e}"));
-    let rect = |doc: &mut DesignDocument, name: &str, x: i64| {
+    let add = |doc: &mut MockupDocument, command: &str, params: Value| doc.execute(command, params).unwrap_or_else(|e| panic!("{command}: {e}"));
+    let rect = |doc: &mut MockupDocument, name: &str, x: i64| {
         add(doc, "node.add", json!({"kind":"rectangle","parent":frame,"name":name,"x":x,"y":20,"width":40,"height":40}))["id"].clone()
     };
     let a = rect(&mut doc, "A", 20);
@@ -83,7 +83,7 @@ impl Run {
         let workspace = tempfile::tempdir().unwrap();
         std::fs::write(workspace.path().join(FILE), &design.bytes).unwrap();
         let kit = KitDefinition::from_manifest_text(include_str!("../../../../kit.json")).unwrap();
-        let kits = KitManager::new(Some(workspace.path().to_path_buf()), vec![(kit, Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-design"))))]);
+        let kits = KitManager::new(Some(workspace.path().to_path_buf()), vec![(kit, Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-mockup"))))]);
         Self { kits, workspace, ids: design.ids.clone() }
     }
 
@@ -109,7 +109,7 @@ impl Run {
 
     /// Another program opens the file, runs `commands` as the person's editor does, and saves.
     fn colleague(&self, commands: &[(&str, Value)]) {
-        let mut writer = DesignDocument::open(FILE, &self.bytes()).unwrap();
+        let mut writer = MockupDocument::open(FILE, &self.bytes()).unwrap();
         for (command, params) in commands {
             writer.execute(command, params.clone()).unwrap_or_else(|error| panic!("colleague {command} {params}: {error}"));
         }
@@ -126,9 +126,9 @@ impl Run {
     }
 
     fn name_of(&self, id: &str) -> Value {
-        let doc = DesignDocument::open(FILE, &self.bytes()).unwrap();
+        let doc = MockupDocument::open(FILE, &self.bytes()).unwrap();
         let number = self.ids[id].as_u64().unwrap();
-        doc.session().doc().unwrap().get(kition_design_doc::NodeId(number)).map(|node| json!(node.name)).unwrap_or(Value::Null)
+        doc.session().doc().unwrap().get(kition_mockup_doc::NodeId(number)).map(|node| json!(node.name)).unwrap_or(Value::Null)
     }
 }
 
@@ -194,11 +194,11 @@ async fn every_other_kept_write_family_holds_what_it_reads_by_the_typed_id() {
     for (command, params, related) in rows {
         // (a) The same object's member the write reads.
         let r = Run::new(&design);
-        let basis = r.call("design_inspect", json!({})).await["revision"].clone();
+        let basis = r.call("mockup_inspect", json!({})).await["revision"].clone();
         let (target, change) = related(&r);
         r.colleague(&change);
         let before = r.bytes();
-        let answer = r.call("design_run", json!({"basis":basis,"steps":[{"command":command,"params":params(&r)}]})).await;
+        let answer = r.call("mockup_run", json!({"basis":basis,"steps":[{"command":command,"params":params(&r)}]})).await;
         let typed = r.id(target);
         if answer["error"]["code"] != "conflict" || !answer["conflicts"].as_array().unwrap().iter().any(|c| c["id"] == typed.as_str()) {
             failures.push(format!("{command}: a change of {typed} is a conflict naming it: {answer}"));
@@ -209,9 +209,9 @@ async fn every_other_kept_write_family_holds_what_it_reads_by_the_typed_id() {
         r.kits.shutdown().await;
         // (b) An unrelated layer.
         let r = Run::new(&design);
-        let basis = r.call("design_inspect", json!({})).await["revision"].clone();
+        let basis = r.call("mockup_inspect", json!({})).await["revision"].clone();
         r.colleague(&[("node.set", json!({"id":r.n("u"),"props":{"name":"Colleague"}}))]);
-        let answer = r.call("design_run", json!({"basis":basis,"steps":[{"command":command,"params":params(&r)}]})).await;
+        let answer = r.call("mockup_run", json!({"basis":basis,"steps":[{"command":command,"params":params(&r)}]})).await;
         if answer.get("error").is_some() {
             failures.push(format!("{command}: an unrelated change refuses it: {answer}"));
         } else {

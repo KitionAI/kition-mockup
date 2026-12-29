@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-drag-roundtrips
-feature: design.editor.gesture-cost
+feature: mockup.editor.gesture-cost
 intent: >-
   One drag sample and one hover cost one trip to the engine's worker, not dozens: dragging a
   rectangle in the 348-layer sample sent about 30 messages per sample (every panel's query, the
@@ -16,7 +16,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:

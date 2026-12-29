@@ -1,4 +1,4 @@
-# Design on the Kit Data Model: schema `kit.design` 1, the `.kdesign` KDM state, engine contract 2
+# Mockup on the Kit Data Model: schema `kit.mockup` 1, the `.kmockup` KDM state, engine contract 2
 
 > Status: implemented; the "Decisions taken" list (section 9) names each point and the precedent
 > it follows. Normative text:
@@ -12,16 +12,16 @@
 ## 1. Overview
 
 The engine keeps its `Document` (`crates/engine/doc`) and every command as they are. The crate
-`crates/kdm/kdm-model` (`kition-design-kdm`) bridges that document to a `kit.design` KDM
+`crates/kdm/kdm-model` (`kition-mockup-kdm`) bridges that document to a `kit.mockup` KDM
 KDM state: it writes a whole document into a new KDM state, writes only what a command changed
 (a diff of two `Document`s), reads a KDM state back into a `Document`, and repairs a merged state.
 The engine's session (`crates/engine/engine/src/kdm.rs`) holds one KDM state per open document
 once the binding turns the bridge on (`Session::enable_kdm`; the engine's own tests run
 without it), writes each new history step as one transaction, and steps the KDM state on undo and
 redo. The bindings answer engine contract 2 (`contractVersion` 2, the session members,
-`openWithKdmState`, the object model) and `kition-design` serves `model.*` headless.
+`openWithKdmState`, the object model) and `kition-mockup` serves `model.*` headless.
 
-## 2. Schema `kit.design` 1
+## 2. Schema `kit.mockup` 1
 
 Schema version 1 is the first release's: every collection a
 person edits piece by piece is a container from the start (a text, a list of objects, a map),
@@ -236,7 +236,7 @@ attempts; values are **applied / necessary / false / wrong / failed at kit**.
   random scalar edits, and library copy records are read-only. Pixels and Unix timestamps
   have no timecode `display` annotation.
 
-A seed-7 environment run over all 20 conformance `.kdesign` files and five example fixtures,
+A seed-7 environment run over all 20 conformance `.kmockup` files and five example fixtures,
 requesting 100 tasks, produces 35 set-field, 30 replace-text, 23 delete and 12 move tasks (67
 forward, 33 inverse), with no skipped sources, give-ups or `receipt-differs` discards. All 30
 resampled candidates are creates refused by the kit: SDK `generate::build(Create)` copies only
@@ -266,7 +266,7 @@ making `Node.kind` optional would misstate the model. All 100 generated tasks ea
   more loses its object (the bytes stay the host's; an undo that uses it again lists it again).
   The blob bundles of the SDK's contract (`blobs`, `blobsSince`, `addBlobs`) are then empty. The
   headless kit has no host that keeps images: its files carry them as `assets/<sha256>` entries and
-  its bundles hold them (`docs/architecture.md`, "The `.kdesign` file"). An
+  its bundles hold them (`docs/architecture.md`, "The `.kmockup` file"). An
   image placed, pasted, dropped or chosen as a fill is kept in the host's store first, and refused
   with a notice where the host keeps no assets.
 - **Settings** (`Design.settings`, one key each, last writer wins per key): `name`, `kind`,
@@ -319,7 +319,7 @@ making `Node.kind` optional would misstate the model. All 100 generated tasks ea
   author, as the engine marks it). Read state is personal state like the page and the camera: it
   is kept in the person's view state of the document (`web/src/kit/viewState.ts`: the threads read
   with their message count; a thread with a message since reads unread), which the host keeps per person, never in
-  the `.kdesign` file and never in the KDM state.
+  the `.kmockup` file and never in the KDM state.
 - **Comment commands of a commenter**: `kit.json` `collaboration.comments.commands` lists the
   commands that write only `CommentThread` and `Comment` objects (`comment.add`, `reply`, `edit`,
   `react`, `resolve`, `move`, `delete`); the editor passes them on as the engine manifest's
@@ -347,9 +347,9 @@ A text layer's characters are its `Node.text`, a KDM `text` with marks
   path), the base style new and empty text takes, and the default list style.
 
 
-## 3. The `.kdesign` file under the KDM
+## 3. The `.kmockup` file under the KDM
 
-A `.kdesign` holds the design's **content**, not its history (kition-base data model 7.3, rule
+A `.kmockup` holds the design's **content**, not its history (kition-base data model 7.3, rule
 M16b, 7.4): the KDM state's content (`KdmState::content_snapshot`) is
 the one authority for what the design holds. The history (every change, deleted content, who did what) is the
 KDM state the host stores (`.kition/docs/<docId>/`, the Kit UI protocol's `host/kdmStateRead` and
@@ -357,13 +357,13 @@ KDM state the host stores (`.kition/docs/<docId>/`, the Kit UI protocol's `host/
 
 | Entry | Content |
 | --- | --- |
-| `mimetype` | first, stored, no extra field: `application/vnd.kition.design+zip` |
-| `meta.json` | `{ "format": "kition.design", "formatVersion": 1, "kit": "kit.design", "kdm": 1, "schemaVersion": 1, "docId" }`: what identifies the content, nothing else |
+| `mimetype` | first, stored, no extra field: `application/vnd.kition.mockup+zip` |
+| `meta.json` | `{ "format": "kition.mockup", "formatVersion": 1, "kit": "kit.mockup", "kdm": 1, "schemaVersion": 1, "docId" }`: what identifies the content, nothing else |
 | `content.json` | the KDM state's content (`KdmState::content_snapshot`, kition-base data model 7.4): its state as canonical JSON, one object per line, no version and no change; DEFLATE at level 6 |
 | `library/manifest.json`, `library/content.json` | the published library, when the file was published: its manifest, and its snapshot as KDM content of its own (the same encoding; its images are asset references) |
 
 Any other entry with a safe name is kept byte for byte and written back by every save
-(`kition_design_format::container`, copied from the `.kboard` container). The reader refuses, opening
+(`kition_mockup_format::container`, copied from the `.kboard` container). The reader refuses, opening
 nothing: no `mimetype` first entry naming the design MIME, or a `meta.json` of another format
 (`not-a-design`); the old layout (the KDM state under `kdm/`, image bytes under `images/` or
 `library/images/`, `library/document.json`), a missing `meta.json` or `content.json`, an unsafe or
@@ -376,7 +376,7 @@ a host draws its own pictures). Saved versions are the host's checkpoints (Kit U
 the editor saves one with `saveCheckpoint`, lists, renames and deletes them with the host, and
 shows or restores one by giving the engine the snapshot it carries
 (`version.preview`, `version.restore`, `dev.compare` take `snapshot`, base64), from which the
-engine reads the design it holds (`DesignSession::document_at`; another design's snapshot is
+engine reads the design it holds (`MockupSession::document_at`; another design's snapshot is
 refused). A restore is one undoable change of the KDM state that keeps the file name, what the file
 published and the comments; a host's `kdm_state/restore` (`restoreState`) runs the same
 `version.restore`, so a restore behaves one way however it is started. Files with `branches/` or
@@ -386,24 +386,24 @@ published and the comments; a host's `kdm_state/restore` (`restoreState`) runs t
   another docId), repair once, read the document from it. The engine's bridge opens the same
   content as the document's KDM state: the same docId and object ids, on a new line of changes.
 - **Save**: the save writes the KDM state's content, the same bytes while the state is unchanged
-  (`kition_design_kdm::file::save`); the session's committed edits are in the KDM state after every
-  command and event. Code that holds a document saves with `DesignDocument::save_file`. A document
-  the bridge never held (the engine's own tests, `kition_design_format::save_bytes`) is written as
+  (`kition_mockup_kdm::file::save`); the session's committed edits are in the KDM state after every
+  command and event. Code that holds a document saves with `MockupDocument::save_file`. A document
+  the bridge never held (the engine's own tests, `kition_mockup_format::save_bytes`) is written as
   a new KDM state of it.
-- `openWithKdmState(name, bytes, snapshot, blobs)`: a `.kdesign` of the same document as the
+- `openWithKdmState(name, bytes, snapshot, blobs)`: a `.kmockup` of the same document as the
   host's stored KDM state is taken into it (`kition_kit::session::take_file`): nothing when the
   KDM state holds the file's state, else its state as one change keyed by object id. The stored
-  line of changes continues. A `.kdesign` of another document opens with its own content; a file that does not open
+  line of changes continues. A `.kmockup` of another document opens with its own content; a file that does not open
   gives way to the stored KDM state; any other file opens on the stored KDM state, recorded on top as
   one `import` transaction; empty `bytes` open the KDM state alone (a sync room's snapshot).
-- **Identity and forks** (Kit Process Protocol 5.6, KitModel M7a; `kition_design_kdm::file::embedded_kdm_state`
-  and `fork_entries`, `kition_design_format::kdm_state_entries` and `replace_kdm_state`, served as
+- **Identity and forks** (Kit Process Protocol 5.6, KitModel M7a; `kition_mockup_kdm::file::embedded_kdm_state`
+  and `fork_entries`, `kition_mockup_format::kdm_state_entries` and `replace_kdm_state`, served as
   `file.identity` and `file.fork`): a byte copy of a file is the same document; its
   identity is the content's docId. A fork writes the copy's content under a new docId; the
   published library and unknown entries are copied as they are.
-- **Another program's edit**: `kition_design_format::save_edited` writes a `.kdesign` read and
+- **Another program's edit**: `kition_mockup_format::save_edited` writes a `.kmockup` read and
   edited as a document as the same document, its KDM state taking the edit as one `import`
-  transaction (`kition_design_kdm::file::rewrite`).
+  transaction (`kition_mockup_kdm::file::rewrite`).
 - **Read again after another program saved it** (kition-base `reconcile_reread`): a clean design
   keeps its KDM state, its undo histories and its editor state. What the file holds differently is
   written as one `import` transaction (`file reread`), outside both undo scopes, so each undo step
@@ -459,7 +459,7 @@ component, so peers receive the propagated instance layers as ordinary changes.
 
 The editor and the headless kit use the SDK's ordered KDM state operations on the active design.
 The host starts each writer from the same checkpoint and sequence. It delivers accepted batches
-in order and acknowledges the bytes of each accepted submission. Design emits no axis moves.
+in order and acknowledges the bytes of each accepted submission. Mockup emits no axis moves.
 An author-history query starts on the checkpoint preceding the batches being inspected.
 
 | Operation | Scope and duration |
@@ -477,7 +477,7 @@ An author-history query starts on the checkpoint preceding the batches being ins
 
 The scopes are planned from what the command's trial run on the planning copy would write: the
 engine runs it there, and the KDM state's draft records the difference without keeping it
-(`DesignSession::planned_writes`). A trial run that writes an existing object no scope names
+(`MockupSession::planned_writes`). A trial run that writes an existing object no scope names
 cannot be coordinated: `collaborationScopes` fails, and the editor refuses the edit with a notice
 instead of running it unleased (L4). Long-held grants (a drag, vector edit mode, a rename box, a
 scrub) are reconfirmed before the edit writes: a lease that expired while the connection was down
@@ -568,13 +568,13 @@ layer made before the merge (a blend mode) still takes it back.
 ## 7. Object model and agent
 
 `kit.json` has `engine.contract: 2`, the capability `kdm`, `model` (the schema and its
-version), `collaboration` (ordered live editing with page and object leases) and `objectModel: { "namespace": "Design" }`; `agent.objectModel` is `true` and
-`kition-design` runs `kition_headless::run_manifest_model` with the features `model.open`,
+version), `collaboration` (ordered live editing with page and object leases) and `objectModel: { "namespace": "Mockup" }`; `agent.objectModel` is `true` and
+`kition-mockup` runs `kition_headless::run_manifest_model` with the features `model.open`,
 `model.import`, `model.export`, `model.save`, `model.describe` and `model.batch`
 (`KdmStatePort`: the object model over the document's change exchange, as kition-vector).
-`design_query` reads objects by type and field; `design_batch` edits registers or runs commands. In the
+`mockup_query` reads objects by type and field; `mockup_batch` edits registers or runs commands. In the
 editor the kit answers `model/*` itself (`export_kit_session!`), so a batch is one undo step of
-the agent. Headless, `kition-design` answers the object model over the change exchange (platform rule
+the agent. Headless, `kition-mockup` answers the object model over the change exchange (platform rule
 OM6): its register edits arrive as a collaborator's changes and are not undo steps, while the
 commands a batch runs are the agent's undo steps.
 Every writable type declares `"batchOps": { "*": { "direct": true } }`: a raw register, list or
@@ -587,7 +587,7 @@ holds describe it. `LibraryCopy` is read-only and declares none.
 The ordered editing tests drive two and three KDM states, including concurrent commands, late joins and byte-identical cold reopens. `bindings/wasm/tests/perf.rs` measures
 the collaboration budgets through kition-base's `kition-convergence` performance mode
 (`KitAdapter`, `bindings/wasm/tests/common/mod.rs`) on an example design with many layers
-(`examples/dashboard.kdesign`, the dashboard example), a keystroke being one edit and the repaint of a
+(`examples/dashboard.kmockup`, the dashboard example), a keystroke being one edit and the repaint of a
 1440 × 900 view.
 
 Measured on an Apple M-series machine (release build, other builds running):
@@ -607,7 +607,7 @@ Measured on an Apple M-series machine (release build, other builds running):
 | F3 | A text layer's characters are `Node.text`, a KDM `text` with one mark per style field (absolute values) and the list mark on each paragraph's break, the final break included (section 2.4); `kind` keeps the box settings. Superseded: the characters, runs and paragraphs in the `kind` register (two people typing kept one text) | kition-layout (`Story.text` with marks, the final break) |
 | F4 | Engine ids are data, minted in a per-session id space; no translation of references | deviation from kition-vector (which translates ids); the engine's own collaboration ids (`set_client_id`) make it safe, and a missed reference site cannot point at the wrong layer on another KDM state |
 | F5 | Comments on M23's reserved types | M23, kition-layout (comments declared up front) |
-| F6 | The `.kdesign` file is the shared native container: `mimetype`, `meta.json` and `content.json` (the KDM state's content; no `document.json`, no history, no image bytes: images are the host's assets, but in a headless kit's package), unknown entries written back; the history is the host's stored KDM state | kition-board `.kboard` (content file), kition-base data model 7.3 (M16b) |
+| F6 | The `.kmockup` file is the shared native container: `mimetype`, `meta.json` and `content.json` (the KDM state's content; no `document.json`, no history, no image bytes: images are the host's assets, but in a headless kit's package), unknown entries written back; the history is the host's stored KDM state | kition-board `.kboard` (content file), kition-base data model 7.3 (M16b) |
 | F7 | Derived edits (auto layout, text fit, group fit, instance propagation, bindings) only in local commands | design note 4.4 (autoflow never after a merge) |
 | F8 | Undo steps carry their scope; an undo of one scope keeps the other's later work | M12a |
 | F9 | The bridge is off in the engine's own tests and on in the bindings | kition-vector (KDM state made by the binding's calls) |
@@ -637,7 +637,7 @@ Measured on an Apple M-series machine (release build, other builds running):
 - The session keeps every image's bytes it was given (no collection of bytes only old undo steps
   need); the host's store keeps them for good, and its clean-up is the host's.
 - The engine's own live session (`sharing/live`, its server protocol) is separate from the KDM and
-  stays off in Kition. Removing it (and `kition-design-collab`, `sharing/online`, `invite_links`,
+  stays off in Kition. Removing it (and `kition-mockup-collab`, `sharing/online`, `invite_links`,
   the "Join live session…" and "Publish to server…" rows) is planned (G10): the library server and
   the plugin directory still use its messages.
 - `kit.json` `headless.features` lists what the headless executable advertises; it serves the live

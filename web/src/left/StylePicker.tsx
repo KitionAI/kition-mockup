@@ -9,7 +9,7 @@
  * copies this file holds show as their library's row, never among the local styles.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { useDesignKit, useInteraction, useQuery, type Interaction } from '../kit/hooks'
+import { useMockupKit, useInteraction, useQuery, type Interaction } from '../kit/hooks'
 import { dispatchUiRequests } from '../kit/requests'
 import { CheckIcon, ChevronLeftIcon, Grid3x3Icon, GripVerticalIcon, LayoutGridIcon, ListIcon, PlusIcon, SlidersHorizontalIcon, SparkleIcon, TypeIcon, UnlinkIcon, VariableIcon, type IconComponent } from '@kition/tessera/icons/react'
 import { Button, Disclosure, Gallery, IconButton, ListBox, MenuButton, NumberField, TextInput, Textarea, ContextMenu, useLayer, type ListDropTarget } from '@kition/tessera/ui'
@@ -88,9 +88,9 @@ function linkOf(nodes: Array<{ styles?: Record<string, string | null> }>, slot: 
 
 /** A text style's sample, drawn by the engine in its own font (`textPreview`) in the skin's text colour, as an image. */
 function TextSample({ id, library, text, size, maxWidth, maxHeight }: { id: string; library?: string; text: string; size: number; maxWidth: number; maxHeight: number }) {
-  const { invoke, revision } = useDesignKit()
+  const { invoke, revision } = useMockupKit()
   const [url, setUrl] = useState<string | null>(null)
-  const color = getComputedStyle(document.documentElement).getPropertyValue('--design-text').trim() || '#000000'
+  const color = getComputedStyle(document.documentElement).getPropertyValue('--mockup-text').trim() || '#000000'
   useEffect(() => {
     let live = true
     let made: string | null = null
@@ -107,12 +107,12 @@ function TextSample({ id, library, text, size, maxWidth, maxHeight }: { id: stri
       if (made) URL.revokeObjectURL(made)
     }
   }, [color, id, invoke, library, maxHeight, maxWidth, revision, size, text])
-  if (!url) return <span className="design-style-sample-text">{text}</span>
+  if (!url) return <span className="mockup-style-sample-text">{text}</span>
   // Drawn at the display's scale: shown at its size in CSS pixels.
   const scale = Math.min(Math.max(window.devicePixelRatio || 1, 1), 3)
   return (
     <img
-      className="design-style-sample"
+      className="mockup-style-sample"
       src={url}
       alt={text}
       style={{ maxWidth, maxHeight }}
@@ -129,8 +129,8 @@ function TextSample({ id, library, text, size, maxWidth, maxHeight }: { id: stri
 export function StylePicker({ request, onClose }: { request: StylePickerRequest; onClose: () => void }) {
   // Closed, the keyboard is the editor's again (its search had it).
   useKeyboardReturn()
-  const designKit = useDesignKit()
-  const { t, run, inspect } = designKit
+  const mockupKit = useMockupKit()
+  const { t, run, inspect } = mockupKit
   const { ids, slot } = request
   const all = useQuery<StyleJson[]>('styles')
   const textStyles = useQuery<{ styles: TextStyleJson[] }>('textStyles', {}, { skip: slot !== 'text' })
@@ -155,7 +155,7 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
   // Where it opens: left of the right panel, at the pointer's height.
   const [at, setAt] = useState<{ left: number; top: number }>({ left: 0, top: 48 })
   useLayoutEffect(() => {
-    const right = document.querySelector('.design-right')?.getBoundingClientRect()
+    const right = document.querySelector('.mockup-right')?.getBoundingClientRect()
     const rightWidth = right ? window.innerWidth - right.left : 240
     const y = (request.y ?? 152) - 12
     setAt({ left: window.innerWidth - rightWidth - W - 32 - (paintEdit ? 260 : 0), top: Math.max(48, Math.min(y, Math.max(48, window.innerHeight - 460))) })
@@ -204,14 +204,14 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
 
   const apply = (style: StyleJson) => {
     endPreview()
-    if (devRefuses(designKit, 'style.apply')) return
+    if (devRefuses(mockupKit, 'style.apply')) return
     void run('style.apply', { ids, style: style.id, ...(paints ? { target: slot } : {}) })
     close()
   }
   /** A library's style: copied in and applied (upstream `Key::apply`). */
   const applyLibrary = (library: string, style: StyleJson) => {
     endPreview()
-    if (devRefuses(designKit, 'library.applyStyle')) return
+    if (devRefuses(mockupKit, 'library.applyStyle')) return
     void run('library.applyStyle', { library, style: style.id, ids, ...(paints ? { target: slot } : {}) })
     close()
   }
@@ -226,7 +226,7 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
     else void run('text.preview', { command: 'style.apply', params: { ids, style: style.id } })
   }
   const create = async () => {
-    if (devRefuses(designKit, 'style.add')) return
+    if (devRefuses(mockupKit, 'style.add')) return
     let n = 1
     while (styles.some((s) => s.name === `${BASE[slot]} ${n}`)) n += 1
     const name = `${BASE[slot]} ${n}`
@@ -269,7 +269,7 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
     : []
 
   const iconButton = (Glyph: IconComponent, label: string, onClick: () => void, testId?: string) => (
-    <IconButton size="2xs" icon={Glyph} iconSize={14} className="design-dark-icon" label={label} tooltip="none" data-tip={label} onClick={onClick} data-testid={testId} />
+    <IconButton size="2xs" icon={Glyph} iconSize={14} className="mockup-dark-icon" label={label} tooltip="none" data-tip={label} onClick={onClick} data-testid={testId} />
   )
 
   const row = (s: LibraryStyleJson, library?: string) => {
@@ -281,12 +281,12 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
     return (
       <div
         key={s.id}
-        className="design-style-row"
+        className="mockup-style-row"
         role="button"
         tabIndex={0}
         data-text={def ? true : undefined}
         data-tip={tip}
-        data-testid={library ? `design-library-style-${library}-${s.id}` : `design-style-${s.id}`}
+        data-testid={library ? `mockup-library-style-${library}-${s.id}` : `mockup-style-${s.id}`}
         data-library={library}
         data-applied={applied || undefined}
         onClick={pick}
@@ -302,19 +302,19 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
       >
         {def ? (
           <>
-            <span className="design-style-row-sample">
+            <span className="mockup-style-row-sample">
               <TextSample id={s.id} library={library} text={leafOf(s.name)} size={Math.min(Math.max(def.fontSize ?? 12, 6), 16)} maxWidth={150} maxHeight={28} />
             </span>
-            <span className="design-style-row-meta">{textMeta(def)}</span>
+            <span className="mockup-style-row-meta">{textMeta(def)}</span>
           </>
         ) : (
           <>
-            {s.kind === 'paint' ? <span className="design-left-swatch design-style-row-lead" style={{ background: paintCss(s.paints?.[s.paints.length - 1]) }} /> : <span className="design-style-row-lead"><SlotIcon slot={slot} size={14} /></span>}
-            <span className="design-style-row-name">{leafOf(s.name)}</span>
+            {s.kind === 'paint' ? <span className="mockup-left-swatch mockup-style-row-lead" style={{ background: paintCss(s.paints?.[s.paints.length - 1]) }} /> : <span className="mockup-style-row-lead"><SlotIcon slot={slot} size={14} /></span>}
+            <span className="mockup-style-row-name">{leafOf(s.name)}</span>
           </>
         )}
         {s.bound && Object.keys(s.bound).length ? (
-          <span className="design-style-row-var">
+          <span className="mockup-style-row-var">
             <VariableIcon size={11} />
           </span>
         ) : null}
@@ -323,7 +323,7 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
             size="2xs"
             icon={SlidersHorizontalIcon}
             iconSize={14}
-            className="design-dark-icon design-style-row-edit"
+            className="mockup-dark-icon mockup-style-row-edit"
             label={t('Edit style')}
             tooltip="none"
             data-tip={t('Edit style')}
@@ -332,11 +332,11 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
               endPreview()
               setEdit({ id: s.id, name: s.name, description: s.description ?? '', focus: false })
             }}
-            data-testid={`design-style-edit-${s.id}`}
+            data-testid={`mockup-style-edit-${s.id}`}
           />
         )}
         {applied ? (
-          <span className="design-style-row-check">
+          <span className="mockup-style-row-check">
             <CheckIcon size={12} />
           </span>
         ) : null}
@@ -352,7 +352,7 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
     return (
       <Gallery
         label={t(TITLES[slot])}
-        className="design-style-grid"
+        className="mockup-style-grid"
         cellSize={text ? { width: 54, height: 44 } : 24}
         gap={6}
         tooltip="none"
@@ -362,9 +362,9 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
             key: s.id,
             label: s.name,
             preview: def ? <TextSample id={s.id} library={library} text="Ag" size={Math.min(def.fontSize ?? 12, 24)} maxWidth={48} maxHeight={40} /> : <span />,
-            className: 'design-style-tile',
+            className: 'mockup-style-tile',
             style: def ? undefined : { background: paintCss(s.paints?.[s.paints.length - 1]) },
-            testId: library ? `design-library-style-${library}-${s.id}` : `design-style-${s.id}`,
+            testId: library ? `mockup-library-style-${library}-${s.id}` : `mockup-style-${s.id}`,
             data: { text: def ? 'true' : undefined, applied: isApplied(s, library) ? 'true' : undefined, library, tip: def ? `${s.name}\n${def.fontFamily ?? ''} ${def.fontStyle ?? ''} · ${textMeta(def)}` : s.name },
           }
         })}
@@ -391,7 +391,7 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
         <Disclosure
           key={key}
           title={f.split('/').map((p) => p.trim()).join(' / ')}
-          className="design-style-fold"
+          className="mockup-style-fold"
           open={!closed}
           onOpenChange={() => {
             // A search shows every folder open.
@@ -400,7 +400,7 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
             setTick((n) => n + 1)
           }}
           chevronSize={10}
-          triggerProps={{ className: 'design-style-folder' }}
+          triggerProps={{ className: 'mockup-style-folder' }}
         >
           {shown}
         </Disclosure>
@@ -437,24 +437,24 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
   } else {
     body = (
       <>
-        <div className="design-dark-header">
-          <span className="design-dark-popover-title">{t(TITLES[slot])}</span>
+        <div className="mockup-dark-header">
+          <span className="mockup-dark-popover-title">{t(TITLES[slot])}</span>
           <span style={{ flex: 1 }} />
           {hasGrid
             ? iconButton(grid ? ListIcon : LayoutGridIcon, t(grid ? 'Show as list' : 'Show as grid'), () => {
                 gridView = !gridView
                 setTick((n) => n + 1)
                 // Upstream's search keeps the keyboard.
-                document.querySelector<HTMLInputElement>('[data-testid="design-style-search"]')?.focus()
-              }, 'design-style-view')
+                document.querySelector<HTMLInputElement>('[data-testid="mockup-style-search"]')?.focus()
+              }, 'mockup-style-view')
             : null}
-          {link !== null ? iconButton(UnlinkIcon, t('Detach style'), () => void run('style.detach', { ids, which: slot }), 'design-style-detach') : null}
-          {iconButton(PlusIcon, t(slot === 'text' ? 'Create style from the selected text' : 'Create style'), () => void create(), 'design-style-create')}
+          {link !== null ? iconButton(UnlinkIcon, t('Detach style'), () => void run('style.detach', { ids, which: slot }), 'mockup-style-detach') : null}
+          {iconButton(PlusIcon, t(slot === 'text' ? 'Create style from the selected text' : 'Create style'), () => void create(), 'mockup-style-create')}
         </div>
-        <TextInput size="2xs" className="design-dark-search" value={query} placeholder={t('Search')} aria-label={t('Search')} autoFocus spellCheck={false} onChange={(event) => setQuery(event.target.value)} data-testid="design-style-search" />
-        <div className="design-dark-popover-scroll" style={{ maxHeight: 320 }}>
+        <TextInput size="2xs" className="mockup-dark-search" value={query} placeholder={t('Search')} aria-label={t('Search')} autoFocus spellCheck={false} onChange={(event) => setQuery(event.target.value)} data-testid="mockup-style-search" />
+        <div className="mockup-dark-popover-scroll" style={{ maxHeight: 320 }}>
           {offered.length === 0 && libraries.length === 0 ? (
-            <div className="design-dark-caption">
+            <div className="mockup-dark-caption">
               {styles.some((s) => s.kind === HOLDS[slot]) || (libraryAnswer?.libraries ?? []).some((l) => l.styles.length > 0)
                 ? t('No matching styles')
                 : slot === 'text'
@@ -462,15 +462,15 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
                   : t('No styles yet. Click + to create one from the selection.')}
             </div>
           ) : null}
-          {offered.length && libraries.length ? <div className="design-dark-caption" data-testid="design-style-section-local">{t('This file')}</div> : null}
+          {offered.length && libraries.length ? <div className="mockup-dark-caption" data-testid="mockup-style-section-local">{t('This file')}</div> : null}
           {section(offered)}
           {libraries.map((l) => (
-            <div key={l.id} data-testid={`design-style-library-${l.id}`}>
-              <div className="design-dark-caption" style={{ marginTop: 6 }}>{l.name}</div>
+            <div key={l.id} data-testid={`mockup-style-library-${l.id}`}>
+              <div className="mockup-dark-caption" style={{ marginTop: 6 }}>{l.name}</div>
               {section(l.styles, l.id)}
             </div>
           ))}
-          {colorVars.length || libraryColorVars.length ? <div className="design-dark-caption" style={{ marginTop: 6 }}>{t('Color variables')}</div> : null}
+          {colorVars.length || libraryColorVars.length ? <div className="mockup-dark-caption" style={{ marginTop: 6 }}>{t('Color variables')}</div> : null}
           {colorVars.length || libraryColorVars.length ? (
             <VariableList
               label={t('Color variables')}
@@ -479,7 +479,7 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
                 ...libraryColorVars.map(({ library, collection, list }) => ({
                   key: `${library.id}/${collection.id}`,
                   label: `${library.name} · ${collection.name}`,
-                  testId: `design-style-library-variables-${library.id}`,
+                  testId: `mockup-style-library-variables-${library.id}`,
                   rows: list.map((v) => ({ ...variableRow(library, v, t), key: `${library.id}|${v.id}` })),
                 })),
               ].filter((group) => group.rows.length > 0)}
@@ -490,7 +490,7 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
                   close()
                   return
                 }
-                if (devRefuses(designKit, 'library.bindVariable')) return
+                if (devRefuses(mockupKit, 'library.bindVariable')) return
                 void run('library.bindVariable', { library: key.slice(0, at), variable: key.slice(at + 1), ids, field: slot })
                 close()
               }}
@@ -503,7 +503,7 @@ export function StylePicker({ request, onClose }: { request: StylePickerRequest;
 
   return (
     <>
-      <div ref={panel} className="design-dark-popover design-style-picker design-layer" style={at} role="dialog" aria-label={t(TITLES[slot])} data-testid="design-style-picker" onPointerLeave={() => preview(null)} onKeyDown={layer.onKeyDown}>
+      <div ref={panel} className="mockup-dark-popover mockup-style-picker mockup-layer" style={at} role="dialog" aria-label={t(TITLES[slot])} data-testid="mockup-style-picker" onPointerLeave={() => preview(null)} onKeyDown={layer.onKeyDown}>
         {body}
       </div>
       {paintEdit ? <StylePaint styleId={paintEdit.style} index={paintEdit.index} styles={styles} onClose={() => setPaintEdit(null)} /> : null}
@@ -527,7 +527,7 @@ function StylePaint({ styleId, index, styles, onClose }: { styleId: string; inde
       onChange={(next, phase) => write('style.set', { style: styleId, value: value(next) }, phase, null)}
       // Escape mid-drag closes the picker; the drag still ends as one step (usePaintWriter).
       dragEscape="close"
-      testId="design-style-color"
+      testId="mockup-style-color"
     />
   )
 }
@@ -550,8 +550,8 @@ type EditorProps = {
 const EFFECT_LABELS: Record<string, string> = { dropShadow: 'Drop shadow', innerShadow: 'Inner shadow', layerBlur: 'Layer blur', backgroundBlur: 'Background blur', noise: 'Noise', texture: 'Texture', glass: 'Glass' }
 
 function StyleEditor({ style, def, name, description, focus, onName, onDescription, onBack, onPaint, hasSelection, firstId, onDeleted }: EditorProps) {
-  const designKit = useDesignKit()
-  const { t, run } = designKit
+  const mockupKit = useMockupKit()
+  const { t, run } = mockupKit
   const vars = useVariables()
   const nameField = useRef<HTMLInputElement>(null)
   useLayoutEffect(() => {
@@ -564,7 +564,7 @@ function StyleEditor({ style, def, name, description, focus, onName, onDescripti
     if (bound) {
       const full = vars.variables.find((v) => v.id === bound)?.name ?? bound
       return (
-        <Button size="3xs" variant="ghost" className="design-style-bound" data-tip={t('Bound to {name}. Click to detach the variable.', { name: full })} onClick={(event) => (event.stopPropagation(), void run('style.bind', { style: style.id, field }))}>
+        <Button size="3xs" variant="ghost" className="mockup-style-bound" data-tip={t('Bound to {name}. Click to detach the variable.', { name: full })} onClick={(event) => (event.stopPropagation(), void run('style.bind', { style: style.id, field }))}>
           <VariableIcon size={11} />
           <span>{full.split('/').pop()}</span>
         </Button>
@@ -575,7 +575,7 @@ function StyleEditor({ style, def, name, description, focus, onName, onDescripti
         size="2xs"
         icon={VariableIcon}
         iconSize={12}
-        className="design-dark-icon design-style-bind"
+        className="mockup-dark-icon mockup-style-bind"
         label={t('Apply variable')}
         tooltip="none"
         data-tip={t('Apply variable')}
@@ -593,15 +593,15 @@ function StyleEditor({ style, def, name, description, focus, onName, onDescripti
     properties = list.length ? (
       list
         .map((p, i) => (
-          <div key={i} className="design-style-prop" data-click role="button" onClick={() => onPaint(i)}>
-            <span className="design-left-swatch" style={{ background: paintCss(style.paints?.[i]) }} />
+          <div key={i} className="mockup-style-prop" data-click role="button" onClick={() => onPaint(i)}>
+            <span className="mockup-left-swatch" style={{ background: paintCss(style.paints?.[i]) }} />
             <span>{`${t(p.type === 'solid' ? 'Solid' : p.type === 'image' ? 'Image' : 'Gradient')}  ${Math.round((p.opacity ?? 1) * 100)}%`}</span>
             {p.type === 'solid' ? bindCell(`fills/${i}/color`, 'color') : null}
           </div>
         ))
         .reverse()
     ) : (
-      <div className="design-dark-caption">{t('No paints')}</div>
+      <div className="mockup-dark-caption">{t('No paints')}</div>
     )
   } else if (style.kind === 'effect') {
     properties = (style.effects ?? [])
@@ -609,7 +609,7 @@ function StyleEditor({ style, def, name, description, focus, onName, onDescripti
         const kind = fx.kind ?? ''
         const field = /shadow/i.test(kind) ? `effects/${i}/color` : /blur/i.test(kind) ? `effects/${i}/radius` : null
         return (
-          <div key={i} className="design-style-prop">
+          <div key={i} className="mockup-style-prop">
             <SparkleIcon size={14} />
             <span>{t(EFFECT_LABELS[kind] ?? kind)}</span>
             {field ? bindCell(field, /color$/.test(field) ? 'color' : 'number') : null}
@@ -622,7 +622,7 @@ function StyleEditor({ style, def, name, description, focus, onName, onDescripti
       const kind = (g.pattern ?? g.kind ?? 'grid').toLowerCase()
       const label = kind.startsWith('col') ? t('Columns {count}', { count: g.count ?? 0 }) : kind.startsWith('row') ? t('Rows {count}', { count: g.count ?? 0 }) : t('Grid {size}', { size: g.size ?? 0 })
       return (
-        <div key={i} className="design-style-prop">
+        <div key={i} className="mockup-style-prop">
           <Grid3x3Icon size={14} />
           <span>{label}</span>
           {bindCell(`layoutGrids/${i}/size`, 'number')}
@@ -633,34 +633,34 @@ function StyleEditor({ style, def, name, description, focus, onName, onDescripti
     properties = <TextProperties style={style} def={def} bindCell={bindCell} />
   }
   return (
-    <div className="design-style-editor" data-testid="design-style-editor">
-      <div className="design-dark-header">
-        <IconButton size="2xs" icon={ChevronLeftIcon} iconSize={14} className="design-dark-icon" label={t('Back to styles')} tooltip="none" data-tip={t('Back to styles')} onClick={onBack} data-testid="design-style-back" />
-        <span className="design-dark-popover-title" style={{ marginLeft: 6 }}>{t('Edit style')}</span>
+    <div className="mockup-style-editor" data-testid="mockup-style-editor">
+      <div className="mockup-dark-header">
+        <IconButton size="2xs" icon={ChevronLeftIcon} iconSize={14} className="mockup-dark-icon" label={t('Back to styles')} tooltip="none" data-tip={t('Back to styles')} onClick={onBack} data-testid="mockup-style-back" />
+        <span className="mockup-dark-popover-title" style={{ marginLeft: 6 }}>{t('Edit style')}</span>
       </div>
-      <div className="design-dark-caption">{t('Name')}</div>
-      <TextInput ref={nameField} size="2xs" className="design-dark-search" value={name} aria-label={t('Name')} spellCheck={false} onChange={(event) => onName(event.target.value)} data-testid="design-style-name" onKeyDown={(event) => event.key === 'Enter' && onBack()} />
-      <div className="design-dark-caption">{t('Description')}</div>
-      <Textarea size="2xs" className="design-dark-search" rows={2} value={description} aria-label={t('Description')} onChange={(event) => onDescription(event.target.value)} data-testid="design-style-description" />
-      <div className="design-dark-caption">{t('Properties')}</div>
+      <div className="mockup-dark-caption">{t('Name')}</div>
+      <TextInput ref={nameField} size="2xs" className="mockup-dark-search" value={name} aria-label={t('Name')} spellCheck={false} onChange={(event) => onName(event.target.value)} data-testid="mockup-style-name" onKeyDown={(event) => event.key === 'Enter' && onBack()} />
+      <div className="mockup-dark-caption">{t('Description')}</div>
+      <Textarea size="2xs" className="mockup-dark-search" rows={2} value={description} aria-label={t('Description')} onChange={(event) => onDescription(event.target.value)} data-testid="mockup-style-description" />
+      <div className="mockup-dark-caption">{t('Properties')}</div>
       {properties}
-      <div className="design-style-buttons">
+      <div className="mockup-style-buttons">
         {hasSelection && firstId != null ? (
-          <Button size="2xs" variant="ghost" className="design-dark-button" data-tip={t('Take the values from the first selected layer')} onClick={() => void run('style.set', { style: style.id, from: firstId })}>
+          <Button size="2xs" variant="ghost" className="mockup-dark-button" data-tip={t('Take the values from the first selected layer')} onClick={() => void run('style.set', { style: style.id, from: firstId })}>
             {t('Update from selection')}
           </Button>
         ) : null}
         <Button
           size="2xs"
           variant="ghost"
-          className="design-dark-button"
+          className="mockup-dark-button"
           data-tip={t('Delete the style (layers keep their values)')}
           onClick={() => {
-            if (devRefuses(designKit, 'style.delete')) return
+            if (devRefuses(mockupKit, 'style.delete')) return
             void run('style.delete', { style: style.id })
             onDeleted()
           }}
-          data-testid="design-style-delete"
+          data-testid="mockup-style-delete"
         >
           {t('Delete')}
         </Button>
@@ -671,7 +671,7 @@ function StyleEditor({ style, def, name, description, focus, onName, onDescripti
 
 /** A text style's properties: sample, font family and style, size, line height, letter spacing. */
 function TextProperties({ style, def, bindCell }: { style: StyleJson; def: TextDef; bindCell: (field: string, kind: 'color' | 'number' | 'string') => ReactNode }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const families = useQuery<{ families: Array<{ family: string; styles: string[] }> }>('fontFamilies')
   const [menu, setMenu] = useState<{ anchor: Element; items: MenuEntry[] } | null>(null)
   const set = (change: Partial<TextDef>) => void run('style.set', { style: style.id, value: { ...def, ...change } })
@@ -687,8 +687,8 @@ function TextProperties({ style, def, bindCell }: { style: StyleJson; def: TextD
   const familyMenu = useDropdownButton({ label: def.fontFamily ?? '', ariaLabel: t('Font'), tip: t('Font'), width: '100%' })
   const styleMenu = useDropdownButton({ label: def.fontStyle ?? '', ariaLabel: t('Font style'), tip: t('Font style'), width: (W - 8) / 2 })
   return (
-    <div className="design-style-text">
-      <div className="design-style-text-sample">
+    <div className="mockup-style-text">
+      <div className="mockup-style-text-sample">
         <TextSample id={style.id} text="Ag" size={Math.min(def.fontSize ?? 12, 28)} maxWidth={60} maxHeight={36} />
         <span>
           {def.fontFamily} {def.fontStyle}
@@ -697,7 +697,7 @@ function TextProperties({ style, def, bindCell }: { style: StyleJson; def: TextD
         </span>
       </div>
       {bound('fontFamily') ? (
-        <div className="design-style-field-row">{bindCell('fontFamily', 'string')}</div>
+        <div className="mockup-style-field-row">{bindCell('fontFamily', 'string')}</div>
       ) : (
         <MenuButton {...familyMenu.props}>
           {familyMenu.open
@@ -713,7 +713,7 @@ function TextProperties({ style, def, bindCell }: { style: StyleJson; def: TextD
             : null}
         </MenuButton>
       )}
-      <div className="design-style-field-row">
+      <div className="mockup-style-field-row">
         {bound('fontStyle') ? (
           bindCell('fontStyle', 'string')
         ) : (
@@ -729,7 +729,7 @@ function TextProperties({ style, def, bindCell }: { style: StyleJson; def: TextD
         )}
         {bound('fontSize') ? bindCell('fontSize', 'number') : <NumberField {...fieldProps(def.fontSize ?? null)} label={t('Size')} width={(W - 8) / 2} min={1} max={5000} onChange={committed((fontSize) => set({ fontSize }))} />}
       </div>
-      <div className="design-style-field-row">
+      <div className="mockup-style-field-row">
         {bound('lineHeight') ? (
           bindCell('lineHeight', 'number')
         ) : (
@@ -749,7 +749,7 @@ function TextProperties({ style, def, bindCell }: { style: StyleJson; def: TextD
 /** A text style field's scrub: live `style.set` in one interaction (one undo step; Escape takes it back). */
 function useStyleScrub(styleId: string, def: TextDef, label: string, make: (v: number) => Partial<TextDef>): FieldDrag {
   const interaction = useInteraction()
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const active = useRef<Interaction | null>(null)
   const latest = useRef({ def, make })
   latest.current = { def, make }
@@ -788,7 +788,7 @@ export function LocalStyles() {
   const copies = useQuery<StyleLibraries>('styles.libraries')?.copies ?? {}
   const styles = (Array.isArray(all) ? all : []).filter((s) => !copies[s.id])
   return (
-    <div className="design-local-styles" data-testid="design-local-styles">
+    <div className="mockup-local-styles" data-testid="mockup-local-styles">
       {LOCAL_GROUPS.map(([slot, title]) => {
         const list = styles.filter((s) => s.kind === HOLDS[slot])
         return list.length ? <LocalStyleGroup key={slot} slot={slot} title={title} list={list} defs={defs} /> : null
@@ -798,8 +798,8 @@ export function LocalStyles() {
 }
 
 function LocalStyleGroup({ slot, title, list, defs }: { slot: StyleSlot; title: string; list: StyleJson[]; defs: Map<string, TextDef> }) {
-  const designKit = useDesignKit()
-  const { t, run } = designKit
+  const mockupKit = useMockupKit()
+  const { t, run } = mockupKit
   const [menu, setMenu] = useState<{ x: number; y: number; style: StyleJson } | null>(null)
   const [folderMenu, setFolderMenu] = useState<{ x: number; y: number; folder: string } | null>(null)
   const [renaming, setRenaming] = useState<string | null>(null)
@@ -814,7 +814,7 @@ function LocalStyleGroup({ slot, title, list, defs }: { slot: StyleSlot; title: 
   folders.sort((a, b) => (a[0] === '' ? -1 : b[0] === '' ? 1 : 0))
   const shown = folders.flatMap(([, items]) => items)
   const edit = (s: StyleJson) => {
-    const el = document.querySelector(`[data-testid="design-local-style-${s.id}"]`)
+    const el = document.querySelector(`[data-testid="mockup-local-style-${s.id}"]`)
     openStylePicker({ ids: [], slot, edit: s.id, y: el?.getBoundingClientRect().top ?? 0 })
   }
   /** `style.move` for a style dropped at `target` (`drop_move`): into the folder of the row above the gap (or below it at the top), before the row below; null where it is already. */
@@ -838,17 +838,17 @@ function LocalStyleGroup({ slot, title, list, defs }: { slot: StyleSlot; title: 
   const [dragging, setDragging] = useState(false)
 
   return (
-    <div className="design-local-styles-group" data-testid={`design-local-styles-${slot}`}>
-      <div className="design-local-styles-label">{t(title)}</div>
+    <div className="mockup-local-styles-group" data-testid={`mockup-local-styles-${slot}`}>
+      <div className="mockup-local-styles-label">{t(title)}</div>
       <div
-        className="design-local-styles-wrap"
+        className="mockup-local-styles-wrap"
         onPointerDownCapture={(event) => {
           rightPress.current = event.button === 2
         }}
       >
         <ListBox
           label={t(title)}
-          className="design-local-styles-list"
+          className="mockup-local-styles-list"
           rows={shown.map((s) => {
             const folder = folderOf(s.name)
             const def = defs.get(s.id)
@@ -857,20 +857,20 @@ function LocalStyleGroup({ slot, title, list, defs }: { slot: StyleSlot; title: 
               key: s.id,
               label: leafOf(s.name),
               group: folder || undefined,
-              className: 'design-local-style',
-              labelClassName: 'design-local-style-name',
+              className: 'mockup-local-style',
+              labelClassName: 'mockup-local-style-name',
               style: { paddingLeft: 16 + (folder ? 12 : 0) },
-              testId: `design-local-style-${s.id}`,
+              testId: `mockup-local-style-${s.id}`,
               data: { tip: dragging ? undefined : s.description ? `${s.name}\n${s.description}` : s.name },
               lead: (
                 <>
-                  <span className="design-local-style-grip" data-testid={`design-local-style-grip-${s.id}`}>
+                  <span className="mockup-local-style-grip" data-testid={`mockup-local-style-grip-${s.id}`}>
                     <GripVerticalIcon size={12} />
                   </span>
-                  {slot === 'fill' ? <span className="design-left-swatch design-local-style-swatch" style={{ background: paintCss(paint) }} /> : <SlotIcon slot={slot} size={16} />}
+                  {slot === 'fill' ? <span className="mockup-left-swatch mockup-local-style-swatch" style={{ background: paintCss(paint) }} /> : <SlotIcon slot={slot} size={16} />}
                 </>
               ),
-              trailing: def ? <span className="design-local-style-meta">{textMeta(def)}</span> : undefined,
+              trailing: def ? <span className="mockup-local-style-meta">{textMeta(def)}</span> : undefined,
             }
           })}
           groups={folders
@@ -878,14 +878,14 @@ function LocalStyleGroup({ slot, title, list, defs }: { slot: StyleSlot; title: 
             .map(([folder]) => ({
               key: folder,
               text: folder,
-              className: 'design-local-styles-folder-group',
+              className: 'mockup-local-styles-folder-group',
               label:
                 renaming === folder ? (
                   <RenameInput
                     value={folder}
                     label={t('Rename')}
                     style={{ left: 16, right: 16, top: 2, bottom: 2 }}
-                    testId="design-local-folder-rename"
+                    testId="mockup-local-folder-rename"
                     onDone={(name) => {
                       setRenaming(null)
                       if (name != null) void run('style.renameFolder', { folder, name })
@@ -893,13 +893,13 @@ function LocalStyleGroup({ slot, title, list, defs }: { slot: StyleSlot; title: 
                   />
                 ) : (
                   <span
-                    className="design-local-styles-folder design-s11"
+                    className="mockup-local-styles-folder mockup-s11"
                     data-tip={folder}
                     onContextMenu={(event) => {
                       event.preventDefault()
                       setFolderMenu({ x: event.clientX, y: event.clientY, folder })
                     }}
-                    data-testid={`design-local-folder-${folder}`}
+                    data-testid={`mockup-local-folder-${folder}`}
                   >
                     {folder}
                   </span>
@@ -928,18 +928,18 @@ function LocalStyleGroup({ slot, title, list, defs }: { slot: StyleSlot; title: 
           dropPositions="between"
           pointerDrag={{
             // Only the grip drags; a press elsewhere on the row (or a click on the grip) opens the editor.
-            handle: '.design-local-style-grip',
+            handle: '.mockup-local-style-grip',
             threshold: 3,
             onStart: () => setDragging(true),
             onEnd: () => setDragging(false),
             canDrop: (target, drag) => moveTo(drag.from, target) != null,
             onDrop: (target, drag) => {
               const params = moveTo(drag.from, target)
-              if (params && !devRefuses(designKit, 'style.move')) void run('style.move', params)
+              if (params && !devRefuses(mockupKit, 'style.move')) void run('style.move', params)
             },
-            preview: (drag) => <span className="design-drag-label design-r11">{leafOf(shown.find((s) => s.id === drag.from)?.name ?? '')}</span>,
+            preview: (drag) => <span className="mockup-drag-label mockup-r11">{leafOf(shown.find((s) => s.id === drag.from)?.name ?? '')}</span>,
           }}
-          testId={`design-local-styles-${slot}-list`}
+          testId={`mockup-local-styles-${slot}-list`}
         />
       </div>
       {menu ? (
@@ -952,8 +952,8 @@ function LocalStyleGroup({ slot, title, list, defs }: { slot: StyleSlot; title: 
         >
           {menuRows([
             { label: t('Edit style'), onSelect: () => openStylePicker({ ids: [], slot, edit: menu.style.id, y: menu.y }) },
-            { label: t('Duplicate'), onSelect: () => !devRefuses(designKit, 'style.duplicate') && void run('style.duplicate', { style: menu.style.id }) },
-            { label: t('Delete'), onSelect: () => !devRefuses(designKit, 'style.delete') && void run('style.delete', { style: menu.style.id }) },
+            { label: t('Duplicate'), onSelect: () => !devRefuses(mockupKit, 'style.duplicate') && void run('style.duplicate', { style: menu.style.id }) },
+            { label: t('Delete'), onSelect: () => !devRefuses(mockupKit, 'style.delete') && void run('style.delete', { style: menu.style.id }) },
           ])}
         </ContextMenu>
       ) : null}
@@ -965,7 +965,7 @@ function LocalStyleGroup({ slot, title, list, defs }: { slot: StyleSlot; title: 
           returnFocus={menuReturn}
           onClose={() => setFolderMenu(null)}
         >
-          {menuRows([{ label: t('Rename folder'), onSelect: () => !devRefuses(designKit, 'style.renameFolder') && setRenaming(folderMenu.folder), testId: 'design-local-folder-menu-rename' }])}
+          {menuRows([{ label: t('Rename folder'), onSelect: () => !devRefuses(mockupKit, 'style.renameFolder') && setRenaming(folderMenu.folder), testId: 'mockup-local-folder-menu-rename' }])}
         </ContextMenu>
       ) : null}
     </div>

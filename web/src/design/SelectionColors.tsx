@@ -7,7 +7,7 @@
  */
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { dispatchUiRequests } from '../kit/requests'
-import { useDesignKit, useInspect, useQuery } from '../kit/hooks'
+import { useMockupKit, useInspect, useQuery } from '../kit/hooks'
 import { IconButton, SwatchButton, TextInput, toast } from '@kition/tessera/ui'
 import { SectionHeader, Separator, type MenuEntry } from '../ui'
 import { useDesign } from './hooks'
@@ -35,7 +35,7 @@ function openPicker(targets: unknown[], paint: Paint, anchor: Element | null, se
 }
 
 export function SelectionColorsSection() {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const { ids } = useDesign()
   const inspect = useInspect()
   const answer = useQuery<{ colors: Group[] }>('selectionColors', { ids })
@@ -45,7 +45,7 @@ export function SelectionColorsSection() {
   const groups = interacting ? frozen.current : (answer?.colors ?? frozen.current)
   if (groups.length < 2) return null
   return (
-    <div data-testid="design-design-selection-colors">
+    <div data-testid="mockup-design-selection-colors">
       <SectionHeader title={t('Selection colors')} />
       <ColorList rows={groups.length} disabled={interacting}>
         {groups.map((group, i) => (
@@ -74,7 +74,7 @@ function ColorList({ rows, disabled, children }: { rows: number; disabled: boole
   const overflow = content > height
   useLayoutEffect(() => {
     const el = list.current
-    const scroller = el?.closest('.design-panel-scroll')
+    const scroller = el?.closest('.mockup-panel-scroll')
     if (!el || !scroller) return
     const measure = () => {
       const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
@@ -93,8 +93,8 @@ function ColorList({ rows, disabled, children }: { rows: number; disabled: boole
   }
   useLayoutEffect(onScroll, [height, content])
   return (
-    <div className="design-d-colors-frame" style={{ ['--fade-top' as string]: fade.top, ['--fade-bottom' as string]: fade.bottom }}>
-      <div ref={list} className="design-d-colors" style={{ height, paddingBottom: overflow ? 20 : 0 }} data-disabled={disabled || undefined} onScroll={onScroll} data-testid="design-design-colors-list">
+    <div className="mockup-d-colors-frame" style={{ ['--fade-top' as string]: fade.top, ['--fade-bottom' as string]: fade.bottom }}>
+      <div ref={list} className="mockup-d-colors" style={{ height, paddingBottom: overflow ? 20 : 0 }} data-disabled={disabled || undefined} onScroll={onScroll} data-testid="mockup-design-colors-list">
         {children}
       </div>
     </div>
@@ -102,7 +102,7 @@ function ColorList({ rows, disabled, children }: { rows: number; disabled: boole
 }
 
 function ColorRow({ group, index }: { group: Group; index: number }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const { ids } = useDesign()
   const variables = useVariables()
   const styles = useQuery<Style[]>('styles')
@@ -117,13 +117,13 @@ function ColorRow({ group, index }: { group: Group; index: number }) {
   const items: MenuEntry[] = [
     ...(colorStyles.length
       ? colorStyles.map((s) => ({ label: s.name, onSelect: () => void run('select.applyColorStyle', { targets, style: s.id }) }))
-      : [{ type: 'custom' as const, render: () => <div className="design-d-menu-note">{t('No color styles')}</div> }]),
+      : [{ type: 'custom' as const, render: () => <div className="mockup-d-menu-note">{t('No color styles')}</div> }]),
     ...(colorVariables.length ? [{ type: 'separator' as const }, menuHeading(t('Color variables')), ...colorVariables.map((v) => ({ label: v.name, onSelect: () => void run('select.bindColorVariable', { targets, variable: v.id }) }))] : []),
   ]
   return (
-    <Line testId={`design-design-color-${index}`}>
-      <SwatchButton ref={swatch} size="2xs" className="design-d-swatch-button" {...swatchLook(readPaint(paint))} data-tip={t('Edit colour')} aria-label={t('Edit colour')} onClick={() => openPicker(targets, paint, swatch.current, ids)} />
-      <span className="design-d-color-value" style={{ width }}>
+    <Line testId={`mockup-design-color-${index}`}>
+      <SwatchButton ref={swatch} size="2xs" className="mockup-d-swatch-button" {...swatchLook(readPaint(paint))} data-tip={t('Edit colour')} aria-label={t('Edit colour')} onClick={() => openPicker(targets, paint, swatch.current, ids)} />
+      <span className="mockup-d-color-value" style={{ width }}>
         {linked ? (
           <ActionField label={linked} width="100%" onClick={() => openPicker(targets, paint, swatch.current, ids)} />
         ) : paint.kind === 'solid' && paint.color ? (
@@ -132,7 +132,7 @@ function ColorRow({ group, index }: { group: Group; index: number }) {
             value={hexOf(paint.color)}
             width="100%"
             aria-label={t('Color')}
-            data-testid={`design-design-color-${index}-hex`}
+            data-testid={`mockup-design-color-${index}-hex`}
             onCommit={(text) => {
               const c = parseHex(text)
               if (!c) return toast.error(t('Invalid color'))
@@ -150,7 +150,7 @@ function ColorRow({ group, index }: { group: Group; index: number }) {
         value={`${Math.round((paint.opacity ?? 1) * 10000) / 100}%`}
         width={44}
         aria-label={t('Opacity')}
-        data-testid={`design-design-color-${index}-opacity`}
+        data-testid={`mockup-design-color-${index}-opacity`}
         onCommit={(text) => {
           const v = Number(text.trim().replace(/%$/, ''))
           if (Number.isFinite(v)) setPaint({ ...paint, opacity: Math.min(1, Math.max(0, v / 100)) })
@@ -161,12 +161,12 @@ function ColorRow({ group, index }: { group: Group; index: number }) {
       {linked ? (
         <IconButton size="2xs" icon={UnlinkIcon} label={group.style ? t('Detach style') : t('Detach variable')} data-tip={group.style ? t('Detach style') : t('Detach variable')} onClick={() => void run('select.detachColor', { targets })} tooltip="none" />
       ) : (
-        <span ref={stylesMenu.ref} className="design-d-anchor">
-          <IconButton size="2xs" icon={StylesIcon} label={t('Color styles')} data-tip={t('Color styles')} onClick={stylesMenu.toggle} data-testid={`design-design-color-${index}-styles`} tooltip="none" />
+        <span ref={stylesMenu.ref} className="mockup-d-anchor">
+          <IconButton size="2xs" icon={StylesIcon} label={t('Color styles')} data-tip={t('Color styles')} onClick={stylesMenu.toggle} data-testid={`mockup-design-color-${index}-styles`} tooltip="none" />
         </span>
       )}
       {stylesMenu.show(items, 200)}
-      <IconButton size="2xs" icon={MousePointer2Icon} label={t('Select layers with this color')} data-tip={t('Select layers with this color')} onClick={() => void run('select.selectColor', { targets })} data-testid={`design-design-color-${index}-select`} tooltip="none" />
+      <IconButton size="2xs" icon={MousePointer2Icon} label={t('Select layers with this color')} data-tip={t('Select layers with this color')} onClick={() => void run('select.selectColor', { targets })} data-testid={`mockup-design-color-${index}-select`} tooltip="none" />
     </Line>
   )
 }

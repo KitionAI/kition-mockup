@@ -1,4 +1,4 @@
-//! Bridges the Design engine's [`Document`] ([`kition_design_doc`]) to a `kit.design` KDM state
+//! Bridges the Mockup engine's [`Document`] ([`kition_mockup_doc`]) to a `kit.mockup` KDM state
 //! (`docs/features/kdm.md`).
 //!
 //! - [`write_document`] writes a whole document into a KDM state's creating transaction and
@@ -7,8 +7,8 @@
 //! - [`read_document`] reads a KDM state back into a document, reusing every node of a previous
 //!   view whose object did not change ([`read_with`]);
 //! - [`validate`] is the deterministic repair after a merge (`docs/features/kdm.md` section 5);
-//! - [`DesignSession`] is one document's KDM state, its view and its blobs, for the engine;
-//! - [`file`] keeps the KDM state's content in a `.kdesign` file (`meta.json`, `content.json`).
+//! - [`MockupSession`] is one document's KDM state, its view and its blobs, for the engine;
+//! - [`file`] keeps the KDM state's content in a `.kmockup` file (`meta.json`, `content.json`).
 //!
 //! **What lives where** (`model/schema.json`): every layer of every page is a `Node` object named
 //! by one node of the `Design.nodes` tree (pages are its roots), and the library store's layers by
@@ -42,13 +42,13 @@ mod write;
 
 use std::sync::{Arc, OnceLock};
 
-use kition_design_doc::Document;
 use kition_kit::kdm::{KdmError, ObjectId, Schema};
 use kition_kit::session::KitError;
+use kition_mockup_doc::Document;
 
 pub use ids::{Ids, PAGE, SHAPE, key_node, node_key, text_node};
 pub use read::{read_document, read_with};
-pub use session::{DesignSession, Planned, blobs_of, undoable};
+pub use session::{MockupSession, Planned, blobs_of, undoable};
 pub use validate::{repair_comment_ids, validate};
 pub use write::{write_changes, write_document};
 
@@ -62,12 +62,12 @@ pub(crate) type KdmResult<T> = std::result::Result<T, KdmError>;
 pub const SCHEMA_JSON: &str = include_str!("../model/schema.json");
 
 /// The kit id the schema belongs to.
-pub const KIT: &str = "kit.design";
+pub const KIT: &str = "kit.mockup";
 
 /// How deep layers may nest for the bridge (writes refuse deeper trees, reads stop there).
 pub(crate) const MAX_DEPTH: usize = 512;
 
-/// The `kit.design` schema, parsed once.
+/// The `kit.mockup` schema, parsed once.
 pub fn schema() -> Result<Arc<Schema>> {
     static PARSED: OnceLock<std::result::Result<Arc<Schema>, String>> = OnceLock::new();
     PARSED.get_or_init(|| Schema::parse(SCHEMA_JSON).map(Arc::new).map_err(|error| error.to_string())).clone().map_err(KitError::Kit)

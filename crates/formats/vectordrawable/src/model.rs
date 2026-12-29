@@ -1,7 +1,7 @@
 //! What the walk produces before it's written: paths and groups in viewport coordinates.
 
-use kition_design_color::Color;
-use kition_design_geom::{BezPath, Rect};
+use kition_mockup_color::Color;
+use kition_mockup_geom::{BezPath, Rect};
 
 /// A gradient in the coordinates of the path it fills.
 #[derive(Clone, Debug, PartialEq)]

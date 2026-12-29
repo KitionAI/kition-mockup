@@ -5,13 +5,13 @@
 // The tables read best as tuples.
 #![allow(clippy::type_complexity)]
 
-use kition_design_doc::{Comment, NodeId};
+use kition_mockup_doc::{Comment, NodeId};
 use serde_json::{Value, json};
 
 use crate::Session;
 use crate::keymap::{Context, Mods, Platform, lookup};
 use crate::params::id_of;
-use kition_design_kdm::kition_kit::comments::Role;
+use kition_mockup_kdm::kition_kit::comments::Role;
 
 fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
     s.execute(cmd, &p).unwrap_or_else(|e| panic!("{cmd} {p}: {e}"))
@@ -48,7 +48,7 @@ fn pin_at(s: &Session, x: f64, y: f64, on: Option<Value>) -> Value {
             let doc = s.doc().unwrap();
             let local = id_of(&layer)
                 .filter(|l| doc.node(*l).is_some())
-                .map(|l| doc.world_transform(l).inverse() * kition_design_doc::geom::Point::new(x, y));
+                .map(|l| doc.world_transform(l).inverse() * kition_mockup_doc::geom::Point::new(x, y));
             json!({"ids": [layer], "point": local.map_or(point, |p| json!({"x": p.x, "y": p.y}))})
         }
         None => json!({"ids": [], "point": point}),
@@ -74,9 +74,9 @@ fn ids(s: &mut Session, cmd: &str, p: Value) -> Vec<u64> {
 }
 
 fn temp_path(name: &str) -> (std::path::PathBuf, String) {
-    let dir = std::env::temp_dir().join(format!("kition-design-history-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("kition-mockup-history-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join(format!("{name}.kdesign")).to_string_lossy().to_string();
+    let path = dir.join(format!("{name}.kmockup")).to_string_lossy().to_string();
     (dir, path)
 }
 
@@ -405,7 +405,7 @@ fn comments_survive_saving_and_stay_put_on_copy_paste() {
     ex(&mut t, "file.open", json!({"path": path}));
     // Who has read a thread is each person's own, not the file's; a thread whose id is a layer's
     // gets one of its own when the file opens (the KDM state's repair, V3).
-    let unread = |comments: &[kition_design_doc::Comment]| {
+    let unread = |comments: &[kition_mockup_doc::Comment]| {
         comments
             .iter()
             .cloned()

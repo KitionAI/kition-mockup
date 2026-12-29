@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-asset-page-names
-feature: design.editor.canvas-picking
+feature: mockup.editor.canvas-picking
 intent: >-
   The Assets panel tells this file's same-named components apart: when two components on
   different pages share a name, each tile shows its page's name after its own (Button · App,
@@ -10,7 +10,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:

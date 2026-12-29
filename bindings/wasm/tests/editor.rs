@@ -5,15 +5,15 @@
 
 use std::collections::BTreeSet;
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::tools::{KitTools, PointerAction, PointerButton, ToolMods, ToolOverlay, ToolPointer};
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
 /// A 400 × 300 design with a rectangle in its frame; the frame is at canvas (0, 0), which is
 /// document pixel (1000, 1000).
-fn design() -> DesignDocument {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+fn design() -> MockupDocument {
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     let frame = frame_id(&doc);
     doc.execute("shape.rectangle", json!({ "x": 20, "y": 20, "width": 120, "height": 80, "parent": frame })).unwrap();
     doc.execute("edit.deselectAll", json!({})).unwrap();
@@ -21,7 +21,7 @@ fn design() -> DesignDocument {
     doc
 }
 
-fn layers(doc: &DesignDocument) -> u64 {
+fn layers(doc: &MockupDocument) -> u64 {
     doc.inspect().unwrap()["layers"].as_u64().unwrap()
 }
 
@@ -29,7 +29,7 @@ fn event(action: PointerAction, x: f64, y: f64) -> ToolPointer {
     ToolPointer { action, x, y, mods: ToolMods::default(), pressure: 1.0, zoom: 1.0, button: PointerButton::default(), clicks: 1 }
 }
 
-fn frame_id(doc: &DesignDocument) -> Value {
+fn frame_id(doc: &MockupDocument) -> Value {
     let rows = doc.query("layers", &json!({})).unwrap();
     rows["rows"].as_array().unwrap().iter().find(|r| r["kind"] == "frame").unwrap()["id"].clone()
 }
@@ -375,7 +375,7 @@ fn png_size(png: &[u8]) -> (u64, u64) {
 /// layer at the largest scale cannot take gigabytes; small exports keep their scale.
 #[test]
 fn a_raster_export_keeps_within_the_pixel_budget() {
-    let doc = DesignDocument::create("Design.kdesign", 300, 300).unwrap();
+    let doc = MockupDocument::create("Design.kmockup", 300, 300).unwrap();
     let id = frame_id(&doc).to_string();
     let budget = 32 * 1024 * 1024;
     for png in [doc.export_node(&id, "png", 32.0).unwrap(), doc.export_node_with(&id, &json!({ "scale": 32 })).unwrap()] {

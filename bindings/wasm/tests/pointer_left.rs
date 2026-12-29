@@ -5,15 +5,15 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::tools::{KitTools, PointerAction, PointerButton, ToolMods, ToolOverlay, ToolPointer, ToolRequest, ToolResponse};
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
 /// A 400 × 300 design with two 100 × 80 rectangles at (20, 20) and (220, 20) in its frame; the
 /// frame's top-left is document pixel (1000, 1000). The first one is selected.
-fn design() -> (DesignDocument, Value, Value) {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+fn design() -> (MockupDocument, Value, Value) {
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     let rows = doc.query("layers", &json!({})).unwrap();
     let frame = rows["rows"].as_array().unwrap().iter().find(|r| r["kind"] == "frame").unwrap()["id"].clone();
     doc.execute("shape.rectangle", json!({ "x": 20, "y": 20, "width": 100, "height": 80, "parent": frame })).unwrap();

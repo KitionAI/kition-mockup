@@ -1,6 +1,6 @@
 //! Team libraries from files (`bindings/wasm/src/libraries.rs`): a design uses the components,
-//! styles and variables another `.kdesign` file of the workspace publishes, read through the host's
-//! lent files (as `kition-design` reads them headless) or through bytes the editor lent; the document
+//! styles and variables another `.kmockup` file of the workspace publishes, read through the host's
+//! lent files (as `kition-mockup` reads them headless) or through bytes the editor lent; the document
 //! names the file by a workspace path relative to its folder.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
@@ -8,9 +8,9 @@
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use kition_design_engine::Session;
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_mockup_engine::Session;
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
 /// The host's lent root is one per process: the tests that lend files take turns.
@@ -28,7 +28,7 @@ fn ex(s: &mut Session, cmd: &str, p: Value) -> Value {
 /// collection "Theme" (modes Light and Dark) with the colour variable "Primary". The bytes after
 /// each publish.
 fn library_versions() -> (Vec<u8>, Vec<u8>) {
-    let mut s = Session::with_document(kition_design_doc::Document::new("Design System"));
+    let mut s = Session::with_document(kition_mockup_doc::Document::new("Design System"));
     let f = ex(&mut s, "frame.add", json!({ "x": 0, "y": 0, "width": 120, "height": 40, "name": "Button" }))["id"].clone();
     ex(&mut s, "node.set", json!({ "id": f, "props": { "fill": {"rgb": "#0000FF"} } }));
     ex(&mut s, "style.add", json!({ "kind": "paint", "name": "Brand", "from": f }));
@@ -40,21 +40,21 @@ fn library_versions() -> (Vec<u8>, Vec<u8>) {
         json!({ "collection": theme, "name": "Primary", "kind": "color", "values": { "Light": {"rgb": "#FFFFFF"}, "Dark": {"rgb": "#000000"} } }),
     );
     ex(&mut s, "library.publish", json!({ "description": "Synthetic test library" }));
-    let v1 = kition_design_format::save_bytes(s.doc().unwrap()).unwrap();
+    let v1 = kition_mockup_format::save_bytes(s.doc().unwrap()).unwrap();
     ex(&mut s, "node.set", json!({ "id": button, "props": { "fill": {"rgb": "#FF0000"} } }));
     ex(&mut s, "library.publish", json!({}));
-    let v2 = kition_design_format::save_bytes(s.doc().unwrap()).unwrap();
+    let v2 = kition_mockup_format::save_bytes(s.doc().unwrap()).unwrap();
     (v1, v2)
 }
 
 /// A workspace folder lent as the host lends it: the design is in `designs/`, the library in
 /// `libraries/`.
 fn workspace(name: &str, library: &[u8]) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("kition-design-libraries-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("kition-mockup-libraries-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("designs")).unwrap();
     std::fs::create_dir_all(dir.join("libraries")).unwrap();
-    std::fs::write(dir.join("libraries/Design System.kdesign"), library).unwrap();
+    std::fs::write(dir.join("libraries/Design System.kmockup"), library).unwrap();
     kition_kit::host::set_root(Some(dir.clone()));
     kition_kit::host::set_folder("designs");
     dir
@@ -66,20 +66,20 @@ fn unlend(dir: &PathBuf) {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-fn design() -> (DesignDocument, Value) {
-    let doc = DesignDocument::create("Design.kdesign", 800, 600).unwrap();
+fn design() -> (MockupDocument, Value) {
+    let doc = MockupDocument::create("Design.kmockup", 800, 600).unwrap();
     let frame = doc.query("layers", &json!({})).unwrap()["rows"][0]["id"].clone();
     (doc, frame)
 }
 
-fn fill_of(doc: &DesignDocument, id: &Value) -> String {
-    let id = kition_design_engine::params::id_of(id).unwrap();
+fn fill_of(doc: &MockupDocument, id: &Value) -> String {
+    let id = kition_mockup_engine::params::id_of(id).unwrap();
     let ds = doc.session().ds().unwrap();
     ds.doc.node(id).and_then(|n| n.fills.first()).and_then(|p| p.solid_color()).map(|c| c.to_hex().to_ascii_lowercase()).unwrap_or_default()
 }
 
-fn missing_components(doc: &DesignDocument) -> Vec<String> {
-    doc.check().into_iter().filter(|d| d.code == "design.missing-component").map(|d| d.message).collect()
+fn missing_components(doc: &MockupDocument) -> Vec<String> {
+    doc.check().into_iter().filter(|d| d.code == "mockup.missing-component").map(|d| d.message).collect()
 }
 
 #[test]
@@ -90,11 +90,11 @@ fn a_lent_library_is_listed_placed_updated_and_reported_missing() {
     let (mut doc, frame) = design();
 
     // Added by its path from the design's folder: the document keeps it relative.
-    let added = doc.execute("library.add", json!({ "path": "../libraries/Design System.kdesign" })).unwrap();
-    assert_eq!(added["path"], "../libraries/Design System.kdesign", "{added}");
+    let added = doc.execute("library.add", json!({ "path": "../libraries/Design System.kmockup" })).unwrap();
+    assert_eq!(added["path"], "../libraries/Design System.kmockup", "{added}");
     let library = added["id"].as_str().unwrap().to_owned();
     let files = doc.query("library.files", &json!({})).unwrap();
-    assert_eq!(files["files"], json!([{ "id": library, "name": "Design System", "path": "../libraries/Design System.kdesign" }]));
+    assert_eq!(files["files"], json!([{ "id": library, "name": "Design System", "path": "../libraries/Design System.kmockup" }]));
 
     // library.list, assets.list, the variable picker and the mode rows read it.
     let list = doc.query("library.list", &json!({ "assets": true })).unwrap();
@@ -139,7 +139,7 @@ fn a_lent_library_is_listed_placed_updated_and_reported_missing() {
     assert!(missing_components(&doc).is_empty());
 
     // The library file is published again: the update shows and is accepted.
-    std::fs::write(dir.join("libraries/Design System.kdesign"), &v2).unwrap();
+    std::fs::write(dir.join("libraries/Design System.kmockup"), &v2).unwrap();
     let updates = doc.query("library.updates", &json!({})).unwrap();
     assert_eq!(updates["count"], 1, "{updates}");
     assert_eq!(updates["libraries"][0]["components"][0]["name"], "Button");
@@ -152,7 +152,7 @@ fn a_lent_library_is_listed_placed_updated_and_reported_missing() {
     doc.execute("edit.redo", json!({})).unwrap();
 
     // The library file is gone: its instances are reported.
-    std::fs::remove_file(dir.join("libraries/Design System.kdesign")).unwrap();
+    std::fs::remove_file(dir.join("libraries/Design System.kmockup")).unwrap();
     let missing = missing_components(&doc);
     assert_eq!(missing.len(), 1, "{missing:?}");
     assert!(missing[0].contains("Design System"), "{missing:?}");
@@ -167,13 +167,13 @@ fn the_editor_lends_library_bytes_and_the_path_travels_with_the_file() {
     let (v1, v2) = library_versions();
     let (mut doc, _) = design();
     // Nothing lent and no host files: a clear error, no change.
-    assert!(doc.execute("library.add", json!({ "path": "Design System.kdesign" })).is_err());
-    assert!(doc.lend_library("Design System.kdesign", Some(&v1)).unwrap(), "first lend changes what the path reads");
-    assert!(!doc.lend_library("./Design System.kdesign", Some(&v1)).unwrap(), "the same bytes again change nothing");
-    let library = doc.execute("library.add", json!({ "path": "Design System.kdesign" })).unwrap()["id"].as_str().unwrap().to_owned();
+    assert!(doc.execute("library.add", json!({ "path": "Design System.kmockup" })).is_err());
+    assert!(doc.lend_library("Design System.kmockup", Some(&v1)).unwrap(), "first lend changes what the path reads");
+    assert!(!doc.lend_library("./Design System.kmockup", Some(&v1)).unwrap(), "the same bytes again change nothing");
+    let library = doc.execute("library.add", json!({ "path": "Design System.kmockup" })).unwrap()["id"].as_str().unwrap().to_owned();
     let instance = doc.execute("library.place", json!({ "library": library, "component": "Button" })).unwrap()["id"].clone();
     let revision = doc.revision();
-    assert!(doc.lend_library("Design System.kdesign", Some(&v2)).unwrap());
+    assert!(doc.lend_library("Design System.kmockup", Some(&v2)).unwrap());
     assert_eq!(doc.revision(), revision, "lending is never an edit");
     assert_eq!(doc.query("library.updates", &json!({})).unwrap()["count"], 1);
     doc.execute("library.acceptUpdates", json!({})).unwrap();
@@ -181,19 +181,19 @@ fn the_editor_lends_library_bytes_and_the_path_travels_with_the_file() {
 
     // Saved and opened again: the link is still the relative path, read from what is lent.
     let saved = doc.save_file(None).unwrap();
-    let mut again = DesignDocument::open("Design.kdesign", &saved).unwrap();
-    assert_eq!(again.query("library.files", &json!({})).unwrap()["files"][0]["path"], "Design System.kdesign");
+    let mut again = MockupDocument::open("Design.kmockup", &saved).unwrap();
+    assert_eq!(again.query("library.files", &json!({})).unwrap()["files"][0]["path"], "Design System.kmockup");
     assert!(again.query("library.list", &json!({})).unwrap()["libraries"][0]["error"].is_string(), "not lent to this document yet");
-    again.lend_library("Design System.kdesign", Some(&v2)).unwrap();
+    again.lend_library("Design System.kmockup", Some(&v2)).unwrap();
     let list = again.query("library.list", &json!({})).unwrap();
     assert_eq!((list["libraries"][0]["version"].as_u64(), list["libraries"][0]["updates"].as_u64()), (Some(2), Some(0)), "{list}");
     assert!(missing_components(&again).is_empty());
     // The editor could not read it any more.
-    again.lend_library("Design System.kdesign", None).unwrap();
+    again.lend_library("Design System.kmockup", None).unwrap();
     assert_eq!(missing_components(&again).len(), 1);
 
     // Paths that are not workspace paths are refused.
-    for bad in ["/Users/alice/Design System.kdesign.png", "C:/libs/Design System.kdesign", "https://example.com/a.kdesign", "../.."] {
+    for bad in ["/Users/alice/Design System.kmockup.png", "C:/libs/Design System.kmockup", "https://example.com/a.kmockup", "../.."] {
         assert!(doc.lend_library(bad, Some(&v1)).is_err(), "{bad}");
         assert!(doc.execute("library.add", json!({ "path": bad })).is_err(), "{bad}");
     }
@@ -210,14 +210,14 @@ fn a_library_is_published_from_the_open_file() {
     let saved = doc.save_file(None).unwrap();
     // Another design uses it.
     let (mut other, _) = design();
-    other.lend_library("Cards.kdesign", Some(&saved)).unwrap();
-    let added = other.execute("library.add", json!({ "path": "Cards.kdesign" })).unwrap();
+    other.lend_library("Cards.kmockup", Some(&saved)).unwrap();
+    let added = other.execute("library.add", json!({ "path": "Cards.kmockup" })).unwrap();
     assert_eq!(added["components"][0]["name"], "Card", "{added}");
 }
 
 /// Exchanges every change between `a` and `b`, both ways (only one of them changed since the last
 /// exchange: one line of changes).
-fn sync(a: &mut DesignDocument, b: &mut DesignDocument) {
+fn sync(a: &mut MockupDocument, b: &mut MockupDocument) {
     let (va, vb) = (a.version().unwrap(), b.version().unwrap());
     let to_b = a.export_changes(&vb).unwrap();
     let to_a = b.export_changes(&va).unwrap();
@@ -227,18 +227,18 @@ fn sync(a: &mut DesignDocument, b: &mut DesignDocument) {
     a.import_changes(&to_a).unwrap();
 }
 
-fn page_names(doc: &DesignDocument) -> Vec<String> {
+fn page_names(doc: &MockupDocument) -> Vec<String> {
     let ds = doc.session().ds().unwrap();
     ds.doc.pages.iter().filter_map(|p| ds.doc.node(*p)).map(|n| n.name.clone()).collect()
 }
 
 /// A second library file: the component "Icon".
 fn icons() -> Vec<u8> {
-    let mut s = Session::with_document(kition_design_doc::Document::new("Icons"));
+    let mut s = Session::with_document(kition_mockup_doc::Document::new("Icons"));
     let f = ex(&mut s, "frame.add", json!({ "x": 0, "y": 0, "width": 24, "height": 24, "name": "Icon" }))["id"].clone();
     ex(&mut s, "component.add", json!({ "ids": [f] }));
     ex(&mut s, "library.publish", json!({}));
-    kition_design_format::save_bytes(s.doc().unwrap()).unwrap()
+    kition_mockup_format::save_bytes(s.doc().unwrap()).unwrap()
 }
 
 /// Regression (`docs/features/kdm.md` V10): the person who made the library store undoes it after another
@@ -250,15 +250,15 @@ fn undoing_the_store_keeps_the_copies_another_person_added() {
     kition_kit::host::set_root(None);
     let (v1, _) = library_versions();
     let icons = icons();
-    let lend = |doc: &mut DesignDocument| {
-        doc.lend_library("Design System.kdesign", Some(&v1)).unwrap();
-        doc.lend_library("Icons.kdesign", Some(&icons)).unwrap();
+    let lend = |doc: &mut MockupDocument| {
+        doc.lend_library("Design System.kmockup", Some(&v1)).unwrap();
+        doc.lend_library("Icons.kmockup", Some(&icons)).unwrap();
     };
     let (mut a, _) = design();
     lend(&mut a);
-    let system = a.execute("library.add", json!({ "path": "Design System.kdesign" })).unwrap()["id"].as_str().unwrap().to_owned();
-    let icon_lib = a.execute("library.add", json!({ "path": "Icons.kdesign" })).unwrap()["id"].as_str().unwrap().to_owned();
-    let mut b = DesignDocument::open_with_kdm_state("Design.kdesign", &[], &a.snapshot().unwrap(), &a.blobs().unwrap()).unwrap();
+    let system = a.execute("library.add", json!({ "path": "Design System.kmockup" })).unwrap()["id"].as_str().unwrap().to_owned();
+    let icon_lib = a.execute("library.add", json!({ "path": "Icons.kmockup" })).unwrap()["id"].as_str().unwrap().to_owned();
+    let mut b = MockupDocument::open_with_kdm_state("Design.kmockup", &[], &a.snapshot().unwrap(), &a.blobs().unwrap()).unwrap();
     lend(&mut b);
     a.execute("library.place", json!({ "library": system, "component": "Button", "x": 100, "y": 100 })).unwrap();
     sync(&mut a, &mut b);
@@ -271,8 +271,8 @@ fn undoing_the_store_keeps_the_copies_another_person_added() {
         assert_eq!(page_names(doc), ["Page 1"], "the library store never shows as a page");
         let ds = doc.session().ds().unwrap();
         assert!(ds.doc.library_store().is_some(), "a store holds the copy that is left");
-        let main = match &ds.doc.node(kition_design_engine::params::id_of(&instance).unwrap()).unwrap().kind {
-            kition_design_doc::NodeKind::Instance { component, .. } => *component,
+        let main = match &ds.doc.node(kition_mockup_engine::params::id_of(&instance).unwrap()).unwrap().kind {
+            kition_mockup_doc::NodeKind::Instance { component, .. } => *component,
             other => panic!("{other:?}"),
         };
         assert!(ds.doc.is_remote(main), "B's instance still uses its library copy");
@@ -291,8 +291,8 @@ fn the_pickers_list_library_styles_and_collections_and_their_copies() {
     kition_kit::host::set_root(None);
     let (v1, _) = library_versions();
     let (mut doc, frame) = design();
-    doc.lend_library("Design System.kdesign", Some(&v1)).unwrap();
-    let library = doc.execute("library.add", json!({ "path": "Design System.kdesign" })).unwrap()["id"].as_str().unwrap().to_owned();
+    doc.lend_library("Design System.kmockup", Some(&v1)).unwrap();
+    let library = doc.execute("library.add", json!({ "path": "Design System.kmockup" })).unwrap()["id"].as_str().unwrap().to_owned();
 
     let styles = doc.query("styles.libraries", &json!({ "kind": "paint" })).unwrap();
     let section = &styles["libraries"][0];
@@ -328,10 +328,10 @@ fn the_pickers_list_library_styles_and_collections_and_their_copies() {
 }
 
 /// The main component of instance `id`, if `id` is an instance.
-fn main_of(doc: &DesignDocument, id: &Value) -> Option<kition_design_doc::NodeId> {
+fn main_of(doc: &MockupDocument, id: &Value) -> Option<kition_mockup_doc::NodeId> {
     let ds = doc.session().ds().unwrap();
-    match &ds.doc.node(kition_design_engine::params::id_of(id)?)?.kind {
-        kition_design_doc::NodeKind::Instance { component, .. } => Some(*component),
+    match &ds.doc.node(kition_mockup_engine::params::id_of(id)?)?.kind {
+        kition_mockup_doc::NodeKind::Instance { component, .. } => Some(*component),
         _ => None,
     }
 }
@@ -349,20 +349,20 @@ fn a_draft_placing_the_component_the_person_placed_meanwhile_keeps_one_copy() {
     kition_kit::host::set_root(None);
     let (v1, v2) = library_versions();
     let icons = icons();
-    let lend = |doc: &mut DesignDocument| {
-        doc.lend_library("Design System.kdesign", Some(&v1)).unwrap();
-        doc.lend_library("Icons.kdesign", Some(&icons)).unwrap();
+    let lend = |doc: &mut MockupDocument| {
+        doc.lend_library("Design System.kmockup", Some(&v1)).unwrap();
+        doc.lend_library("Icons.kmockup", Some(&icons)).unwrap();
     };
     let (mut a, frame) = design();
     lend(&mut a);
-    let system = a.execute("library.add", json!({ "path": "Design System.kdesign" })).unwrap()["id"].as_str().unwrap().to_owned();
-    let icon_lib = a.execute("library.add", json!({ "path": "Icons.kdesign" })).unwrap()["id"].as_str().unwrap().to_owned();
+    let system = a.execute("library.add", json!({ "path": "Design System.kmockup" })).unwrap()["id"].as_str().unwrap().to_owned();
+    let icon_lib = a.execute("library.add", json!({ "path": "Icons.kmockup" })).unwrap()["id"].as_str().unwrap().to_owned();
     // The store exists before the draft is made.
     a.execute("library.place", json!({ "library": icon_lib, "component": "Icon", "x": 500, "y": 100 })).unwrap();
     let other = a.execute("shape.rectangle", json!({ "x": 600, "y": 300, "width": 40, "height": 40 })).unwrap();
     let other = other.get("id").cloned().unwrap_or_else(|| other["ids"][0].clone());
     let base = a.version().unwrap();
-    let mut draft = DesignDocument::open_with_kdm_state("Design.kdesign", &[], &a.snapshot().unwrap(), &a.blobs().unwrap()).unwrap();
+    let mut draft = MockupDocument::open_with_kdm_state("Design.kmockup", &[], &a.snapshot().unwrap(), &a.blobs().unwrap()).unwrap();
     lend(&mut draft);
 
     let picker = a.query("variables.pickFor", &json!({ "ids": [frame], "field": "fill", "kind": "color" })).unwrap();
@@ -400,7 +400,7 @@ fn a_draft_placing_the_component_the_person_placed_meanwhile_keeps_one_copy() {
     assert!(missing_components(&a).is_empty(), "{:?}", missing_components(&a));
 
     // The library is published again: one update, and one acceptance updates both instances.
-    a.lend_library("Design System.kdesign", Some(&v2)).unwrap();
+    a.lend_library("Design System.kmockup", Some(&v2)).unwrap();
     assert_eq!(a.query("library.updates", &json!({})).unwrap()["count"], 1, "the component counts once");
     a.execute("library.acceptUpdates", json!({})).unwrap();
     for instance in &instances {
@@ -411,32 +411,32 @@ fn a_draft_placing_the_component_the_person_placed_meanwhile_keeps_one_copy() {
 
 /// A library whose component "Label" holds the text layer "Sign in".
 fn label_library() -> Vec<u8> {
-    let mut s = Session::with_document(kition_design_doc::Document::new("Labels"));
+    let mut s = Session::with_document(kition_mockup_doc::Document::new("Labels"));
     let f = ex(&mut s, "frame.add", json!({ "x": 0, "y": 0, "width": 120, "height": 40, "name": "Label" }))["id"].clone();
     ex(&mut s, "text.add", json!({ "text": "Sign in", "x": 8, "y": 8, "parent": f }));
     ex(&mut s, "component.add", json!({ "ids": [f] }));
     ex(&mut s, "library.publish", json!({}));
-    kition_design_format::save_bytes(s.doc().unwrap()).unwrap()
+    kition_mockup_format::save_bytes(s.doc().unwrap()).unwrap()
 }
 
 /// An agent's draft places the library component "Label" while the person places it meanwhile
 /// (the store already exists): the design, the draft's changes and both instances. Merging them
 /// leaves two copies of the component that the repair (V12) makes one, copying the kept copy's
 /// text, which it reads in the merge's transaction.
-fn a_draft_placing_the_label_twice() -> (DesignDocument, Vec<u8>, Vec<Value>, String) {
+fn a_draft_placing_the_label_twice() -> (MockupDocument, Vec<u8>, Vec<Value>, String) {
     kition_kit::host::set_root(None);
     let (labels, icons) = (label_library(), icons());
-    let lend = |doc: &mut DesignDocument| {
-        doc.lend_library("Labels.kdesign", Some(&labels)).unwrap();
-        doc.lend_library("Icons.kdesign", Some(&icons)).unwrap();
+    let lend = |doc: &mut MockupDocument| {
+        doc.lend_library("Labels.kmockup", Some(&labels)).unwrap();
+        doc.lend_library("Icons.kmockup", Some(&icons)).unwrap();
     };
     let (mut a, _) = design();
     lend(&mut a);
-    let library = a.execute("library.add", json!({ "path": "Labels.kdesign" })).unwrap()["id"].as_str().unwrap().to_owned();
-    let icon_lib = a.execute("library.add", json!({ "path": "Icons.kdesign" })).unwrap()["id"].as_str().unwrap().to_owned();
+    let library = a.execute("library.add", json!({ "path": "Labels.kmockup" })).unwrap()["id"].as_str().unwrap().to_owned();
+    let icon_lib = a.execute("library.add", json!({ "path": "Icons.kmockup" })).unwrap()["id"].as_str().unwrap().to_owned();
     a.execute("library.place", json!({ "library": icon_lib, "component": "Icon", "x": 500, "y": 100 })).unwrap();
     let base = a.version().unwrap();
-    let mut draft = DesignDocument::open_with_kdm_state("Design.kdesign", &[], &a.snapshot().unwrap(), &a.blobs().unwrap()).unwrap();
+    let mut draft = MockupDocument::open_with_kdm_state("Design.kmockup", &[], &a.snapshot().unwrap(), &a.blobs().unwrap()).unwrap();
     lend(&mut draft);
     let mut instances = Vec::new();
     for (doc, x) in [(&mut draft, 300), (&mut a, 100)] {
@@ -448,7 +448,7 @@ fn a_draft_placing_the_label_twice() -> (DesignDocument, Vec<u8>, Vec<Value>, St
 }
 
 /// The text layers of every copy of `library`'s component in the library store.
-fn label_copy_text(doc: &DesignDocument, library: &str) -> Vec<String> {
+fn label_copy_text(doc: &MockupDocument, library: &str) -> Vec<String> {
     let ds = doc.session().ds().unwrap();
     let mut texts = Vec::new();
     for record in ds.doc.libraries.components.iter().filter(|r| r.library == library) {
@@ -471,7 +471,7 @@ fn label_copy_text(doc: &DesignDocument, library: &str) -> Vec<String> {
 fn a_merge_whose_repair_copies_text_undoes_in_one_step_exactly() {
     let _turn = turn();
     let (mut a, changes, instances, library) = a_draft_placing_the_label_twice();
-    let hash = |doc: &DesignDocument| doc.session().kdm().unwrap().state_hash().unwrap();
+    let hash = |doc: &MockupDocument| doc.session().kdm().unwrap().state_hash().unwrap();
     let before = hash(&a);
     let merged = a.merge_changes(&changes, &kition_kit::kdm::Origin::agent("agent:drafter")).unwrap();
     assert_eq!(merged["scope"], "person", "{merged}");

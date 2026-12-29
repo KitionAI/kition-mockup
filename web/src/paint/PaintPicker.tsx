@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from '@kition/tessera/ui'
-import { useDesignKit, useQuery, useView, type Interaction } from '../kit/hooks'
+import { useMockupKit, useQuery, useView, type Interaction } from '../kit/hooks'
 import { useCanvasOverlay } from '../canvas/overlays'
 import { type Color, colorJson, fromHex, readColor, toCssHex, withAlpha } from './color'
 import { ColorPicker, type ChangePhase, type ImagePreset, type PatternSource } from './ColorPicker'
@@ -27,7 +27,7 @@ type Styles = Array<{ id: string; name: string; kind?: string; value?: unknown; 
 
 /** The paint a target shows, from what the panels already read. */
 function useTargetPaint(target: PickerTarget | null): { paint: Paint | null; effect: Record<string, unknown> | null; stale: boolean } {
-  const designKit = useDesignKit()
+  const mockupKit = useMockupKit()
   const data = useSelectionData()
   const firstId = target && 'ids' in target ? target.ids[0] : target?.kind === 'selectionColor' ? target.targets[0]?.id : target?.kind === 'textRange' ? target.id : undefined
   const fromSelection = data?.nodes.find((n) => n.id === firstId)
@@ -36,7 +36,7 @@ function useTargetPaint(target: PickerTarget | null): { paint: Paint | null; eff
   const styles = useQuery<Styles>('styles', {}, { skip: target?.kind !== 'style' })
   const n = (fromSelection ?? node) as Record<string, unknown> | null | undefined
   if (!target) return { paint: null, effect: null, stale: false }
-  const selection = designKit.inspect.selection
+  const selection = mockupKit.inspect.selection
   const sameIds = (ids: number[]) => ids.length === selection.length && ids.every((id, i) => id === selection[i])
   switch (target.kind) {
     case 'paint': {
@@ -64,7 +64,7 @@ function useTargetPaint(target: PickerTarget | null): { paint: Paint | null; eff
       return { paint: fills[0] ?? null, effect: null, stale: false }
     }
     case 'page': {
-      const c = fromHex(designKit.inspect.background)
+      const c = fromHex(mockupKit.inspect.background)
       return { paint: c ? solid(c) : null, effect: null, stale: false }
     }
     case 'variable': {
@@ -111,7 +111,7 @@ function writeCommand(target: PickerTarget, paint: Paint, effect: Record<string,
  * alone), `cancel` undoes it.
  */
 export function usePaintWriter(label: string, target: string = '') {
-  const { run, interaction, t } = useDesignKit()
+  const { run, interaction, t } = useMockupKit()
   const open = useRef<Interaction | null>(null)
   const write = useCallback(
     (command: string, params: Record<string, unknown>, phase: ChangePhase, color: Color | null) => {
@@ -148,8 +148,8 @@ export function usePaintWriter(label: string, target: string = '') {
 
 /** The colour picker on the open target (the paint package's store), with its canvas helpers. */
 export function TargetColorPicker() {
-  const designKit = useDesignKit()
-  const { t, run, inspect } = designKit
+  const mockupKit = useMockupKit()
+  const { t, run, inspect } = mockupKit
   const state = usePaintState()
   const target = state.picker
   const { paint, effect, stale } = useTargetPaint(target)
@@ -198,7 +198,7 @@ export function TargetColorPicker() {
       setShown(phase === 'cancel' ? null : next)
       if (target.kind === 'style') {
         // A colour style's paint: the whole list is rewritten.
-        void designKit.query<Styles>('styles').then((styles) => {
+        void mockupKit.query<Styles>('styles').then((styles) => {
           const list = (Array.isArray(styles) ? styles : []) as Array<Record<string, unknown>>
           const style = list.find((s) => s.id === target.id)
           const paints = readPaints(style?.paints ?? style?.value).map(paintJson)
@@ -210,7 +210,7 @@ export function TargetColorPicker() {
       const command = writeCommand(target, next, effect)
       if (command) write(command[0], command[1], phase, next.type === 'solid' ? editColor(next) : null)
     },
-    [effect, designKit, target, write],
+    [effect, mockupKit, target, write],
   )
 
   const recent = useMemo(() => {
@@ -240,8 +240,8 @@ export function TargetColorPicker() {
     }
     const id = target.ids[0]
     const index = target.index
-    void pickFile(designKit, 'image', IMAGE_FILES).then((picked) => {
-      if (picked) void keepPlacedImage(designKit, picked.bytes, picked.name).then((kept) => kept && run('image.place', { target: id, data: toBase64(picked.bytes), index }))
+    void pickFile(mockupKit, 'image', IMAGE_FILES).then((picked) => {
+      if (picked) void keepPlacedImage(mockupKit, picked.bytes, picked.name).then((kept) => kept && run('image.place', { target: id, data: toBase64(picked.bytes), index }))
     })
   }
 
@@ -293,15 +293,15 @@ export function TargetColorPicker() {
 
 /** The eyedropper: a click on the canvas samples the colour shown there into the picker's paint. */
 function Eyedropper({ paint, stop, onPick }: { paint: Paint; stop: number; onPick: (paint: Paint) => void }) {
-  const { invoke } = useDesignKit()
+  const { invoke } = useMockupKit()
   const view = useView()
   const latest = useRef({ paint, stop, onPick, view })
   latest.current = { paint, stop, onPick, view }
   const element = useMemo(
     () => (
       <div
-        className="design-eyedropper"
-        data-testid="design-eyedropper"
+        className="mockup-eyedropper"
+        data-testid="mockup-eyedropper"
         onPointerDown={async (event) => {
           if (event.button !== 0) return
           event.preventDefault()

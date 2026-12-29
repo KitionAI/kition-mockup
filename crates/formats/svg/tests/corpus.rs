@@ -1,14 +1,14 @@
 //! The SVG import corpus: synthetic files covering what design and illustration tools write.
 //!
 //! Each `tests/corpus/*.svg` carries its expected pixels as `<!-- probe X Y #RRGGBBAA ~TOL -->`
-//! comments, worked out by hand from the SVG. The import is rendered with Kition Design's renderer and
+//! comments, worked out by hand from the SVG. The import is rendered with Kition Mockup's renderer and
 //! every probe checked; the layer structure is checked per file; and every file must survive an
 //! export and a second import looking the same.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_doc::{Document, NodeId, NodeKind};
-use kition_design_render::{View, to_rgba8};
-use kition_design_svg::{SvgOptions, export_svg, import_svg};
+use kition_mockup_doc::{Document, NodeId, NodeKind};
+use kition_mockup_render::{View, to_rgba8};
+use kition_mockup_svg::{SvgOptions, export_svg, import_svg};
 
 const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/corpus");
 
@@ -42,8 +42,8 @@ fn render(d: &Document, frame: NodeId) -> (Vec<u8>, u32, u32) {
     let (w, h) = (n.width.ceil().max(1.0) as u32, n.height.ceil().max(1.0) as u32);
     let o = d.world_transform(frame).translation();
     let view = View { origin: (o.x, o.y), scale: 1.0, width: w, height: h };
-    let mut pix = kition_design_render::Pixmap::new(w, h).unwrap();
-    kition_design_render::render_nodes_into(d, &[frame], &view, &mut pix);
+    let mut pix = kition_mockup_render::Pixmap::new(w, h).unwrap();
+    kition_mockup_render::render_nodes_into(d, &[frame], &view, &mut pix);
     (to_rgba8(&pix), w, h)
 }
 
@@ -161,7 +161,7 @@ fn dump() {
 }
 
 fn image_png(px: &[u8], w: u32, h: u32) -> Vec<u8> {
-    let mut pix = kition_design_render::Pixmap::new(w, h).unwrap();
+    let mut pix = kition_mockup_render::Pixmap::new(w, h).unwrap();
     for (i, c) in px.chunks(4).enumerate() {
         let a = u32::from(c[3]);
         let pm = |v: u8| ((u32::from(v) * a + 127) / 255) as u8;
@@ -171,7 +171,7 @@ fn image_png(px: &[u8], w: u32, h: u32) -> Vec<u8> {
         d[i * 4 + 2] = pm(c[2]);
         d[i * 4 + 3] = c[3];
     }
-    kition_design_render::encode_png(&pix).unwrap()
+    kition_mockup_render::encode_png(&pix).unwrap()
 }
 
 fn outline(d: &Document, id: NodeId, depth: usize, out: &mut String) {
@@ -212,7 +212,7 @@ fn imported(name: &str) -> (Document, NodeId) {
 }
 
 /// The first layer called `name` under `f`.
-fn layer<'a>(d: &'a Document, f: NodeId, name: &str) -> &'a kition_design_doc::Node {
+fn layer<'a>(d: &'a Document, f: NodeId, name: &str) -> &'a kition_mockup_doc::Node {
     d.subtree(f).into_iter().filter_map(|i| d.node(i)).find(|n| n.name == name).unwrap_or_else(|| panic!("no layer {name:?}"))
 }
 
@@ -246,7 +246,7 @@ fn groups_keep_their_ids_and_transforms_bake_into_shapes() {
 #[test]
 fn fills_close_open_subpaths() {
     let (d, f) = imported("open_subpaths");
-    let loops = |n: &kition_design_doc::Node| match &n.kind {
+    let loops = |n: &kition_mockup_doc::Node| match &n.kind {
         NodeKind::Vector { network } => network.regions.iter().map(|r| r.loops.len()).sum::<usize>(),
         _ => 0,
     };
@@ -280,7 +280,7 @@ fn basic_shapes_stay_rectangles_ellipses_and_lines() {
 
 #[test]
 fn strokes_keep_dashes_caps_and_joins() {
-    use kition_design_doc::{StrokeCap, StrokeJoin};
+    use kition_mockup_doc::{StrokeCap, StrokeJoin};
     let (d, f) = imported("strokes");
     assert_eq!(layer(&d, f, "dashed").stroke.dashes, vec![20.0, 10.0]);
     assert_eq!(layer(&d, f, "round-cap").stroke.cap_end, StrokeCap::Round);
@@ -293,7 +293,7 @@ fn strokes_keep_dashes_caps_and_joins() {
 
 #[test]
 fn gradients_stay_gradients() {
-    use kition_design_color::{GradientKind, PaintKind};
+    use kition_mockup_color::{GradientKind, PaintKind};
     let (d, f) = imported("gradients");
     for (name, kind) in
         [("bbox-units", GradientKind::Linear), ("rotated", GradientKind::Linear), ("radial", GradientKind::Radial), ("focal", GradientKind::Radial)]
@@ -308,7 +308,7 @@ fn gradients_stay_gradients() {
 
 #[test]
 fn clip_paths_and_masks_become_mask_layers() {
-    use kition_design_doc::MaskType;
+    use kition_mockup_doc::MaskType;
     let (d, f) = imported("clip_mask");
     let mask_of = |name: &str| {
         let id = d.subtree(f).into_iter().find(|i| d.node(*i).is_some_and(|n| n.name == name)).unwrap();
@@ -328,7 +328,7 @@ fn clip_paths_and_masks_become_mask_layers() {
 
 #[test]
 fn filters_become_effects() {
-    use kition_design_doc::EffectKind;
+    use kition_mockup_doc::EffectKind;
     let (d, f) = imported("filters");
     let fx = |name: &str| layer(&d, f, name).effects.iter().map(|e| e.kind.clone()).collect::<Vec<_>>();
     assert!(matches!(&fx("blurred")[..], [EffectKind::LayerBlur(b)] if (b.radius - 8.0).abs() < 1e-6));
@@ -347,15 +347,15 @@ fn filters_become_effects() {
 fn unsupported_parts_are_reported() {
     let mut d = Document::new("t");
     let p = d.first_page().unwrap();
-    let imported = kition_design_svg::import_svg_with_notes(&mut d, source("filters").as_bytes(), p, 0.0, 0.0, "x").unwrap();
+    let imported = kition_mockup_svg::import_svg_with_notes(&mut d, source("filters").as_bytes(), p, 0.0, 0.0, "x").unwrap();
     assert!(imported.notes.iter().any(|n| n.contains("noise")), "{:?}", imported.notes);
-    let clean = kition_design_svg::import_svg_with_notes(&mut d, source("primitives").as_bytes(), p, 0.0, 0.0, "x").unwrap();
+    let clean = kition_mockup_svg::import_svg_with_notes(&mut d, source("primitives").as_bytes(), p, 0.0, 0.0, "x").unwrap();
     assert!(clean.notes.is_empty(), "{:?}", clean.notes);
 }
 
 #[test]
 fn blend_modes_opacity_and_hidden_layers() {
-    use kition_design_color::BlendMode;
+    use kition_mockup_color::BlendMode;
     let (d, f) = imported("blend_visibility");
     assert_eq!(layer(&d, f, "multiplied").blend, BlendMode::Multiply);
     assert_eq!(layer(&d, f, "screened").blend, BlendMode::Screen);
@@ -395,7 +395,7 @@ fn use_and_symbols_resolve_without_extra_wrappers() {
 
 #[test]
 fn images_are_image_fills() {
-    use kition_design_color::{ImageScaleMode, PaintKind};
+    use kition_mockup_color::{ImageScaleMode, PaintKind};
     let (d, f) = imported("image");
     let photo = layer(&d, f, "photo");
     assert_eq!((photo.kind.type_name(), photo.width, photo.height), ("RECTANGLE", 40.0, 20.0));
@@ -413,10 +413,10 @@ fn images_are_image_fills() {
 
 #[test]
 fn text_becomes_text_layers() {
-    use kition_design_doc::{LetterSpacing, LineHeight, TextAlignH};
+    use kition_mockup_doc::{LetterSpacing, LineHeight, TextAlignH};
     let (d, f) = imported("text");
-    let texts: Vec<&kition_design_doc::Node> = d.subtree(f).into_iter().filter_map(|i| d.node(i)).filter(|n| n.kind.text().is_some()).collect();
-    if kition_design_text::fontdb::find_face("Inter", "Regular").is_none() {
+    let texts: Vec<&kition_mockup_doc::Node> = d.subtree(f).into_iter().filter_map(|i| d.node(i)).filter(|n| n.kind.text().is_some()).collect();
+    if kition_mockup_text::fontdb::find_face("Inter", "Regular").is_none() {
         // Without any font usvg can't lay text out (CI without fonts).
         return;
     }
@@ -442,7 +442,7 @@ fn text_becomes_text_layers() {
     for (name, x, y) in [("title", 10.0, 40.0), ("Centered", 150.0, 80.0), ("End", 290.0, 120.0)] {
         let id = d.subtree(f).into_iter().find(|i| d.node(*i).is_some_and(|n| n.name == name)).unwrap();
         let n = d.node(id).unwrap();
-        let (l, _) = kition_design_text::layout_node(n).unwrap();
+        let (l, _) = kition_mockup_text::layout_node(n).unwrap();
         let o = d.world_transform(id).translation();
         let k = match n.kind.text().unwrap().align_h {
             TextAlignH::Center => 0.5,

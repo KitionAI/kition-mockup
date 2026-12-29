@@ -13,7 +13,7 @@ pass; the rules marked not tested have no case in this repository yet, and the k
 (`web/src/prototype/`) is not yet tested against any of them. Not yet checked against larger
 real prototypes.
 
-| Group | Figma | Kition Design | Missing |
+| Group | Figma | Kition Mockup | Missing |
 |---|---|---|---|
 | Triggers | On click, on drag, while hovering, while pressing, key/gamepad, mouse enter, mouse leave, mouse down, mouse up, after delay, on media hit, on media end | 10: OnClick, OnHover, OnPress, OnDrag, MouseEnter, MouseLeave, MouseDown, MouseUp, AfterDelay, KeyPress (keys, combinations and controller buttons) | media triggers; reading controllers in the kit's editor |
 | Actions | Navigate to, change to, back, scroll to, open link, open / swap / close overlay, set variable, set variable mode, conditional, play/pause/mute/seek media | 11: Navigate, Back, ScrollTo (with an offset), OpenOverlay, SwapOverlay, CloseOverlay, OpenUrl, ChangeTo, SetVariable, SetVariableMode, Conditional | media actions |
@@ -23,7 +23,7 @@ real prototypes.
 ## Rules from the documentation
 
 Status: **pass** (a case in the suite holds), **not tested** (the engine's player does it; no case
-in this repository checks it yet), **extra** (Kition Design's own, beyond the reference
+in this repository checks it yet), **extra** (Kition Mockup's own, beyond the reference
 tool; opt-in), **silent** (the documentation doesn't say; the case pins the current behaviour).
 
 | Rule | Status | Evidence / notes |

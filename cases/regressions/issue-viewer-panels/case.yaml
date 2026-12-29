@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-viewer-panels
-feature: design.editor.viewer
+feature: mockup.editor.viewer
 intent: "A viewer browses pages and layers, measures and presents frames, with no property fields, layer switches, page editing controls or editing toolbar."
 layer: gate
 source:

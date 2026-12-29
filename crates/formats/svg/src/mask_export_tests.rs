@@ -1,8 +1,8 @@
 //! Masks in SVG export: vector masks as clip paths, alpha and luminance masks as the mask layer
 //! drawn (gradients and opacity kept), alpha ones marked `mask-type:alpha`.
 
-use kition_design_color::{Color, ColorStop, Gradient, GradientKind, Paint};
-use kition_design_doc::{Document, MaskType, NodeId, NodeKind};
+use kition_mockup_color::{Color, ColorStop, Gradient, GradientKind, Paint};
+use kition_mockup_doc::{Document, MaskType, NodeId, NodeKind};
 
 use super::*;
 

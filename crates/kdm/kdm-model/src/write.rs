@@ -21,10 +21,10 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::sync::Arc;
 
-use kition_design_doc::{Collection, Comment, Document, LibraryLink, Message, Node, NodeId, Style, TextData, Variable, used_images};
 use kition_kit::kdm::list::sync_list;
 use kition_kit::kdm::{NodeRef, ObjectId, Tx};
 use kition_kit::session::{BlobSink, write_rich_text, write_text};
+use kition_mockup_doc::{Collection, Comment, Document, LibraryLink, Message, Node, NodeId, Style, TextData, Variable, used_images};
 use serde_json::{Map, Value, json};
 
 use crate::fields::{self, Fields};
@@ -54,7 +54,7 @@ pub(crate) fn settings(doc: &Document) -> KdmResult<Map<String, Value>> {
     shell.document_colors.clone_from(&doc.document_colors);
     // The library links and the copies' records are objects of their own (`Design.libraries`,
     // `Design.libraryCopies`); the store's id stays a setting.
-    shell.libraries = Arc::new(kition_design_doc::Libraries { store: doc.libraries.store, ..Default::default() });
+    shell.libraries = Arc::new(kition_mockup_doc::Libraries { store: doc.libraries.store, ..Default::default() });
     shell.color_profile = doc.color_profile;
     shell.image_presets.clone_from(&doc.image_presets);
     shell.annotation_categories.clone_from(&doc.annotation_categories);
@@ -934,7 +934,7 @@ fn kept_start(staying: &[NodeId], desired: &[NodeId]) -> usize {
 }
 
 /// Whether two documents hold the same copy records.
-fn same_records(a: &kition_design_doc::Libraries, b: &kition_design_doc::Libraries) -> bool {
+fn same_records(a: &kition_mockup_doc::Libraries, b: &kition_mockup_doc::Libraries) -> bool {
     a.components == b.components && a.styles == b.styles && a.collections == b.collections && a.variables == b.variables
 }
 

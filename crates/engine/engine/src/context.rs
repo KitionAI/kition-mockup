@@ -8,7 +8,7 @@ use crate::cmd::edit::Duplicated;
 use crate::rotation_origin::RotationOrigin;
 use crate::vectoredit::VectorEdit;
 use crate::{Clipboard, EngineError, Interaction, Prefs, Result, Session, TextEdit, ViewState};
-use kition_design_doc::NodeId;
+use kition_mockup_doc::NodeId;
 
 /// A snapshot of the editor's state ([`Session::editor_state`]).
 #[derive(Clone, Debug)]
@@ -32,7 +32,7 @@ pub struct EditorState {
     pub prefs: Prefs,
     pub ui_dark: Option<bool>,
     pub last_command: Option<(String, serde_json::Value)>,
-    pub recent_colors: Vec<kition_design_color::Color>,
+    pub recent_colors: Vec<kition_mockup_color::Color>,
     pub interaction: Option<Interaction>,
     view_from_prefs: bool,
     rotation_origin: Option<RotationOrigin>,
@@ -48,7 +48,7 @@ impl EditorState {
     /// hovered layer is pointer feedback, not a target, and is left to
     /// [`Session::restore_editor_state`]. A gesture in progress holds a document of its own and
     /// never moves to another copy.
-    pub fn resolves_on(&self, doc: &kition_design_doc::Document) -> std::result::Result<(), String> {
+    pub fn resolves_on(&self, doc: &kition_mockup_doc::Document) -> std::result::Result<(), String> {
         if !doc.pages.contains(&self.page) {
             return Err(format!("deleted active page {}", self.page));
         }

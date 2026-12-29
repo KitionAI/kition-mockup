@@ -1,8 +1,8 @@
-//! The agent's preview (`file.render`, KHP A39) of `conformance/basic.kdesign`: not uniform, framed to
+//! The agent's preview (`file.render`, KHP A39) of `conformance/basic.kmockup`: not uniform, framed to
 //! the page's content, of a diagnostic's target (a layer, a page), at a scale up to 2 and a size
 //! budget up to 4096, never a change to the design, and equal to `conformance/expected/` within
 //! `expected/tolerance.json`. The whole-document picture hosts take headless (`render` of the
-//! document frame) is real too. `KITION_DESIGN_WRITE_EXPECTED=1 cargo test -p kition-design-kit --test
+//! document frame) is real too. `KITION_MOCKUP_WRITE_EXPECTED=1 cargo test -p kition-mockup-kit --test
 //! preview` rewrites the expected previews.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing, clippy::panic)]
 
@@ -10,16 +10,16 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use base64::Engine as _;
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
 fn repo() -> &'static Path {
     Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
 }
 
-fn basic() -> DesignDocument {
-    DesignDocument::open("basic.kdesign", &std::fs::read(repo().join("conformance/basic.kdesign")).unwrap()).unwrap()
+fn basic() -> MockupDocument {
+    MockupDocument::open("basic.kmockup", &std::fs::read(repo().join("conformance/basic.kmockup")).unwrap()).unwrap()
 }
 
 struct Image {
@@ -33,7 +33,7 @@ fn decode(png: &[u8]) -> Image {
     Image { width: image.width(), height: image.height(), rgba: image.into_raw() }
 }
 
-fn render(doc: &mut DesignDocument, params: Value) -> (Value, Image, Vec<u8>) {
+fn render(doc: &mut MockupDocument, params: Value) -> (Value, Image, Vec<u8>) {
     let answer = doc.execute("file.render", params).unwrap();
     assert_eq!(answer["mimeType"], "image/png");
     let bytes = base64::engine::general_purpose::STANDARD.decode(answer["png"].as_str().unwrap()).unwrap();
@@ -52,7 +52,7 @@ fn at(image: &Image, x: u32, y: u32) -> [u8; 4] {
 }
 
 /// The basic fixture's frame and its first rectangle.
-fn ids(doc: &DesignDocument) -> (u64, u64) {
+fn ids(doc: &MockupDocument) -> (u64, u64) {
     let ds = doc.session().ds().unwrap();
     let frame = ds.doc.node(ds.page).unwrap().children[0];
     let rect = ds.doc.node(frame).unwrap().children[0];
@@ -148,7 +148,7 @@ fn previews_change_nothing_and_are_listed_for_agents() {
     assert_eq!(doc.save_file(None).unwrap(), saved);
     let command = doc.commands().into_iter().find(|c| c.id == "file.render").unwrap();
     assert!(!command.mutates && command.enabled && command.schema.is_some());
-    let schema = kition_design_kit::agent::output();
+    let schema = kition_mockup_kit::agent::output();
     kition_kit::schema::validate_output(&schema).unwrap();
     let answer = doc.execute("file.render", json!({})).unwrap();
     let declared: BTreeSet<&String> = schema["properties"].as_object().unwrap().keys().collect();
@@ -174,7 +174,7 @@ fn expected(name: &str) -> PathBuf {
 
 /// Pixels differ by at most `maxChannelDelta` per channel, on at most `maxDifferentPixels`.
 fn compare(name: &str, image: &Image, png: &[u8]) {
-    if std::env::var_os("KITION_DESIGN_WRITE_EXPECTED").is_some() {
+    if std::env::var_os("KITION_MOCKUP_WRITE_EXPECTED").is_some() {
         std::fs::create_dir_all(expected("")).unwrap();
         std::fs::write(expected(name), png).unwrap();
         return;

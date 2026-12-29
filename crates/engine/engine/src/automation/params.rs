@@ -1,8 +1,8 @@
 //! Parameter parsing helpers shared by commands (lenient: agents send numbers as strings, ids as
 //! "12" or "0:12"). A colour is the shared `kdm.Color` object, never a bare string.
 
-use kition_design_color::{BlendMode, Color, Paint};
-use kition_design_doc::NodeId;
+use kition_mockup_color::{BlendMode, Color, Paint};
+use kition_mockup_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::{EngineError, Result, Session, bad};
@@ -204,7 +204,7 @@ pub fn req_kind(cmd: &str, p: &Value) -> Result<String> {
 
 /// A colour parameter: a `kdm.Color` object (`{"rgb": "#RRGGBB"}`, `alpha` 0 to 1 when not opaque).
 pub fn color_of(v: &Value) -> Option<Color> {
-    kition_design_color::kdm::from_json(v).ok()
+    kition_mockup_color::kdm::from_json(v).ok()
 }
 
 pub fn color(p: &Value, key: &str) -> Option<Color> {
@@ -214,14 +214,14 @@ pub fn color(p: &Value, key: &str) -> Option<Color> {
 /// The colour `v` given as parameter `key`, or an error that names the parameter, what it got and
 /// how to write a colour.
 pub fn color_res(cmd: &str, key: &str, v: &Value) -> Result<Color> {
-    kition_design_color::kdm::from_json(v).map_err(|e| bad(cmd, format!("`{key}`: {e}")))
+    kition_mockup_color::kdm::from_json(v).map_err(|e| bad(cmd, format!("`{key}`: {e}")))
 }
 
 /// Required colour parameter `key` ([`color_res`]).
 pub fn req_color(cmd: &str, p: &Value, key: &str) -> Result<Color> {
     match get(p, key) {
         Some(v) => color_res(cmd, key, v),
-        None => Err(bad(cmd, format!("`{key}` is required; {}", kition_design_color::kdm::HOW))),
+        None => Err(bad(cmd, format!("`{key}` is required; {}", kition_mockup_color::kdm::HOW))),
     }
 }
 
@@ -295,7 +295,7 @@ pub fn not_paints(key: &str, what: &str, v: &Value) -> String {
     }
     format!(
         "`{key}` must be {what}; got {got}; a paint is {{\"kind\": \"solid\", \"color\": …}}, a gradient, an image or a pattern, and {}",
-        kition_design_color::kdm::HOW
+        kition_mockup_color::kdm::HOW
     )
 }
 

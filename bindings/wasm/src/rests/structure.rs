@@ -11,8 +11,8 @@
 
 use std::collections::BTreeSet;
 
-use kition_design_doc::{NodeId, NodeKind};
-use kition_design_engine::components;
+use kition_mockup_doc::{NodeId, NodeKind};
+use kition_mockup_engine::components;
 use serde_json::{Value, json};
 
 use super::Rest;
@@ -84,7 +84,7 @@ fn main_graph(rest: &mut Rest<'_>, main: NodeId, place: bool) {
         rest.whole(root.0, place);
         if let Some(NodeKind::Component { props, .. }) = doc.node(root).map(|n| &n.kind) {
             for def in props.values() {
-                if let kition_design_doc::PropDef::InstanceSwap { default, .. } = def {
+                if let kition_mockup_doc::PropDef::InstanceSwap { default, .. } = def {
                     pending.push((*default, false));
                 }
             }
@@ -245,7 +245,7 @@ fn component(rest: &mut Rest<'_>) {
             let tops: Vec<NodeId> = if command == "component.addMultiple" {
                 wrapped
             } else {
-                kition_design_engine::cmd::edit::z_sorted(doc, &wrapped).last().copied().into_iter().collect()
+                kition_mockup_engine::cmd::edit::z_sorted(doc, &wrapped).last().copied().into_iter().collect()
             };
             for top in tops {
                 into_parent_of(rest, top);
@@ -255,7 +255,7 @@ fn component(rest: &mut Rest<'_>) {
         // bounds, named after the first; names without `=` are rewritten (`variants.rs:4-92`).
         "component.combineVariants" => {
             reset(rest);
-            let ids = kition_design_engine::cmd::edit::z_sorted(doc, &targets);
+            let ids = kition_mockup_engine::cmd::edit::z_sorted(doc, &targets);
             for &node in &ids {
                 rest.only(node.0, &["name", "kind", "frame"], true);
                 world(rest, node);
@@ -588,7 +588,7 @@ fn component(rest: &mut Rest<'_>) {
                     _ => None,
                 };
                 for (name, value) in rest.params.get("properties").and_then(Value::as_object).into_iter().flatten() {
-                    if definitions.and_then(|defs| defs.get(name)).is_some_and(|def| matches!(def, kition_design_doc::PropDef::InstanceSwap { .. }))
+                    if definitions.and_then(|defs| defs.get(name)).is_some_and(|def| matches!(def, kition_mockup_doc::PropDef::InstanceSwap { .. }))
                         && let Some(other) = super::node_id(value).filter(|id| *id != node)
                     {
                         main_graph(rest, other, false);
@@ -671,7 +671,7 @@ fn properties(rest: &mut Rest<'_>, targets: &[NodeId]) {
                 .get("name")
                 .and_then(Value::as_str)
                 .and_then(|name| props.get(name))
-                .is_some_and(|def| matches!(def, kition_design_doc::PropDef::InstanceSwap { .. }))
+                .is_some_and(|def| matches!(def, kition_mockup_doc::PropDef::InstanceSwap { .. }))
         });
     if swap && let Some(default) = rest.params.get("default").and_then(super::node_id) {
         rest.need(default.0, &["kind"], false);
@@ -736,14 +736,14 @@ fn properties(rest: &mut Rest<'_>, targets: &[NodeId]) {
 }
 
 /// The library link a `library` parameter names (by id, name or path), and the file it lends.
-fn link(rest: &Rest<'_>, key: &str) -> Option<kition_design_doc::LibraryLink> {
-    kition_design_engine::library::find_link(rest.doc, rest.params.get(key)?.as_str()?).cloned()
+fn link(rest: &Rest<'_>, key: &str) -> Option<kition_mockup_doc::LibraryLink> {
+    kition_mockup_engine::library::find_link(rest.doc, rest.params.get(key)?.as_str()?).cloned()
 }
 
 /// The local copy of the library component `component` names, when the document has one.
-fn local_copy(rest: &Rest<'_>, link: &kition_design_doc::LibraryLink) -> Option<NodeId> {
+fn local_copy(rest: &Rest<'_>, link: &kition_mockup_doc::LibraryLink) -> Option<NodeId> {
     let lib = crate::libraries::read(rest.design, link).ok()?;
-    let key = kition_design_engine::library::component_key(&lib, rest.params.get("component")?)?;
+    let key = kition_mockup_engine::library::component_key(&lib, rest.params.get("component")?)?;
     rest.doc.libraries.components.iter().find(|r| r.library == link.id && r.key == key).map(|r| r.root)
 }
 
@@ -765,7 +765,7 @@ fn library(rest: &mut Rest<'_>) {
             rest.only("design", &["settings.name", "~assets", "~published"], false);
             let include: Vec<NodeId> =
                 rest.params.get("include").and_then(Value::as_array).map(|ids| ids.iter().filter_map(super::node_id).collect()).unwrap_or_default();
-            let assets = kition_design_engine::library::publishable(doc).components;
+            let assets = kition_mockup_engine::library::publishable(doc).components;
             if include.is_empty() {
                 for asset in assets {
                     main_graph(rest, asset, true);
@@ -811,13 +811,13 @@ fn library(rest: &mut Rest<'_>) {
         // `library_swap.rs:45`).
         "library.swap" | "library.remove" | "library.acceptUpdates" => {
             reset(rest);
-            let mut links: Vec<kition_design_doc::LibraryLink> = Vec::new();
+            let mut links: Vec<kition_mockup_doc::LibraryLink> = Vec::new();
             match command {
                 "library.swap" => links.extend(link(rest, "from")),
                 "library.remove" => links.extend(link(rest, "id")),
                 _ => match rest.params.get("ids").and_then(Value::as_array) {
                     Some(ids) => links
-                        .extend(ids.iter().filter_map(Value::as_str).filter_map(|key| kition_design_engine::library::find_link(doc, key)).cloned()),
+                        .extend(ids.iter().filter_map(Value::as_str).filter_map(|key| kition_mockup_engine::library::find_link(doc, key)).cloned()),
                     None => links.extend(doc.libraries.enabled.iter().cloned()),
                 },
             }
@@ -1003,11 +1003,11 @@ fn point(rest: &mut Rest<'_>) {
 
 /// Whether the parameters name a variable, collection or mode (by name or in an expression):
 /// only then does what a name resolves to matter (`place.rs` referenced).
-fn names_resources(value: &Value, variables: &kition_design_doc::Variables) -> bool {
-    fn reads_resource(expr: &kition_design_doc::proto::Expr) -> bool {
-        use kition_design_doc::proto::Expr;
+fn names_resources(value: &Value, variables: &kition_mockup_doc::Variables) -> bool {
+    fn reads_resource(expr: &kition_mockup_doc::proto::Expr) -> bool {
+        use kition_mockup_doc::proto::Expr;
         match expr {
-            Expr::Value(kition_design_doc::VariableValue::Alias(_)) | Expr::Mode { .. } | Expr::InMode { .. } => true,
+            Expr::Value(kition_mockup_doc::VariableValue::Alias(_)) | Expr::Mode { .. } | Expr::InMode { .. } => true,
             Expr::Op { args, .. } => args.iter().any(reads_resource),
             _ => false,
         }
@@ -1015,10 +1015,10 @@ fn names_resources(value: &Value, variables: &kition_design_doc::Variables) -> b
     match value {
         Value::Object(map) => map.iter().any(|(key, value)| match key.as_str() {
             "expression" => {
-                value.as_str().is_some_and(|text| kition_design_doc::proto::Expr::parse(text, variables).map_or(true, |expr| reads_resource(&expr)))
+                value.as_str().is_some_and(|text| kition_mockup_doc::proto::Expr::parse(text, variables).map_or(true, |expr| reads_resource(&expr)))
             }
             "condition" | "expr" => {
-                serde_json::from_value::<kition_design_doc::proto::Expr>(value.clone()).map_or(true, |expr| reads_resource(&expr))
+                serde_json::from_value::<kition_mockup_doc::proto::Expr>(value.clone()).map_or(true, |expr| reads_resource(&expr))
             }
             "collection" | "variable" | "alias" | "mode" => true,
             _ => names_resources(value, variables),
@@ -1066,14 +1066,14 @@ fn proto(rest: &mut Rest<'_>) {
     // A block without a condition gets the default one: the first boolean variable (else the
     // first) equal to its start value in the default modes (`proto_actions.rs:140-156`).
     if command == "proto.conditional.addBlock"
-        && !rest.params.get("else").and_then(kition_design_engine::params::bool_of).unwrap_or(false)
+        && !rest.params.get("else").and_then(kition_mockup_engine::params::bool_of).unwrap_or(false)
         && ["expression", "condition"].iter().all(|key| rest.params.get(*key).is_none_or(Value::is_null))
     {
         let vars = &doc.variables;
         for variable in &vars.variables {
             rest.need(json!(variable.id), &["resolvedType"], false);
         }
-        let chosen = vars.variables.iter().find(|v| v.kind == kition_design_doc::VariableType::Boolean).or(vars.variables.first());
+        let chosen = vars.variables.iter().find(|v| v.kind == kition_mockup_doc::VariableType::Boolean).or(vars.variables.first());
         let mut pending: Vec<String> = chosen.map(|v| v.id.clone()).into_iter().collect();
         let mut seen = BTreeSet::new();
         while let Some(key) = pending.pop() {
@@ -1086,7 +1086,7 @@ fn proto(rest: &mut Rest<'_>) {
                 rest.need(json!(collection.id), &["modes"], false);
             }
             for value in variable.values.values() {
-                if let kition_design_doc::VariableValue::Alias(alias) = value {
+                if let kition_mockup_doc::VariableValue::Alias(alias) = value {
                     pending.push(alias.clone());
                 }
             }
@@ -1116,7 +1116,7 @@ fn dev(rest: &mut Rest<'_>) {
             reset(rest);
             let set = command == "codeConnect.set";
             if let Some(&node) = targets.first() {
-                let Some(owner) = kition_design_engine::code_connect::owner(doc, node) else { return };
+                let Some(owner) = kition_mockup_engine::code_connect::owner(doc, node) else { return };
                 if node != owner {
                     rest.need(node.0, &["kind"], false);
                 }
@@ -1168,7 +1168,7 @@ fn dev(rest: &mut Rest<'_>) {
         // Every annotation in the removed category becomes uncategorised (`annotations.rs:422-447`).
         "annotation.removeCategory" => {
             let key = rest.params.get("id").and_then(Value::as_str).unwrap_or_default();
-            let category = kition_design_engine::annotations::categories(doc).iter().find(|c| c.id == key || c.name == key).map(|c| c.id.clone());
+            let category = kition_mockup_engine::annotations::categories(doc).iter().find(|c| c.id == key || c.name == key).map(|c| c.id.clone());
             let Some(category) = category else { return };
             for node in doc.nodes().filter(|n| n.annotations.iter().any(|a| a.category.as_deref() == Some(category.as_str()))) {
                 rest.need(node.id.0, &["dev.annotations"], false);

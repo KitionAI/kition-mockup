@@ -1,13 +1,13 @@
 format: 1
 id: regressions/issue-design-external-library-change
-feature: design.agent.ids
+feature: mockup.agent.ids
 intent: A linked library file's change alone is invisible to the premise guard; accepting a library's updates is the person's (decision 2026-12-11), so after such a change an agent's library.acceptUpdates is refused naming the kept way and the file is unchanged.
 layer: gate
 dimension: collab
-source: { kind: synthetic, from: Kition Design code review, license: Apache-2.0 }
+source: { kind: synthetic, from: Kition Mockup code review, license: Apache-2.0 }
 input: []
 steps:
-  - cargo-test: { package: kition-design, test: outside, filter: "guarded_writes::accepting_updates_after_a_library_only_change_is_refused_to_an_agent" }
+  - cargo-test: { package: kition-mockup, test: outside, filter: "guarded_writes::accepting_updates_after_a_library_only_change_is_refused_to_an_agent" }
 expected:
   - { actual: exit, compare: exit, value: 0 }
 since: "2026-11-17"

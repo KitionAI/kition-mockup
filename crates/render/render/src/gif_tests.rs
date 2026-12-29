@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use image::codecs::gif::{GifEncoder, Repeat};
 use image::{Delay, Frame, RgbaImage};
-use kition_design_color::{ColorProfile, ImageFilters, ImageScaleMode, Paint};
-use kition_design_doc::{Document, ImageData, NodeKind};
+use kition_mockup_color::{ColorProfile, ImageFilters, ImageScaleMode, Paint};
+use kition_mockup_doc::{Document, ImageData, NodeKind};
 
 use crate::images::{self, MAX_FRAMES};
 

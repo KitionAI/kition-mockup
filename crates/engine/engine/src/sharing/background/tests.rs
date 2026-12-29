@@ -6,8 +6,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use kition_design_collab::message::{ClientMsg, LibraryReply, LibraryReq, PluginEntry, PluginReply, PluginReq};
-use kition_design_plugin::bundle::{Bundle, sha256_hex};
+use kition_mockup_collab::message::{ClientMsg, LibraryReply, LibraryReq, PluginEntry, PluginReply, PluginReq};
+use kition_mockup_plugin::bundle::{Bundle, sha256_hex};
 use serde_json::json;
 
 use crate::library_server::{archive, read_archive};
@@ -63,7 +63,7 @@ impl LiveLink for Link {
 }
 
 fn wasm() -> Vec<u8> {
-    wat::parse_str(r#"(module (memory (export "memory") 1) (func (export "kition_design_run") (param i32) (result i32) i32.const 0))"#).unwrap()
+    wat::parse_str(r#"(module (memory (export "memory") 1) (func (export "kition_mockup_run") (param i32) (result i32) i32.const 0))"#).unwrap()
 }
 
 fn bundle() -> Vec<u8> {

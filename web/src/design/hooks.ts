@@ -5,7 +5,7 @@
  * command id for tooltips.
  */
 import { createContext, useCallback, useContext, useMemo, useRef } from 'react'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import type { Interaction } from '../kit/hooks'
 import { fieldActions, tip, type FieldActions, type FieldDrag, type NumberEdit } from '../ui'
 import type { NodeJson, SelectionAnswer } from './model'
@@ -45,7 +45,7 @@ type Build = (value: number) => { command: string; params: Record<string, unknow
  * scrub, an arrow, `+10`) goes to each layer from its own value in one undo step.
  */
 export function useCommandField(build: Build, perLayer?: { ids: readonly number[]; of: (id: number) => number | null; build: (id: number, value: number) => { command: string; params: Record<string, unknown> } }): FieldActions {
-  const { run, interaction } = useDesignKit()
+  const { run, interaction } = useMockupKit()
   const latest = useRef({ build, perLayer })
   latest.current = { build, perLayer }
   const onCommit = useCallback(

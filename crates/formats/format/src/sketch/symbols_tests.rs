@@ -1,6 +1,6 @@
 //! Sketch symbols → components and instances with overrides.
 
-use kition_design_doc::{Document, Node, NodeKind};
+use kition_mockup_doc::{Document, Node, NodeKind};
 use serde_json::{Value, json};
 
 use super::fixture::*;

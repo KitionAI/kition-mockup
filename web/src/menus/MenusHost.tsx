@@ -6,25 +6,25 @@
  */
 import { useEffect, useRef } from 'react'
 import { useFrameShortcuts } from '@kition/base/editor'
-import { useDesignKit } from '../kit/hooks'
+import { useMockupKit } from '../kit/hooks'
 import { useUiRequest } from '../kit/requests'
 import { DialogHost } from '../dialogs/DialogHost'
 import { openDialog } from '../dialogs/store'
 import { CommentsLayer } from '../comments/CommentsLayer'
 import { ContextMenuHost } from './ContextMenu'
 import { openContextMenu } from './contextMenuStore'
-import { openContextMenuAtSelection, setMenusDesignKit } from './invoke'
+import { openContextMenuAtSelection, setMenusMockupKit } from './invoke'
 import { focusEditor, keyboardFallback, keyboardLost } from '../kit/focus'
 import { menuKeyDown } from './keymap'
 import { clipboardKeyDown, useClipboard } from './clipboard'
 
 export function MenusHost() {
-  const designKit = useDesignKit()
-  setMenusDesignKit(designKit)
-  const latest = useRef(designKit)
-  latest.current = designKit
+  const mockupKit = useMockupKit()
+  setMenusMockupKit(mockupKit)
+  const latest = useRef(mockupKit)
+  latest.current = mockupKit
   // The system clipboard: copy, cut and paste events.
-  useClipboard(designKit)
+  useClipboard(mockupKit)
   // Help ▸ Keyboard shortcuts and Ctrl+Shift+? open the frame's searchable list (CM-S8).
   const frameShortcuts = useFrameShortcuts()
 
@@ -58,16 +58,16 @@ export function MenusHost() {
   // Upstream checks the fonts after a file opens: Missing fonts opens itself when the editor lacks some.
   const checked = useRef<unknown>(null)
   useEffect(() => {
-    const doc = designKit.doc
-    if (designKit.readOnly || !doc || checked.current === doc) return
+    const doc = mockupKit.doc
+    if (mockupKit.readOnly || !doc || checked.current === doc) return
     checked.current = doc
-    void designKit
+    void mockupKit
       .query<{ families?: unknown[] }>('missingFonts')
       .then((answer) => {
         if (answer.families?.length) openDialog('missingFonts')
       })
       .catch(() => undefined)
-  }, [designKit])
+  }, [mockupKit])
 
   useUiRequest('dialog.preferences', () => openDialog('preferences'))
   useUiRequest('panel.shortcuts', () => frameShortcuts?.show())

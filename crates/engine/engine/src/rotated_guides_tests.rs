@@ -2,8 +2,8 @@
 //! frame's coordinates, a ruler guide dropped on a turned frame takes its nearer axis, and layers in
 //! the frame snap to its guides (and siblings, and edges) along those axes.
 
-use kition_design_doc::NodeId;
-use kition_design_geom::{Affine, Point, Vec2};
+use kition_mockup_doc::NodeId;
+use kition_mockup_geom::{Affine, Point, Vec2};
 use serde_json::json;
 
 use crate::Session;

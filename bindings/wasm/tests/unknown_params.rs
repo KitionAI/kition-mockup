@@ -2,12 +2,12 @@
 //! without it (engine rule E7a, kit requirement AX15).
 #![allow(clippy::unwrap_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_mockup_kit::MockupDocument;
 use serde_json::json;
 
-fn design() -> DesignDocument {
-    DesignDocument::create("Design.kdesign", 64, 36).unwrap()
+fn design() -> MockupDocument {
+    MockupDocument::create("Design.kmockup", 64, 36).unwrap()
 }
 
 #[test]

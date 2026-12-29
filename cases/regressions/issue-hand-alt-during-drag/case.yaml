@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-alt-during-drag
-feature: design.editor.canvas-picking
+feature: mockup.editor.canvas-picking
 intent: >-
   Alt decides, until the release, whether a move drags a copy or the layers themselves: Alt
   pressed halfway through a drag leaves the original and drags a copy (one Duplicate step, and
@@ -12,11 +12,11 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:
-  - cargo-test: { package: kition-design-engine, filter: "hand_select_tests::alt_during_a_drag_switches_between_copy_and_move" }
+  - cargo-test: { package: kition-mockup-engine, filter: "hand_select_tests::alt_during_a_drag_switches_between_copy_and_move" }
 expected:
   - actual: out:cargo-test
     compare: exit

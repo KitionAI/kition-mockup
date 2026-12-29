@@ -1,7 +1,7 @@
-//! Opening invite links from the system: a `kition-design://join?…` link clicked in a browser, a chat
-//! or an email opens Kition Design, which joins the session.
+//! Opening invite links from the system: a `kition-mockup://join?…` link clicked in a browser, a chat
+//! or an email opens Kition Mockup, which joins the session.
 //!
-//! The app makes itself the opener of the `kition-design` URL scheme. Where the app registers it at run
+//! The app makes itself the opener of the `kition-mockup` URL scheme. Where the app registers it at run
 //! time, the host installs a [`LinkRegistrar`] (like the [`LiveLink`](crate::live::LiveLink)); the
 //! engine keeps the
 //! preference ([`Prefs::invite_links`](crate::Prefs::invite_links)) and the
@@ -15,7 +15,7 @@ use crate::cmd::CommandSpec;
 use crate::params::bool_opt;
 use crate::{EngineError, Result, Session, spec};
 
-/// Registers this copy of the app as the opener of `kition-design://` links (a host installs one:
+/// Registers this copy of the app as the opener of `kition-mockup://` links (a host installs one:
 /// `session.live.links`).
 pub trait LinkRegistrar: Send {
     /// This copy of the app is the registered opener.
@@ -68,8 +68,8 @@ fn register(s: &mut Session, p: &Value) -> Result<Value> {
 pub fn specs() -> Vec<CommandSpec> {
     vec![spec!(
         "collab.registerLinks",
-        "Open invite links in Kition Design",
-        "{on? (default: switch)} → {on, registered}: make this app the opener of kition-design:// invite links (or stop); also the Preferences checkbox",
+        "Open invite links in Kition Mockup",
+        "{on? (default: switch)} → {on, registered}: make this app the opener of kition-mockup:// invite links (or stop); also the Preferences checkbox",
         false,
         register
     )]

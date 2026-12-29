@@ -7,8 +7,8 @@ use kition_kit::files::FileParam;
 /// Every file or folder parameter of the kit's commands.
 pub const FILES: &[FileParam] = &[
     FileParam::read("file.import", "path", &[]),
-    // A `.kdesign` published as a library; a share link is not a file and goes through the host.
-    FileParam::read("library.add", "path", &["kdesign"]),
+    // A `.kmockup` published as a library; a share link is not a file and goes through the host.
+    FileParam::read("library.add", "path", &["kmockup"]),
     // A picture of the workspace an agent places (`face::kept`), read through the host.
     FileParam::read("image.place", "path", &["png", "jpg", "jpeg", "gif", "webp", "bmp", "mp4", "mov", "webm"]),
 ];
@@ -76,7 +76,7 @@ mod tests {
 
     #[test]
     fn every_file_parameter_is_declared() {
-        let doc = crate::DesignDocument::create("Untitled.kdesign", 64, 64).unwrap_or_else(|error| panic!("{error}"));
+        let doc = crate::MockupDocument::create("Untitled.kmockup", 64, 64).unwrap_or_else(|error| panic!("{error}"));
         let problems = kition_kit::files::check(&doc.agent_commands(), FILES, NOT_FILES);
         assert!(problems.is_empty(), "{problems:#?}");
     }

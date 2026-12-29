@@ -11,25 +11,25 @@
 import { openHand } from './harness.mjs'
 
 const which = process.argv[2] ?? 'chromium'
-const { page, kit, designKit, inspect, run, query, step, until, part, finish, settle } = await openHand('hand-toolbar', which)
-const by = (id) => kit.getByTestId('design-' + id)
+const { page, kit, mockupKit, inspect, run, query, step, until, part, finish, settle } = await openHand('hand-toolbar', which)
+const by = (id) => kit.getByTestId('mockup-' + id)
 
 /**
  * The toolbar's box, the canvas cell's, the buttons (the help button too) a press at their centre
  * does not reach, and the dividers shown: how many, and how many of them at the edge of a row.
  */
-const toolbar = () => designKit(() => {
-  const pill = document.querySelector('[data-testid="design-toolbar"]')
-  const cell = document.querySelector('.design-canvas-cell').getBoundingClientRect()
+const toolbar = () => mockupKit(() => {
+  const pill = document.querySelector('[data-testid="mockup-toolbar"]')
+  const cell = document.querySelector('.mockup-canvas-cell').getBoundingClientRect()
   const box = pill.getBoundingClientRect()
   const buttons = [...pill.querySelectorAll('button')]
   const middle = (item) => {
     const r = item.getBoundingClientRect()
     return r.top + r.height / 2
   }
-  const dividers = [...pill.querySelectorAll('.design-pill-divider')].filter((item) => getComputedStyle(item).visibility === 'visible' && item.getBoundingClientRect().height > 0)
+  const dividers = [...pill.querySelectorAll('.mockup-pill-divider')].filter((item) => getComputedStyle(item).visibility === 'visible' && item.getBoundingClientRect().height > 0)
   const loose = dividers.filter((item) => [item.previousElementSibling, item.nextElementSibling].some((other) => !other || Math.abs(middle(other) - middle(item)) > 4))
-  const unreachable = [...buttons, document.querySelector('[data-testid="design-help"]')].filter((button) => {
+  const unreachable = [...buttons, document.querySelector('[data-testid="mockup-help"]')].filter((button) => {
     const r = button.getBoundingClientRect()
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
     return r.left < cell.left || r.right > cell.right || !(hit && button.contains(hit))
@@ -48,14 +48,14 @@ const reachable = async (name, buttons) => {
 }
 // Use the frame's touch sizes on the same design, then restore the desktop layout.
 const touch = async (width, buttons) => {
-  await designKit(() => { document.querySelector('.kui-app').dataset.density = 'touch' })
+  await mockupKit(() => { document.querySelector('.kui-app').dataset.density = 'touch' })
   try {
     await resize(width)
     await reachable(`${width} px, touch`, buttons)
-    const fits = await designKit(() => {
-      const pill = document.querySelector('[data-testid="design-toolbar"]')
+    const fits = await mockupKit(() => {
+      const pill = document.querySelector('[data-testid="mockup-toolbar"]')
       const box = pill.getBoundingClientRect()
-      const help = document.querySelector('[data-testid="design-help"]').getBoundingClientRect()
+      const help = document.querySelector('[data-testid="mockup-help"]').getBoundingClientRect()
       return help.width >= 44 && help.height >= 44 && [...pill.querySelectorAll('button')].every((button) => {
         const r = button.getBoundingClientRect()
         return r.width >= 44 && r.height >= 44 && r.left >= box.left && r.right <= box.right && r.top >= box.top && r.bottom <= box.bottom
@@ -63,12 +63,12 @@ const touch = async (width, buttons) => {
     })
     step(`${width} px: every touch target fits inside the toolbar`, fits)
   } finally {
-    await designKit(() => { delete document.querySelector('.kui-app').dataset.density })
+    await mockupKit(() => { delete document.querySelector('.kui-app').dataset.density })
   }
 }
 const box = (id) => by(id).boundingBox({ timeout: 5000 })
 /** The ruler guides the canvas draws (the engine's chrome). */
-const guides = () => designKit(async () => JSON.parse(await window.designKit.invoke('chrome', window.designKit.canvas.current.view().zoom)).guides)
+const guides = () => mockupKit(async () => JSON.parse(await window.mockupKit.invoke('chrome', window.mockupKit.canvas.current.view().zoom)).guides)
 /**
  * Setup, not a gesture: the view at 100 % with document point (`x`, `y`) under the middle of button
  * `id`. Answers that middle and how far off the point is.
@@ -77,16 +77,16 @@ const putUnder = async (x, y, id) => {
   const button = await box(id)
   const surface = await kit.getByTestId('kit-canvas-surface').boundingBox()
   const at = { x: button.x + button.width / 2, y: button.y + button.height / 2 }
-  await designKit(([x, y, dx, dy]) => {
-    const handle = window.designKit.canvas.current
-    const area = window.designKit.inspect.area
+  await mockupKit(([x, y, dx, dy]) => {
+    const handle = window.mockupKit.canvas.current
+    const area = window.mockupKit.inspect.area
     handle.zoomTo(1)
     handle.panTo(x - area.x - dx, y - area.y - dy)
   }, [x, y, at.x - surface.x, at.y - surface.y])
   await settle(500)
-  const [px, py] = await designKit(([x, y]) => {
-    const view = window.designKit.canvas.current.view()
-    const area = window.designKit.inspect.area
+  const [px, py] = await mockupKit(([x, y]) => {
+    const view = window.mockupKit.canvas.current.view()
+    const area = window.mockupKit.inspect.area
     return [(x - area.x - view.x) * view.zoom, (y - area.y - view.y) * view.zoom]
   }, [x, y])
   return { ...at, miss: Math.round(Math.hypot(surface.x + px - at.x, surface.y + py - at.y) * 100) / 100 }
@@ -133,7 +133,7 @@ try {
     await by('mode-inspect').click({ timeout: 5000 })
     step('756 px: Inspect opens Dev Mode', await until(async () => (await by('mode-inspect').getAttribute('aria-pressed')) === 'true'))
     // An edit Dev Mode refuses says to switch to Design: the notice leaves that button free.
-    await designKit(() => void window.designKit.editor.run('arrange.group'))
+    await mockupKit(() => void window.mockupKit.editor.run('arrange.group'))
     await until(async () => (await by('toast-item').count()) === 1)
     const notice = await box('toast-item')
     const pill = await box('toolbar')
@@ -156,9 +156,9 @@ try {
     const to = await run('node.add', { kind: 'frame', parent: pageId, name: 'To', x: 400, y: 0, width: 100, height: 100 })
     await run('proto.interaction.add', { id: from.id, dest: to.id })
     await run('select.set', { ids: [] })
-    if (!(await query('checked')).ids.includes('view.rulers')) await designKit(() => window.designKit.editor.run('view.rulers'))
+    if (!(await query('checked')).ids.includes('view.rulers')) await mockupKit(() => window.mockupKit.editor.run('view.rulers'))
     await run('guide.add', { vertical: true, offset: 250 })
-    await designKit(() => window.designKit.refresh())
+    await mockupKit(() => window.mockupKit.refresh())
     await settle(400)
 
     // The page's guide runs down through the middle of the Frame button.

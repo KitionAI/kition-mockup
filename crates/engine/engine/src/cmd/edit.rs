@@ -2,8 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use kition_design_doc::*;
-use kition_design_geom::Affine;
+use kition_mockup_doc::*;
+use kition_mockup_geom::Affine;
 use serde_json::{Map, Value, json};
 
 use super::{CommandSpec, ok};
@@ -575,5 +575,5 @@ fn bump_name(n: &str) -> String {
 /// The undo scope `edit.undo` and `edit.redo` work in: their `scope` parameter, else that of who
 /// runs them (KitModel M12a, engine contract 2 E14a).
 fn history_scope(s: &Session, p: &Value) -> Result<crate::UndoScope> {
-    kition_design_kdm::kition_kit::session::history_scope(p, &s.origin()).map_err(|e| bad("edit.undo", e.to_string()))
+    kition_mockup_kdm::kition_kit::session::history_scope(p, &s.origin()).map_err(|e| bad("edit.undo", e.to_string()))
 }

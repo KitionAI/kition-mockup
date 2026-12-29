@@ -35,7 +35,7 @@ const counters = () => {
     }
     return post.call(this, data, transfer)
   }
-  const WATCH = new Set(['Shell', 'Layers', 'DesignPanel', 'PositionSection', 'LayoutSection', 'DesignCanvas', 'Toolbar'])
+  const WATCH = new Set(['Shell', 'Layers', 'DesignPanel', 'PositionSection', 'LayoutSection', 'MockupCanvas', 'Toolbar'])
   let previous = new WeakSet()
   window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
     supportsFiber: true,
@@ -70,11 +70,11 @@ const counters = () => {
 
 const which = process.argv[2] ?? 'chromium'
 const hand = await openHand('hand-roundtrips', which, { init: counters })
-const { page, kit, frame, designKit, step, until, part, finish, inspect, node, toPage, viewAt, settle } = hand
+const { page, kit, frame, mockupKit, step, until, part, finish, inspect, node, toPage, viewAt, settle } = hand
 
 /** Starts counting (and listens to the engine's `canvas.*` answers). */
 const count = () =>
-  designKit(async () => {
+  mockupKit(async () => {
     const m = window.__roundtrips
     m.sent.length = 0
     m.rendered = {}
@@ -91,7 +91,7 @@ const count = () =>
   })
 /** Stops counting: the messages by kind, the queries, the components rendered. */
 const counted = () =>
-  designKit(() => {
+  mockupKit(() => {
     const m = window.__roundtrips
     m.on = false
     const kinds = {}
@@ -106,7 +106,7 @@ const counted = () =>
     return { total: m.sent.length, kinds, queries, renders, rendered: { ...m.rendered }, commits: m.commits, live: [...m.live], answers, unanswered: m.sent.filter((s) => !m.back.has(s.id)).length }
   })
 /** Waits until every counted message came back. */
-const answered = () => until(async () => (await designKit(() => window.__roundtrips.sent.every((s) => window.__roundtrips.back.has(s.id)))) === true, 100)
+const answered = () => until(async () => (await mockupKit(() => window.__roundtrips.sent.every((s) => window.__roundtrips.back.has(s.id)))) === true, 100)
 const field = (testId) => kit.getByTestId(testId).locator('input').first().inputValue()
 
 try {
@@ -128,7 +128,7 @@ try {
     await settle(400)
     rect = (await inspect()).selection[0]
     step('setup a rectangle drawn and selected', typeof rect === 'number' && Math.round((await node(rect)).area.width) === 100)
-    await until(async () => (await field('design-design-x')) !== '', 40)
+    await until(async () => (await field('mockup-design-x')) !== '', 40)
   })
 
   await part('drag', async () => {
@@ -139,7 +139,7 @@ try {
     // editor to receive both before counting the first drag sample.
     await count()
     await page.mouse.down()
-    const pressed = await until(() => designKit(() => {
+    const pressed = await until(() => mockupKit(() => {
       const { live } = window.__roundtrips
       return live.includes('canvas.gesture') && live.includes('canvas.chrome')
     }))
@@ -151,9 +151,9 @@ try {
     for (let i = 1; i <= samples; i += 1) {
       await page.mouse.move(from.x + i * 4, from.y + i * 2)
       // One sample at a time: the next move goes once this one's answer came.
-      await until(async () => (await designKit(() => window.__roundtrips.sent.filter((s) => s.kind === 'tool:pointer').length)) >= i, 50)
+      await until(async () => (await mockupKit(() => window.__roundtrips.sent.filter((s) => s.kind === 'tool:pointer').length)) >= i, 50)
       await answered()
-      if (i === 10 || i === samples) xs.push(await field('design-design-x'))
+      if (i === 10 || i === samples) xs.push(await field('mockup-design-x'))
     }
     await answered()
     const during = await counted()
@@ -167,7 +167,7 @@ try {
     step('drag the answers carry the geometry and the chrome', during.live.filter((k) => k === 'canvas.gesture').length === drags && during.live.filter((k) => k === 'canvas.chrome').length === drags, `${during.live.length} canvas answers`)
     step('drag the X field follows the drag', xs.length === 2 && xs[0] !== '' && xs[1] !== '' && Number(xs[1]) > Number(xs[0]), JSON.stringify(xs))
     // each render draws the area the sample changed, not the view (and its margin).
-    const shown = await designKit(() => {
+    const shown = await mockupKit(() => {
       const surface = document.querySelector('[data-testid=kit-canvas-surface]')
       return surface.width * surface.height
     })
@@ -187,7 +187,7 @@ try {
     const b = (await node(rect)).area
     // Within a snap's reach of where the pointer left it.
     step('release the rectangle is where the drag left it', Math.abs(b.x - (1500 + samples * 4)) <= 8 && Math.abs(b.y - (600 + samples * 2)) <= 8, JSON.stringify(b))
-    step('release the X field shows where it is', Number(await field('design-design-x')) === Number(xs[1]), `${await field('design-design-x')} vs ${xs[1]}`)
+    step('release the X field shows where it is', Number(await field('mockup-design-x')) === Number(xs[1]), `${await field('mockup-design-x')} vs ${xs[1]}`)
     // What the patched canvas shows is what the engine draws there as a whole (no selection drawn
     // over it, the pointer away): the drag's old and new places and round them.
     await page.keyboard.press('Escape')
@@ -195,8 +195,8 @@ try {
     await page.mouse.move(away.x, away.y, { steps: 4 })
     await until(async () => (await inspect()).selection.length === 0 && (await inspect()).hover == null, 40)
     await settle(600)
-    const compare = await designKit(async ([x0, y0, x1, y1]) => {
-      const k = window.designKit
+    const compare = await mockupKit(async ([x0, y0, x1, y1]) => {
+      const k = window.mockupKit
       const area = k.inspect.area
       const v = k.canvas.current.view()
       const dpr = window.devicePixelRatio || 1

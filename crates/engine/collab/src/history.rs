@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use kition_design_doc::NodeId;
+use kition_mockup_doc::NodeId;
 
 use crate::Error;
 use crate::change::{Change, DocProp, Entry, Family, Json, Prop, Target};

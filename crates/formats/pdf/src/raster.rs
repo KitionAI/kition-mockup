@@ -1,7 +1,7 @@
 //! Rasterised parts: effects (shadows, blurs, noise, texture) drawn by the tiny-skia renderer
 //! and placed as images in page space.
 //!
-//! - Nodes with a layer blur, noise or texture are rendered whole (`kition_design_render`) and placed
+//! - Nodes with a layer blur, noise or texture are rendered whole (`kition_mockup_render`) and placed
 //!   as one image.
 //! - Drop and inner shadows are computed from a render of the node without its effects (the
 //!   renderer's own shadows: spread offsets the outline, blur, tint, offset, knock-out), so the
@@ -10,10 +10,10 @@
 //! - Background blur and glass are drawn by the renderer from a render of what lies under the
 //!   node on the page, and placed under its content.
 
-use kition_design_color::BlendMode;
-use kition_design_doc::{EffectKind, NodeId, NodeKind};
-use kition_design_geom::{Affine, Rect};
-use kition_design_render::{Alone, Pixmap, View, backdrop, shadow};
+use kition_mockup_color::BlendMode;
+use kition_mockup_doc::{EffectKind, NodeId, NodeKind};
+use kition_mockup_geom::{Affine, Rect};
+use kition_mockup_render::{Alone, Pixmap, View, backdrop, shadow};
 use krilla::geom::Size;
 use krilla::image::Image;
 
@@ -37,7 +37,7 @@ pub(crate) struct Shadows {
 
 impl Raster {
     fn new(p: &Pixmap, rect: Rect, ink: Ink) -> Raster {
-        Raster { image: ink.bitmap(kition_design_render::to_rgba8(p), p.width(), p.height()), rect, px: (p.width(), p.height()) }
+        Raster { image: ink.bitmap(kition_mockup_render::to_rgba8(p), p.width(), p.height()), rect, px: (p.width(), p.height()) }
     }
 }
 
@@ -103,9 +103,9 @@ impl Exporter<'_> {
         let doc = self.doc;
         let Some(n) = doc.node(id) else { return };
         // Blurs, shadows and texture reach beyond the painted bounds.
-        let Some(view) = kition_design_render::raster_bounds(doc, id).and_then(|b| self.raster_view(b)) else { return };
+        let Some(view) = kition_mockup_render::raster_bounds(doc, id).and_then(|b| self.raster_view(b)) else { return };
         // Its backdrop effects are placed separately (see `backdrop`).
-        let Some(pix) = kition_design_render::render_alone(doc, id, &view, Alone::WithEffects) else { return };
+        let Some(pix) = kition_mockup_render::render_alone(doc, id, &view, Alone::WithEffects) else { return };
         // The renderer applied opacity; the blend mode applies against the PDF backdrop.
         self.place_raster(s, &Raster::new(&pix, Self::view_rect(&view), self.ink()), 1.0, n.blend);
     }
@@ -140,7 +140,7 @@ impl Exporter<'_> {
             .map(|e| match &e.kind {
                 // Inner shadows need room outside the shape: everything outside casts them.
                 EffectKind::DropShadow(sh) | EffectKind::InnerShadow(sh) => {
-                    sh.radius.abs() * 2.0 + sh.spread.abs() * kition_design_doc::SPREAD_MITER_LIMIT + sh.offset.0.abs() + sh.offset.1.abs()
+                    sh.radius.abs() * 2.0 + sh.spread.abs() * kition_mockup_doc::SPREAD_MITER_LIMIT + sh.offset.0.abs() + sh.offset.1.abs()
                 }
                 _ => 0.0,
             })
@@ -151,10 +151,10 @@ impl Exporter<'_> {
         let view = self.raster_view(b)?;
         let rect = Self::view_rect(&view);
         let (w, h) = (view.width, view.height);
-        let layer = kition_design_render::render_alone(doc, id, &view, Alone::Plain)?;
+        let layer = kition_mockup_render::render_alone(doc, id, &view, Alone::Plain)?;
         let xf = view.transform() * world;
         let caster = shadow::Caster::new(doc, n, &layer, xf, view.scale);
-        let shape = kition_design_render::node_outline(doc, n);
+        let shape = kition_mockup_render::node_outline(doc, n);
         let mut out = Shadows::default();
         for e in n.effects.iter().filter(|e| e.visible) {
             match &e.kind {

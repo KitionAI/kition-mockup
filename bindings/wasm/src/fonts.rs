@@ -1,6 +1,6 @@
 //! The fonts text is set in that the engine has not got, in a page and in the headless program: those
-//! installed where the host runs, which it lends (Kition platform E9b, [`kition_design_text::lent`]), and
-//! the files the kit brings (E9c, [`kition_design_text::package`]). Which of them the design's text needs
+//! installed where the host runs, which it lends (Kition platform E9b, [`kition_mockup_text::lent`]), and
+//! the files the kit brings (E9c, [`kition_mockup_text::package`]). Which of them the design's text needs
 //! is asked for before anything is measured with them. A text that sizes itself keeps its measured box in
 //! the file, so a command's text, and a file whose reader measures text, are looked through first; a box
 //! measured while a lent font was on its way is measured again once it came.
@@ -9,14 +9,14 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use kition_design_doc::{Document, NodeKind, VariableValue};
-use kition_design_text::{lent, package};
 use kition_kit::KitDocument;
 use kition_kit::fonts::FontUse;
 use kition_kit::kdm::Origin;
+use kition_mockup_doc::{Document, NodeKind, VariableValue};
+use kition_mockup_text::{lent, package};
 use serde_json::{Value, json};
 
-use crate::DesignDocument;
+use crate::MockupDocument;
 
 /// Every text the design stores: its text layers (the copies of library components too) with the
 /// families they name, and the strings its variables hold.
@@ -94,7 +94,7 @@ fn brings_hidden_text(command: &str, params: &Value) -> bool {
         "library.place" | "library.import" | "library.importVariable" | "library.setVariableMode" => true,
         "library.swap" | "library.swapAt" | "library.acceptUpdates" => true,
         "edit.paste" | "edit.pasteReplace" | "edit.pasteOver" => {
-            params.get("html").and_then(Value::as_str).is_some_and(|html| html.contains(kition_design_engine::cmd::edit::CLIP_OPEN))
+            params.get("html").and_then(Value::as_str).is_some_and(|html| html.contains(kition_mockup_engine::cmd::edit::CLIP_OPEN))
         }
         _ => command.starts_with("widget.") && command != "widget.list",
     }
@@ -136,7 +136,7 @@ pub(crate) fn to_open(name: &str, bytes: &[u8]) -> Vec<String> {
     package::wanted()
 }
 
-impl DesignDocument {
+impl MockupDocument {
     /// The files the design's text needs and the engine has not got: all of its text is looked
     /// through once it is open and after a change from outside, so a command that measures a text
     /// again finds its font there; what a command brings in was asked for before it ran.
@@ -159,13 +159,13 @@ impl DesignDocument {
             known.upgrade().is_some_and(|known| Arc::ptr_eq(&known, &ds.doc)).then(|| uses.clone())
         };
         let mut uses = of_design.unwrap_or_else(|| {
-            let named = kition_design_engine::fonts::named(&ds.doc).into_iter();
+            let named = kition_mockup_engine::fonts::named(&ds.doc).into_iter();
             let uses: Vec<FontUse> =
                 named.map(|(font_family, weight, italic)| FontUse { font_family, weight: Some(weight), italic: Some(italic) }).collect();
             *self.fonts_named.borrow_mut() = (Arc::downgrade(&ds.doc), uses.clone());
             uses
         });
-        uses.extend(whole(kition_design_engine::fonts::families_of(&ds.doc, &ds.selection).iter().map(String::as_str)));
+        uses.extend(whole(kition_mockup_engine::fonts::families_of(&ds.doc, &ds.selection).iter().map(String::as_str)));
         uses
     }
 
@@ -182,7 +182,7 @@ impl DesignDocument {
         } else if sets_a_style(command, params)
             && let Ok(ds) = self.ds()
         {
-            let of_design = kition_design_engine::fonts::named(&ds.doc);
+            let of_design = kition_mockup_engine::fonts::named(&ds.doc);
             whole(named.into_iter().chain(of_design.iter().map(|(family, ..)| family.as_str())))
         } else {
             whole(named)
@@ -193,7 +193,7 @@ impl DesignDocument {
     /// Fonts came: the texts whose box was measured in a stand-in while theirs was on its way are measured
     /// again, as the kit's own change: no step of anyone's undo, and a saved design stays saved.
     pub(crate) fn measure_again(&mut self) {
-        let ids = self.ds().map(|ds| kition_design_engine::fonts::measured_without(&ds.doc)).unwrap_or_default();
+        let ids = self.ds().map(|ds| kition_mockup_engine::fonts::measured_without(&ds.doc)).unwrap_or_default();
         if ids.is_empty() {
             return;
         }

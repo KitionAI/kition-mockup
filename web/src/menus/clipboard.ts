@@ -6,7 +6,7 @@
  * Cmd+C, Cmd+X and Cmd+V keep the browser's own action, so the page gets its `copy`, `cut` and
  * `paste` events, which carry the system clipboard and need no permission:
  *
- * - Copy and Cut of layers put this editor's mark on the clipboard at once (`kition-design://
+ * - Copy and Cut of layers put this editor's mark on the clipboard at once (`kition-mockup://
  *   clipboard/<n>`) and run `edit.copy` / `edit.cut`; then the clipboard gets what another app can
  *   use: the text of the layers when all are text layers (a line each), else their SVG. A copy
  *   while a text is edited puts the selected characters on it (no selection: nothing changes).
@@ -25,7 +25,7 @@ import { useEffect, useRef } from 'react'
 import { isMac } from '@kition/base/editor'
 import { keepPlacedImage } from '../kit/hostAssets'
 import { toast } from '@kition/tessera/ui'
-import type { DesignKit } from '../kit/context'
+import type { MockupKit } from '../kit/context'
 import { composingKey } from '../canvas/inputMethod'
 import { keepCopiedText, namesLayers, selectedText, textCopying } from '../kit/textEditing'
 import { refusedInDevMode, toBase64 } from './invoke'
@@ -38,12 +38,12 @@ type Pasted = { text: string; html: string; images: Blob[] }
 type Point = { x: number; y: number }
 
 /** The start of the text this editor puts on the clipboard for copied layers. */
-export const CLIPBOARD_MARK = 'kition-design://clipboard/'
+export const CLIPBOARD_MARK = 'kition-mockup://clipboard/'
 /** The most an image or a text pasted may be (the engine refuses more). */
 const MOST_BYTES = 256 * 1024 * 1024
 const MOST_TEXT = 1_000_000
 
-let latest: DesignKit | null = null
+let latest: MockupKit | null = null
 /** The editor's run without this module (App.tsx): the clipboard's own commands go through it. */
 let plainRun: PlainRun | null = null
 /**
@@ -67,10 +67,10 @@ export function setPlainRun(run: PlainRun) {
   plainRun = run
 }
 
-const editingText = (designKit: DesignKit) => designKit.inspect.editing === 'text' || designKit.tools.wantsText
+const editingText = (mockupKit: MockupKit) => mockupKit.inspect.editing === 'text' || mockupKit.tools.wantsText
 
-const textEditKey = (designKit: DesignKit) => {
-  const edit = designKit.inspect.textEdit
+const textEditKey = (mockupKit: MockupKit) => {
+  const edit = mockupKit.inspect.textEdit
   return edit ? `${edit.id}:${Math.min(edit.anchor, edit.caret)}:${Math.max(edit.anchor, edit.caret)}` : ''
 }
 
@@ -133,8 +133,8 @@ function writeLater(text: Promise<string | null>): Promise<boolean> {
 }
 
 /** The text another app gets for layers `ids`: their characters when all are text layers, else their SVG. */
-async function layersText(designKit: DesignKit, ids: number[]): Promise<{ text: string | null; characters: string | null }> {
-  const nodes = await Promise.all(ids.map((id) => designKit.query<{ kind?: string; characters?: string }>('node', { id }).catch(() => null)))
+async function layersText(mockupKit: MockupKit, ids: number[]): Promise<{ text: string | null; characters: string | null }> {
+  const nodes = await Promise.all(ids.map((id) => mockupKit.query<{ kind?: string; characters?: string }>('node', { id }).catch(() => null)))
   if (nodes.length && nodes.every((node) => node?.kind === 'text' && typeof node.characters === 'string')) {
     const characters = nodes.map((node) => node?.characters ?? '').join('\n')
     return { text: characters, characters }
@@ -152,16 +152,16 @@ async function layersText(designKit: DesignKit, ids: number[]): Promise<{ text: 
 function copyEvent(event: ClipboardEvent, kind: 'copy' | 'cut') {
   window.clearTimeout(waiting[kind])
   delete waiting[kind]
-  const designKit = latest
-  if (!designKit || !editorsEvent(event.target) || pageTextSelected()) return
-  if (kind === 'cut' && designKit.readOnly) return
+  const mockupKit = latest
+  if (!mockupKit || !editorsEvent(event.target) || pageTextSelected()) return
+  if (kind === 'cut' && mockupKit.readOnly) return
   const command = kind === 'cut' ? 'edit.cut' : 'edit.copy'
-  if (editingText(designKit)) {
-    const edit = designKit.inspect.textEdit
+  if (editingText(mockupKit)) {
+    const edit = mockupKit.inspect.textEdit
     if (edit && edit.anchor === edit.caret) return
     // The characters as the engine last answered for this selection; the engine's newest are
     // read by the command (they go on the clipboard too when they differ).
-    const known = selection && selection.key === textEditKey(designKit) ? selection.text : ''
+    const known = selection && selection.key === textEditKey(mockupKit) ? selection.text : ''
     event.preventDefault()
     event.clipboardData?.setData('text/plain', known)
     mine = { texts: known ? [known] : [], layers: false }
@@ -175,7 +175,7 @@ function copyEvent(event: ClipboardEvent, kind: 'copy' | 'cut') {
     void writeLater(fresh.then((text) => (text && text !== known ? text : null)))
     return
   }
-  const ids = designKit.inspect.selection
+  const ids = mockupKit.inspect.selection
   if (!ids.length) return
   event.preventDefault()
   const mark = `${CLIPBOARD_MARK}${ids.length}`
@@ -184,7 +184,7 @@ function copyEvent(event: ClipboardEvent, kind: 'copy' | 'cut') {
   unwritten = false
   // What other apps get (vector points copy as the engine's own only); a paste in a text types
   // the characters of copied text layers, nothing for other layers.
-  const content = (designKit.inspect.editing === 'vector' ? Promise.resolve({ text: null, characters: null }) : layersText(designKit, ids)).then((read) => {
+  const content = (mockupKit.inspect.editing === 'vector' ? Promise.resolve({ text: null, characters: null }) : layersText(mockupKit, ids)).then((read) => {
     keepCopiedText(read.characters)
     return read
   })
@@ -229,10 +229,10 @@ async function readClipboard(): Promise<Pasted | null> {
 }
 
 /** The middle of the view, in page coordinates. */
-export function viewCentre(designKit: DesignKit): Point | null {
-  const view = designKit.canvas.current?.view()
+export function viewCentre(mockupKit: MockupKit): Point | null {
+  const view = mockupKit.canvas.current?.view()
   if (!view || !(view.zoom > 0)) return null
-  const area = designKit.inspect.area
+  const area = mockupKit.inspect.area
   return { x: area.x + view.x + view.width / view.zoom / 2, y: area.y + view.y + view.height / view.zoom / 2 }
 }
 
@@ -251,17 +251,17 @@ async function placedSize(image: Blob): Promise<{ width: number; height: number 
 }
 
 /** Places image `image` named `name`: its top-left at `at`, or centred in the view. */
-export async function placeImage(designKit: DesignKit, image: Blob, name: string, at: Point | null) {
+export async function placeImage(mockupKit: MockupKit, image: Blob, name: string, at: Point | null) {
   if (image.size > MOST_BYTES) {
-    toast.info(own(designKit, 'paste.tooLarge'))
+    toast.info(own(mockupKit, 'paste.tooLarge'))
     return null
   }
   const bytes = new Uint8Array(await image.arrayBuffer())
-  if (!(await keepPlacedImage(designKit, bytes, name))) return null
+  if (!(await keepPlacedImage(mockupKit, bytes, name))) return null
   const data = toBase64(bytes)
   let point = at
   if (!point) {
-    const middle = viewCentre(designKit)
+    const middle = viewCentre(mockupKit)
     const size = middle ? await placedSize(image) : null
     point = middle && size ? { x: Math.round(middle.x - size.width / 2), y: Math.round(middle.y - size.height / 2) } : middle
   }
@@ -269,12 +269,12 @@ export async function placeImage(designKit: DesignKit, image: Blob, name: string
 }
 
 /** Imports SVG `text` as an editable frame: its top-left at `at`, or centred in the view. */
-export async function importSvg(designKit: DesignKit, text: string, name: string, at: Point | null) {
+export async function importSvg(mockupKit: MockupKit, text: string, name: string, at: Point | null) {
   const data = toBase64(new TextEncoder().encode(text))
-  const middle = at ? null : viewCentre(designKit)
+  const middle = at ? null : viewCentre(mockupKit)
   const answer = await run('file.import', { data, name, ...(at ?? middle ?? {}), ...(at ? {} : { center: true }) })
   const warnings = parse<{ warnings?: unknown[] }>(answer)?.warnings
-  if (warnings?.length) toast.info(own(designKit, 'import.partly', { n: warnings.length }))
+  if (warnings?.length) toast.info(own(mockupKit, 'import.partly', { n: warnings.length }))
   return answer
 }
 
@@ -284,12 +284,12 @@ const looksLikeSvg = (text: string) => /^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s
  * Pastes `pasted` (a paste event's, or the clipboard read for a menu's Paste): at `at` (page
  * coordinates) for Paste here. Answers the command's answer.
  */
-async function pasteFrom(designKit: DesignKit, pasted: Pasted, at: Point | null): Promise<string | null> {
+async function pasteFrom(mockupKit: MockupKit, pasted: Pasted, at: Point | null): Promise<string | null> {
   await copying
   const { text, html, images } = pasted
   const written = text !== '' && !!mine?.texts.includes(text)
   const position = at ? { x: at.x, y: at.y } : {}
-  if (editingText(designKit)) {
+  if (editingText(mockupKit)) {
     // Plain text only: the characters this editor copied when the clipboard is its own (also when
     // the clipboard could not be read), the clipboard's text when another app put it there.
     if (written || (!text && !images.length)) return run('edit.paste')
@@ -298,19 +298,19 @@ async function pasteFrom(designKit: DesignKit, pasted: Pasted, at: Point | null)
   }
   // Layers another design app copied travel in the clipboard's HTML.
   if (html.includes('(figma)')) {
-    if (refusedInDevMode(designKit)) return null
+    if (refusedInDevMode(mockupKit)) return null
     return run('edit.pasteDesignLayers', { html, ...position })
   }
   // Characters copied from a text paste as a text layer, like text from another app.
   const layers = text.startsWith(CLIPBOARD_MARK) || (written && mine?.layers === true) || (unwritten && mine?.layers === true)
   if (!layers && images[0]) {
-    if (refusedInDevMode(designKit)) return null
-    return placeImage(designKit, images[0], 'Pasted image', at)
+    if (refusedInDevMode(mockupKit)) return null
+    return placeImage(mockupKit, images[0], 'Pasted image', at)
   }
   if (!layers && text.trim()) {
-    if (refusedInDevMode(designKit)) return null
-    if (looksLikeSvg(text)) return importSvg(designKit, text, 'Pasted.svg', at)
-    const point = at ?? viewCentre(designKit)
+    if (refusedInDevMode(mockupKit)) return null
+    if (looksLikeSvg(text)) return importSvg(mockupKit, text, 'Pasted.svg', at)
+    const point = at ?? viewCentre(mockupKit)
     return run('text.add', { text: Array.from(text.replace(/\r\n?/g, '\n')).slice(0, MOST_TEXT).join(''), ...(point ?? {}) })
   }
   return run('edit.paste', position)
@@ -320,11 +320,11 @@ async function pasteFrom(designKit: DesignKit, pasted: Pasted, at: Point | null)
 function pasteEvent(event: ClipboardEvent) {
   window.clearTimeout(waiting.paste)
   delete waiting.paste
-  const designKit = latest
-  if (!designKit || !editorsEvent(event.target)) return
+  const mockupKit = latest
+  if (!mockupKit || !editorsEvent(event.target)) return
   event.preventDefault()
-  if (designKit.readOnly) return
-  void pasteFrom(designKit, pastedFrom(event.clipboardData), null)
+  if (mockupKit.readOnly) return
+  void pasteFrom(mockupKit, pastedFrom(event.clipboardData), null)
 }
 
 /** The page's clipboard events while the editor shows a document. */
@@ -339,9 +339,9 @@ function beforeClipboard(event: Event) {
  * through the clipboard. Answers the run's answer, or null when `id` runs as usual.
  */
 export function clipboardCommand(id: string, params: Record<string, unknown> | undefined): Promise<string | null> | null {
-  const designKit = latest
-  if (designKit?.readOnly && (id === 'edit.cut' || id === 'edit.paste')) return Promise.resolve(null)
-  if (!designKit || namesLayers(params)) return null
+  const mockupKit = latest
+  if (mockupKit?.readOnly && (id === 'edit.cut' || id === 'edit.paste')) return Promise.resolve(null)
+  if (!mockupKit || namesLayers(params)) return null
   if (id === 'edit.copy' || id === 'edit.cut') {
     if (params && Object.keys(params).length) return null
     // The browser's copy event, which writes the clipboard (allowed after a person's click or key).
@@ -356,7 +356,7 @@ export function clipboardCommand(id: string, params: Record<string, unknown> | u
     eventCommand = null
     if (sent && started) return started
     // No event: the engine's copy, and the clipboard keeps what it had (a paste here then is this copy).
-    if (!editingText(designKit) && designKit.inspect.selection.length) {
+    if (!editingText(mockupKit) && mockupKit.inspect.selection.length) {
       mine = { texts: [], layers: true }
       unwritten = true
     }
@@ -364,7 +364,7 @@ export function clipboardCommand(id: string, params: Record<string, unknown> | u
   }
   if (id === 'edit.paste') {
     const at = params && typeof params.x === 'number' && typeof params.y === 'number' ? { x: params.x, y: params.y } : null
-    return readClipboard().then((pasted) => pasteFrom(designKit, pasted ?? { text: '', html: '', images: [] }, at))
+    return readClipboard().then((pasted) => pasteFrom(mockupKit, pasted ?? { text: '', html: '', images: [] }, at))
   }
   return null
 }
@@ -389,15 +389,15 @@ export function clipboardKeyDown(event: KeyboardEvent): boolean {
   // The browser sends the event right after the key, before this runs: if it did not, the command.
   waiting[kind] = window.setTimeout(() => {
     delete waiting[kind]
-    const designKit = latest
-    if (designKit) void designKit.run(kind === 'copy' ? 'edit.copy' : kind === 'cut' ? 'edit.cut' : 'edit.paste')
+    const mockupKit = latest
+    if (mockupKit) void mockupKit.run(kind === 'copy' ? 'edit.copy' : kind === 'cut' ? 'edit.cut' : 'edit.paste')
   }, 0)
   return true
 }
 
 /** Mounts the clipboard: the page's clipboard events, and the text selection a copy in a text puts there. */
-export function useClipboard(designKit: DesignKit) {
-  latest = designKit
+export function useClipboard(mockupKit: MockupKit) {
+  latest = mockupKit
   useEffect(() => {
     const copy = (event: ClipboardEvent) => copyEvent(event, 'copy')
     const cut = (event: ClipboardEvent) => copyEvent(event, 'cut')
@@ -415,8 +415,8 @@ export function useClipboard(designKit: DesignKit) {
 
   // The characters selected in the text being edited, asked after every change of the selection,
   // so a copy has them at once (a clipboard event cannot wait for the engine).
-  const key = editingText(designKit) ? textEditKey(designKit) : ''
-  const revision = designKit.revision
+  const key = editingText(mockupKit) ? textEditKey(mockupKit) : ''
+  const revision = mockupKit.revision
   const asked = useRef('')
   useEffect(() => {
     if (!key || !latest) {

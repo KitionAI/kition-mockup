@@ -54,7 +54,7 @@ impl<'d> Exporter<'d> {
                 }
                 _ => {}
             }
-            for a in n.interactions.iter().flat_map(|it| kition_design_doc::proto::walk(&it.actions)) {
+            for a in n.interactions.iter().flat_map(|it| kition_mockup_doc::proto::walk(&it.actions)) {
                 if let Action::OpenOverlay { dest, position, close_on_outside, background, anchor, .. } = a {
                     let position = if !anchor.is_screen() && *position != OverlayPosition::Manual { OverlayPosition::Manual } else { *position };
                     let o = Overlay { position, close_on_outside: *close_on_outside, background: *background };

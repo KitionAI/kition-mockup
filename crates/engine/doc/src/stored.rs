@@ -1,4 +1,4 @@
-//! Values the engine holds in one unit and a `.kdesign` stores in another (`KitModel` M29): an
+//! Values the engine holds in one unit and a `.kmockup` stores in another (`KitModel` M29): an
 //! ellipse's arc angles (radians here, degrees in the file) and a line height's or letter
 //! spacing's share of the font size (a percentage here, a ratio in the file).
 //!

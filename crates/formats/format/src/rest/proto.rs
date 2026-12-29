@@ -2,11 +2,11 @@
 //! `transitionNodeID`, scrolling (`overflowDirection`, `scrollBehavior`), and the pages'
 //! `prototypeDevice`, `prototypeBackgrounds` and `prototypeStartNodeID`.
 
-use kition_design_doc::proto::{
+use kition_mockup_doc::proto::{
     Action, ConditionalBlock, DeviceRotation, Direction, Easing, Expr, ExprOp, Interaction, KeyMods, MAX_ACTION_DEPTH, MAX_EXPR_DEPTH, Overflow,
     OverlayAnchor, OverlayPosition, PrototypeSettings, ScrollPosition, Transition, Trigger, gamepad_button,
 };
-use kition_design_doc::{Node, NodeId, VariableType, VariableValue};
+use kition_mockup_doc::{Node, NodeId, VariableType, VariableValue};
 use serde_json::{Value, json};
 
 use super::Ctx;

@@ -6,8 +6,8 @@ use crate::proto::{Interaction, Overflow, ScrollPosition};
 use crate::styles::{CollectionId, ModeId, StyleRefs, VariableId};
 use crate::text::TextData;
 use crate::vector::VectorNetwork;
-use kition_design_color::{BlendMode, Color, Paint};
-use kition_design_geom::Affine;
+use kition_mockup_color::{BlendMode, Color, Paint};
+use kition_mockup_geom::Affine;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -205,7 +205,7 @@ impl DevStatus {
 pub struct Annotation {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub label: String,
-    /// Pinned property ids ("width", "fill", "fontSize"…; `kition_design_engine::annotations` lists
+    /// Pinned property ids ("width", "fill", "fontSize"…; `kition_mockup_engine::annotations` lists
     /// them). Unknown ids are kept and ignored.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub properties: Vec<String>,
@@ -217,7 +217,7 @@ pub struct Annotation {
 
 /// A main component (or component set) linked to the code component it is built as, in one
 /// language: Dev Mode shows its snippet, filled in, instead of generated code
-/// (`kition_design_engine::code_connect`).
+/// (`kition_mockup_engine::code_connect`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CodeLink {
@@ -466,9 +466,9 @@ pub struct Node {
     /// Shown; stored as `hidden`.
     #[serde(
         rename = "hidden",
-        with = "kition_design_color::hidden",
-        default = "kition_design_color::hidden::shown",
-        skip_serializing_if = "kition_design_color::hidden::is_shown"
+        with = "kition_mockup_color::hidden",
+        default = "kition_mockup_color::hidden::shown",
+        skip_serializing_if = "kition_mockup_color::hidden::is_shown"
     )]
     pub visible: bool,
     #[serde(default, skip_serializing_if = "is_default")]
@@ -613,10 +613,10 @@ fn is_identity(v: &Affine) -> bool {
     *v == identity()
 }
 
-/// A layer's transform as stored: `{a, b, c, d, e, f}` ([`kition_design_color::forms::matrix`]).
+/// A layer's transform as stored: `{a, b, c, d, e, f}` ([`kition_mockup_color::forms::matrix`]).
 pub mod affine_form {
-    use kition_design_color::forms::matrix;
-    use kition_design_geom::Affine;
+    use kition_mockup_color::forms::matrix;
+    use kition_mockup_geom::Affine;
 
     pub fn serialize<S: serde::Serializer>(v: &Affine, s: S) -> Result<S::Ok, S::Error> {
         matrix::serialize(&v.as_coeffs(), s)
@@ -742,8 +742,8 @@ impl Node {
         (self.width, self.height)
     }
 
-    pub fn local_rect(&self) -> kition_design_geom::Rect {
-        kition_design_geom::Rect::new(0.0, 0.0, self.width, self.height)
+    pub fn local_rect(&self) -> kition_mockup_geom::Rect {
+        kition_mockup_geom::Rect::new(0.0, 0.0, self.width, self.height)
     }
 
     pub fn is_page(&self) -> bool {
@@ -822,22 +822,22 @@ impl Node {
 
     /// The page-space area this node paints itself under `world` (its children aside): its box
     /// grown by its strokes and glyphs, then by its effects (see [`Node::grow_by_effects`]).
-    pub fn own_paint_bounds(&self, world: Affine) -> kition_design_geom::Rect {
+    pub fn own_paint_bounds(&self, world: Affine) -> kition_mockup_geom::Rect {
         let o = self.outline_reach();
-        self.grow_by_effects(kition_design_geom::transform_rect_bbox(world, self.local_rect().inflate(o, o)))
+        self.grow_by_effects(kition_mockup_geom::transform_rect_bbox(world, self.local_rect().inflate(o, o)))
     }
 
     /// Page-space area `b` grown by what this node's visible effects paint around it: blurs all
     /// round, drop shadows towards their offset (in page units, as the renderer draws them), so a
     /// shadow falling down adds room below and none above.
-    pub fn grow_by_effects(&self, b: kition_design_geom::Rect) -> kition_design_geom::Rect {
+    pub fn grow_by_effects(&self, b: kition_mockup_geom::Rect) -> kition_mockup_geom::Rect {
         let miter = self.spread_miter_reach();
         self.effects.iter().filter(|e| e.visible).fold(b, |r, e| match &e.kind {
             EffectKind::DropShadow(s) => {
                 let g = s.radius.abs() * 1.5 + s.spread.max(0.0) + miter;
                 let (dx, dy) = s.offset;
                 if g.is_finite() && dx.is_finite() && dy.is_finite() {
-                    r.union(b.inflate(g, g) + kition_design_geom::kurbo::Vec2::new(dx, dy))
+                    r.union(b.inflate(g, g) + kition_mockup_geom::kurbo::Vec2::new(dx, dy))
                 } else {
                     r
                 }

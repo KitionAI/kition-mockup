@@ -9,9 +9,9 @@
 
 use std::collections::HashMap;
 
-use kition_design_color::{BlendMode, Color};
-use kition_design_doc::{Blur, Effect, EffectKind, Shadow};
-use kition_design_geom::{Affine, Vec2};
+use kition_mockup_color::{BlendMode, Color};
+use kition_mockup_doc::{Blur, Effect, EffectKind, Shadow};
+use kition_mockup_geom::{Affine, Vec2};
 use usvg::filter::{ColorMatrixKind, CompositeOperator, Input, Kind, MorphologyOperator};
 
 use super::paint::color;

@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-icon-zoom
-feature: design.editor.canvas-picking
+feature: mockup.editor.canvas-picking
 intent: >-
   A double-click on a layer row's icon selects that layer and zooms the canvas to it, without
   renaming it, and the row becomes the anchor of a Shift+click range; a double-click on the name
@@ -11,7 +11,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-27
+  from: Kition Mockup hand walkthrough 2026-11-27
   license: owned
 input: []
 steps:

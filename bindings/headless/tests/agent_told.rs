@@ -1,4 +1,4 @@
-//! What an agent is told is so, through the kits' MCP server's tools on the `kition-design`
+//! What an agent is told is so, through the kits' MCP server's tools on the `kition-mockup`
 //! executable:
 //!
 //! - A refused command names what the agent runs instead, in words that read after "use", and only
@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 
 const MANIFEST: &str = include_str!("../../../kit.json");
 
-/// A folder with `Shop.kdesign`, the conformance design, served by the tools.
+/// A folder with `Shop.kmockup`, the conformance design, served by the tools.
 struct Workspace {
     kits: KitManager,
     dir: PathBuf,
@@ -25,13 +25,13 @@ struct Workspace {
 
 impl Workspace {
     fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("kition-design-told-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("kition-mockup-told-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let dir = std::fs::canonicalize(dir).unwrap();
-        std::fs::write(dir.join("Shop.kdesign"), include_bytes!("../../../conformance/basic.kdesign")).unwrap();
+        std::fs::write(dir.join("Shop.kmockup"), include_bytes!("../../../conformance/basic.kmockup")).unwrap();
         let kit = KitDefinition::from_manifest_text(MANIFEST).unwrap();
-        let kits = KitManager::new(Some(dir.clone()), vec![(kit, Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-design"))))]);
+        let kits = KitManager::new(Some(dir.clone()), vec![(kit, Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-mockup"))))]);
         Self { kits, dir }
     }
 
@@ -53,13 +53,13 @@ impl Workspace {
 
     /// The commands the tools list.
     async fn offered(&self) -> BTreeSet<String> {
-        let listed = self.done("design_commands", json!({ "path": "Shop.kdesign" })).await.output;
+        let listed = self.done("mockup_commands", json!({ "path": "Shop.kmockup" })).await.output;
         listed["commands"].as_array().unwrap().iter().map(|command| command["id"].as_str().unwrap().to_owned()).collect()
     }
 
     /// `command` as the tools list it, in detail.
     async fn listed(&self, command: &str) -> Value {
-        let found = self.done("design_commands", json!({ "path": "Shop.kdesign", "query": command, "detail": true })).await.output;
+        let found = self.done("mockup_commands", json!({ "path": "Shop.kmockup", "query": command, "detail": true })).await.output;
         found["commands"].as_array().unwrap().iter().find(|listed| listed["id"] == command).unwrap_or_else(|| panic!("{command} is offered")).clone()
     }
 
@@ -102,7 +102,7 @@ async fn a_refusal_names_what_an_agent_runs_in_words_that_read_after_use() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
-    let refused = ws.refused("design_run", json!({ "path": "Shop.kdesign", "steps": [{ "command": "select.add", "params": {} }] })).await;
+    let refused = ws.refused("mockup_run", json!({ "path": "Shop.kmockup", "steps": [{ "command": "select.add", "params": {} }] })).await;
     assert!(refused.contains("use the layers' ids in the command itself"), "{refused}");
     ws.close().await;
 }
@@ -120,24 +120,24 @@ async fn a_required_parameter_is_not_described_as_left_out() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_failed_run_puts_the_design_and_its_editor_state_back_without_a_word() {
     let ws = Workspace::new("rollback");
-    let before = std::fs::read(ws.dir.join("Shop.kdesign")).unwrap();
-    let seen = ws.done("design_inspect", json!({ "path": "Shop.kdesign" })).await.output;
+    let before = std::fs::read(ws.dir.join("Shop.kmockup")).unwrap();
+    let seen = ws.done("mockup_inspect", json!({ "path": "Shop.kmockup" })).await.output;
     let page = seen["details"]["pages"][0]["id"].clone();
     assert!(page.is_string(), "{seen}");
     let steps = |last: &Value| {
-        json!({ "path": "Shop.kdesign", "steps": [
+        json!({ "path": "Shop.kmockup", "steps": [
             { "command": "page.rename", "params": { "id": page, "name": "Start" } },
             { "command": "page.rename", "params": { "id": last, "name": "Start again" } }
         ] })
     };
     for _ in 0..2 {
-        let refused = ws.refused("design_run", steps(&json!("page:99999"))).await;
+        let refused = ws.refused("mockup_run", steps(&json!("page:99999"))).await;
         assert!(refused.contains("rolled back"), "{refused}");
         for said in ["could not be put back", "editor state", "is no longer kept"] {
             assert!(!refused.contains(said), "`{said}`: {refused}");
         }
     }
-    assert_eq!(std::fs::read(ws.dir.join("Shop.kdesign")).unwrap(), before, "nothing was saved");
-    ws.done("design_run", steps(&page)).await;
+    assert_eq!(std::fs::read(ws.dir.join("Shop.kmockup")).unwrap(), before, "nothing was saved");
+    ws.done("mockup_run", steps(&page)).await;
     ws.close().await;
 }

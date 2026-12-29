@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-padding-handles
-feature: design.editor.auto-layout-handles
+feature: mockup.editor.auto-layout-handles
 intent: >-
   The padding bands on the canvas only half worked: Alt while dragging the left
   padding changed the left side alone, and a click on a band did nothing, so a value could only be
@@ -14,7 +14,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:

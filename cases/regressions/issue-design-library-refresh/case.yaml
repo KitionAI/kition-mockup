@@ -1,13 +1,13 @@
 format: 1
 id: regressions/issue-design-library-refresh
-feature: design.agent.ids
+feature: mockup.agent.ids
 intent: Library refresh, swap and pruning are the person's (decision 2026-12-11); after an independent file write, related or unrelated, an agent's call is refused naming the kept way and the file is as the other writer saved it.
 layer: gate
 dimension: collab
-source: { kind: synthetic, from: Kition Design code review, license: Apache-2.0 }
+source: { kind: synthetic, from: Kition Mockup code review, license: Apache-2.0 }
 input: []
 steps:
-  - cargo-test: { package: kition-design, test: outside, filter: "guarded_writes::library_refresh" }
+  - cargo-test: { package: kition-mockup, test: outside, filter: "guarded_writes::library_refresh" }
 expected:
   - { actual: exit, compare: exit, value: 0 }
 since: "2026-11-17"

@@ -1,5 +1,5 @@
-//! A `.kdesign` holds the design's content, not its history (kition-sdk data model 7.3 and 7.4;
-//! feature `design.file.content-only`): its `content.json` holds the state alone (no version,
+//! A `.kmockup` holds the design's content, not its history (kition-sdk data model 7.3 and 7.4;
+//! feature `mockup.file.content-only`): its `content.json` holds the state alone (no version,
 //! no change, none of the deleted or overwritten content); an unchanged design saves to the same
 //! bytes, and opened again it is the same objects under the same ids; a file opened without a
 //! store is the same document and takes edits; undo after a save takes back the last edit; and a
@@ -13,12 +13,12 @@
 
 use std::io::Read;
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::kdm::Version;
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
-const FILE: &str = "Plan.kdesign";
+const FILE: &str = "Plan.kmockup";
 const TYPED_THEN_DELETED: &str = "Jx4Hb8Ty3Nc6";
 const DELETED_LAYER: &str = "Qv7Zp9Wm2Rk5";
 const OVERWRITTEN: &str = "Ug5Le1Fo0Dw4";
@@ -30,7 +30,7 @@ fn contains(bytes: &[u8], needle: &str) -> bool {
 }
 
 /// The file as a host saves it.
-fn host_save(doc: &mut DesignDocument) -> Vec<u8> {
+fn host_save(doc: &mut MockupDocument) -> Vec<u8> {
     doc.save(Some(FILE)).unwrap()
 }
 
@@ -56,20 +56,20 @@ fn holds_the_state_alone(bytes: &[u8]) {
     }
 }
 
-fn id_of(answer: &Value, doc: &DesignDocument) -> u64 {
+fn id_of(answer: &Value, doc: &MockupDocument) -> u64 {
     answer["id"].as_u64().or_else(|| doc.session().selection().first().map(|n| n.0)).unwrap()
 }
 
 /// A design whose history holds typed-then-deleted text, a deleted layer and an overwritten
 /// value; answers it and the id of the text layer that stays.
-fn design_with_history() -> (DesignDocument, u64) {
+fn design_with_history() -> (MockupDocument, u64) {
     let (doc, text, _) = design_with_changes();
     (doc, text)
 }
 
 /// [`design_with_history`] and the KDM state version it was created at (its changes follow it).
-fn design_with_changes() -> (DesignDocument, u64, Vec<u8>) {
-    let mut doc = DesignDocument::create(FILE, 800, 600).unwrap();
+fn design_with_changes() -> (MockupDocument, u64, Vec<u8>) {
+    let mut doc = MockupDocument::create(FILE, 800, 600).unwrap();
     let created = doc.version().unwrap();
     let made = doc.execute("text.add", json!({ "text": "Kept", "x": 20, "y": 20 })).unwrap();
     let text = id_of(&made, &doc);
@@ -87,13 +87,13 @@ fn design_with_changes() -> (DesignDocument, u64, Vec<u8>) {
     (doc, text, created)
 }
 
-fn tree(doc: &DesignDocument) -> Value {
+fn tree(doc: &MockupDocument) -> Value {
     doc.inspect().unwrap()["tree"].clone()
 }
 
-fn characters(doc: &DesignDocument, id: u64) -> String {
-    match &doc.session().ds().unwrap().doc.node(kition_design_doc::NodeId(id)).unwrap().kind {
-        kition_design_doc::NodeKind::Text(t) => t.characters.clone(),
+fn characters(doc: &MockupDocument, id: u64) -> String {
+    match &doc.session().ds().unwrap().doc.node(kition_mockup_doc::NodeId(id)).unwrap().kind {
+        kition_mockup_doc::NodeKind::Text(t) => t.characters.clone(),
         _ => panic!("not a text"),
     }
 }
@@ -114,7 +114,7 @@ fn the_file_holds_the_content_and_no_history() {
     let names: Vec<String> = zip::ZipArchive::new(std::io::Cursor::new(&bytes)).unwrap().file_names().map(str::to_owned).collect();
     assert!(!names.iter().any(|n| n == "document.json" || n.starts_with("versions/") || n.starts_with("kdm/changes")), "{names:?}");
     // The state is all there.
-    let back = DesignDocument::open(FILE, &bytes).unwrap();
+    let back = MockupDocument::open(FILE, &bytes).unwrap();
     assert_eq!(tree(&back), tree(&doc));
     assert_eq!(characters(&back, text), "Kept");
 }
@@ -128,7 +128,7 @@ fn an_unchanged_design_saves_to_the_same_bytes() {
     assert_eq!(doc.version().unwrap(), version, "a save writes no change");
     doc.mark_saved();
     assert_eq!(host_save(&mut doc), first, "and after the host stored the first");
-    let mut opened = DesignDocument::open(FILE, &first).unwrap();
+    let mut opened = MockupDocument::open(FILE, &first).unwrap();
     assert_eq!(host_save(&mut opened), first, "and from the file opened again");
     assert_eq!(opened.state_json().unwrap(), doc.state_json().unwrap(), "reopened, the same objects under the same ids");
 }
@@ -137,12 +137,12 @@ fn an_unchanged_design_saves_to_the_same_bytes() {
 fn a_file_opened_without_a_store_is_the_same_document_and_takes_edits() {
     let (mut doc, text) = design_with_history();
     let bytes = host_save(&mut doc);
-    let mut opened = DesignDocument::open(FILE, &bytes).unwrap();
+    let mut opened = MockupDocument::open(FILE, &bytes).unwrap();
     assert_eq!(opened.doc_id(), doc.doc_id(), "the same document");
     assert_eq!(tree(&opened), tree(&doc), "the same layers under the same ids");
     opened.execute("text.set", json!({ "id": text, "characters": "Kept, edited" })).unwrap();
     let edited = host_save(&mut opened);
-    let again = DesignDocument::open(FILE, &edited).unwrap();
+    let again = MockupDocument::open(FILE, &edited).unwrap();
     assert_eq!(again.doc_id(), doc.doc_id());
     assert_eq!(characters(&again, text), "Kept, edited");
     holds_the_state_alone(&edited);
@@ -160,7 +160,7 @@ fn undo_after_a_save_takes_back_the_last_edit() {
     assert_eq!(tree(&doc), before);
     assert!(doc.redo().unwrap().0);
     assert_eq!(tree(&doc), with);
-    assert_eq!(tree(&DesignDocument::open(FILE, &bytes).unwrap()), with);
+    assert_eq!(tree(&MockupDocument::open(FILE, &bytes).unwrap()), with);
 }
 
 #[test]
@@ -170,15 +170,15 @@ fn a_file_opens_on_the_stored_kdm_state_whose_line_of_changes_continues() {
     let stored = doc.snapshot().unwrap();
     let blobs = doc.blobs().unwrap();
     // The file and the store agree: the store's version stays.
-    let mut same = DesignDocument::open_with_kdm_state(FILE, &bytes, &stored, &blobs).unwrap();
+    let mut same = MockupDocument::open_with_kdm_state(FILE, &bytes, &stored, &blobs).unwrap();
     assert_eq!(same.doc_id(), doc.doc_id());
     assert_eq!(same.version().unwrap(), doc.version().unwrap(), "the stored line of changes, nothing added");
     assert_eq!(tree(&same), tree(&doc));
     // The file was saved elsewhere from changes the store never saw: its state is taken in.
-    let mut elsewhere = DesignDocument::open(FILE, &bytes).unwrap();
+    let mut elsewhere = MockupDocument::open(FILE, &bytes).unwrap();
     elsewhere.execute("text.set", json!({ "id": text, "characters": "Saved elsewhere" })).unwrap();
     let newer = host_save(&mut elsewhere);
-    let mut taken = DesignDocument::open_with_kdm_state(FILE, &newer, &stored, &blobs).unwrap();
+    let mut taken = MockupDocument::open_with_kdm_state(FILE, &newer, &stored, &blobs).unwrap();
     assert_eq!(taken.doc_id(), doc.doc_id());
     assert_eq!(characters(&taken, text), "Saved elsewhere");
     let (now, was) = (Version::decode(&taken.version().unwrap()).unwrap(), Version::decode(&doc.version().unwrap()).unwrap());

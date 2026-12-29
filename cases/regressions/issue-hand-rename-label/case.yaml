@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-rename-label
-feature: design.editor.keyboard
+feature: mockup.editor.keyboard
 intent: >-
   A double-click on a frame's name label on the canvas renames it there: the engine asked for the
   field (`canvas.renameLabel`) and nothing in the editor listened, so the double-click did nothing.
@@ -10,7 +10,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26 (canvas.renameLabel)
+  from: Kition Mockup hand walkthrough 2026-11-26 (canvas.renameLabel)
   license: owned
 input: []
 steps:

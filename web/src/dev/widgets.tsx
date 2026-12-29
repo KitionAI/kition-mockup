@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { IconComponent } from '@kition/tessera/icons/react'
 import { ListBox, Textarea, toast } from '@kition/tessera/ui'
-import { useDesignKit } from '../kit/hooks'
+import { useMockupKit } from '../kit/hooks'
 import { copyText } from './store'
 import { releaseField } from '../kit/focus'
 
@@ -15,7 +15,7 @@ export type Prop = { label: string; value: string; color?: string; token?: strin
 /** A colour swatch (`paint_swatch`): the left half opaque, the right half with the colour's alpha over a checkerboard. */
 export function Swatch({ color }: { color: string }) {
   const opaque = /^#[0-9a-f]{8}$/i.test(color) ? color.slice(0, 7) : color
-  return <span className="design-dev-swatch" style={{ ['--swatch' as string]: color, ['--swatch-opaque' as string]: opaque }} />
+  return <span className="mockup-dev-swatch" style={{ ['--swatch' as string]: color, ['--swatch-opaque' as string]: opaque }} />
 }
 
 /**
@@ -23,11 +23,11 @@ export function Swatch({ color }: { color: string }) {
  * Space) copies the value. Tessera's ListBox: the arrows move between the rows.
  */
 export function PropList({ props, label }: { props: Prop[]; label: string }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   return (
     <ListBox
       label={label}
-      className="design-dev-props"
+      className="mockup-dev-props"
       selectionFollowsFocus={false}
       selected={[]}
       onSelect={(_keys, { key }) => {
@@ -39,16 +39,16 @@ export function PropList({ props, label }: { props: Prop[]; label: string }) {
       rows={props.map((prop, index) => ({
         key: String(index),
         text: `${t(prop.label)} ${prop.value}`,
-        className: 'design-dev-prop',
+        className: 'mockup-dev-prop',
         data: { tip: t('Copy {value}', { value: prop.value }) },
         label: (
           <>
-            <span className="design-dev-prop-label">{t(prop.label)}</span>
-            <span className="design-dev-prop-value">
+            <span className="mockup-dev-prop-label">{t(prop.label)}</span>
+            <span className="mockup-dev-prop-value">
               {prop.color ? <Swatch color={prop.color} /> : null}
-              <span className="design-dev-prop-text">{prop.value}</span>
+              <span className="mockup-dev-prop-text">{prop.value}</span>
             </span>
-            {prop.token ? <span className="design-dev-chip"><span>{prop.token}</span></span> : null}
+            {prop.token ? <span className="mockup-dev-chip"><span>{prop.token}</span></span> : null}
           </>
         ),
       }))}
@@ -68,10 +68,10 @@ export function NoteField({ value, placeholder, rows, onCommit, testId, clearOnC
     if (!focused.current) setText(value)
   }, [value])
   return (
-    <div className="design-dev-note-field">
+    <div className="mockup-dev-note-field">
       <Textarea
         size="2xs"
-        className="design-text"
+        className="mockup-text"
         autoSize={{ minRows: rows }}
         rows={rows}
         value={text}
@@ -107,7 +107,7 @@ const thumbs = new Map<string, Promise<string | null>>()
 
 /** Layer `id` drawn by the engine (`nodeThumbnail`) as an object URL, cached per revision. */
 export function useThumbnail(id: number | null, size: number): string | null {
-  const { invoke, revision, doc } = useDesignKit()
+  const { invoke, revision, doc } = useMockupKit()
   const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
     if (id == null || !doc) return undefined
@@ -142,19 +142,19 @@ export function toBytes(value: unknown): Uint8Array {
 /** A row with two lines of text, a lead icon and trailing buttons (dev resources, measurements). */
 export function TwoLineRow({ icon: Glyph, title, sub, onClick, tip, accent, children, testId, reserve = 16 }: { icon: IconComponent; title: string; sub: string; onClick?: () => void; tip?: string; accent?: boolean; children?: ReactNode; testId?: string; /** Pixels kept free after the text, from the row's right edge (upstream's elide width). */ reserve?: number }) {
   return (
-    <div className="design-dev-row2" data-testid={testId} data-tip={tip} onClick={onClick} role={onClick ? 'button' : undefined}>
-      <span className="design-dev-row2-icon">
+    <div className="mockup-dev-row2" data-testid={testId} data-tip={tip} onClick={onClick} role={onClick ? 'button' : undefined}>
+      <span className="mockup-dev-row2-icon">
         <Glyph size={14} />
       </span>
       {/* The row's content box is its width − 25 (16 left, 9 right); the text starts 38 from the row's left. */}
-      <span className="design-dev-row2-text" style={{ maxWidth: `calc(100% - ${13 + reserve}px)` }}>
-        <span className="design-dev-row2-title" data-accent={accent || undefined}>
+      <span className="mockup-dev-row2-text" style={{ maxWidth: `calc(100% - ${13 + reserve}px)` }}>
+        <span className="mockup-dev-row2-title" data-accent={accent || undefined}>
           {title}
         </span>
-        <span className="design-dev-row2-sub">{sub}</span>
+        <span className="mockup-dev-row2-sub">{sub}</span>
       </span>
       {children ? (
-        <span className="design-dev-row2-buttons" onClick={(event) => event.stopPropagation()}>
+        <span className="mockup-dev-row2-buttons" onClick={(event) => event.stopPropagation()}>
           {children}
         </span>
       ) : null}

@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-arrow-after-click
-feature: design.editor.keyboard
+feature: mockup.editor.keyboard
 intent: >-
   Right after clicking empty canvas, the right arrow pans the view once by 64 screen pixels.
   The release can still be waiting for its answer when the key arrives.

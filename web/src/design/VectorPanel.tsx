@@ -7,7 +7,7 @@
  * go. With the Variable width tool the panel shows nothing of its own.
  */
 import { useMemo } from 'react'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { fieldProps, iconLead, SectionHeader, DROPDOWN, dropdownTip } from '../ui'
 import { useCommandField } from './hooks'
 import { COL, COL2, Line, Space, Sub } from './fields'
@@ -60,7 +60,7 @@ function usePointField(command: string, key: string, shown: number | null, clamp
 }
 
 export function VectorSection() {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const state = useQuery<{ state: EditState | null }>('vectorEdit')?.state ?? null
   const points = useMemo(() => {
     if (!state?.overlay) return []
@@ -90,31 +90,31 @@ export function VectorSection() {
   const cap = shared(vertices.map((v) => v.cap ?? LAYER))
   const join = shared(vertices.map((v) => v.join ?? LAYER))
   return (
-    <div data-testid="design-vector-panel">
+    <div data-testid="mockup-vector-panel">
       <SectionHeader title={t(several ? 'Points' : 'Point')} />
       {points.length === 0 ? (
-        <div className="design-note" data-testid="design-vector-none">
+        <div className="mockup-note" data-testid="mockup-vector-none">
           {t('Select points to edit their position, radius and mirroring')}
         </div>
       ) : (
         <>
           <Sub a={t('Position')} />
           <Line>
-            <NumberField {...fieldProps(x == null ? null : round2(x))} label="X" width={COL} {...fx} testId="design-vector-x" />
-            <NumberField {...fieldProps(y == null ? null : round2(y))} label="Y" width={COL} {...fy} testId="design-vector-y" />
+            <NumberField {...fieldProps(x == null ? null : round2(x))} label="X" width={COL} {...fx} testId="mockup-vector-x" />
+            <NumberField {...fieldProps(y == null ? null : round2(y))} label="Y" width={COL} {...fy} testId="mockup-vector-y" />
           </Line>
           {several && bounds ? (
             <>
               <Sub a={t('Dimensions')} />
               <Line>
-                <NumberField {...fieldProps(round2(bounds.width))} label="W" width={COL} min={0} {...fw} testId="design-vector-w" />
-                <NumberField {...fieldProps(round2(bounds.height))} label="H" width={COL} min={0} {...fh} testId="design-vector-h" />
+                <NumberField {...fieldProps(round2(bounds.width))} label="W" width={COL} min={0} {...fw} testId="mockup-vector-w" />
+                <NumberField {...fieldProps(round2(bounds.height))} label="H" width={COL} min={0} {...fh} testId="mockup-vector-h" />
               </Line>
             </>
           ) : null}
           <Sub a={t('Corner radius')} />
           <Line>
-            <NumberField {...fieldProps(radius)} {...iconLead(SquareRoundCornerIcon, t('Corner radius'))} mixed={radius === null} min={0} width={COL} {...fr} testId="design-vector-radius" />
+            <NumberField {...fieldProps(radius)} {...iconLead(SquareRoundCornerIcon, t('Corner radius'))} mixed={radius === null} min={0} width={COL} {...fr} testId="mockup-vector-radius" />
           </Line>
           <Sub a={t('Mirroring')} />
           <Line>
@@ -126,7 +126,7 @@ export function VectorSection() {
               options={MIRRORING.map(([value, label]) => ({ value, label: t(label) }))}
               width={COL2}
               onChange={(mode) => void run('vector.edit.mirroring', { mode })}
-              testId="design-vector-mirroring"
+              testId="mockup-vector-mirroring"
               label={t('Mirroring')}
               data={dropdownTip(MIRRORING.map(([value, label]) => ({ value, label: t(label) })), mirroring)}
             />
@@ -141,7 +141,7 @@ export function VectorSection() {
               options={[{ value: LAYER, label: t('Same as layer') }, ...CAPS.map(([value, label]) => ({ value, label: t(label) }))]}
               width={COL}
               onChange={(value) => void run('vector.edit.strokeCap', { cap: value === LAYER ? null : value })}
-              testId="design-vector-cap"
+              testId="mockup-vector-cap"
               label={t('End point')}
             />
             <MenuSelect
@@ -152,7 +152,7 @@ export function VectorSection() {
               options={[{ value: LAYER, label: t('Same as layer') }, ...JOINS.map(([value, label]) => ({ value, label: t(label) }))]}
               width={COL}
               onChange={(value) => void run('vector.edit.strokeJoin', { join: value === LAYER ? null : value })}
-              testId="design-vector-join"
+              testId="mockup-vector-join"
               label={t('Join|stroke').split('|')[0]}
             />
           </Line>

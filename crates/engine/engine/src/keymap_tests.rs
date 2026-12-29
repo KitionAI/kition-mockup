@@ -9,7 +9,7 @@ use crate::keymap::{Context, GESTURES, Group, KEYS, Mods, Platform, display, loo
 use crate::params::id_of;
 use crate::tools::ToolId;
 use crate::{EngineError, Session};
-use kition_design_doc::NodeId;
+use kition_mockup_doc::NodeId;
 
 const PLATFORMS: [Platform; 2] = [Platform::Mac, Platform::Other];
 

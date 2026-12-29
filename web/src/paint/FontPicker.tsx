@@ -7,12 +7,12 @@
  * preview (`text.endPreview`).
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { CheckIcon, SearchIcon } from '@kition/tessera/icons/react'
 import { Button, ListBox, MenuSeparator, AnchoredPanel, TextInput } from '@kition/tessera/ui'
 import { useKeyboardReturn } from '../kit/focus'
 
-const RECENT_KEY = 'kition-design.recentFonts'
+const RECENT_KEY = 'kition-mockup.recentFonts'
 const ROW = 26
 /** Rows sit 6 apart (the menu's item spacing): `rowPitch`. */
 const PITCH = 32
@@ -41,7 +41,7 @@ export function rememberFamily(family: string) {
 const previews = new Map<string, Promise<string | null>>()
 
 export function useFamilyPreview(family: string, color: string, size = 13): string | null {
-  const { invoke } = useDesignKit()
+  const { invoke } = useMockupKit()
   const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
     let live = true
@@ -70,18 +70,18 @@ export function useFamilyPreview(family: string, color: string, size = 13): stri
 
 /** A family drawn in its own font (`textPreview`), a check before the current one; the hot row's text in the colour on the accent. */
 function FamilyFace({ family, current, hot }: { family: string; current: boolean; hot: boolean }) {
-  const ink = getComputedStyle(document.documentElement).getPropertyValue(hot ? '--design-accent-on' : '--design-text').trim() || '#1E1E1E'
+  const ink = getComputedStyle(document.documentElement).getPropertyValue(hot ? '--mockup-accent-on' : '--mockup-text').trim() || '#1E1E1E'
   const url = useFamilyPreview(family, ink.length === 7 ? ink : '#1E1E1E')
   return (
     <>
       {current ? (
-        <span className="design-font-check">
+        <span className="mockup-font-check">
           <CheckIcon size={12} />
         </span>
       ) : null}
       {url ? (
         <img
-          className="design-font-preview"
+          className="mockup-font-preview"
           src={url}
           alt={family}
           draggable={false}
@@ -92,7 +92,7 @@ function FamilyFace({ family, current, hot }: { family: string; current: boolean
           }}
         />
       ) : (
-        <span className="design-font-name">{family}</span>
+        <span className="mockup-font-name">{family}</span>
       )}
     </>
   )
@@ -104,7 +104,7 @@ function FamilyFace({ family, current, hot }: { family: string; current: boolean
  * typed in the search move it, the pointer too); a click or Enter picks.
  */
 export function FontPicker({ anchor, current, onPick, onPreview, onClose, onApplyVariable }: { anchor: Element; current: string | null; onPick: (family: string) => void; onPreview: (family: string) => void; onClose: () => void; onApplyVariable?: () => void }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const [query, setQuery] = useState('')
   const [hi, setHi] = useState<string | null>(null)
   // The search field has the keyboard as the picker opens, once it shows (`initialFocus`); closed,
@@ -133,10 +133,10 @@ export function FontPicker({ anchor, current, onPick, onPreview, onClose, onAppl
   }
 
   return (
-    <AnchoredPanel open anchor={anchor} align="end" offset={0} width={Math.max(208, 240)} onClose={onClose} initialFocus={search} ownKeys className="design-popover design-font-picker" testId="design-font-picker" label={t('Font')}>
+    <AnchoredPanel open anchor={anchor} align="end" offset={0} width={Math.max(208, 240)} onClose={onClose} initialFocus={search} ownKeys className="mockup-popover mockup-font-picker" testId="mockup-font-picker" label={t('Font')}>
       {onApplyVariable ? (
         <>
-          <Button size="2xs" variant="ghost" className="design-font-apply" onClick={onApplyVariable} data-testid="design-fontFamily-variable">
+          <Button size="2xs" variant="ghost" className="mockup-font-apply" onClick={onApplyVariable} data-testid="mockup-fontFamily-variable">
             {t('Apply variable')}
           </Button>
           <MenuSeparator />
@@ -145,15 +145,15 @@ export function FontPicker({ anchor, current, onPick, onPreview, onClose, onAppl
       <TextInput
         ref={search}
         size="2xs"
-        className="design-text design-font-search"
-        wrapperClassName="design-search design-font-search-box"
+        className="mockup-text mockup-font-search"
+        wrapperClassName="mockup-search mockup-font-search-box"
         prefix={<SearchIcon size={12} />}
         clearable
         placeholder={t('Search fonts')}
         aria-label={t('Search fonts')}
         value={query}
         spellCheck={false}
-        data-testid="design-font-search"
+        data-testid="mockup-font-search"
         onChange={(event) => {
           setQuery(event.target.value)
           setHi(null)
@@ -170,19 +170,19 @@ export function FontPicker({ anchor, current, onPick, onPreview, onClose, onAppl
         }}
       />
       {keys.length === 0 ? (
-        <div className="design-font-empty">{t('No fonts match')}</div>
+        <div className="mockup-font-empty">{t('No fonts match')}</div>
       ) : (
         <ListBox
           label={t('Font')}
-          className="design-font-list"
+          className="mockup-font-list"
           style={{ maxHeight: LIST_HEIGHT }}
           rows={keys.map((row) => ({
             key: row.key,
             label: <FamilyFace family={row.family} current={isCurrent(row.family)} hot={hi === row.key} />,
             text: row.family,
             group: row.group,
-            className: 'design-font-row',
-            testId: `design-font-${row.family}`,
+            className: 'mockup-font-row',
+            testId: `mockup-font-${row.family}`,
           }))}
           groups={recent.length ? [{ key: 'recent', label: t('Recent') }, { key: 'all', label: t('All fonts') }] : undefined}
           virtual
@@ -207,7 +207,7 @@ export function FontPicker({ anchor, current, onPick, onPreview, onClose, onAppl
           // The highlight shows once the arrows or the pointer move it (the list's own active row
           // starts on the current family).
           data={{ hot: hi !== null || undefined }}
-          testId="design-font-list"
+          testId="mockup-font-list"
         />
       )}
     </AnchoredPanel>

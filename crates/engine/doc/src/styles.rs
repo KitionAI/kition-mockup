@@ -2,7 +2,7 @@
 
 use crate::props::{Effect, LayoutGrid};
 use crate::text::TextStyle;
-use kition_design_color::{Color, Paint};
+use kition_mockup_color::{Color, Paint};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 

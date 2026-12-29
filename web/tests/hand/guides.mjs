@@ -11,11 +11,11 @@ import { openHand } from './harness.mjs'
 
 const which = process.argv[2] ?? 'chromium'
 const hand = await openHand('hand-guides', which)
-const { page, kit, designKit, step, until, part, finish, mod, surface, inspect, run, query, toPage, viewAt, settle, undoStack } = hand
+const { page, kit, mockupKit, step, until, part, finish, mod, surface, inspect, run, query, toPage, viewAt, settle, undoStack } = hand
 
 const near = (a, b, within = 0.01) => Math.abs(a - b) <= within
 /** The ruler guides the canvas draws (the engine's chrome). */
-const guides = () => designKit(async () => JSON.parse(await window.designKit.invoke('chrome', window.designKit.canvas.current.view().zoom)).guides)
+const guides = () => mockupKit(async () => JSON.parse(await window.mockupKit.invoke('chrome', window.mockupKit.canvas.current.view().zoom)).guides)
 const show = (list) => JSON.stringify(list.map((g) => `${g.page ? 'page' : g.owner}:${g.vertical ? 'v' : 'h'}${g.offset}${g.selected ? '*' : ''}`))
 /** A real drag between two browser page points, in `steps` moves; `held` keys down round it. */
 const drag = async (from, to, { steps = 10, held = [] } = {}) => {
@@ -38,7 +38,7 @@ try {
   let F = null
   await part('setup', async () => {
     const pages = (await inspect()).pages.length
-    await kit.getByTestId('design-pages-add').click()
+    await kit.getByTestId('mockup-pages-add').click()
     await until(async () => (await inspect()).pages.length === pages + 1 && (await inspect()).layers === 0, 60)
     await settle()
     const made = await run('frame.add', { x: 100, y: 100, width: 400, height: 300, name: 'F' })
@@ -75,7 +75,7 @@ try {
     await page.mouse.move(on.x, on.y - 8)
     await page.mouse.move(on.x, on.y, { steps: 3 })
     await settle(200)
-    const cursor = await designKit(() => document.querySelector('.design-canvas-root')?.getAttribute('data-cursor') ?? null)
+    const cursor = await mockupKit(() => document.querySelector('.mockup-canvas-root')?.getAttribute('data-cursor') ?? null)
     step('move the cursor over a horizontal guide is a vertical resize', cursor === 'ns-resize', String(cursor))
     await drag(on, await toPage(150, 262))
     step('move dragging a guide moves it', JSON.stringify(await offsets(F, false)) === '[162]', show(await guides()))

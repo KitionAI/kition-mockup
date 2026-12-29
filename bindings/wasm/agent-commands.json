@@ -2653,7 +2653,7 @@
   "description": "Pulls in updated library components, styles and variables; instances keep their overrides."
  },
  "library.add": {
-  "description": "Enables a library from a published .kdesign file or a share link so its components, styles and variables can be used."
+  "description": "Enables a library from a published .kmockup file or a share link so its components, styles and variables can be used."
  },
  "library.aliasVariable": {
   "description": "Copies a library variable in and makes a local variable an alias of it in a mode.",

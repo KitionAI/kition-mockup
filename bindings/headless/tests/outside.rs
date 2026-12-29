@@ -3,13 +3,13 @@
 
 use std::path::PathBuf;
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kits::tools::{self, CallOptions, Guard};
 use kition_kits::{KitDefinition, KitManager};
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
-const FILE: &str = "Outside.kdesign";
+const FILE: &str = "Outside.kmockup";
 
 #[path = "outside/batch_read.rs"]
 mod batch_read;
@@ -48,7 +48,7 @@ struct Fixture {
 impl Fixture {
     fn new(guard: Guard) -> Self {
         let workspace = tempfile::tempdir().unwrap();
-        let mut doc = DesignDocument::create(FILE, 800, 600).unwrap();
+        let mut doc = MockupDocument::create(FILE, 800, 600).unwrap();
         let frame = doc.inspect().unwrap()["tree"][0]["id"].as_u64().unwrap();
         let mut rect = |name, x| {
             doc.execute("node.add", json!({"kind":"rectangle", "parent":frame, "name":name, "x":x,"y":20,"width":40,"height":40})).unwrap()["id"]
@@ -73,7 +73,7 @@ impl Fixture {
         let style = doc.execute("style.add", json!({"kind":"paint","name":"Accent","value":[{"rgb": "#FF0000"}]})).unwrap()["id"].clone();
         std::fs::write(workspace.path().join(FILE), doc.save_file(None).unwrap()).unwrap();
         let kit = KitDefinition::from_manifest_text(include_str!("../../../kit.json")).unwrap();
-        let kits = KitManager::new(Some(workspace.path().to_path_buf()), vec![(kit, Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-design"))))]);
+        let kits = KitManager::new(Some(workspace.path().to_path_buf()), vec![(kit, Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-mockup"))))]);
         Self { kits, workspace, options: CallOptions { guard, ..CallOptions::default() }, frame, a, b, destination, component, instance, style }
     }
 
@@ -82,7 +82,7 @@ impl Fixture {
     }
 
     fn colleague(&self, commands: &[(&str, Value)]) {
-        let mut writer = DesignDocument::open(FILE, &self.bytes()).unwrap();
+        let mut writer = MockupDocument::open(FILE, &self.bytes()).unwrap();
         for (command, params) in commands {
             writer.execute(command, params.clone()).unwrap_or_else(|error| panic!("colleague {command} {params}: {error}"));
         }
@@ -92,10 +92,10 @@ impl Fixture {
     async fn call(&self, action: &str, mut input: Value) -> Value {
         input["path"] = json!(FILE);
         if action == "run" {
-            let doc = DesignDocument::open(FILE, &self.bytes()).unwrap();
+            let doc = MockupDocument::open(FILE, &self.bytes()).unwrap();
             typed_steps(doc.session().doc().unwrap(), &mut input);
         }
-        match tools::call_as(&self.kits, &format!("design_{action}"), &input, self.options, "observer").await.unwrap() {
+        match tools::call_as(&self.kits, &format!("mockup_{action}"), &input, self.options, "observer").await.unwrap() {
             Ok(output) => output.output,
             Err(error) => error.structured(),
         }
@@ -114,20 +114,20 @@ impl Fixture {
 
     /// The fixture's page.
     fn page(&self) -> u64 {
-        let doc = DesignDocument::open(FILE, &self.bytes()).unwrap();
+        let doc = MockupDocument::open(FILE, &self.bytes()).unwrap();
         doc.session().doc().unwrap().pages[0].0
     }
 
     /// A layer no write of [`every_kept_write_family_holds_what_it_reads_by_the_typed_id`] reads:
     /// the destination's last rectangle.
     fn unrelated(&self) -> u64 {
-        let doc = DesignDocument::open(FILE, &self.bytes()).unwrap();
-        doc.session().doc().unwrap().get(kition_design_doc::NodeId(self.destination)).unwrap().children[2].0
+        let doc = MockupDocument::open(FILE, &self.bytes()).unwrap();
+        doc.session().doc().unwrap().get(kition_mockup_doc::NodeId(self.destination)).unwrap().children[2].0
     }
 
     fn node(&self, id: u64) -> Value {
-        let doc = DesignDocument::open(FILE, &self.bytes()).unwrap();
-        serde_json::to_value(doc.session().doc().unwrap().get(kition_design_doc::NodeId(id)).unwrap()).unwrap()
+        let doc = MockupDocument::open(FILE, &self.bytes()).unwrap();
+        serde_json::to_value(doc.session().doc().unwrap().get(kition_mockup_doc::NodeId(id)).unwrap()).unwrap()
     }
 
     async fn shutdown(self) {
@@ -140,13 +140,13 @@ const NAMING: &[&str] = &["id", "ids", "parent", "node", "component", "dest", "l
 
 /// A run's steps as an agent writes them: the layer and page numbers these tests build their
 /// calls from, in naming parameters and in `on`, as their ids (`shape:<n>`, `page:<n>`).
-fn typed_steps(doc: &kition_design_doc::Document, input: &mut Value) {
-    fn typed(doc: &kition_design_doc::Document, value: &mut Value) {
+fn typed_steps(doc: &kition_mockup_doc::Document, input: &mut Value) {
+    fn typed(doc: &kition_mockup_doc::Document, value: &mut Value) {
         match value {
             Value::Array(items) => items.iter_mut().for_each(|item| typed(doc, item)),
             Value::Number(n) => {
-                if let Some(id) = n.as_u64().map(kition_design_doc::NodeId).filter(|id| doc.contains(*id)) {
-                    *value = json!(kition_design_kdm::node_key(id, doc.pages.contains(&id)));
+                if let Some(id) = n.as_u64().map(kition_mockup_doc::NodeId).filter(|id| doc.contains(*id)) {
+                    *value = json!(kition_mockup_kdm::node_key(id, doc.pages.contains(&id)));
                 }
             }
             _ => {}
@@ -275,7 +275,7 @@ async fn a_reparent_at_an_index_is_refused_to_an_agent_naming_before() {
     for before in [true, false] {
         let f = Fixture::new(Guard::Premise);
         let basis = f.basis().await;
-        let mut writer = DesignDocument::open(FILE, &f.bytes()).unwrap();
+        let mut writer = MockupDocument::open(FILE, &f.bytes()).unwrap();
         let created = writer.execute("node.add", json!({"kind":"rectangle","parent":f.destination,"width":10,"height":10})).unwrap()["id"].clone();
         if before {
             writer.execute("node.reorder", json!({"id":created,"index":0})).unwrap();
@@ -367,7 +367,7 @@ async fn every_kept_write_family_holds_what_it_reads_by_the_typed_id() {
         let before = f.bytes();
         let answer = f.write(&basis, command, params(&f)).await;
         assert_eq!(answer["error"]["code"], "conflict", "{command}: {answer}");
-        let typed = kition_design_kdm::node_key(kition_design_doc::NodeId(target), command.starts_with("page."));
+        let typed = kition_mockup_kdm::node_key(kition_mockup_doc::NodeId(target), command.starts_with("page."));
         assert!(answer["conflicts"].as_array().unwrap().iter().any(|c| c["id"] == typed), "{command}: the conflict names {typed}: {answer}");
         assert_eq!(f.bytes(), before, "{command}: a refused write never saves");
         f.shutdown().await;
@@ -479,7 +479,7 @@ async fn fixed_seed_mixed_table_refuses_the_closed_forms_and_keeps_the_others_ex
                 continue;
             }
             let before = f.bytes();
-            let mut oracle = DesignDocument::open(FILE, &before).unwrap();
+            let mut oracle = MockupDocument::open(FILE, &before).unwrap();
             let expected = oracle.execute(command, person);
             let answer = f.write(&basis, command, params).await;
             let class = if answer["error"]["code"] == "conflict" {
@@ -490,7 +490,7 @@ async fn fixed_seed_mixed_table_refuses_the_closed_forms_and_keeps_the_others_ex
             } else if necessary {
                 3
             } else {
-                let saved = DesignDocument::open(FILE, &f.bytes()).unwrap();
+                let saved = MockupDocument::open(FILE, &f.bytes()).unwrap();
                 let (mut actual, mut expected_doc) =
                     (serde_json::to_value(saved.session().doc().unwrap()).unwrap(), serde_json::to_value(oracle.session().doc().unwrap()).unwrap());
                 // Opening allocates a fresh client id range; next_id is allocator state, not KDM content.

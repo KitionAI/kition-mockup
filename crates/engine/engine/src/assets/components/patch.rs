@@ -441,10 +441,10 @@ fn patch_copies(doc: &mut Document, seeds: &[(NodeId, Vec<&'static str>)]) -> bo
                 }
             }
             if (geometry || gs.iter().any(|g| text(g)))
-                && let Some((w, h)) = doc.node(c).and_then(kition_design_text::auto_size)
+                && let Some((w, h)) = doc.node(c).and_then(kition_mockup_text::auto_size)
                 && doc.node(c).is_some_and(|n| (n.width - w).abs() > 1e-6 || (n.height - h).abs() > 1e-6)
             {
-                kition_design_layout::set_size(doc, c, w, h);
+                kition_mockup_layout::set_size(doc, c, w, h);
             }
             work.push((c, gs));
         }

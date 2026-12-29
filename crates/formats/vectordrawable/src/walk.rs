@@ -5,10 +5,10 @@
 //! colours of what it paints; that is exact unless two of those shapes overlap (a Vector Drawable
 //! group has no opacity of its own), which [`Compat`] decides.
 
-use kition_design_color::{BlendMode, Paint, PaintKind};
-use kition_design_doc::{Document, EffectKind, MaskType, Node, NodeId, NodeKind};
-use kition_design_geom::{Affine, BezPath, Rect, Shape};
-use kition_design_render::{FillRule, MAX_EXPORT_DEPTH};
+use kition_mockup_color::{BlendMode, Paint, PaintKind};
+use kition_mockup_doc::{Document, EffectKind, MaskType, Node, NodeId, NodeKind};
+use kition_mockup_geom::{Affine, BezPath, Rect, Shape};
+use kition_mockup_render::{FillRule, MAX_EXPORT_DEPTH};
 
 use crate::model::{Fill, GroupItem, GroupXf, Item, ItemKind, NativeStroke, PathItem};
 use crate::paint::{GradOut, gradient, nonzero};
@@ -28,8 +28,8 @@ pub(crate) struct Walker<'a> {
 
 /// Every coordinate of `p` finite and within [`MAX_COORD`].
 fn writable(p: &BezPath) -> bool {
-    use kition_design_geom::kurbo::PathEl::*;
-    let ok = |q: kition_design_geom::Point| q.x.is_finite() && q.y.is_finite() && q.x.abs() <= MAX_COORD && q.y.abs() <= MAX_COORD;
+    use kition_mockup_geom::kurbo::PathEl::*;
+    let ok = |q: kition_mockup_geom::Point| q.x.is_finite() && q.y.is_finite() && q.x.abs() <= MAX_COORD && q.y.abs() <= MAX_COORD;
     p.elements().iter().all(|el| match *el {
         MoveTo(a) | LineTo(a) => ok(a),
         QuadTo(a, b) => ok(a) && ok(b),
@@ -173,7 +173,7 @@ impl<'a> Walker<'a> {
             // Glyph outlines are closed: inside and outside strokes follow them, as on the canvas.
             let even = stroke::outline_even_odd(n, true);
             for (path, _) in &runs {
-                let area = kition_design_render::draw::stroke_area(n, path, true);
+                let area = kition_mockup_render::draw::stroke_area(n, path, true);
                 for p in &n.strokes {
                     self.fill(n, p, &area, even, xf, items);
                 }
@@ -185,10 +185,10 @@ impl<'a> Walker<'a> {
         let doc = self.doc;
         let outline = match n.kind {
             NodeKind::Group | NodeKind::Page { .. } => None,
-            _ => kition_design_render::node_outline(doc, n),
+            _ => kition_mockup_render::node_outline(doc, n),
         };
         let boolean = matches!(n.kind, NodeKind::BooleanOp { .. });
-        let closed = kition_design_doc::geometry::is_closed(n) || boolean;
+        let closed = kition_mockup_doc::geometry::is_closed(n) || boolean;
         if closed && let Some((path, rule)) = &outline {
             for p in &n.fills {
                 self.fill(n, p, path, *rule == FillRule::EvenOdd, xf, items);
@@ -237,7 +237,7 @@ impl<'a> Walker<'a> {
                 kids.extend(self.node(*k, xf, depth + 1));
             }
             // A mask without an outline shows nothing of what it masks.
-            let Some((outline, rule)) = kition_design_render::subtree_outline(doc, m, depth + 1) else { continue };
+            let Some((outline, rule)) = kition_mockup_render::subtree_outline(doc, m, depth + 1) else { continue };
             if let Some(g) = self.clipped(m, &baked(&outline, xf * m.transform), rule == FillRule::EvenOdd, kids) {
                 out.push(g);
             }
@@ -314,10 +314,10 @@ impl<'a> Walker<'a> {
             if area.is_none() {
                 let geom = match &n.kind {
                     NodeKind::BooleanOp { .. } => outline.cloned(),
-                    _ => kition_design_doc::geometry::stroke_geometry(n),
+                    _ => kition_mockup_doc::geometry::stroke_geometry(n),
                 };
                 let Some(g) = geom else { return };
-                area = Some(((*kition_design_render::draw::stroke_area(n, &g, closed)).clone(), stroke::outline_even_odd(n, closed)));
+                area = Some(((*kition_mockup_render::draw::stroke_area(n, &g, closed)).clone(), stroke::outline_even_odd(n, closed)));
             }
             if let Some((a, even)) = &area {
                 self.fill(n, p, a, *even, xf, items);
@@ -351,7 +351,7 @@ impl<'a> Walker<'a> {
         };
         let mut grad = None;
         if let PaintKind::Gradient(g) = &p.kind {
-            let diamond = g.kind == kition_design_color::GradientKind::Diamond;
+            let diamond = g.kind == kition_mockup_color::GradientKind::Diamond;
             if diamond {
                 match self.opts.compat {
                     Compat::BestEffort => self.note(Warn::DiamondApprox, n),

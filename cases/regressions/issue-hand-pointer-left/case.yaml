@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-pointer-left
-feature: design.editor.gesture-cost
+feature: mockup.editor.gesture-cost
 intent: >-
   When the pointer leaves the canvas, what hovering there showed goes: the hovered layer's
   outline, and the red distance lines and numbers Alt measured to another layer. They stayed on
@@ -15,7 +15,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:

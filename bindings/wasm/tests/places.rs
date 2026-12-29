@@ -3,13 +3,13 @@
 
 mod typed;
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_mockup_kit::MockupDocument;
 use serde_json::json;
 
 #[test]
 fn a_property_write_holds_only_its_property_and_a_move_holds_its_parent() {
-    let mut doc = DesignDocument::create("Premises.kdesign", 320, 240).unwrap();
+    let mut doc = MockupDocument::create("Premises.kmockup", 320, 240).unwrap();
     let frame = doc.inspect().unwrap()["tree"][0]["id"].clone();
     let a = doc.execute("node.add", json!({"kind":"rectangle","parent":frame,"width":20,"height":20})).unwrap()["id"].clone();
     let under = typed::under(&doc, "node.set", &json!({"id":a,"props":{"name":"New"}})).unwrap().unwrap();
@@ -27,7 +27,7 @@ fn a_property_write_holds_only_its_property_and_a_move_holds_its_parent() {
 
 #[test]
 fn indexed_paint_writes_hold_the_item_and_bindings() {
-    let mut doc = DesignDocument::create("Premises.kdesign", 320, 240).unwrap();
+    let mut doc = MockupDocument::create("Premises.kmockup", 320, 240).unwrap();
     let id = doc.inspect().unwrap()["tree"][0]["id"].clone();
     doc.execute("fill.add", json!({"ids":[id],"paint":{"rgb": "#FF0000"}})).unwrap();
     let under = typed::under(&doc, "fill.set", &json!({"ids":[id],"index":0,"color":{"rgb": "#00FF00"}})).unwrap().unwrap();
@@ -39,7 +39,7 @@ fn indexed_paint_writes_hold_the_item_and_bindings() {
 
 #[test]
 fn point_or_id_connector_endpoints_hold_only_object_alternatives() {
-    let doc = DesignDocument::create("Premises.kdesign", 320, 240).unwrap();
+    let doc = MockupDocument::create("Premises.kmockup", 320, 240).unwrap();
     let id = doc.inspect().unwrap()["tree"][0]["id"].clone();
     let under = typed::under(&doc, "board.connector", &json!({"from":id,"to":{"x":10,"y":20}})).unwrap().unwrap();
     assert!(under.objects.contains(&id));
@@ -48,7 +48,7 @@ fn point_or_id_connector_endpoints_hold_only_object_alternatives() {
 
 #[test]
 fn a_point_swap_names_the_same_instance_as_the_engine() {
-    let mut doc = DesignDocument::create("Point.kdesign", 320, 240).unwrap();
+    let mut doc = MockupDocument::create("Point.kmockup", 320, 240).unwrap();
     let frame = doc.inspect().unwrap()["tree"][0]["id"].clone();
     doc.execute("component.add", json!({"ids":[frame]})).unwrap();
     let page = doc.inspect().unwrap()["page"].clone();
@@ -62,7 +62,7 @@ fn a_point_swap_names_the_same_instance_as_the_engine() {
 
 #[test]
 fn carries_distinguish_a_transform_from_a_rename_or_sibling_reorder() {
-    let mut doc = DesignDocument::create("Carries.kdesign", 320, 240).unwrap();
+    let mut doc = MockupDocument::create("Carries.kmockup", 320, 240).unwrap();
     let frame = doc.inspect().unwrap()["tree"][0]["id"].clone();
     doc.execute("node.add", json!({"kind":"rectangle","parent":frame,"width":10,"height":10})).unwrap();
     for change in [json!({"id":frame,"fields":["name"]}), json!({"id":frame,"from":{"parent":"page","index":0},"to":{"parent":"page","index":1}})] {
@@ -74,7 +74,7 @@ fn carries_distinguish_a_transform_from_a_rename_or_sibling_reorder() {
 
 #[test]
 fn local_derived_bounds_do_not_change_when_an_ancestor_moves() {
-    let mut doc = DesignDocument::create("Bounds.kdesign", 320, 240).unwrap();
+    let mut doc = MockupDocument::create("Bounds.kmockup", 320, 240).unwrap();
     let frame = doc.inspect().unwrap()["tree"][0]["id"].clone();
     let child = doc.execute("node.add", json!({"kind":"rectangle","parent":frame,"width":10,"height":10})).unwrap()["id"].clone();
     let before = typed::derived(&doc, std::slice::from_ref(&child), &["area".into()]).unwrap();
@@ -84,7 +84,7 @@ fn local_derived_bounds_do_not_change_when_an_ancestor_moves() {
 
 #[test]
 fn prototype_expression_values_hold_the_variables_the_parser_resolves() {
-    let mut doc = DesignDocument::create("Expressions.kdesign", 320, 240).unwrap();
+    let mut doc = MockupDocument::create("Expressions.kmockup", 320, 240).unwrap();
     let collection = doc.execute("variable.addCollection", json!({"name":"Counts"})).unwrap()["id"].clone();
     let variable = doc.execute("variable.add", json!({"collection":collection,"name":"count","kind":"number","value":1})).unwrap()["id"].clone();
     let frame = doc.inspect().unwrap()["tree"][0]["id"].clone();

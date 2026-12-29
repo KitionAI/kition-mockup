@@ -1,6 +1,6 @@
-use kition_design_color::Paint;
-use kition_design_doc::NodeId;
-use kition_design_engine::{
+use kition_mockup_color::Paint;
+use kition_mockup_doc::NodeId;
+use kition_mockup_engine::{
     Session,
     selection_colors::{SelectionColor, collect},
 };
@@ -29,7 +29,7 @@ fn aggregate_descendants_deduplicate_roots_and_ignore_images_and_hidden_paints()
     let colors = collect(s.doc().unwrap(), &[parent, a]);
     assert_eq!(colors.len(), 2);
     assert_eq!(group(&s, &[parent, a], "FF0000").targets.len(), 2);
-    run(&mut s, "fill.add", json!({"id":a,"paint":Paint::image("synthetic",kition_design_color::ImageScaleMode::Fill)}));
+    run(&mut s, "fill.add", json!({"id":a,"paint":Paint::image("synthetic",kition_mockup_color::ImageScaleMode::Fill)}));
     run(&mut s, "fill.add", json!({"id":a,"paint":{"kind":"solid","color":{"rgb": "#0000FF"},"hidden":true}}));
     assert_eq!(collect(s.doc().unwrap(), &[parent]).len(), 2);
     run(&mut s, "select.set", json!({"ids":[parent]}));
@@ -183,7 +183,7 @@ fn equal_resolved_colors_from_different_styles_or_variables_stay_separate() {
 
 #[test]
 fn gradients_and_multiple_paints_are_edited_without_replacing_other_slots() {
-    use kition_design_color::{Color, Gradient, GradientKind};
+    use kition_mockup_color::{Color, Gradient, GradientKind};
     let mut s = Session::new();
     let a = rectangle(&mut s, "#ff0000");
     let paint = Paint::gradient(Gradient::default_for(GradientKind::Linear, Color::BLACK));
@@ -276,7 +276,7 @@ fn theme_variable(s: &mut Session, name: &str, hex: &str) -> Value {
     if s.doc().unwrap().variables.collection("Theme").is_none() {
         run(s, "variable.addCollection", json!({"name":"Theme"}));
     }
-    run(s, "variable.add", json!({"collection":"Theme","name":name,"kind":"color","value":kition_design_color::kdm::json(kition_design_color::Color::from_hex(hex).unwrap())}))["id"].clone()
+    run(s, "variable.add", json!({"collection":"Theme","name":name,"kind":"color","value":kition_mockup_color::kdm::json(kition_mockup_color::Color::from_hex(hex).unwrap())}))["id"].clone()
 }
 
 #[test]
@@ -375,7 +375,7 @@ fn detaching_a_selection_color_keeps_its_value() {
 
 #[test]
 fn color_variables_refuse_gradients_other_types_and_unknown_names() {
-    use kition_design_color::{Color, Gradient, GradientKind};
+    use kition_mockup_color::{Color, Gradient, GradientKind};
     let mut s = Session::new();
     let a = rectangle(&mut s, "#ff0000");
     let gradient = Paint::gradient(Gradient::default_for(GradientKind::Linear, Color::BLACK));
@@ -411,7 +411,7 @@ fn scopes_filter_the_menu_but_the_command_binds_anyway() {
     let stroke_slot: Vec<_> = red.targets.iter().filter(|t| !t.fills).cloned().collect();
     let doc = s.doc().unwrap();
     let offered =
-        |targets: &[kition_design_engine::selection_colors::PaintTarget], v: &str| kition_design_engine::selection_colors::in_scope(doc, targets, v);
+        |targets: &[kition_mockup_engine::selection_colors::PaintTarget], v: &str| kition_mockup_engine::selection_colors::in_scope(doc, targets, v);
     assert!(offered(&stroke_slot, "Line"));
     assert!(!offered(&red.targets, "Line") && !offered(&fill_slot, "Line") && !offered(&stroke_slot, "Hidden"));
     run(&mut s, "select.bindColorVariable", json!({"targets":stroke_slot,"variable":"Line"}));

@@ -1,9 +1,9 @@
 //! Property mapping for the REST file JSON: JSON readers, enums, paints, effects, strokes,
 //! corners, constraints, auto layout, layout grids and export settings.
 
-use kition_design_doc::color::{BlendMode, Color, ColorStop, Gradient, GradientKind, ImageFilters, ImagePaint, ImageScaleMode, Paint, PaintKind};
-use kition_design_doc::geom::Affine;
-use kition_design_doc::{
+use kition_mockup_doc::color::{BlendMode, Color, ColorStop, Gradient, GradientKind, ImageFilters, ImagePaint, ImageScaleMode, Paint, PaintKind};
+use kition_mockup_doc::geom::Affine;
+use kition_mockup_doc::{
     AutoLayout, Blur, BlurType, CellAlign, ChildLayout, Constraints, ContentAlign, CrossAlign, Effect, EffectKind, ExportFormat, ExportSetting,
     ExportSize, Glass, GridAlign, GridKind, GridTrack, HConstraint, LayoutGrid, LayoutMode, MainAlign, Noise, NoiseMode, Shadow, Sizing, StrokeAlign,
     StrokeCap, StrokeJoin, StrokeProps, Texture, VConstraint, WidthPoint, WidthProfile,
@@ -197,7 +197,7 @@ fn image(cx: &mut Ctx, p: &Value) -> ImagePaint {
     }
     let fig = cx.fig_sources.is_some();
     if has_filters && fig {
-        cx.warn("image filters use Kition Design's approximate renderer");
+        cx.warn("image filters use Kition Mockup's approximate renderer");
     }
     ImagePaint {
         image: cx.image_key(text(p, "imageRef").unwrap_or("")),

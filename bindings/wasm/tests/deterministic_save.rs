@@ -9,20 +9,20 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_mockup_kit::MockupDocument;
 use serde_json::json;
 
-const OUT: &str = "KITION_DESIGN_DETERMINISM_OUT";
+const OUT: &str = "KITION_MOCKUP_DETERMINISM_OUT";
 
 fn build() -> Vec<u8> {
-    let mut doc = DesignDocument::create("cards.kdesign", 400, 300).unwrap();
+    let mut doc = MockupDocument::create("cards.kmockup", 400, 300).unwrap();
     let page = doc.inspect().unwrap()["page"].clone();
     let card =
         doc.execute("frame.add", json!({ "x": 0, "y": 0, "width": 200, "height": 120, "parent": page, "name": "Card" })).unwrap()["id"].clone();
     doc.execute("text.add", json!({ "text": "Hello", "x": 16, "y": 16, "parent": card })).unwrap();
     doc.execute("variable.addCollection", json!({ "name": "Theme", "modes": ["Light", "Dark"] })).unwrap();
-    doc.save_file(Some("cards.kdesign")).unwrap()
+    doc.save_file(Some("cards.kmockup")).unwrap()
 }
 
 /// The child's half: builds the drawing into the file `OUT` names (nothing without it).
@@ -47,13 +47,13 @@ fn build_in_a_process(path: &PathBuf) -> Vec<u8> {
 
 #[test]
 fn the_same_commands_save_the_same_bytes() {
-    let dir = std::env::temp_dir().join(format!("kition-design-determinism-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("kition-mockup-determinism-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let first = build_in_a_process(&dir.join("0.kdesign"));
+    let first = build_in_a_process(&dir.join("0.kmockup"));
     for build in 1..4 {
         // A second apart, so a clock read would show.
         std::thread::sleep(std::time::Duration::from_millis(1100));
-        let again = build_in_a_process(&dir.join(format!("{build}.kdesign")));
+        let again = build_in_a_process(&dir.join(format!("{build}.kmockup")));
         assert!(first == again, "build {build} saved other bytes than build 0");
     }
     std::fs::remove_dir_all(&dir).ok();

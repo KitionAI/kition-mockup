@@ -3,14 +3,14 @@
 //! the engine's command, and what it answers. Every other command is the person's (`kit.json`
 //! `agent.editorOnly`, which names the kept way for each).
 
-use kition_design_doc::{Document, NodeId};
-use kition_design_engine::{EngineError, Session};
-use kition_design_geom::{Affine, Point};
+use kition_mockup_doc::{Document, NodeId};
+use kition_mockup_engine::{EngineError, Session};
+use kition_mockup_geom::{Affine, Point};
 use serde_json::{Map, Value, json};
 
 use super::ids::{self, Names, typed};
 use super::props::{self, Frame};
-use crate::DesignDocument;
+use crate::MockupDocument;
 
 /// One kept command: its id, title, notation and one-sentence description (with the limits its
 /// parameters put on each other, R13), and its parameters' schema.
@@ -24,9 +24,9 @@ pub(crate) struct Kept {
     pub mutates: bool,
 }
 
-const LAYER_IDS: &str = "The layers, by their ids (`[\"shape:12\"]`), as design_inspect lists them.";
+const LAYER_IDS: &str = "The layers, by their ids (`[\"shape:12\"]`), as mockup_inspect lists them.";
 
-/// Every command an agent is offered, in the order `design_commands` lists them.
+/// Every command an agent is offered, in the order `mockup_commands` lists them.
 pub(crate) const KEPT: &[Kept] = &[
     Kept {
         id: "node.add",
@@ -41,7 +41,7 @@ pub(crate) const KEPT: &[Kept] = &[
         id: "node.set",
         title: "Set layer values",
         notation: "{ids, props {name?, hidden?, locked?, opacity? (0-1), frame?, fills?, strokes?, stroke?, effects?, corners?, layout?, childLayout?, constraints?, kind?, props?, text?, d?}}",
-        description: "Sets the layers' values, each member as design_query reads it in the layer's stored fields (`frame` as design_inspect lists it); a member left out stays. `frame` is for one layer: `{ids: [one id], props: {frame}}`. Text styles are text.style's.",
+        description: "Sets the layers' values, each member as mockup_query reads it in the layer's stored fields (`frame` as mockup_inspect lists it); a member left out stays. `frame` is for one layer: `{ids: [one id], props: {frame}}`. Text styles are text.style's.",
         members: &["ids", "props"],
         required: &["ids", "props"],
         mutates: true,
@@ -50,7 +50,7 @@ pub(crate) const KEPT: &[Kept] = &[
         id: "text.style",
         title: "Style text",
         notation: "{id, start?, end? (Unicode characters from 0; left out: the whole text), fontFamily?, fontStyle?, fontSize?, lineHeight?, letterSpacing?, decoration?, decorationLook?, case?, fills?, link?, variations?}",
-        description: "Styles a text layer's characters from `start` to `end` (counted in Unicode characters from 0, `end` excluded), or the whole text without them, in the mark names design_query reads in its `text`.",
+        description: "Styles a text layer's characters from `start` to `end` (counted in Unicode characters from 0, `end` excluded), or the whole text without them, in the mark names mockup_query reads in its `text`.",
         members: &[
             "id",
             "start",
@@ -379,7 +379,7 @@ fn numbers(list: &[NodeId]) -> Value {
 
 /// Runs engine command `command` for the agent, on the page its layers are on, the editor's state
 /// put back afterwards.
-fn engine(doc: &mut DesignDocument, command: &str, params: Value) -> Result<Value, String> {
+fn engine(doc: &mut MockupDocument, command: &str, params: Value) -> Result<Value, String> {
     let named = params.clone();
     doc.bracketed(&named, |d| d.run_offered(command, params))
 }
@@ -395,19 +395,19 @@ fn answered(answer: &Value) -> Vec<NodeId> {
 }
 
 /// `{id}` of the one layer or page an engine answer names, else of the one object the call made.
-fn new_id(doc: &DesignDocument, before: &Document, answer: &Value) -> Result<Value, String> {
+fn new_id(doc: &MockupDocument, before: &Document, answer: &Value) -> Result<Value, String> {
     let d = &doc.ds()?.doc;
     let made = answered(answer).into_iter().find(|id| d.contains(*id)).or_else(|| d.nodes().map(|n| n.id).find(|id| !before.contains(*id)));
     made.map(|id| json!({ "id": typed(d, id) })).ok_or_else(|| "internal: the command made nothing".to_owned())
 }
 
-fn ids_answer(doc: &DesignDocument, list: &[NodeId]) -> Result<Value, String> {
+fn ids_answer(doc: &MockupDocument, list: &[NodeId]) -> Result<Value, String> {
     let d = &doc.ds()?.doc;
     Ok(json!({ "ids": list.iter().filter(|id| d.contains(**id)).map(|id| typed(d, *id)).collect::<Vec<_>>() }))
 }
 
 /// Runs kept command `command` for an agent.
-pub(crate) fn run(doc: &mut DesignDocument, command: &str, params: &Value) -> Result<Value, String> {
+pub(crate) fn run(doc: &mut MockupDocument, command: &str, params: &Value) -> Result<Value, String> {
     let kept = kept(command).ok_or_else(|| format!("unknown-command: {command}"))?;
     let given = object(command, params)?;
     members(kept, given)?;
@@ -503,7 +503,7 @@ pub(crate) fn run(doc: &mut DesignDocument, command: &str, params: &Value) -> Re
                 params["name"] = name.clone();
             }
             let before_page = given.get("before").filter(|v| !v.is_null()).map(|v| ids::engine_id(d, v, "before", Names::Page)).transpose()?;
-            let add = |doc: &mut DesignDocument| {
+            let add = |doc: &mut MockupDocument| {
                 let answer = engine(doc, "page.add", params)?;
                 new_id(doc, d, &answer)
             };
@@ -594,7 +594,7 @@ pub(crate) fn run(doc: &mut DesignDocument, command: &str, params: &Value) -> Re
                 .as_str()
                 .ok_or_else(|| format!("invalid-params: style.apply: `style` is {}: it is a style's id, as style.add answers it", given["style"]))?;
             if !d.styles.iter().any(|s| s.id == style) {
-                return Err(format!("not-found: style.apply: the design has no style {style:?}; design_query lists `styles`"));
+                return Err(format!("not-found: style.apply: the design has no style {style:?}; mockup_query lists `styles`"));
             }
             let mut params = json!({ "ids": numbers(&list), "style": style });
             if let Some(target) = given.get("target").filter(|v| !v.is_null()) {
@@ -625,7 +625,7 @@ pub(crate) fn run(doc: &mut DesignDocument, command: &str, params: &Value) -> Re
 }
 
 /// `node.add`: one layer of `kind` in `parent` at `frame`, with `props`.
-fn node_add(doc: &mut DesignDocument, d: &Document, given: &Map<String, Value>) -> Result<Value, String> {
+fn node_add(doc: &mut MockupDocument, d: &Document, given: &Map<String, Value>) -> Result<Value, String> {
     let kinds = ["rectangle", "ellipse", "polygon", "star", "line", "arrow", "vector", "text", "frame", "section", "slice"];
     let kind = word(given, "kind", &kinds, "node.add")?;
     let parent = ids::engine_id(d, &given["parent"], "parent", Names::LayerOrPage)?;
@@ -663,7 +663,7 @@ fn node_add(doc: &mut DesignDocument, d: &Document, given: &Map<String, Value>) 
     // Creating the layer and applying its properties are one agent edit. The person's
     // gesture, if any, has been set aside by execute_as. Cancel the entire edit on error
     // so undo cannot bring back a partially created layer.
-    let label = kition_design_engine::find_command(&command).map_or("Create layer", |spec| spec.label);
+    let label = kition_mockup_engine::find_command(&command).map_or("Create layer", |spec| spec.label);
     if !doc.begin_interaction(label)? {
         return Err("busy: node.add needs its own undo step".into());
     }
@@ -710,7 +710,7 @@ fn shape_command(kind: &str) -> String {
 }
 
 /// `node.set` on each layer.
-fn node_set(doc: &mut DesignDocument, d: &Document, given: &Map<String, Value>) -> Result<Value, String> {
+fn node_set(doc: &mut MockupDocument, d: &Document, given: &Map<String, Value>) -> Result<Value, String> {
     let list = ids::engine_ids(d, &given["ids"], "ids", Names::Layer)?;
     let look = given["props"]
         .as_object()
@@ -728,9 +728,9 @@ fn node_set(doc: &mut DesignDocument, d: &Document, given: &Map<String, Value>) 
 
 /// Runs the engine commands of `run` as one undo step called as `command` is: whole, or none of them
 /// when one is refused.
-fn as_one_step<T>(doc: &mut DesignDocument, command: &str, run: impl FnOnce(&mut DesignDocument) -> Result<T, String>) -> Result<T, String> {
+fn as_one_step<T>(doc: &mut MockupDocument, command: &str, run: impl FnOnce(&mut MockupDocument) -> Result<T, String>) -> Result<T, String> {
     let label =
-        kition_design_engine::find_command(command).map(|spec| spec.label).or_else(|| kept(command).map(|kept| kept.title)).unwrap_or(command);
+        kition_mockup_engine::find_command(command).map(|spec| spec.label).or_else(|| kept(command).map(|kept| kept.title)).unwrap_or(command);
     // The engine groups its own session; the commands run on the document that holds it.
     let mut session = std::mem::replace(&mut doc.session, Session::empty());
     let result = session.grouped(label, |session| {
@@ -745,7 +745,7 @@ fn as_one_step<T>(doc: &mut DesignDocument, command: &str, run: impl FnOnce(&mut
 
 /// One layer's `node.set`: the engine's members, the text and the box together, then the box's place
 /// again when the layer took another size than it was reckoned with.
-fn set_one(doc: &mut DesignDocument, id: NodeId, look: &Map<String, Value>) -> Result<(), String> {
+fn set_one(doc: &mut MockupDocument, id: NodeId, look: &Map<String, Value>) -> Result<(), String> {
     let d = doc.ds()?.doc.clone();
     let set = props::engine_set(&d, id, look)?;
     let mut engine_props = set.props;
@@ -799,7 +799,7 @@ fn set_one(doc: &mut DesignDocument, id: NodeId, look: &Map<String, Value>) -> R
     Ok(())
 }
 
-/// A layer's box as design_inspect lists it and node.set's `frame` writes it (decision D2): the
+/// A layer's box as mockup_inspect lists it and node.set's `frame` writes it (decision D2): the
 /// unturned box in the parent's space (its frame's; groups have none of their own), turned
 /// clockwise about its centre by `rotation`, mirrored top to bottom about it by `flipV`; a
 /// skewed layer's `shear` (degrees) is read only.
@@ -809,7 +809,7 @@ pub(crate) fn read_frame(doc: &Document, id: NodeId) -> Frame {
     let [a, b, c, dd, e, f] = xf.as_coeffs();
     let (w, h) = (node.width, node.height);
     let centre = xf * Point::new(w / 2.0, h / 2.0);
-    let rotation = kition_design_geom::rotation_degrees(xf);
+    let rotation = kition_mockup_geom::rotation_degrees(xf);
     let flipped = a * dd - b * c < 0.0;
     let _ = (e, f);
     Frame {
@@ -857,7 +857,7 @@ pub(crate) fn frame_json(frame: &Frame, shear: Option<f64>) -> Value {
 }
 
 /// `text.style`: the stored mark names, turned into the engine's.
-fn text_style(doc: &mut DesignDocument, d: &Document, given: &Map<String, Value>) -> Result<Value, String> {
+fn text_style(doc: &mut MockupDocument, d: &Document, given: &Map<String, Value>) -> Result<Value, String> {
     let id = ids::engine_id(d, &given["id"], "id", Names::Layer)?;
     let node = d.node(id).ok_or_else(|| "not-found: no such layer".to_owned())?;
     let Some(text) = node.kind.text() else {
@@ -890,7 +890,7 @@ fn text_style(doc: &mut DesignDocument, d: &Document, given: &Map<String, Value>
 }
 
 /// `node.transform`: move, turn, scale, mirror, about the centre of the layers' box.
-fn transform(doc: &mut DesignDocument, d: &Document, given: &Map<String, Value>) -> Result<Value, String> {
+fn transform(doc: &mut MockupDocument, d: &Document, given: &Map<String, Value>) -> Result<Value, String> {
     let list = ids::engine_ids(d, &given["ids"], "ids", Names::Layer)?;
     let dx = optional_number(given, "dx", "node.transform")?;
     let dy = optional_number(given, "dy", "node.transform")?;
@@ -907,12 +907,12 @@ fn transform(doc: &mut DesignDocument, d: &Document, given: &Map<String, Value>)
         return Err("invalid-params: node.transform needs dx, dy, rotate, scale or flip: {ids, dx?, dy?, rotate?, scale?, flip?}".to_owned());
     }
     let numbers = numbers(&list);
-    let centre = |doc: &DesignDocument| -> Result<Point, String> {
+    let centre = |doc: &MockupDocument| -> Result<Point, String> {
         let d = &doc.ds()?.doc;
         let bounds = d.bounds_of(&list).ok_or_else(|| "invalid-params: node.transform: the layers have no box".to_owned())?;
         Ok(bounds.center())
     };
-    let apply = |doc: &mut DesignDocument| -> Result<Value, String> {
+    let apply = |doc: &mut MockupDocument| -> Result<Value, String> {
         if dx.is_some() || dy.is_some() {
             engine(doc, "transform.move", json!({ "ids": numbers, "dx": dx.unwrap_or(0.0), "dy": dy.unwrap_or(0.0) }))?;
         }
@@ -935,7 +935,7 @@ fn transform(doc: &mut DesignDocument, d: &Document, given: &Map<String, Value>)
 }
 
 /// `image.place`: a workspace picture as a new rectangle.
-fn image_place(doc: &mut DesignDocument, d: &Document, given: &Map<String, Value>) -> Result<Value, String> {
+fn image_place(doc: &mut MockupDocument, d: &Document, given: &Map<String, Value>) -> Result<Value, String> {
     let parent = ids::engine_id(d, &given["parent"], "parent", Names::LayerOrPage)?;
     let frame = props::frame_of(&given["frame"], "frame").map_err(|e| format!("invalid-params: image.place: {e}"))?;
     if frame.rotation.is_some() || frame.flip_h.is_some() || frame.flip_v.is_some() {
@@ -960,7 +960,7 @@ fn image_place(doc: &mut DesignDocument, d: &Document, given: &Map<String, Value
     new_id(doc, d, &answer)
 }
 
-/// The schema of one member of a kept command, as `design_commands` lists it.
+/// The schema of one member of a kept command, as `mockup_commands` lists it.
 fn member(command: &str, name: &str) -> Value {
     let ids = json!({ "type": "array", "items": { "type": "string" }, "description": LAYER_IDS });
     let layer_or_page = |what: &str| json!({ "type": "string", "description": what });
@@ -983,7 +983,7 @@ fn member(command: &str, name: &str) -> Value {
             json!({ "type": "integer", "description": "A place in the text, counted in Unicode characters from 0; `end` is not styled." })
         }
         ("text.style", "fills") => {
-            json!({ "type": "array", "items": { "type": "object", "additionalProperties": true }, "description": "The characters' paints, as design_query reads a fill's `paint`." })
+            json!({ "type": "array", "items": { "type": "object", "additionalProperties": true }, "description": "The characters' paints, as mockup_query reads a fill's `paint`." })
         }
         ("text.style", "lineHeight") | ("text.style", "letterSpacing") => {
             json!({ "type": "object", "additionalProperties": true, "description": "`{kind: \"auto\"}` (line height only), `{kind: \"pixels\", pixels}` or `{kind: \"ratio\", ratio}` (of the font size)." })
@@ -1026,7 +1026,7 @@ fn props_schema() -> Value {
     json!({
         "type": "object",
         "additionalProperties": false,
-        "description": "The layer's members, each as design_query reads it in the layer's stored fields; `frame` as design_inspect lists it. A member left out stays.",
+        "description": "The layer's members, each as mockup_query reads it in the layer's stored fields; `frame` as mockup_inspect lists it. A member left out stays.",
         "properties": {
             "name": { "type": "string" },
             "hidden": { "type": "boolean" },
@@ -1211,12 +1211,12 @@ mod tests {
     /// state and both histories are as before the command (regressions/issue-agent-one-step).
     #[test]
     fn a_command_with_a_refused_part_changes_nothing() {
-        let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+        let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
         doc.execute("shape.rectangle", json!({ "x": 40, "y": 40, "width": 120, "height": 80 })).unwrap();
         let id = doc.ds().unwrap().selection[0];
         doc.execute("transform.move", json!({ "ids": [id], "dx": 5, "dy": 0 })).unwrap();
         assert!(doc.undo().unwrap().0);
-        let held = |doc: &mut DesignDocument| {
+        let held = |doc: &mut MockupDocument| {
             let history = doc.query("history", &json!({})).unwrap();
             (doc.version().unwrap(), doc.state_json().unwrap(), history, doc.can_redo())
         };

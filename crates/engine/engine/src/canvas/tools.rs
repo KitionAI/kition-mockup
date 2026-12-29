@@ -4,10 +4,10 @@
 
 use std::collections::BTreeMap;
 
-use kition_design_color::{ImageScaleMode, PaintKind};
-use kition_design_doc::geometry::select_target;
-use kition_design_doc::*;
-use kition_design_geom::{Affine, Point, Rect, Vec2};
+use kition_mockup_color::{ImageScaleMode, PaintKind};
+use kition_mockup_doc::geometry::select_target;
+use kition_mockup_doc::*;
+use kition_mockup_geom::{Affine, Point, Rect, Vec2};
 use serde::Serialize;
 use serde_json::json;
 
@@ -489,7 +489,7 @@ pub(crate) enum Gesture {
     Origin,
     /// The connector tool: dragging from `from` (pressed at `start`).
     Connect {
-        from: kition_design_doc::End,
+        from: kition_mockup_doc::End,
         start: Point,
     },
     /// Dragging the selected connector `id`'s end (`from`: its start, pressed at `start`) to
@@ -574,14 +574,14 @@ pub struct ToolState {
     /// hover on one as on its frame.
     pub labels: Vec<(NodeId, [Point; 4])>,
     /// The brush the Pencil draws with (`tool.pencilBrush`; `None`: a plain stroke).
-    pub pencil_brush: Option<kition_design_doc::Brush>,
+    pub pencil_brush: Option<kition_mockup_doc::Brush>,
     /// The board tools' colours and choices.
     pub board: crate::board::BoardTool,
     /// The eyedropper samples for a colour picker (`edit.pickColor` with `apply: false`): the
     /// colour goes to `picked`, for the picker to write to the paint it edits, not to the fill.
     pub pick_only: bool,
     /// The colour the eyedropper sampled for a colour picker, until the picker takes it.
-    pub picked: Option<kition_design_color::Color>,
+    pub picked: Option<kition_mockup_color::Color>,
 }
 
 impl ToolState {

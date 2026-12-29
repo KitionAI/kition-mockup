@@ -390,7 +390,7 @@ pub(crate) fn swap_instance(doc: &mut Document, i: NodeId, c: NodeId) -> std::re
 pub(crate) fn swap_at(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "instance.swapAt";
     let c = req_id(cmd, p, "component")?;
-    let pt = kition_design_geom::Point::new(req_num(cmd, p, "x")?, req_num(cmd, p, "y")?);
+    let pt = kition_mockup_geom::Point::new(req_num(cmd, p, "x")?, req_num(cmd, p, "y")?);
     let page = s.page()?;
     let doc = s.doc()?;
     let (c, target) = crate::drop::instance_swap_target(doc, page, pt, c)

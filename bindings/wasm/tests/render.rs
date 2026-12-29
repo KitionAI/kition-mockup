@@ -6,12 +6,12 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use base64::Engine as _;
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
 struct Design {
-    doc: DesignDocument,
+    doc: MockupDocument,
     page1: u64,
     page2: u64,
     frame2: u64,
@@ -33,7 +33,7 @@ fn id_of(answer: &Value) -> u64 {
 /// Page 1: Frame 1 with a purple rectangle. Page 2 ("Second"): Frame 2, 300 x 200 at (1000, 0),
 /// with a green rectangle C. The person is on page 2 with C selected, zoomed in, the Ellipse tool on.
 fn design() -> Design {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     let inspected = doc.inspect().unwrap();
     let page1 = inspected["pages"][0]["id"].as_u64().unwrap();
     let frame1 = inspected["tree"][0]["id"].as_u64().unwrap();
@@ -58,7 +58,7 @@ fn design() -> Design {
     Design { doc, page1, page2, frame2, c }
 }
 
-fn render(doc: &mut DesignDocument, params: Value) -> (Value, Vec<u8>) {
+fn render(doc: &mut MockupDocument, params: Value) -> (Value, Vec<u8>) {
     let answer = doc.execute("file.render", params.clone()).unwrap_or_else(|error| panic!("{params}: {error}"));
     let png = base64::engine::general_purpose::STANDARD.decode(answer["png"].as_str().unwrap()).unwrap();
     (answer, png)
@@ -176,9 +176,9 @@ fn a_checks_target_draws_what_it_names() {
     let repo = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
     let mut layers = 0;
     let mut pages = 0;
-    for fixture in ["check-off-pixel.kdesign", "check-broken-flow.kdesign", "check-empty-text.kdesign", "check-unused-style.kdesign"] {
+    for fixture in ["check-off-pixel.kmockup", "check-broken-flow.kmockup", "check-empty-text.kmockup", "check-unused-style.kmockup"] {
         let bytes = std::fs::read(repo.join("conformance").join(fixture)).unwrap();
-        let mut doc = DesignDocument::open(fixture, &bytes).unwrap();
+        let mut doc = MockupDocument::open(fixture, &bytes).unwrap();
         for diagnostic in doc.check() {
             let target = serde_json::to_value(&diagnostic.target).unwrap();
             let call = json!({ "target": target });

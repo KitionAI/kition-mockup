@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-computer-fonts
-feature: design.text.format
+feature: mockup.text.format
 intent: >-
   Text is set in the fonts installed where the host runs, which it lends: the design names the
   families of its text, its styles and its font variables with their weights and slants, and a
@@ -19,7 +19,7 @@ source:
   license: owned
 input: []
 steps:
-  - cargo-test: { package: kition-design-kit, test: lent_fonts }
+  - cargo-test: { package: kition-mockup-kit, test: lent_fonts }
 expected:
   - { actual: "out:steps", compare: exit, value: 0 }
 since: "2026-12-26"

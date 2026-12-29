@@ -1,8 +1,8 @@
 //! Independent file rewrites of omitted handler inputs.
 use super::*;
 
-fn prepare(f: &Fixture, edit: impl FnOnce(&mut DesignDocument) -> Value) -> Value {
-    let mut writer = DesignDocument::open(FILE, &f.bytes()).unwrap();
+fn prepare(f: &Fixture, edit: impl FnOnce(&mut MockupDocument) -> Value) -> Value {
+    let mut writer = MockupDocument::open(FILE, &f.bytes()).unwrap();
     let value = edit(&mut writer);
     std::fs::write(f.workspace.path().join(FILE), writer.save_file(None).unwrap()).unwrap();
     value
@@ -30,15 +30,15 @@ async fn review_board_commands_are_refused_to_an_agent_after_the_file_kind_chang
     // refused at its first step, naming the kept way.
     for command in ["board.label", "tool.stamp"] {
         let f = Fixture::new(Guard::Premise);
-        let mut file = kition_design_format::load_with_kdm_state(&f.bytes()).unwrap();
-        file.doc.kind = kition_design_doc::FileKind::Board;
-        std::fs::write(f.workspace.path().join(FILE), kition_design_format::save_edited(&file).unwrap()).unwrap();
+        let mut file = kition_mockup_format::load_with_kdm_state(&f.bytes()).unwrap();
+        file.doc.kind = kition_mockup_doc::FileKind::Board;
+        std::fs::write(f.workspace.path().join(FILE), kition_mockup_format::save_edited(&file).unwrap()).unwrap();
         let made = prepare(&f, |d| d.execute("board.connector", json!({"from":{"x":0,"y":0},"to":{"x":100,"y":0},"label":"Before"})).unwrap());
         let basis = f.basis().await;
         // A separate native-file writer changes this persisted precondition.
-        let mut file = kition_design_format::load_with_kdm_state(&f.bytes()).unwrap();
-        file.doc.kind = kition_design_doc::FileKind::Design;
-        std::fs::write(f.workspace.path().join(FILE), kition_design_format::save_edited(&file).unwrap()).unwrap();
+        let mut file = kition_mockup_format::load_with_kdm_state(&f.bytes()).unwrap();
+        file.doc.kind = kition_mockup_doc::FileKind::Design;
+        std::fs::write(f.workspace.path().join(FILE), kition_mockup_format::save_edited(&file).unwrap()).unwrap();
         let (steps, first) = if command == "board.label" {
             (json!([{"command":command,"params":{"id":made["id"],"text":"Agent"}}]), command)
         } else {
@@ -68,10 +68,10 @@ async fn review_a_new_image_preset_is_refused_to_an_agent_at_capacity_or_not() {
         let f = Fixture::new(Guard::Premise);
         // The reader can append Mine. A second writer either fills the final slot or
         // changes an independent existing record without changing capacity.
-        let mut file = kition_design_format::load_with_kdm_state(&f.bytes()).unwrap();
+        let mut file = kition_mockup_format::load_with_kdm_state(&f.bytes()).unwrap();
         file.doc.image_presets =
-            (0..499).map(|i| kition_design_doc::ImagePreset { name: format!("Other {i}"), filters: Default::default() }).collect();
-        std::fs::write(f.workspace.path().join(FILE), kition_design_format::save_edited(&file).unwrap()).unwrap();
+            (0..499).map(|i| kition_mockup_doc::ImagePreset { name: format!("Other {i}"), filters: Default::default() }).collect();
+        std::fs::write(f.workspace.path().join(FILE), kition_mockup_format::save_edited(&file).unwrap()).unwrap();
         let basis = f.basis().await;
         let name = if adding { "Final slot" } else { "Other 0" };
         f.colleague(&[("image.savePreset", json!({"name":name,"filters":{"exposure":0.5}}))]);
@@ -79,7 +79,7 @@ async fn review_a_new_image_preset_is_refused_to_an_agent_at_capacity_or_not() {
         // paint_tests.rs `saved_image_presets`.
         let steps = json!([{"command":"image.savePreset","params":{"name":"Mine","filters":{"exposure":0.2}}}]);
         refused_to_agent(&f, &basis, steps, &kept("image.savePreset")).await;
-        let file = kition_design_format::load_with_kdm_state(&f.bytes()).unwrap();
+        let file = kition_mockup_format::load_with_kdm_state(&f.bytes()).unwrap();
         assert_eq!(file.doc.image_presets.len(), if adding { 500 } else { 499 }, "the colleague's presets, and no Mine");
         f.shutdown().await;
     }
@@ -111,9 +111,9 @@ async fn review_an_id_addressed_swap_reads_the_instances_variable_mode() {
 #[tokio::test(flavor = "multi_thread")]
 async fn review_column_removal_is_refused_to_an_agent_after_a_cell_edit() {
     let f = Fixture::new(Guard::Premise);
-    let mut file = kition_design_format::load_with_kdm_state(&f.bytes()).unwrap();
-    file.doc.kind = kition_design_doc::FileKind::Board;
-    std::fs::write(f.workspace.path().join(FILE), kition_design_format::save_edited(&file).unwrap()).unwrap();
+    let mut file = kition_mockup_format::load_with_kdm_state(&f.bytes()).unwrap();
+    file.doc.kind = kition_mockup_doc::FileKind::Board;
+    std::fs::write(f.workspace.path().join(FILE), kition_mockup_format::save_edited(&file).unwrap()).unwrap();
     let table = prepare(&f, |board| board.execute("board.table", json!({"cells":[["a","b"],["c","d"]],"x":0,"y":0})).unwrap());
     let text = table["cells"][0][1].clone();
     let basis = f.basis().await;
@@ -124,7 +124,7 @@ async fn review_column_removal_is_refused_to_an_agent_after_a_cell_edit() {
     // board_tables_tests.rs `table_edits_add_and_remove_rows_and_columns_keeping_text`.
     let steps = json!([{"command":"board.tableEdit","params":{"id":table["id"],"action":"removeColumn","index":1}}]);
     refused_to_agent(&f, &basis, steps, &kept("board.tableEdit")).await;
-    let file = kition_design_format::load_with_kdm_state(&f.bytes()).unwrap();
-    assert!(file.doc.contains(kition_design_doc::NodeId(text.as_u64().unwrap())), "the colleague's cell stays");
+    let file = kition_mockup_format::load_with_kdm_state(&f.bytes()).unwrap();
+    assert!(file.doc.contains(kition_mockup_doc::NodeId(text.as_u64().unwrap())), "the colleague's cell stays");
     f.shutdown().await;
 }

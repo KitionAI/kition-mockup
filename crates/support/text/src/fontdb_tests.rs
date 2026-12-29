@@ -81,7 +81,7 @@ fn macos_font_assets_are_found_in_the_asset_store() {
             let _ = std::fs::remove_dir_all(&self.0);
         }
     }
-    let tmp = TempDir(std::env::temp_dir().join(format!("kition-design-font-assets-{}", std::process::id())));
+    let tmp = TempDir(std::env::temp_dir().join(format!("kition-mockup-font-assets-{}", std::process::id())));
     let store = tmp.0.join("AssetsV2");
     let fonts = store.join("com_apple_MobileAsset_Font7");
     let data = |kind: &std::path::Path| kind.join("0f1e2d.asset").join("AssetData");
@@ -115,7 +115,7 @@ fn the_scan_skips_named_pipes() {
     use std::process::{Command, Stdio};
     use std::time::{Duration, Instant};
 
-    const INPUT: &str = "KITION_DESIGN_TEST_PIPE_FONT_DIR";
+    const INPUT: &str = "KITION_MOCKUP_TEST_PIPE_FONT_DIR";
     if let Some(dir) = std::env::var_os(INPUT) {
         let mut pending = BTreeMap::new();
         scan_dir(std::path::Path::new(&dir), 0, &mut pending);
@@ -130,7 +130,7 @@ fn the_scan_skips_named_pipes() {
             let _ = std::fs::remove_dir_all(&self.0);
         }
     }
-    let path = std::env::temp_dir().join(format!("kition-design-font-pipe-{}", std::process::id()));
+    let path = std::env::temp_dir().join(format!("kition-mockup-font-pipe-{}", std::process::id()));
     std::fs::create_dir(&path).unwrap();
     let dir = TempDir(path);
     // POSIX mkfifo is only a test fixture helper, never a runtime font dependency.
@@ -246,7 +246,7 @@ fn the_scan_reads_font_files_without_an_extension() {
         eprintln!("skipping: no installed font to stand in for an activated one");
         return;
     };
-    let dir = std::env::temp_dir().join(format!("kition-design-font-bare-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("kition-mockup-font-bare-{}", std::process::id()));
     std::fs::create_dir_all(dir.join(".r")).unwrap();
     std::fs::copy(&font, dir.join(".r/.12345")).unwrap();
     std::fs::write(dir.join(".r/entitlements"), b"<xml/>").unwrap();
@@ -378,7 +378,7 @@ fn named_styles_keep_their_optical_size() {
     let face = Face::from_bytes(FontBytes::Shared(std::sync::Arc::new(bytes)), 0, None, None).unwrap();
     let opsz = face.axes.iter().position(|a| a.tag == "opsz").unwrap();
     let inst = face.instances.first().unwrap();
-    let mut style = kition_design_doc::TextStyle { font_style: inst.name.clone(), ..Default::default() };
+    let mut style = kition_mockup_doc::TextStyle { font_style: inst.name.clone(), ..Default::default() };
     for size in [1.0, 12.0, 40.0, 200.0] {
         style.font_size = size;
         assert_eq!(face.axis_values(&style)[opsz], inst.coords[opsz], "{} at {size}", inst.name);
@@ -471,7 +471,7 @@ fn a_font_file_outside_the_font_folders_is_indexed_from_its_path() {
         .into_iter()
         .find_map(|d| std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()).find(|p| p.extension().is_some_and(|x| x == "ttf")));
     let Some(font) = installed else { return };
-    let tmp = TempDir(std::env::temp_dir().join(format!("kition-design-font-manager-{}", std::process::id())));
+    let tmp = TempDir(std::env::temp_dir().join(format!("kition-mockup-font-manager-{}", std::process::id())));
     std::fs::create_dir_all(&tmp.0).unwrap();
     let copy = tmp.0.join("Activated.ttf");
     std::fs::copy(&font, &copy).unwrap();

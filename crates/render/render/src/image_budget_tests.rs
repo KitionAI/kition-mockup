@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use kition_design_color::ColorProfile;
+use kition_mockup_color::ColorProfile;
 use tiny_skia::Pixmap;
 
 use super::*;

@@ -1,7 +1,7 @@
 //! Page commands act on pages: a layer id (a rectangle, a frame) is refused before anything about
 //! the layer changes, as `page.select` already does.
 
-use kition_design_doc::{NodeId, NodeKind};
+use kition_mockup_doc::{NodeId, NodeKind};
 use serde_json::{Value, json};
 
 use crate::Session;

@@ -4,8 +4,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use kition_design_color::{Paint, PaintKind};
-use kition_design_doc::{Document, NodeId, NodeKind, StyleKind, VariableType, VariableValue};
+use kition_mockup_color::{Paint, PaintKind};
+use kition_mockup_doc::{Document, NodeId, NodeKind, StyleKind, VariableType, VariableValue};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -239,7 +239,7 @@ fn list_field(doc: &Document, target: &PaintTarget) -> Option<String> {
 
 /// Remove every binding key of the slot (`fill` and `fills/0/color` name the same one); true when
 /// one was there.
-fn unbind_slot(n: &mut kition_design_doc::Node, fills: bool, index: usize) -> bool {
+fn unbind_slot(n: &mut kition_mockup_doc::Node, fills: bool, index: usize) -> bool {
     let list = if fills { BoundList::Fills } else { BoundList::Strokes };
     let before = n.bound.len();
     n.bound.retain(|key, _| list_binding(key).is_none_or(|(l, i, field)| !(l == list && i == index && field == "color")));

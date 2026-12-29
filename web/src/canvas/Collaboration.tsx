@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CollaborationOverlay, useHistoryAuthors, useLeases, usePresence, type CollaborationLocate, type KitPresence, type PresenceRect } from '@kition/base/editor'
-import { useDesignKit, useView } from '../kit/context'
+import { useMockupKit, useView } from '../kit/context'
 
 type Target = Parameters<CollaborationLocate>[0]
 
-export function DesignCollaboration() {
-  const { editor, doc, revision } = useDesignKit()
+export function MockupCollaboration() {
+  const { editor, doc, revision } = useMockupKit()
   const view = useView()
   const host = editor.host
   const [local, setLocal] = useState<KitPresence>({ selection: [] })

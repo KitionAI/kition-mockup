@@ -7,8 +7,8 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
-use kition_design_color::PaintKind;
-use kition_design_doc::*;
+use kition_mockup_color::PaintKind;
+use kition_mockup_doc::*;
 
 use crate::cmd::lists::{BoundList, list_binding, stop_binding};
 

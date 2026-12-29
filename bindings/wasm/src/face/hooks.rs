@@ -2,8 +2,8 @@
 //! their tool ids, as the object model does: `shape:<n>` and `page:<n>`. The kit's premises
 //! ([`crate::rests`]) work in the engine's numbers; these turn one into the other.
 
-use kition_design_doc::Document;
 use kition_kit::{CoveredAsk, CoveredAt, Under};
+use kition_mockup_doc::Document;
 
 use super::ids::{engine_value, tool_value};
 
@@ -59,7 +59,7 @@ pub(crate) fn engine_numbers(value: &serde_json::Value) -> serde_json::Value {
     use serde_json::Value;
     match value {
         Value::String(text) => {
-            let number = kition_design_kdm::text_node(text).map(|id| id.0).or_else(|| {
+            let number = kition_mockup_kdm::text_node(text).map(|id| id.0).or_else(|| {
                 [super::ids::THREAD, super::ids::COMMENT]
                     .iter()
                     .find_map(|prefix| text.strip_prefix(prefix))

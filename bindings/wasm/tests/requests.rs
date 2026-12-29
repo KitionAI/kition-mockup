@@ -6,14 +6,14 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use base64::Engine as _;
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::tools::{KitTools, ToolMods};
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
 /// A 400 × 300 design with a red 120 × 80 rectangle at (20, 20) in its frame.
-fn design() -> (DesignDocument, Value, Value) {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+fn design() -> (MockupDocument, Value, Value) {
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     let frame = doc.query("layers", &json!({})).unwrap()["rows"][0]["id"].clone();
     let rect = doc.execute("shape.rectangle", json!({ "x": 20, "y": 20, "width": 120, "height": 80, "parent": frame })).unwrap()["id"].clone();
     doc.execute("fill.set", json!({ "ids": [rect], "color": {"rgb": "#FF0000"} })).unwrap();
@@ -26,7 +26,7 @@ fn id_str(id: &Value) -> String {
     id.as_str().map_or_else(|| id.to_string(), str::to_owned)
 }
 
-fn node(doc: &DesignDocument, id: &Value) -> Value {
+fn node(doc: &MockupDocument, id: &Value) -> Value {
     doc.query("node", &json!({ "id": id })).unwrap()
 }
 
@@ -106,7 +106,7 @@ trait Parent {
     fn ds_parent(&self, id: &Value) -> Value;
 }
 
-impl Parent for DesignDocument {
+impl Parent for MockupDocument {
     fn ds_parent(&self, id: &Value) -> Value {
         self.query("node", &json!({ "id": id })).unwrap()["parent"].clone()
     }
@@ -251,7 +251,7 @@ fn an_image_from_bytes_goes_into_a_fill_in_place_and_reports_its_info() {
 #[test]
 fn stroke_preview_outline_traces_every_brush_as_upstream_brush_art() {
     let (doc, _, _) = design();
-    for preset in kition_design_pathops::brush::PRESETS {
+    for preset in kition_mockup_pathops::brush::PRESETS {
         let d = doc.stroke_preview_outline(&json!({ "preset": preset.id, "width": 64, "height": 10 })).unwrap();
         assert!(d.starts_with('M') && d.ends_with('Z'), "{}: {d}", preset.id);
         let numbers: Vec<f64> =

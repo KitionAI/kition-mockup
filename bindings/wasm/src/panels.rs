@@ -16,10 +16,10 @@
 
 use std::collections::BTreeSet;
 
-use kition_design_doc::{Document, NodeId, NodeKind};
+use kition_mockup_doc::{Document, NodeId, NodeKind};
 use serde_json::{Map, Value, json};
 
-use crate::DesignDocument;
+use crate::MockupDocument;
 
 /// Most layers a [`mode_rows`] answer reads.
 const MAX_IDS: usize = 500;
@@ -44,14 +44,14 @@ fn ser<T: serde::Serialize>(value: &T) -> Value {
 /// - texts: `textAlignVertical` (`top`, `center`, `bottom`), `paragraphSpacing`,
 ///   `paragraphIndent` and `features` (`{ tag: on }`, the OpenType toggles set on the layer).
 pub fn node_json(d: &Document, id: NodeId, depth: usize) -> Value {
-    let mut v = kition_design_engine::inspect::node_json(d, id, depth);
+    let mut v = kition_mockup_engine::inspect::node_json(d, id, depth);
     add_keys(d, &mut v, 0);
     v
 }
 
 fn add_keys(d: &Document, v: &mut Value, level: usize) {
     let Some(o) = v.as_object_mut() else { return };
-    let Some(id) = o.get("id").and_then(kition_design_engine::params::id_of) else { return };
+    let Some(id) = o.get("id").and_then(kition_mockup_engine::params::id_of) else { return };
     let Some(n) = d.node(id) else { return };
     if !n.is_page() {
         let parent = n.parent.and_then(|p| d.node(p));
@@ -65,9 +65,9 @@ fn add_keys(d: &Document, v: &mut Value, level: usize) {
         o.insert("propRefs".into(), json!(n.prop_refs));
         o.insert("parent".into(), json!(parent.filter(|p| !p.is_page()).map(|p| p.id)));
         o.insert("parentAutoLayout".into(), json!(parent_layout.is_some()));
-        o.insert("parentGrid".into(), json!(parent_layout.is_some_and(|l| l.mode == kition_design_doc::LayoutMode::Grid)));
-        o.insert("insideInstance".into(), json!(kition_design_engine::components::inside_instance(d, id)));
-        o.insert("hasStatus".into(), json!(kition_design_engine::devinspect::has_status(d, id)));
+        o.insert("parentGrid".into(), json!(parent_layout.is_some_and(|l| l.mode == kition_mockup_doc::LayoutMode::Grid)));
+        o.insert("insideInstance".into(), json!(kition_mockup_engine::components::inside_instance(d, id)));
+        o.insert("hasStatus".into(), json!(kition_mockup_engine::devinspect::has_status(d, id)));
     }
     match &n.kind {
         NodeKind::ComponentSet { description } => {
@@ -104,26 +104,26 @@ pub fn selection_facts(d: &Document, ids: &[NodeId], out: &mut Map<String, Value
     let all_al = !ids.is_empty() && ids.iter().all(|i| d.node(*i).and_then(|n| n.parent).and_then(|p| d.node(p)).is_some_and(|p| p.layout.is_some()));
     out.insert("parents".into(), json!(parents));
     out.insert("allParentsAutoLayout".into(), json!(all_al));
-    out.insert("insideInstance".into(), json!(ids.iter().any(|i| kition_design_engine::components::inside_instance(d, *i))));
-    out.insert("hasStatus".into(), json!(!ids.is_empty() && ids.iter().all(|i| kition_design_engine::devinspect::has_status(d, *i))));
+    out.insert("insideInstance".into(), json!(ids.iter().any(|i| kition_mockup_engine::components::inside_instance(d, *i))));
+    out.insert("hasStatus".into(), json!(!ids.is_empty() && ids.iter().all(|i| kition_mockup_engine::devinspect::has_status(d, *i))));
     let single = match ids {
-        [id] => kition_design_engine::cmd::component::can_add_variant(d, *id),
+        [id] => kition_mockup_engine::cmd::component::can_add_variant(d, *id),
         _ => false,
     };
     out.insert("canAddVariant".into(), json!(single));
-    out.insert("canCombineVariants".into(), json!(kition_design_engine::cmd::component::can_combine_variants(d, ids)));
+    out.insert("canCombineVariants".into(), json!(kition_mockup_engine::cmd::component::can_combine_variants(d, ids)));
 }
 
-fn ids_param(doc: &DesignDocument, params: &Value) -> Result<Vec<NodeId>, String> {
+fn ids_param(doc: &MockupDocument, params: &Value) -> Result<Vec<NodeId>, String> {
     match params.get("ids") {
         None | Some(Value::Null) => Ok(doc.ds()?.selection.clone()),
-        Some(Value::Array(a)) => Ok(a.iter().filter_map(kition_design_engine::params::id_of).take(MAX_IDS).collect()),
+        Some(Value::Array(a)) => Ok(a.iter().filter_map(kition_mockup_engine::params::id_of).take(MAX_IDS).collect()),
         Some(other) => Err(format!("invalid-params: `ids` must be an array of layer ids, not {other}")),
     }
 }
 
 /// A mode row: the collection, its library (id, name), its id in the library, and its local id.
-type ModeRow<'a> = (&'a kition_design_doc::Collection, Option<(&'a str, &'a str)>, Option<&'a str>, Option<&'a str>);
+type ModeRow<'a> = (&'a kition_mockup_doc::Collection, Option<(&'a str, &'a str)>, Option<&'a str>, Option<&'a str>);
 
 /// `variable.modeRows { ids? }`: the Design panel's Variable modes section (upstream
 /// `panels/right/paints.rs` `variable_modes` with `variable_ui::mode_rows`). `show` is false
@@ -146,9 +146,9 @@ type ModeRow<'a> = (&'a kition_design_doc::Collection, Option<(&'a str, &'a str)
 /// Set a mode with `variable.setMode { ids, collection, mode }` (`mode: null` for Auto), or, for a
 /// library's row with a `key`, `library.setVariableMode { library, collection: key, ids, mode }`,
 /// which copies the collection in.
-pub fn mode_rows(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
-    use kition_design_doc::Collection;
-    use kition_design_engine::library;
+pub fn mode_rows(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
+    use kition_mockup_doc::Collection;
+    use kition_mockup_engine::library;
     let ids = ids_param(doc, params)?;
     let d = &doc.ds()?.doc;
     let frames = !ids.is_empty() && ids.iter().all(|i| d.node(*i).is_some_and(|n| n.kind.is_frame_like()));
@@ -207,14 +207,14 @@ pub fn mode_rows(doc: &DesignDocument, params: &Value) -> Result<Value, String> 
 /// colours the page's visible fills and strokes use, most used first (`paint.documentColors`
 /// keeps them apart by their alpha too): `color` is `RRGGBB` as the engine command answers it,
 /// `css` is `#RRGGBB` or `#RRGGBBAA` with the colour's own alpha, `alpha` 0–1.
-pub fn document_colors(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
+pub fn document_colors(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
     let ds = doc.ds()?;
-    let page = kition_design_engine::params::id(params, "page").unwrap_or(ds.page);
+    let page = kition_mockup_engine::params::id(params, "page").unwrap_or(ds.page);
     if ds.doc.node(page).is_none_or(|p| !p.is_page()) {
         return Err(format!("not-found: no page {page}"));
     }
     let limit = params.get("limit").and_then(Value::as_f64).filter(|l| l.is_finite()).map_or(21, |l| l.clamp(1.0, 500.0) as usize);
-    let colors: Vec<Value> = kition_design_engine::cmd::styles::document_colors(&ds.doc, page)
+    let colors: Vec<Value> = kition_mockup_engine::cmd::styles::document_colors(&ds.doc, page)
         .into_iter()
         .take(limit)
         .map(|(c, count)| json!({ "color": c.to_hex(), "css": c.to_css_hex(), "alpha": f64::from(c.a), "count": count }))
@@ -226,7 +226,7 @@ pub fn document_colors(doc: &DesignDocument, params: &Value) -> Result<Value, St
 /// (upstream greys them from `session.clipboard`): `fill` (a copied fill row: Paste fill),
 /// `stroke` (a copied stroke row and its settings: Paste stroke), `effect` (Paste effect),
 /// `properties` (Copy properties: Paste properties), `layers` (copied layers: Paste).
-pub fn clipboard_state(doc: &DesignDocument) -> Value {
+pub fn clipboard_state(doc: &MockupDocument) -> Value {
     let c = &doc.session().clipboard;
     json!({
         "fill": matches!(c.paint, Some((true, _))),
@@ -265,11 +265,11 @@ fn image_format(bytes: &[u8]) -> &'static str {
 /// `png`, `jpeg`, `gif`, `webp`, `bmp`, `tiff`, `mp4`, `mov`, `webm` or `unknown`, `profile` the embedded colour profile's
 /// name (upstream's "Color profile" line; null: taken as sRGB), and `uses` how many paints of the
 /// file show it.
-pub fn image_info(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
+pub fn image_info(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
     let hash = params.get("hash").and_then(Value::as_str).filter(|h| !h.is_empty()).ok_or("invalid-params: `hash` is required")?;
     let d = &doc.ds()?.doc;
     let data = d.images.get(hash).ok_or_else(|| format!("not-found: the file holds no image {hash}"))?;
-    let shows = |p: &kition_design_color::Paint| matches!(&p.kind, kition_design_color::PaintKind::Image(i) if i.image == hash);
+    let shows = |p: &kition_mockup_color::Paint| matches!(&p.kind, kition_mockup_color::PaintKind::Image(i) if i.image == hash);
     let uses: usize = d.nodes().map(|n| n.fills.iter().chain(n.strokes.iter()).filter(|p| shows(p)).count()).sum();
     Ok(json!({
         "hash": hash,
@@ -277,7 +277,7 @@ pub fn image_info(doc: &DesignDocument, params: &Value) -> Result<Value, String>
         "pixelHeight": data.pixel_height,
         "bytes": data.bytes.len(),
         "format": image_format(&data.bytes),
-        "profile": kition_design_render::images::profile_name(hash, Some(data)),
+        "profile": kition_mockup_render::images::profile_name(hash, Some(data)),
         "uses": uses,
     }))
 }
@@ -285,8 +285,8 @@ pub fn image_info(doc: &DesignDocument, params: &Value) -> Result<Value, String>
 /// `history { limit?, scope? }`: the undo and redo steps' labels of one undo scope (`person`, the
 /// default, or `agent`), the next one first, as that scope's undo and redo take them (an
 /// interaction's step is named after its `beginInteraction` label).
-pub fn history(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
-    use kition_design_kdm::kition_kit::kdm::UndoScope;
+pub fn history(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
+    use kition_mockup_kdm::kition_kit::kdm::UndoScope;
     let limit = params.get("limit").and_then(Value::as_u64).map_or(50, |l| l.clamp(1, 1000) as usize);
     let scope = match params.get("scope") {
         None | Some(Value::Null) => UndoScope::Person,
@@ -307,10 +307,10 @@ const MAX_ART: f64 = 1000.0;
 /// a line `width` long at weight `height`, each subpath flattened at 0.25 px and stroked as a
 /// closed 1 px line). Answers SVG path data in CSS pixels, the line along `y = height / 2` from
 /// `x = 0`, one `M … L … Z` per subpath. `params`: `preset` (a brush id,
-/// `kition_design_pathops::brush::PRESETS`: `taper`, `ink`, `ribbon`, `bristle`, `dots`, `stars`,
+/// `kition_mockup_pathops::brush::PRESETS`: `taper`, `ink`, `ribbon`, `bristle`, `dots`, `stars`,
 /// `confetti`, `leaves`), `width?` (default 120) and `height?` (default 16, the stroke weight).
 pub fn stroke_preview_outline(params: &Value) -> Result<String, String> {
-    use kition_design_geom::kurbo::{self, PathEl};
+    use kition_mockup_geom::kurbo::{self, PathEl};
     if !params.is_object() {
         return Err("invalid-params: params must be an object".into());
     }
@@ -319,19 +319,19 @@ pub fn stroke_preview_outline(params: &Value) -> Result<String, String> {
     };
     let (w, h) = (number("width", 120.0, 4.0), number("height", 16.0, 1.0));
     let preset = match params.get("preset") {
-        Some(Value::String(p)) if kition_design_pathops::brush::preset(p).is_some() => p.clone(),
+        Some(Value::String(p)) if kition_mockup_pathops::brush::preset(p).is_some() => p.clone(),
         Some(other) => return Err(format!("invalid-params: `preset` {other} is not a brush")),
         None => return Err("invalid-params: `preset` is required".into()),
     };
-    let mut line = kition_design_geom::BezPath::new();
+    let mut line = kition_mockup_geom::BezPath::new();
     line.move_to((0.0, 0.0));
     line.line_to((w, 0.0));
-    let brush = kition_design_doc::Brush::new(&preset);
+    let brush = kition_mockup_doc::Brush::new(&preset);
     let props =
-        kition_design_doc::StrokeProps { weight: h, align: kition_design_doc::StrokeAlign::Center, brush: Some(brush.clone()), ..Default::default() };
-    let out = kition_design_pathops::brush::outline(&line, h, &props, &brush).ok_or("the brush draws nothing")?;
+        kition_mockup_doc::StrokeProps { weight: h, align: kition_mockup_doc::StrokeAlign::Center, brush: Some(brush.clone()), ..Default::default() };
+    let out = kition_mockup_pathops::brush::outline(&line, h, &props, &brush).ok_or("the brush draws nothing")?;
     let mut d = String::new();
-    for sub in kition_design_geom::split_subpaths(&out) {
+    for sub in kition_mockup_geom::split_subpaths(&out) {
         let mut first = true;
         kurbo::flatten(sub.iter(), 0.25, |el| {
             if let PathEl::MoveTo(p) | PathEl::LineTo(p) = el
@@ -350,7 +350,7 @@ pub fn stroke_preview_outline(params: &Value) -> Result<String, String> {
 }
 
 /// Answers the queries this module owns, then [`crate::lists::query`]'s.
-pub fn query(doc: &DesignDocument, name: &str, params: &Value) -> Result<Value, String> {
+pub fn query(doc: &MockupDocument, name: &str, params: &Value) -> Result<Value, String> {
     match name {
         "variable.modeRows" => mode_rows(doc, params),
         "documentColors" => document_colors(doc, params),

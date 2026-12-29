@@ -1,11 +1,11 @@
 //! Record an automatic prototype run without touching the editor's player or its history.
 use std::io::Cursor;
 
-use kition_design_doc::NodeKind;
 use kition_media_assembly::{AudioCue, MovieWriter, RawFrames, Soundtrack};
+use kition_mockup_doc::NodeKind;
 use serde_json::Value;
 
-use super::{DesignDocument, Player, paint};
+use super::{MockupDocument, Player, paint};
 
 pub(crate) fn reject_timing(params: &Value) -> Result<(), String> {
     if ["fps", "duration", "sourceAudio", "audio"].iter().any(|k| params.get(k).is_some()) {
@@ -33,8 +33,8 @@ struct Recordings {
 }
 
 fn add_sounds(recordings: &mut Recordings, track: &mut Soundtrack, screen: &super::Screen, at: f64, duration: f64) -> Result<(), String> {
-    use kition_design_color::PaintKind;
     use kition_media_playback::{Container, probe};
+    use kition_mockup_color::PaintKind;
 
     let doc = &screen.disp;
     let visible = |id| doc.node(id).is_some_and(|node| node.visible && node.opacity > 0.);
@@ -116,7 +116,7 @@ impl Player {
     }
 }
 
-impl DesignDocument {
+impl MockupDocument {
     pub(crate) fn prototype_movie(&self, params: &Value) -> Result<Vec<u8>, String> {
         let fields = params.as_object().ok_or("invalid-params: expected movie options")?;
         if let Some(name) = fields.keys().find(|key| !matches!(key.as_str(), "format" | "duration" | "fps" | "ids" | "sourceAudio" | "audio")) {
@@ -142,7 +142,7 @@ impl DesignDocument {
                 })
                 .or_else(|| ds.doc.top_frames(ds.page).first().copied())
                 .ok_or("MP4 needs a prototype frame")?,
-            [id] if kition_design_engine::params::id_of(id).is_some() => self.player_start_frame(Some(id))?,
+            [id] if kition_mockup_engine::params::id_of(id).is_some() => self.player_start_frame(Some(id))?,
             _ => return Err("invalid-params: mp4 takes one starting frame in ids".into()),
         };
         let mut player = Player::new(ds.doc.clone(), start, None, 0.0);
@@ -184,7 +184,7 @@ impl DesignDocument {
             if w == 0 || h == 0 || w > size[0] || h > size[1] {
                 return Err("the transition does not fit the movie viewport".into());
             }
-            let rgba = kition_design_render::to_rgba8(&picture);
+            let rgba = kition_mockup_render::to_rgba8(&picture);
             if [w, h] == size {
                 writer.push(&rgba).map_err(|e| e.to_string())?;
             } else {

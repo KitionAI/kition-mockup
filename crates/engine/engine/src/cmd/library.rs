@@ -5,10 +5,10 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use kition_design_doc::*;
+use kition_mockup_doc::*;
 use serde_json::{Value, json};
 
-use kition_design_collab::message::{LibraryReply, LibraryReq};
+use kition_mockup_collab::message::{LibraryReply, LibraryReq};
 
 use super::CommandSpec;
 use crate::library::*;
@@ -43,14 +43,14 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "library.publishToServer",
             "Publish library to server",
-            "{server? (an edit link of this file on a kition-design-server; omit while this file is in a live session on a server, or give the server's address with its key to keep the file there first), key?, description?, include?, exclude? (as library.publish)}  publishes the library as the next version of the one kept on the server under this file (per-asset versions as library.publish); files that enabled it with a link of the file see the update → {id, version, components, styles, collections, variables, file?, edit?, view? (links when the file was kept there now)}",
+            "{server? (an edit link of this file on a kition-mockup-server; omit while this file is in a live session on a server, or give the server's address with its key to keep the file there first), key?, description?, include?, exclude? (as library.publish)}  publishes the library as the next version of the one kept on the server under this file (per-asset versions as library.publish); files that enabled it with a link of the file see the update → {id, version, components, styles, collections, variables, file?, edit?, view? (links when the file was kept there now)}",
             false,
             publish_to_server
         ),
         spec!(
             "library.add",
             "Add library",
-            "{path (.kdesign file published as a library, or a share link of a file on a server: a view link is enough; where the app lends library files, a workspace path relative to this file's folder, or from the workspace root with a leading /)}",
+            "{path (.kmockup file published as a library, or a share link of a file on a server: a view link is enough; where the app lends library files, a workspace path relative to this file's folder, or from the workspace root with a leading /)}",
             true,
             add
         ),

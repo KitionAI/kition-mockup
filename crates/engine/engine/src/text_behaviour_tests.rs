@@ -1,4 +1,4 @@
-//! Text behaviour through commands (the rules of `kition_design_text`'s behaviour suite that involve
+//! Text behaviour through commands (the rules of `kition_mockup_text`'s behaviour suite that involve
 //! editing or settings): caret moves, deletes and word selection by grapheme cluster and by script,
 //! vertical trim and paragraph indent through `node.set`, and renders and exports from one layout.
 
@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use crate::Session;
 use crate::params::id_of;
 use crate::textedit::{begin, key, select_word};
-use kition_design_doc::{LeadingTrim, NodeId, NodeKind};
+use kition_mockup_doc::{LeadingTrim, NodeId, NodeKind};
 
 fn id(v: Value) -> NodeId {
     id_of(&v["id"]).unwrap()
@@ -128,7 +128,7 @@ fn ime_composition_with_cjk() {
     assert_eq!((range, cursor), ((0, 10), 10));
     assert_eq!(chars(&s, t), "", "the document waits for the commit");
     let shown = doc.node(t).unwrap();
-    if let Some((l, _)) = kition_design_text::layout_node(shown).filter(|(l, _)| !l.glyphs.is_empty()) {
+    if let Some((l, _)) = kition_mockup_text::layout_node(shown).filter(|(l, _)| !l.glyphs.is_empty()) {
         assert!(l.lines.len() > 1, "a long composition wraps in the 60 px box");
         assert!((shown.height - l.height).abs() < 1e-6, "the box grows with it");
     }
@@ -167,7 +167,7 @@ fn ime_delete_surrounding_bytes_is_exact_and_one_undo_step() {
 #[test]
 fn ime_delete_surrounding_bytes_keeps_partial_characters_and_selection() {
     // The byte range is deleted exactly, and a character the range only partly covers stays.
-    // Kition Design's editor counts characters with that rule, including around a selection.
+    // Kition Mockup's editor counts characters with that rule, including around a selection.
     let mut s = Session::new();
     let t = text(&mut s, "\u{e9}x\u{1F600}", json!({"fontSize": 24}));
     let del = |s: &mut Session, b: usize, a: usize| crate::textedit::delete_surrounding_bytes(s, b, a).unwrap();
@@ -197,7 +197,7 @@ fn ime_delete_surrounding_bytes_keeps_partial_characters_and_selection() {
 fn vertical_trim_through_node_set() {
     let mut s = Session::new();
     let t = text(&mut s, "Hello\nworld", json!({"fontSize": 40, "lineHeight": 60}));
-    let Some((l, _)) = kition_design_text::layout_node(s.doc().unwrap().node(t).unwrap()) else { return };
+    let Some((l, _)) = kition_mockup_text::layout_node(s.doc().unwrap().node(t).unwrap()) else { return };
     if l.glyphs.is_empty() {
         return;
     }
@@ -206,22 +206,22 @@ fn vertical_trim_through_node_set() {
     s.execute("node.set", &json!({"id": t, "props": {"leadingTrim": "capHeight"}})).unwrap();
     let n = s.doc().unwrap().node(t).unwrap();
     assert_eq!(n.kind.text().unwrap().leading_trim, LeadingTrim::CapHeight);
-    let (l, _) = kition_design_text::layout_node(n).unwrap();
+    let (l, _) = kition_mockup_text::layout_node(n).unwrap();
     let cap = l.lines[0].baseline;
     // The auto-size box now runs from the first cap height to the last baseline: cap + 60.
     assert!((n.height - (cap + 60.0)).abs() < 1e-6 && cap > 10.0 && cap < 40.0, "{} vs {cap}", n.height);
     assert_eq!(n.width, w, "the width doesn't change");
     // Descenders hang below the trimmed box: exports reach past it to keep them.
-    let eb = kition_design_render::export_bounds(s.doc().unwrap(), t).unwrap();
+    let eb = kition_mockup_render::export_bounds(s.doc().unwrap(), t).unwrap();
     assert!(eb.y1 > n.height + 10.0, "{eb:?}");
     // The PNG's ink starts at the box's top (cap height at y = 0; ascenders like "l" may poke a few
     // px above it, by how much depends on the font); SVG and PDF use the same layout.
-    let pix = kition_design_render::render_node(s.doc().unwrap(), t, 1.0).unwrap();
+    let pix = kition_mockup_render::render_node(s.doc().unwrap(), t, 1.0).unwrap();
     let first_ink = (0..pix.height()).find(|y| (0..pix.width()).any(|x| pix.pixel(x, *y).is_some_and(|p| p.alpha() > 64)));
     assert!(first_ink.is_some_and(|y| (-8.0..=2.0).contains(&(f64::from(y) + eb.y0))), "{first_ink:?} {eb:?}");
-    let svg = kition_design_svg::export_svg(s.doc().unwrap(), &[t], &kition_design_svg::SvgOptions::default()).unwrap();
+    let svg = kition_mockup_svg::export_svg(s.doc().unwrap(), &[t], &kition_mockup_svg::SvgOptions::default()).unwrap();
     assert!(!svg.contains("NaN"));
-    assert!(kition_design_pdf::export_nodes_pdf(s.doc().unwrap(), &[t]).is_ok());
+    assert!(kition_mockup_pdf::export_nodes_pdf(s.doc().unwrap(), &[t]).is_ok());
     // Inspect and code say so; one undo step back; junk is refused.
     let css = crate::codegen::css_decls(s.doc().unwrap(), s.doc().unwrap().node(t).unwrap(), &mut Default::default(), (true, true));
     assert!(css.contains("text-box: trim-both cap alphabetic"), "{css}");
@@ -236,11 +236,11 @@ fn vertical_trim_through_node_set() {
 
 #[test]
 fn paragraph_indent_only_moves_left_aligned_text() {
-    kition_design_text::scan_system_fonts();
+    kition_mockup_text::scan_system_fonts();
     let mut s = Session::new();
     let t = text(&mut s, "Indented paragraph", json!({"fontSize": 20, "paragraphIndent": 30}));
     let first_x = |s: &Session| {
-        let (l, _) = kition_design_text::layout_node(s.doc().unwrap().node(t).unwrap()).unwrap();
+        let (l, _) = kition_mockup_text::layout_node(s.doc().unwrap().node(t).unwrap()).unwrap();
         (l.glyphs.first().map(|g| g.x), l.width)
     };
     // Without any font there are no glyphs, but the indent alone still gives the box a width.
@@ -253,7 +253,7 @@ fn paragraph_indent_only_moves_left_aligned_text() {
 
 /// A new text made with the Text tool by a press at `from`, a drag to `to` and a release, holding
 /// `chars`: its box and resize mode.
-fn text_tool(from: (f64, f64), to: (f64, f64), chars: &str) -> (kition_design_geom::Rect, kition_design_doc::TextAutoResize) {
+fn text_tool(from: (f64, f64), to: (f64, f64), chars: &str) -> (kition_mockup_geom::Rect, kition_mockup_doc::TextAutoResize) {
     use crate::tools::{PointerEvent, PointerKind, ToolId};
     let mut s = Session::new();
     s.set_tool(ToolId::Text);
@@ -271,8 +271,8 @@ fn text_tool(from: (f64, f64), to: (f64, f64), chars: &str) -> (kition_design_ge
 fn a_drag_with_the_text_tool_makes_a_fixed_size_box() {
     // The drag's size, its top-left where the drag started, and its text wraps in it; a
     // click, or a drag within a few pixels, still makes auto-width text.
-    use kition_design_doc::TextAutoResize;
-    kition_design_text::scan_system_fonts();
+    use kition_mockup_doc::TextAutoResize;
+    kition_mockup_text::scan_system_fonts();
     let long = "A sentence much longer than eighty pixels";
     let (line, auto) = text_tool((100.0, 100.0), (100.0, 100.0), long);
     assert_eq!(auto, TextAutoResize::WidthAndHeight);
@@ -291,8 +291,8 @@ fn a_drag_with_the_text_tool_makes_a_fixed_size_box() {
 #[test]
 fn new_text_starts_in_the_builds_default_font() {
     // `text.add` without a fontFamily and a click with the Text tool both start in
-    // `kition_design_doc::DEFAULT_FONT` (Inter, unless the build names another with
-    // `KITION_DESIGN_DEFAULT_FONT`), and the family is written with the text.
+    // `kition_mockup_doc::DEFAULT_FONT` (Inter, unless the build names another with
+    // `KITION_MOCKUP_DEFAULT_FONT`), and the family is written with the text.
     use crate::tools::{PointerEvent, PointerKind, ToolId};
     let mut s = Session::new();
     let made = text(&mut s, "Text", json!({}));
@@ -305,19 +305,19 @@ fn new_text_starts_in_the_builds_default_font() {
     let doc = s.doc().unwrap();
     for t in [made, typed] {
         let td = doc.node(t).unwrap().kind.text().unwrap();
-        assert_eq!(td.style.font_family, kition_design_doc::DEFAULT_FONT);
-        assert_eq!(serde_json::to_value(td).unwrap()["style"]["fontFamily"], kition_design_doc::DEFAULT_FONT);
+        assert_eq!(td.style.font_family, kition_mockup_doc::DEFAULT_FONT);
+        assert_eq!(serde_json::to_value(td).unwrap()["style"]["fontFamily"], kition_mockup_doc::DEFAULT_FONT);
     }
 }
 
-fn resize_mode(s: &Session, t: NodeId) -> kition_design_doc::TextAutoResize {
+fn resize_mode(s: &Session, t: NodeId) -> kition_mockup_doc::TextAutoResize {
     s.doc().unwrap().node(t).unwrap().kind.text().unwrap().auto_resize
 }
 
 #[test]
 fn a_truncated_text_keeps_truncating_when_its_box_is_resized() {
     // A truncating text is already fixed both ways, so an explicit size changes its box only.
-    use kition_design_doc::TextAutoResize;
+    use kition_mockup_doc::TextAutoResize;
     let mut s = Session::new();
     let t = text(&mut s, "Lorem consectetur", json!({"textAutoResize": "truncate", "width": 100, "height": 24}));
     assert_eq!(resize_mode(&s, t), TextAutoResize::Truncate);
@@ -341,8 +341,8 @@ fn a_truncated_text_keeps_truncating_when_its_box_is_resized() {
 fn max_lines_on_auto_height_text_hugs_that_many_lines() {
     // An auto-height text with max lines grows up to that many lines and ends in an
     // ellipsis; the layer reports its max lines.
-    use kition_design_doc::TextAutoResize;
-    kition_design_text::scan_system_fonts();
+    use kition_mockup_doc::TextAutoResize;
+    kition_mockup_text::scan_system_fonts();
     let mut s = Session::new();
     let t = text(&mut s, "Lorem ipsum dolor sit amet consectetur", json!({"fontSize": 16, "lineHeight": 24}));
     s.execute("node.set", &json!({"id": t, "props": {"textAutoResize": "height", "width": 100}})).unwrap();

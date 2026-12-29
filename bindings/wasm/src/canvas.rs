@@ -13,13 +13,13 @@
 //! Sizes marked "px" are screen pixels; the queries take the view's `zoom` where geometry depends
 //! on it.
 
-use kition_design_color::{ImageScaleMode, PaintKind};
-use kition_design_doc::{Document, NodeId};
-use kition_design_engine::cmd::comment::{self as cc, Filter, Query};
-use kition_design_geom::{Point, Rect};
+use kition_mockup_color::{ImageScaleMode, PaintKind};
+use kition_mockup_doc::{Document, NodeId};
+use kition_mockup_engine::cmd::comment::{self as cc, Filter, Query};
+use kition_mockup_geom::{Point, Rect};
 use serde_json::{Value, json};
 
-use crate::{Area, DesignDocument};
+use crate::{Area, MockupDocument};
 
 /// The "+" connection handle's radius (px), as upstream.
 pub const HANDLE_R: f64 = 7.0;
@@ -118,7 +118,7 @@ fn noodles(d: &Document, page: NodeId, zoom: f64) -> Vec<Noodle> {
         }
         let Some(from) = d.world_bounds(id) else { continue };
         for (index, it) in n.interactions.iter().enumerate() {
-            let Some(dest) = kition_design_doc::proto::walk(&it.actions).find_map(|a| a.dest()) else { continue };
+            let Some(dest) = kition_mockup_doc::proto::walk(&it.actions).find_map(|a| a.dest()) else { continue };
             if d.page_of(dest) != Some(page) {
                 continue;
             }
@@ -156,7 +156,7 @@ fn frame_at(d: &Document, page: NodeId, p: Point) -> Option<NodeId> {
 ///
 /// Positions are document pixels; (`x`, `y`) is a document pixel to test. Upstream shows these only
 /// in the Prototype tab, and the handles not while text is edited.
-pub fn proto_connections(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
+pub fn proto_connections(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
     let ds = doc.ds()?;
     let d: &Document = &ds.doc;
     let area = doc.area();
@@ -232,7 +232,7 @@ fn cluster(points: &[(f64, f64)], r: f64) -> Vec<Vec<usize>> {
 /// A stable colour per author (upstream `comments::author_color`, the live session's palette).
 pub fn author_color(name: &str) -> &'static str {
     let h = name.bytes().fold(5381u32, |h, b| h.wrapping_mul(33) ^ u32::from(b));
-    let people = kition_design_engine::live::PEOPLE;
+    let people = kition_mockup_engine::live::PEOPLE;
     people.get(h as usize % people.len()).copied().unwrap_or("#0D99FF")
 }
 
@@ -253,7 +253,7 @@ pub fn author_color(name: &str) -> &'static str {
 ///
 /// `filter`: `all` (default), `open`, `resolved`, `mine`, `unread`; `me`: the person (the host's
 /// identity), whose pins are `mine` and whose read state `unread` is.
-pub fn comment_pins(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
+pub fn comment_pins(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
     let session = doc.session();
     let ds = doc.ds()?;
     let d: &Document = &ds.doc;
@@ -273,13 +273,13 @@ pub fn comment_pins(doc: &DesignDocument, params: &Value) -> Result<Value, Strin
         list.push(c);
     }
     list.sort_by_key(|c| open == Some(c.id));
-    let pin = |c: &kition_design_doc::Comment| {
+    let pin = |c: &kition_mockup_doc::Comment| {
         let (x, y) = c.position(d);
         let (x, y) = area.to_doc(Point::new(x, y));
         json!({
             "id": c.id,
             "author": c.first.author,
-            "initials": kition_design_engine::live::initials(&c.first.author),
+            "initials": kition_mockup_engine::live::initials(&c.first.author),
             "color": author_color(&c.first.author),
             "resolved": c.resolved,
             "unread": c.is_unread(&me),
@@ -300,7 +300,7 @@ pub fn comment_pins(doc: &DesignDocument, params: &Value) -> Result<Value, Strin
         .collect();
     let (mut pins, mut clusters) = (Vec::new(), Vec::new());
     for group in cluster(&centres, CLUSTER_R) {
-        let members: Vec<&kition_design_doc::Comment> = group.iter().filter_map(|i| rest.get(*i).copied()).collect();
+        let members: Vec<&kition_mockup_doc::Comment> = group.iter().filter_map(|i| rest.get(*i).copied()).collect();
         match members.as_slice() {
             [one] => pins.push(pin(one)),
             many => {
@@ -312,7 +312,7 @@ pub fn comment_pins(doc: &DesignDocument, params: &Value) -> Result<Value, Strin
         }
     }
     pins.extend(solo.into_iter().map(pin));
-    let visible = session.tool.tool == kition_design_engine::ToolId::Comment || ds.view.comments || open.is_some();
+    let visible = session.tool.tool == kition_mockup_engine::ToolId::Comment || ds.view.comments || open.is_some();
     Ok(json!({ "visible": visible, "pins": pins, "clusters": clusters, "pinSize": PIN }))
 }
 
@@ -343,7 +343,7 @@ fn index_param(params: &Value) -> usize {
 }
 
 fn layer_param(params: &Value) -> Result<NodeId, String> {
-    kition_design_engine::params::id(params, "id").ok_or_else(|| "invalid-params: `id` must be a layer id".to_owned())
+    kition_mockup_engine::params::id(params, "id").ok_or_else(|| "invalid-params: `id` must be a layer id".to_owned())
 }
 
 /// `paintHandles { id, index, fills? }`: the handles of paint `index` of layer `id`'s fills (or its
@@ -359,7 +359,7 @@ fn layer_param(params: &Value) -> Result<NodeId, String> {
 ///   rect: [u0, v0, u1, v1], unit }               // the same in the layer's unit box
 /// { kind: "none" }                               // a solid, or an image not in Crop mode
 /// ```
-pub fn paint_handles(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
+pub fn paint_handles(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
     let id = layer_param(params)?;
     let index = index_param(params);
     let fills = params.get("fills").and_then(Value::as_bool).unwrap_or(true);
@@ -390,7 +390,7 @@ pub fn paint_handles(doc: &DesignDocument, params: &Value) -> Result<Value, Stri
         PaintKind::Image(img) if img.scale_mode == ImageScaleMode::Crop => {
             let data = d.images.get(&img.image).ok_or_else(|| format!("not-found: the image of layer {id} is not in the file"))?;
             let crop = img.effective_crop(f64::from(data.pixel_width), f64::from(data.pixel_height), n.width, n.height);
-            let (u0, v0, u1, v1) = kition_design_color::ImagePaint::crop_rect(crop);
+            let (u0, v0, u1, v1) = kition_mockup_color::ImagePaint::crop_rect(crop);
             json!({
                 "kind": "crop",
                 "corners": [apply(&m, (u0, v0)), apply(&m, (u1, v0)), apply(&m, (u1, v1)), apply(&m, (u0, v1))],
@@ -404,7 +404,7 @@ pub fn paint_handles(doc: &DesignDocument, params: &Value) -> Result<Value, Stri
 
 /// `blurHandles { id, index }`: effect `index` of layer `id` when it is a progressive blur:
 /// `{ start: [x, y], end: [x, y], unit }` (the start is drawn hollow, the end filled), else null.
-pub fn blur_handles(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
+pub fn blur_handles(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
     let id = layer_param(params)?;
     let index = index_param(params);
     let ds = doc.ds()?;

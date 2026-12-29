@@ -10,18 +10,18 @@
 //! command the person's editor runs; an agent's check gives it as the step `<prefix>_run` takes
 //! (`face/fixes.rs`). Only the pages are checked: the library store's copies are
 //! checked in the library, and the layers inside an instance only for what an override changes
-//! (text). A code found more than [`PER_CODE`] times is listed that often, and `design.truncated`
+//! (text). A code found more than [`PER_CODE`] times is listed that often, and `mockup.truncated`
 //! counts the rest.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use kition_design_color::{Color, Paint, PaintKind};
-use kition_design_doc::proto::{self, Action};
-use kition_design_doc::{Document, Node, NodeId, NodeKind, Sizing, TextAutoResize, VariableType, VariableValue};
 use kition_kit::diagnostics::{Diagnostic, Severity, Target};
+use kition_mockup_color::{Color, Paint, PaintKind};
+use kition_mockup_doc::proto::{self, Action};
+use kition_mockup_doc::{Document, Node, NodeId, NodeKind, Sizing, TextAutoResize, VariableType, VariableValue};
 use serde_json::{Value, json};
 
-/// At most this many diagnostics of one code; the rest are counted in one `design.truncated`.
+/// At most this many diagnostics of one code; the rest are counted in one `mockup.truncated`.
 pub const PER_CODE: usize = 100;
 
 /// Every layer or page number in `value` (a number or a list of them) as its id.
@@ -51,37 +51,37 @@ const fn entry(code: &'static str, severity: Severity, summary: &'static str) ->
 
 /// Every code the check reports, errors first (KHP A38).
 pub const CATALOGUE: &[Entry] = &[
-    entry("design.missing-component", Severity::Error, "An instance's main component is not in the file, so it cannot follow its main."),
-    entry("design.missing-image", Severity::Error, "A fill or stroke shows an image the file does not hold, so it draws nothing."),
+    entry("mockup.missing-component", Severity::Error, "An instance's main component is not in the file, so it cannot follow its main."),
+    entry("mockup.missing-image", Severity::Error, "A fill or stroke shows an image the file does not hold, so it draws nothing."),
     entry(
-        "design.broken-interaction",
+        "mockup.broken-interaction",
         Severity::Error,
         "A prototype interaction goes to a layer, or sets a variable or collection, that the file no longer has.",
     ),
-    entry("design.broken-flow", Severity::Error, "A prototype flow starts at a frame that is not on its page."),
-    entry("design.text-overflow", Severity::Warning, "A fixed-size text layer's text runs past the bottom of its box."),
+    entry("mockup.broken-flow", Severity::Error, "A prototype flow starts at a frame that is not on its page."),
+    entry("mockup.text-overflow", Severity::Warning, "A fixed-size text layer's text runs past the bottom of its box."),
     entry(
-        "design.low-contrast",
+        "mockup.low-contrast",
         Severity::Warning,
         "Text contrasts with the solid colour behind it less than WCAG AA asks (4.5:1, or 3:1 for large text).",
     ),
-    entry("design.missing-variable", Severity::Warning, "A layer is bound to a variable the file does not have, so the value no longer follows it."),
-    entry("design.missing-style", Severity::Warning, "A layer uses a style the file does not have, so it no longer follows it."),
-    entry("design.outside-clip", Severity::Warning, "A visible layer lies wholly outside the frame that clips it, so it never shows."),
-    entry("design.empty-component", Severity::Warning, "A main component has no layers and paints nothing, so its instances show nothing."),
-    entry("design.font-substituted", Severity::Info, "Text names a font this kit does not have, so it is drawn (and previewed) with a substitute."),
-    entry("design.text-ellipsis", Severity::Info, "A truncating text layer cuts its text off with an ellipsis."),
-    entry("design.unbound-color", Severity::Info, "A solid colour equals a colour variable's value but is not bound to it."),
-    entry("design.unused-style", Severity::Info, "A local style is used by no layer."),
-    entry("design.off-pixel", Severity::Info, "A layer's position or size is not on whole pixels, so its edges render blurred."),
+    entry("mockup.missing-variable", Severity::Warning, "A layer is bound to a variable the file does not have, so the value no longer follows it."),
+    entry("mockup.missing-style", Severity::Warning, "A layer uses a style the file does not have, so it no longer follows it."),
+    entry("mockup.outside-clip", Severity::Warning, "A visible layer lies wholly outside the frame that clips it, so it never shows."),
+    entry("mockup.empty-component", Severity::Warning, "A main component has no layers and paints nothing, so its instances show nothing."),
+    entry("mockup.font-substituted", Severity::Info, "Text names a font this kit does not have, so it is drawn (and previewed) with a substitute."),
+    entry("mockup.text-ellipsis", Severity::Info, "A truncating text layer cuts its text off with an ellipsis."),
+    entry("mockup.unbound-color", Severity::Info, "A solid colour equals a colour variable's value but is not bound to it."),
+    entry("mockup.unused-style", Severity::Info, "A local style is used by no layer."),
+    entry("mockup.off-pixel", Severity::Info, "A layer's position or size is not on whole pixels, so its edges render blurred."),
     entry(
-        "design.absolute-in-auto-layout",
+        "mockup.absolute-in-auto-layout",
         Severity::Info,
         "A layer in an auto layout frame ignores the layout (absolute position), so the layout does not move it.",
     ),
-    entry("design.empty-text", Severity::Info, "A text layer has no text."),
-    entry("design.empty-frame", Severity::Info, "A frame has no layers and paints nothing."),
-    entry("design.truncated", Severity::Info, "A code was found more often than the check lists; the rest are counted."),
+    entry("mockup.empty-text", Severity::Info, "A text layer has no text."),
+    entry("mockup.empty-frame", Severity::Info, "A frame has no layers and paints nothing."),
+    entry("mockup.truncated", Severity::Info, "A code was found more often than the check lists; the rest are counted."),
 ];
 
 /// WCAG AA: normal text needs 4.5:1, large text (24 px, or 18.66 px bold) 3:1.
@@ -130,7 +130,7 @@ impl Found {
         for (code, count) in &self.counts {
             if *count > PER_CODE {
                 self.list.push(Diagnostic::new(
-                    "design.truncated",
+                    "mockup.truncated",
                     Severity::Info,
                     format!("{} more `{code}` diagnostics are not listed.", count - PER_CODE),
                 ));
@@ -148,9 +148,9 @@ pub fn check(doc: &Document) -> Vec<Diagnostic> {
 }
 
 /// [`check`], with the enabled libraries whose files can't be read (library id → its name and
-/// why): their components' instances can't follow their mains (`design.missing-component`).
+/// why): their components' instances can't follow their mains (`mockup.missing-component`).
 pub fn check_libraries(doc: &Document, unreadable: &BTreeMap<String, (String, String)>) -> Vec<Diagnostic> {
-    run(doc, &mut |family| kition_design_text::fontdb::has_family(family), unreadable)
+    run(doc, &mut |family| kition_mockup_text::fontdb::has_family(family), unreadable)
 }
 
 /// [`check`] with `has_font` saying whether a family can be drawn here.
@@ -188,7 +188,7 @@ struct Checker<'a> {
     fonts: BTreeMap<String, bool>,
     /// Style ids some layer uses.
     used_styles: BTreeSet<String>,
-    /// Local colour variables' default values, for `design.unbound-color`.
+    /// Local colour variables' default values, for `mockup.unbound-color`.
     colors: Vec<(String, String, Color)>,
     /// The style ids the file has (a layer's reference is an id: styles follow edits by id).
     style_ids: HashSet<&'a str>,
@@ -229,7 +229,7 @@ impl<'a> Checker<'a> {
     /// The library (its name, and why its file can't be read) that main component `component`
     /// was copied from, when that library's file can't be read now.
     fn unreadable_library(&self, component: NodeId) -> Option<(&'a str, &'a str)> {
-        let library = kition_design_engine::library::library_of(self.doc, component)?;
+        let library = kition_mockup_engine::library::library_of(self.doc, component)?;
         self.unreadable.get(library).map(|(name, why)| (name.as_str(), why.as_str()))
     }
 
@@ -241,7 +241,7 @@ impl<'a> Checker<'a> {
                     let name = if flow.name.trim().is_empty() { "A flow".to_owned() } else { format!("The flow \"{}\"", flow.name) };
                     self.found.push(
                         Diagnostic::new(
-                            "design.broken-flow",
+                            "mockup.broken-flow",
                             Severity::Error,
                             format!(
                                 "{name} on page \"{}\" ({}) starts at layer {}, which is not on that page.",
@@ -284,7 +284,7 @@ impl<'a> Checker<'a> {
         if let Some((library, why)) = unread {
             self.found.push(
                 Diagnostic::new(
-                    "design.missing-component",
+                    "mockup.missing-component",
                     Severity::Error,
                     format!("{} is an instance of a component from the library \"{library}\", whose file can't be read ({why}), so it cannot follow its main.", label(n)),
                 )
@@ -296,7 +296,7 @@ impl<'a> Checker<'a> {
         match &n.kind {
             NodeKind::Instance { component, .. } if doc.node(*component).is_none() => self.found.push(
                 Diagnostic::new(
-                    "design.missing-component",
+                    "mockup.missing-component",
                     Severity::Error,
                     format!("{} is an instance of a main component this file no longer has.", label(n)),
                 )
@@ -304,12 +304,12 @@ impl<'a> Checker<'a> {
                 .fix("component.detach", Some(json!({ "ids": [n.id] }))),
             ),
             NodeKind::Text(t) if t.characters.trim().is_empty() => self.found.push(
-                Diagnostic::new("design.empty-text", Severity::Info, format!("{} is a text layer without text.", label(n)))
+                Diagnostic::new("mockup.empty-text", Severity::Info, format!("{} is a text layer without text.", label(n)))
                     .on(on(n, page))
                     .fix("edit.delete", Some(json!({ "ids": [n.id] }))),
             ),
             NodeKind::Frame if n.children.is_empty() && paints_nothing(n) => self.found.push(
-                Diagnostic::new("design.empty-frame", Severity::Info, format!("{} is an empty frame that paints nothing.", label(n)))
+                Diagnostic::new("mockup.empty-frame", Severity::Info, format!("{} is an empty frame that paints nothing.", label(n)))
                     .on(on(n, page))
                     .fix("edit.delete", Some(json!({ "ids": [n.id] }))),
             ),
@@ -326,7 +326,7 @@ impl<'a> Checker<'a> {
                     })
                     .contains(&n.id);
                 let diagnostic = Diagnostic::new(
-                    "design.empty-component",
+                    "mockup.empty-component",
                     Severity::Warning,
                     format!("{} is a main component with no layers that paints nothing, so its instances show nothing.", label(n)),
                 )
@@ -353,7 +353,7 @@ impl<'a> Checker<'a> {
                 {
                     self.found.push(
                         Diagnostic::new(
-                            "design.missing-image",
+                            "mockup.missing-image",
                             Severity::Error,
                             format!("{}'s {which} {} shows an image the file does not hold, so it draws nothing.", label(n), index + 1),
                         )
@@ -390,7 +390,7 @@ impl<'a> Checker<'a> {
             });
             if let Some(why) = broken {
                 self.found.push(
-                    Diagnostic::new("design.broken-interaction", Severity::Error, format!("Interaction {} of {} {why}.", index + 1, label(n)))
+                    Diagnostic::new("mockup.broken-interaction", Severity::Error, format!("Interaction {} of {} {why}.", index + 1, label(n)))
                         .on(on(n, page))
                         .fix("proto.interaction.remove", Some(json!({ "id": n.id, "index": index }))),
                 );
@@ -404,7 +404,7 @@ impl<'a> Checker<'a> {
         if let Some((field, variable)) = n.bound.iter().find(|(_, variable)| doc.variables.get(variable).is_none()) {
             self.found.push(
                 Diagnostic::new(
-                    "design.missing-variable",
+                    "mockup.missing-variable",
                     Severity::Warning,
                     format!("{}'s {field} is bound to the variable {variable:?}, which the file does not have.", label(n)),
                 )
@@ -423,7 +423,7 @@ impl<'a> Checker<'a> {
         if let Some((which, Some(style))) = styles.into_iter().find(|(_, style)| style.as_ref().is_some_and(|id| !style_ids.contains(id.as_str()))) {
             self.found.push(
                 Diagnostic::new(
-                    "design.missing-style",
+                    "mockup.missing-style",
                     Severity::Warning,
                     format!("{} uses the {which} style {style:?}, which the file does not have.", label(n)),
                 )
@@ -455,7 +455,7 @@ impl<'a> Checker<'a> {
                 let PaintKind::Solid { color } = paint.kind else { continue };
                 let field = format!("{key}/{index}/color");
                 // Bound under any key of the slot (`fill` names the first fill's colour too).
-                if !paint.visible || kition_design_engine::cmd::lists::paint_binding_key(n, key == "fills", index).is_some() {
+                if !paint.visible || kition_mockup_engine::cmd::lists::paint_binding_key(n, key == "fills", index).is_some() {
                     continue;
                 }
                 let Some((id, name, _)) = self.colors.iter().find(|(_, _, value)| same_color(*value, color)) else { continue };
@@ -466,7 +466,7 @@ impl<'a> Checker<'a> {
                     hex(color)
                 );
                 let fix = json!({ "ids": [n.id], "field": field, "variable": id });
-                self.found.push(Diagnostic::new("design.unbound-color", Severity::Info, message).on(on(n, page)).fix("variable.bind", Some(fix)));
+                self.found.push(Diagnostic::new("mockup.unbound-color", Severity::Info, message).on(on(n, page)).fix("variable.bind", Some(fix)));
                 return;
             }
         }
@@ -480,7 +480,7 @@ impl<'a> Checker<'a> {
         if in_layout && n.child_layout.absolute {
             self.found.push(
                 Diagnostic::new(
-                    "design.absolute-in-auto-layout",
+                    "mockup.absolute-in-auto-layout",
                     Severity::Info,
                     format!("{} ignores its auto layout frame's layout (absolute position).", label(n)),
                 )
@@ -511,7 +511,7 @@ impl<'a> Checker<'a> {
             let at = |v: f64| format!("{}", (v * 100.0).round() / 100.0);
             self.found.push(
                 Diagnostic::new(
-                    "design.off-pixel",
+                    "mockup.off-pixel",
                     Severity::Info,
                     format!("{} is at {}, {} and {} x {}, not on whole pixels.", label(n), at(c[4]), at(c[5]), at(n.width), at(n.height)),
                 )
@@ -541,7 +541,7 @@ impl<'a> Checker<'a> {
         }
         self.found.push(
             Diagnostic::new(
-                "design.outside-clip",
+                "mockup.outside-clip",
                 Severity::Warning,
                 format!("{} lies wholly outside {}, which clips its content, so it never shows.", label(n), label(parent)),
             )
@@ -569,7 +569,7 @@ impl<'a> Checker<'a> {
             let names = missing.iter().map(|family| format!("\"{family}\"")).collect::<Vec<_>>().join(", ");
             self.found.push(
                 Diagnostic::new(
-                    "design.font-substituted",
+                    "mockup.font-substituted",
                     Severity::Info,
                     format!("{} names {names}, which this kit does not have, so it is drawn with a substitute.", label(n)),
                 )
@@ -581,12 +581,12 @@ impl<'a> Checker<'a> {
         }
         match t.auto_resize {
             TextAutoResize::None => {
-                let laid = kition_design_text::layout_cached(t, Some(n.width), Some(n.height));
+                let laid = kition_mockup_text::layout_cached(t, Some(n.width), Some(n.height));
                 let by = laid.height - n.height;
                 if by > 0.5 {
                     self.found.push(
                         Diagnostic::new(
-                            "design.text-overflow",
+                            "mockup.text-overflow",
                             Severity::Warning,
                             format!("{}'s text is {:.0} px taller than its {:.0} px box, so it runs past the bottom.", label(n), by, n.height),
                         )
@@ -596,9 +596,9 @@ impl<'a> Checker<'a> {
                 }
             }
             TextAutoResize::Truncate => {
-                if kition_design_text::layout_cached(t, Some(n.width), Some(n.height)).truncated {
+                if kition_mockup_text::layout_cached(t, Some(n.width), Some(n.height)).truncated {
                     self.found.push(
-                        Diagnostic::new("design.text-ellipsis", Severity::Info, format!("{} cuts its text off with an ellipsis.", label(n)))
+                        Diagnostic::new("mockup.text-ellipsis", Severity::Info, format!("{} cuts its text off with an ellipsis.", label(n)))
                             .on(on(n, page))
                             .fix("node.set", Some(json!({ "id": n.id, "props": { "textAutoResize": "height" } }))),
                     );
@@ -610,7 +610,7 @@ impl<'a> Checker<'a> {
     }
 
     /// Text on a known solid backdrop with less than WCAG AA contrast.
-    fn contrast(&mut self, n: &Node, t: &kition_design_doc::TextData, page: &Part) {
+    fn contrast(&mut self, n: &Node, t: &kition_mockup_doc::TextData, page: &Part) {
         let Some(backdrop) = backdrop(self.doc, n, &mut self.under) else { return };
         let mut worst: Option<(f32, f32, Color)> = None;
         for (start, end, style) in t.spans() {
@@ -633,7 +633,7 @@ impl<'a> Checker<'a> {
         let better = if Color::BLACK.contrast(backdrop) >= Color::WHITE.contrast(backdrop) { Color::BLACK } else { Color::WHITE };
         self.found.push(
             Diagnostic::new(
-                "design.low-contrast",
+                "mockup.low-contrast",
                 Severity::Warning,
                 format!(
                     "{}'s text ({}) on {} contrasts {:.2}:1, under the {:.1}:1 WCAG AA asks for.",
@@ -645,7 +645,7 @@ impl<'a> Checker<'a> {
                 ),
             )
             .on(on(n, page))
-            .fix("node.set", Some(json!({ "id": n.id, "props": { "fills": [kition_design_color::kdm::json(better.with_alpha(1.0))] } }))),
+            .fix("node.set", Some(json!({ "id": n.id, "props": { "fills": [kition_mockup_color::kdm::json(better.with_alpha(1.0))] } }))),
         );
     }
 
@@ -658,7 +658,7 @@ impl<'a> Checker<'a> {
             }
             let name = if style.name.trim().is_empty() { style.id.clone() } else { style.name.clone() };
             self.found.push(
-                Diagnostic::new("design.unused-style", Severity::Info, format!("The style {name:?} is used by no layer."))
+                Diagnostic::new("mockup.unused-style", Severity::Info, format!("The style {name:?} is used by no layer."))
                     .on(Target { object_id: Some(format!("style:{}", style.id).into()), ..Target::default() })
                     .fix("style.delete", Some(json!({ "style": style.id }))),
             );
@@ -751,7 +751,7 @@ fn backdrop(doc: &Document, n: &Node, under: &mut HashMap<NodeId, Under>) -> Opt
     None
 }
 
-type Rect = kition_design_geom::Rect;
+type Rect = kition_mockup_geom::Rect;
 
 /// Cells per side of [`Under`]'s grid.
 const UNDER_GRID: usize = 64;
@@ -870,7 +870,7 @@ pub fn catalogue_json() -> Value {
                     "code": entry.code,
                     "severity": entry.severity,
                     "summary": entry.summary,
-                    "fixture": format!("check-{}.kdesign", entry.code.trim_start_matches("design.")),
+                    "fixture": format!("check-{}.kmockup", entry.code.trim_start_matches("mockup.")),
                 })
             })
             .collect(),

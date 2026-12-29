@@ -4,7 +4,7 @@
  * corner smoothing with "iOS", and the blend mode.
  */
 import { useState } from 'react'
-import { useDesignKit } from '../kit/hooks'
+import { useMockupKit } from '../kit/hooks'
 import { BlendIcon, CornerBottomLeftIcon, CornerBottomRightIcon, CornerTopLeftIcon, CornerTopRightIcon, DropletIcon, EyeIcon, EyeOffIcon, MaskIcon, ScanIcon, SquareRoundCornerIcon, UnlinkIcon, VariableIcon } from '@kition/tessera/icons/react'
 import { Button, IconButton, MenuSelect, NumberField, type MenuSelectOption } from '@kition/tessera/ui'
 import { fieldProps, iconLead, SectionHeader, DROPDOWN, dropdownTip } from '../ui'
@@ -22,7 +22,7 @@ const MASK_TYPES = [
 ] as const
 
 export function AppearanceSection() {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const { nodes, ids, setProps } = useDesign()
   const tipFor = useShortcutTip()
   const variables = useVariables()
@@ -56,22 +56,22 @@ export function AppearanceSection() {
   const maskType = common(nodes, (n) => n.maskType ?? 'alpha')
   const boundVisible = common(nodes, (n) => n.boundVariables?.visible ?? null)
   const bind = (variable: string | null) => void run('variable.bind', { ids, field: 'visible', variable })
-  const blendOptions: MenuSelectOption[] = BLEND_MENU.map((label): MenuSelectOption => (label ? { value: label, label: t(label), testId: `design-design-blend-${blendKey(label)}` } : { separator: true }))
+  const blendOptions: MenuSelectOption[] = BLEND_MENU.map((label): MenuSelectOption => (label ? { value: label, label: t(label), testId: `mockup-design-blend-${blendKey(label)}` } : { separator: true }))
 
   return (
-    <div data-testid="design-design-appearance">
+    <div data-testid="mockup-design-appearance">
       <SectionHeader
         title={t('Appearance')}
         actions={[
-          { icon: visible ? EyeIcon : EyeOffIcon, label: t('Show/Hide'), tip: tipFor(t('Show/Hide'), 'object.toggleVisible'), onClick: () => void run('object.toggleVisible', { ids }), testId: 'design-design-visibility' },
+          { icon: visible ? EyeIcon : EyeOffIcon, label: t('Show/Hide'), tip: tipFor(t('Show/Hide'), 'object.toggleVisible'), onClick: () => void run('object.toggleVisible', { ids }), testId: 'mockup-design-visibility' },
           {
             icon: VariableIcon,
             label: t('Apply variable to visibility'),
             onClick: () => {
-              const anchor = document.querySelector('[data-testid="design-design-visibility-variable"]')
+              const anchor = document.querySelector('[data-testid="mockup-design-visibility-variable"]')
               if (anchor) openVariables(ids, 'visible', 'boolean', anchor)
             },
-            testId: 'design-design-visibility-variable',
+            testId: 'mockup-design-visibility-variable',
           },
           {
             icon: BlendIcon,
@@ -80,18 +80,18 @@ export function AppearanceSection() {
               open.blend = !blendOpen
               setBlendOpen(!blendOpen)
             },
-            testId: 'design-design-blend-toggle',
+            testId: 'mockup-design-blend-toggle',
           },
         ]}
       />
       {boundVisible ? (
         <Line>
-          <div className="design-field design-d-bound" style={{ width: COL2 }} data-tip={variables.find((v) => v.id === boundVisible)?.name}>
-            <span className="design-d-bound-lead">
+          <div className="mockup-field mockup-d-bound" style={{ width: COL2 }} data-tip={variables.find((v) => v.id === boundVisible)?.name}>
+            <span className="mockup-d-bound-lead">
               <EyeIcon size={14} />
             </span>
-            <span className="design-d-chip">{(variables.find((v) => v.id === boundVisible)?.name ?? boundVisible).split('/').pop()}</span>
-            <IconButton size="3xs" icon={UnlinkIcon} iconSize={12} className="design-d-detach" label={t('Detach variable')} tooltip="none" data-tip={t('Detach variable')} onClick={() => bind(null)} />
+            <span className="mockup-d-chip">{(variables.find((v) => v.id === boundVisible)?.name ?? boundVisible).split('/').pop()}</span>
+            <IconButton size="3xs" icon={UnlinkIcon} iconSize={12} className="mockup-d-detach" label={t('Detach variable')} tooltip="none" data-tip={t('Detach variable')} onClick={() => bind(null)} />
           </div>
         </Line>
       ) : null}
@@ -99,14 +99,14 @@ export function AppearanceSection() {
         <>
           <Sub a={t('Mask')} />
           <Line>
-            <MenuSelect {...DROPDOWN} checks={false} value={maskType} icon={MaskIcon} options={MASK_TYPES.map(([value, label]) => ({ value, label: t(label) }))} mixed={maskType === null} onChange={(value) => setProps({ maskType: value })} width={COL2} label={t('Mask')} testId="design-design-mask-type" data={dropdownTip(MASK_TYPES.map(([value, label]) => ({ value, label: t(label) })), maskType)} />
+            <MenuSelect {...DROPDOWN} checks={false} value={maskType} icon={MaskIcon} options={MASK_TYPES.map(([value, label]) => ({ value, label: t(label) }))} mixed={maskType === null} onChange={(value) => setProps({ maskType: value })} width={COL2} label={t('Mask')} testId="mockup-design-mask-type" data={dropdownTip(MASK_TYPES.map(([value, label]) => ({ value, label: t(label) })), maskType)} />
           </Line>
         </>
       ) : null}
       <Sub a={t('Opacity')} b={radiusOk ? t('Corner radius') : null} />
       <Line>
-        <BindableField ids={ids} nodes={nodes} field="opacity" {...fieldProps(op, { suffix: '%' })} {...iconLead(DropletIcon, t('Opacity'))} mixed={op === null} min={0} max={100} width={COL} {...opacity} testId="design-design-opacity" />
-        {radiusOk ? <BindableField ids={ids} nodes={nodes} field="cornerRadius" {...fieldProps(r)} {...iconLead(SquareRoundCornerIcon, t('Corner radius'))} mixed={r === null} min={0} width={COL} {...radius} testId="design-design-radius" /> : null}
+        <BindableField ids={ids} nodes={nodes} field="opacity" {...fieldProps(op, { suffix: '%' })} {...iconLead(DropletIcon, t('Opacity'))} mixed={op === null} min={0} max={100} width={COL} {...opacity} testId="mockup-design-opacity" />
+        {radiusOk ? <BindableField ids={ids} nodes={nodes} field="cornerRadius" {...fieldProps(r)} {...iconLead(SquareRoundCornerIcon, t('Corner radius'))} mixed={r === null} min={0} width={COL} {...radius} testId="mockup-design-radius" /> : null}
         {radiusOk && smoothOk ? (
           <IconButton
             size="2xs"
@@ -118,7 +118,7 @@ export function AppearanceSection() {
               open.corners = !corners
               setCorners(!corners)
             }}
-            data-testid="design-design-corners-individual"
+            data-testid="mockup-design-corners-individual"
             tooltip="none"
           />
         ) : null}
@@ -140,7 +140,7 @@ export function AppearanceSection() {
               ).map((pair, row) => (
                 <Line key={row}>
                   {pair.map(([key, name, icon, k]) => (
-                    <BindableField key={key} ids={ids} nodes={nodes} field={key} {...fieldProps(radii ? radii[k] : null)} {...iconLead(icon, t(name))} mixed={radii === null} min={0} width={COL} {...cornerFields[key]} testId={`design-design-${key}`} />
+                    <BindableField key={key} ids={ids} nodes={nodes} field={key} {...fieldProps(radii ? radii[k] : null)} {...iconLead(icon, t(name))} mixed={radii === null} min={0} width={COL} {...cornerFields[key]} testId={`mockup-design-${key}`} />
                   ))}
                 </Line>
               ))
@@ -156,9 +156,9 @@ export function AppearanceSection() {
               label={t('Corner smoothing')}
               lead={false}
               {...smoothing}
-              testId="design-design-smoothing"
+              testId="mockup-design-smoothing"
             />
-            <Button size="2xs" data-tip={t('Set corner smoothing to 60%')} onClick={() => setProps({ cornerSmoothing: 0.6 })} data-testid="design-design-smoothing-ios">
+            <Button size="2xs" data-tip={t('Set corner smoothing to 60%')} onClick={() => setProps({ cornerSmoothing: 0.6 })} data-testid="mockup-design-smoothing-ios">
               {t('iOS')}
             </Button>
           </Line>
@@ -168,7 +168,7 @@ export function AppearanceSection() {
         <>
           <Sub a={t('Blend mode')} />
           <Line>
-            <MenuSelect {...DROPDOWN} checks={false} value={blend === null ? null : blendLabel(blend)} mixed={blend === null} placeholder={blend ? t(blendLabel(blend)) : undefined} icon={BlendIcon} options={blendOptions} width={COL2} menuWidth={200} label={t('Blend mode')} onChange={(label) => setProps({ blend: label })} testId="design-design-blend" />
+            <MenuSelect {...DROPDOWN} checks={false} value={blend === null ? null : blendLabel(blend)} mixed={blend === null} placeholder={blend ? t(blendLabel(blend)) : undefined} icon={BlendIcon} options={blendOptions} width={COL2} menuWidth={200} label={t('Blend mode')} onChange={(label) => setProps({ blend: label })} testId="mockup-design-blend" />
           </Line>
         </>
       ) : null}

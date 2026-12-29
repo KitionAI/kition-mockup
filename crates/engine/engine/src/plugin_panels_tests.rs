@@ -64,16 +64,16 @@ impl Wat {
             steps.iter().enumerate().map(|(i, s)| format!("(if (i32.eq (local.get $k) (i32.const {})) (then {s}))\n", i + 1)).collect();
         let wat = format!(
             r#"(module
-              (import "kition-design" "call" (func $call (param i32 i32 i32 i32) (result i32)))
-              (import "kition-design" "reply_read" (func $reply_read (param i32 i32) (result i32)))
-              (import "kition-design" "set_output" (func $set_output (param i32 i32)))
-              (import "kition-design" "ui_show" (func $ui_show (param i32 i32) (result i32)))
-              (import "kition-design" "ui_close" (func $ui_close))
-              (import "kition-design" "setting_get" (func $setting_get (param i32 i32) (result i32)))
-              (import "kition-design" "setting_set" (func $setting_set (param i32 i32 i32 i32) (result i32)))
+              (import "kition-mockup" "call" (func $call (param i32 i32 i32 i32) (result i32)))
+              (import "kition-mockup" "reply_read" (func $reply_read (param i32 i32) (result i32)))
+              (import "kition-mockup" "set_output" (func $set_output (param i32 i32)))
+              (import "kition-mockup" "ui_show" (func $ui_show (param i32 i32) (result i32)))
+              (import "kition-mockup" "ui_close" (func $ui_close))
+              (import "kition-mockup" "setting_get" (func $setting_get (param i32 i32) (result i32)))
+              (import "kition-mockup" "setting_set" (func $setting_set (param i32 i32 i32 i32) (result i32)))
               (memory (export "memory") 4)
               {}
-              (func (export "kition_design_run") (param $n i32) (result i32) (local $k i32)
+              (func (export "kition_mockup_run") (param $n i32) (result i32) (local $k i32)
                 (drop (call $reply_read (i32.const {INPUT}) (local.get $n)))
                 (i32.store (i32.const 0) (i32.add (i32.load (i32.const 0)) (i32.const 1)))
                 (local.set $k (i32.load (i32.const 0)))

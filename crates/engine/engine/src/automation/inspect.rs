@@ -1,6 +1,6 @@
 //! Document inspection as JSON, so agents can verify their work without screenshots.
 
-use kition_design_doc::*;
+use kition_mockup_doc::*;
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -20,7 +20,7 @@ pub fn node_json(doc: &Document, id: NodeId, depth: usize) -> Value {
         o.insert("y".into(), json!(round(c[5])));
         o.insert("width".into(), json!(round(n.width)));
         o.insert("height".into(), json!(round(n.height)));
-        let rot = kition_design_geom::rotation_degrees(n.transform);
+        let rot = kition_mockup_geom::rotation_degrees(n.transform);
         if rot.abs() > 1e-6 {
             o.insert("rotation".into(), json!(round(rot)));
         }
@@ -36,7 +36,7 @@ pub fn node_json(doc: &Document, id: NodeId, depth: usize) -> Value {
         if n.opacity < 1.0 {
             o.insert("opacity".into(), json!(n.opacity));
         }
-        if !matches!(n.blend, kition_design_color::BlendMode::Normal | kition_design_color::BlendMode::PassThrough) {
+        if !matches!(n.blend, kition_mockup_color::BlendMode::Normal | kition_mockup_color::BlendMode::PassThrough) {
             o.insert("blend".into(), json!(n.blend));
         }
         if !n.fills.is_empty() {
@@ -100,7 +100,7 @@ pub fn node_json(doc: &Document, id: NodeId, depth: usize) -> Value {
             }
         }
         if let Some(cell) = parent_al
-            .then(|| n.parent.and_then(|p| kition_design_layout::grid_geometry(doc, p)))
+            .then(|| n.parent.and_then(|p| kition_mockup_layout::grid_geometry(doc, p)))
             .flatten()
             .and_then(|g| g.cells.into_iter().find(|c| c.id == n.id))
         {
@@ -218,11 +218,11 @@ pub fn node_json(doc: &Document, id: NodeId, depth: usize) -> Value {
                 o.insert("textDecorationThickness".into(), json!(l.thickness.label()));
                 o.insert("textDecorationOffset".into(), json!(l.offset.label()));
                 o.insert("textDecorationSkipInk".into(), json!(l.skip_ink));
-                o.insert("textDecorationColor".into(), l.color.map_or(json!("auto"), kition_design_color::kdm::json));
+                o.insert("textDecorationColor".into(), l.color.map_or(json!("auto"), kition_mockup_color::kdm::json));
             }
             // Lists: one style for the layer, or each paragraph's type, nesting level and start.
             if t.paragraphs.is_empty() {
-                if t.list != kition_design_doc::ListStyle::None {
+                if t.list != kition_mockup_doc::ListStyle::None {
                     o.insert("listStyle".into(), json!(t.list));
                 }
             } else {
@@ -240,7 +240,7 @@ pub fn node_json(doc: &Document, id: NodeId, depth: usize) -> Value {
                     o.insert(k.into(), json!(true));
                 }
             }
-            if t.leading_trim != kition_design_doc::LeadingTrim::None {
+            if t.leading_trim != kition_mockup_doc::LeadingTrim::None {
                 o.insert("leadingTrim".into(), json!(t.leading_trim));
             }
             if !t.runs.is_empty() {
@@ -254,8 +254,8 @@ pub fn node_json(doc: &Document, id: NodeId, depth: usize) -> Value {
         }
         NodeKind::Ellipse { start, sweep, inner } if (*sweep).abs() < std::f64::consts::TAU - 1e-9 || *inner > 0.0 => {
             // Degrees as given, without the radians' float noise (250, not 250.00000000000003).
-            let degrees = |r: f64| kition_design_geom::round_to(r.to_degrees(), 6);
-            o.insert("arc".into(), json!({"start": degrees(*start), "sweep": degrees(*sweep), "inner": kition_design_geom::round_to(*inner, 6)}));
+            let degrees = |r: f64| kition_mockup_geom::round_to(r.to_degrees(), 6);
+            o.insert("arc".into(), json!({"start": degrees(*start), "sweep": degrees(*sweep), "inner": kition_mockup_geom::round_to(*inner, 6)}));
         }
         NodeKind::Polygon { count } => {
             o.insert("pointCount".into(), json!(count));
@@ -287,7 +287,7 @@ pub fn node_json(doc: &Document, id: NodeId, depth: usize) -> Value {
             o.insert("segments".into(), json!(network.segments.len()));
         }
         NodeKind::Page { background, flows, .. } => {
-            o.insert("background".into(), kition_design_color::kdm::json(*background));
+            o.insert("background".into(), kition_mockup_color::kdm::json(*background));
             if !flows.is_empty() {
                 o.insert("flows".into(), serde_json::to_value(flows).unwrap_or(Value::Null));
             }
@@ -331,19 +331,19 @@ pub fn layer_tree(doc: &Document, page: NodeId, limit: usize) -> (Value, bool) {
 }
 
 fn round(v: f64) -> f64 {
-    kition_design_geom::round_to(v, 2)
+    kition_mockup_geom::round_to(v, 2)
 }
 
-fn paints(p: &[kition_design_color::Paint]) -> Value {
+fn paints(p: &[kition_mockup_color::Paint]) -> Value {
     Value::Array(
         p.iter()
             .map(|x| match &x.kind {
-                kition_design_color::PaintKind::Solid { color } => {
-                    let mut v = json!({"kind": "solid", "color": kition_design_color::kdm::json(*color)});
+                kition_mockup_color::PaintKind::Solid { color } => {
+                    let mut v = json!({"kind": "solid", "color": kition_mockup_color::kdm::json(*color)});
                     if x.opacity < 1.0 {
                         v["opacity"] = json!(x.opacity);
                     }
-                    if x.blend != kition_design_color::BlendMode::Normal {
+                    if x.blend != kition_mockup_color::BlendMode::Normal {
                         v["blend"] = json!(x.blend);
                     }
                     if !x.visible {

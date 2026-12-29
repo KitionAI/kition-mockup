@@ -1,17 +1,17 @@
 format: 1
 id: regressions/issue-design-call-context
-feature: design.agent.context
+feature: mockup.agent.context
 intent: A call restores the clipboard and declares every editor input used by its implementation.
 layer: gate
 dimension: ai
 source:
   kind: synthetic
-  from: Kition Design regression suite
+  from: Kition Mockup regression suite
   license: Apache-2.0
 input: []
 steps:
   - cargo-test:
-      package: kition-design-kit
+      package: kition-mockup-kit
       test: call_context
 expected:
   - actual: out:cargo-test

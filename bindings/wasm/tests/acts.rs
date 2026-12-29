@@ -15,8 +15,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_mockup_kit::MockupDocument;
 
 /// Code that reads the selection: the document's selection, and the helpers that default to it.
 const SELECTION: &[&str] = &[".selection()", "ds.selection", "d.selection", "self.selection", "ds()?.selection", "targets(", "req_targets("];
@@ -512,7 +512,7 @@ fn derived() -> BTreeMap<String, Reached> {
 #[test]
 fn every_command_declares_the_editor_state_its_code_reads_and_its_target() {
     let derived = derived();
-    let doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+    let doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     let commands = doc.agent_commands();
     if std::env::var("ACTS_PRINT").is_ok() {
         for command in &commands {
@@ -529,7 +529,7 @@ fn every_command_declares_the_editor_state_its_code_reads_and_its_target() {
     let mut wrong = Vec::new();
     for command in &commands {
         let declared: BTreeSet<&'static str> =
-            if derived.contains_key(&command.id) { kition_design_kit::acts::scanned_reads(&command.id) } else { command.reads }
+            if derived.contains_key(&command.id) { kition_mockup_kit::acts::scanned_reads(&command.id) } else { command.reads }
                 .iter()
                 .map(|state| state.as_str())
                 .collect();
@@ -542,7 +542,7 @@ fn every_command_declares_the_editor_state_its_code_reads_and_its_target() {
                 (reads.clone(), target)
             }
             None => {
-                let Some((_, state, target, _)) = kition_design_kit::acts::BINDING_COMMANDS.iter().find(|(id, ..)| *id == command.id) else {
+                let Some((_, state, target, _)) = kition_mockup_kit::acts::BINDING_COMMANDS.iter().find(|(id, ..)| *id == command.id) else {
                     wrong.push(format!("{}: neither an engine command the scan found nor one acts::BINDING_COMMANDS declares", command.id));
                     continue;
                 };
@@ -552,8 +552,8 @@ fn every_command_declares_the_editor_state_its_code_reads_and_its_target() {
         if declared != expected {
             wrong.push(format!("{}: scanned table {declared:?}, its code scan reaches {expected:?}", command.id));
         }
-        let independently_reviewed = kition_design_kit::acts::REVIEWED.iter().any(|(id, _)| *id == command.id)
-            || kition_design_kit::acts::READING.iter().any(|(id, _)| *id == command.id);
+        let independently_reviewed = kition_mockup_kit::acts::REVIEWED.iter().any(|(id, _)| *id == command.id)
+            || kition_mockup_kit::acts::READING.iter().any(|(id, _)| *id == command.id);
         if !independently_reviewed {
             let published: BTreeSet<_> = command.reads.iter().map(|state| state.as_str()).collect();
             if published != expected {
@@ -566,7 +566,7 @@ fn every_command_declares_the_editor_state_its_code_reads_and_its_target() {
     }
     assert!(wrong.is_empty(), "{} commands declare other editor state or targets than their code:\n{}", wrong.len(), wrong.join("\n"));
     let listed: BTreeSet<&str> = commands.iter().map(|command| command.id.as_str()).collect();
-    for (id, ..) in kition_design_kit::acts::BINDING_COMMANDS {
+    for (id, ..) in kition_mockup_kit::acts::BINDING_COMMANDS {
         assert!(listed.contains(id), "acts::BINDING_COMMANDS names {id}, which the kit does not list");
     }
 }
@@ -575,7 +575,7 @@ fn every_command_declares_the_editor_state_its_code_reads_and_its_target() {
 /// `check_commands` checks `targets` against each schema), and the counts are as the guide says.
 #[test]
 fn the_published_commands_pass_the_sdks_checks() {
-    let doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+    let doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     // Both catalogues: the agent's (`agent_commands`) and the person's editor's (`commands`).
     for commands in [doc.agent_commands(), doc.commands()] {
         kition_kit::testing::check_commands(&commands, &[]).unwrap_or_else(|problems| panic!("{}", problems.join("\n")));

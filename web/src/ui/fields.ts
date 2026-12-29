@@ -1,8 +1,8 @@
 /**
  * The editor's number fields are Tessera's `NumberField` (2.1 §7 `number_field*`). `fieldProps(value)`
- * is how they all sit in the panels (spread it on each): 24 px (`2xs`), Design's two decimals, a
+ * is how they all sit in the panels (spread it on each): 24 px (`2xs`), Mockup's two decimals, a
  * scrub of one step per pixel that goes on past the screen's edge (Pointer Lock), the whole value
- * selected on focus, the editor's own tooltips (`data-tip`, so no native `title`), Design's field
+ * selected on focus, the editor's own tooltips (`data-tip`, so no native `title`), Mockup's field
  * math (`10+5`, `(2+3)*4`, `50%` of the value, `10x2`; with `relative`, `+10`, `*2`, `/2`, `x2`,
  * `÷2`), a suffix kept in the text (`22%`, `45°`), and the keyboard back to the editor after Enter
  * or Escape (`fieldDone`).
@@ -30,7 +30,7 @@ type FieldLook = Pick<NumberFieldProps, 'size' | 'className' | 'value' | 'precis
 export function fieldProps(value: number | null, { suffix = '', precision = 2 }: { suffix?: string; precision?: number } = {}): FieldLook {
   return {
     size: '2xs',
-    className: 'design-number',
+    className: 'mockup-number',
     value,
     precision,
     pixelsPerStep: 1,

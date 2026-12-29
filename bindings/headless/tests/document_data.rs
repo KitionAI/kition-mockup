@@ -1,4 +1,4 @@
-//! A `.kdesign` holds its comments. Through the real `kition-design` process with a workspace, as `kition mcp`
+//! A `.kmockup` holds its comments. Through the real `kition-mockup` process with a workspace, as `kition mcp`
 //! runs it, a thread written in one session is kept in the workspace's document data when the
 //! file is saved: the comments part, a `mirror` (the file holds the comments and wins; the part
 //! gives back what the file cannot hold, the authors' user ids). The next session brings the part
@@ -11,11 +11,11 @@ use std::path::{Path, PathBuf};
 use kition_kits::{Caller, DocumentView, KitDefinition, KitManager};
 use serde_json::{Map, Value, json};
 
-const FILE: &str = "Plan.kdesign";
+const FILE: &str = "Plan.kmockup";
 
 fn kits(dir: &Path) -> KitManager {
     let kit = KitDefinition::from_manifest_text(include_str!("../../../kit.json")).unwrap();
-    KitManager::new(Some(dir.to_path_buf()), vec![(kit, Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-design"))))])
+    KitManager::new(Some(dir.to_path_buf()), vec![(kit, Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-mockup"))))])
 }
 
 fn params(value: Value) -> Map<String, Value> {
@@ -53,7 +53,7 @@ async fn comments(kits: &KitManager, view: &DocumentView) -> Vec<(String, String
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_thread_keeps_its_author_through_the_mirror_part() {
-    let dir = std::env::temp_dir().join(format!("kition-design-document-data-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("kition-mockup-document-data-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let dir = std::fs::canonicalize(dir).unwrap();
@@ -61,7 +61,7 @@ async fn a_thread_keeps_its_author_through_the_mirror_part() {
     let first = kits(&dir);
     let view = first.create_at(Caller::User, FILE, Map::new()).await.unwrap();
     // A person's comment carries the identity the host gives (KitCommon CM-C5); a headless person
-    // has none, so Design leaves its author empty (comments_polish_tests) and the comment holds the
+    // has none, so Mockup leaves its author empty (comments_polish_tests) and the comment holds the
     // name it is given.
     let thread = json!({"anchor": {"ids": [], "point": {"x": 30, "y": 30}}, "body": "Check this before it ships.", "name": "Ada Park"});
     let file = view.path.clone().unwrap();

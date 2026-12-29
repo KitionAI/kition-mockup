@@ -1,9 +1,9 @@
-//! Reading the picture a saved file carries: from `.fig` archives and image files (a `.kdesign`
+//! Reading the picture a saved file carries: from `.fig` archives and image files (a `.kmockup`
 //! carries none), and `None` (never a panic) for missing, damaged, oversized and non-zip input.
 
 use std::io::{Cursor, Write};
 
-use kition_design_doc::Document;
+use kition_mockup_doc::Document;
 
 use crate::thumbnail::{FileKind, MAX_THUMBNAIL_BYTES, MAX_THUMBNAIL_SIDE, decode_thumbnail, file_thumbnail, thumbnail_png};
 
@@ -28,16 +28,16 @@ fn zip(members: &[(&str, &[u8])]) -> Vec<u8> {
 }
 
 fn dir(name: &str) -> std::path::PathBuf {
-    let d = std::env::temp_dir().join(format!("kition-design-thumbnail-tests-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("kition-mockup-thumbnail-tests-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
     d
 }
 
 #[test]
-fn a_kition_design_file_carries_no_thumbnail() {
+fn a_kition_mockup_file_carries_no_thumbnail() {
     let mut doc = Document::new("File");
     let page = doc.first_page().unwrap();
-    doc.create(page, kition_design_doc::NodeKind::Rectangle, "Box", 0.0, 0.0, 40.0, 20.0).unwrap();
+    doc.create(page, kition_mockup_doc::NodeKind::Rectangle, "Box", 0.0, 0.0, 40.0, 20.0).unwrap();
     let bytes = crate::save_bytes(&doc).unwrap();
     assert_eq!(thumbnail_png(Cursor::new(&bytes)), None, "a save writes no thumbnail.png");
     let z = zip::ZipArchive::new(Cursor::new(&bytes)).unwrap();
@@ -48,10 +48,10 @@ fn a_kition_design_file_carries_no_thumbnail() {
     assert_eq!((t.width, t.height, t.rgba.len()), (40, 20, 40 * 20 * 4));
     assert_eq!(t.rgba.get(..4), Some([10, 20, 30, 255].as_slice()));
     // And from disk: none, even when a `thumbnail.png` was put in by hand (nothing reads it).
-    let path = dir("kition-design").join("a.kdesign");
+    let path = dir("kition-mockup").join("a.kmockup");
     std::fs::write(&path, &bytes).unwrap();
     assert_eq!(file_thumbnail(&path, 640), None);
-    let by_hand = dir("kition-design").join("b.kdesign");
+    let by_hand = dir("kition-mockup").join("b.kmockup");
     std::fs::write(&by_hand, zip(&[("thumbnail.png", &thumb)])).unwrap();
     assert_eq!(file_thumbnail(&by_hand, 640), None);
 }
@@ -83,7 +83,7 @@ fn missing_damaged_oversized_and_non_zip_input_give_none() {
     let bytes = crate::save_bytes(&Document::new("File")).unwrap();
     assert_eq!(thumbnail_png(Cursor::new(&bytes)), None);
     // Not a zip: bare JSON, an old-style `.fig`, nothing at all.
-    assert_eq!(thumbnail_png(Cursor::new(b"{\"format\":\"kition-design\"}".as_slice())), None);
+    assert_eq!(thumbnail_png(Cursor::new(b"{\"format\":\"kition-mockup\"}".as_slice())), None);
     assert_eq!(thumbnail_png(Cursor::new(b"fig-kiwi\x0f\0\0\0".as_slice())), None);
     assert_eq!(thumbnail_png(Cursor::new(Vec::new())), None);
     // A thumbnail that isn't a picture, or is cut short.
@@ -114,25 +114,25 @@ fn files_on_disk_by_kind() {
     let svg = d.join("icon.svg");
     std::fs::write(&svg, "<svg xmlns='http://www.w3.org/2000/svg'/>").unwrap();
     assert_eq!(file_thumbnail(&svg, 640), None);
-    assert_eq!(file_thumbnail(&d.join("gone.kdesign"), 640), None);
-    // A `.kdesign` that is plain JSON, and one that is junk.
-    let json = d.join("plain.kdesign");
+    assert_eq!(file_thumbnail(&d.join("gone.kmockup"), 640), None);
+    // A `.kmockup` that is plain JSON, and one that is junk.
+    let json = d.join("plain.kmockup");
     std::fs::write(&json, "{}").unwrap();
     assert_eq!(file_thumbnail(&json, 640), None);
     let junk = d.join("junk.fig");
     std::fs::write(&junk, [0xFFu8; 64]).unwrap();
     assert_eq!(file_thumbnail(&junk, 640), None);
     // A folder named like a file.
-    let folder = d.join("folder.kdesign");
+    let folder = d.join("folder.kmockup");
     std::fs::create_dir_all(&folder).unwrap();
     assert_eq!(file_thumbnail(&folder, 640), None);
-    let kinds: Vec<FileKind> = ["a.kdesign", "a.FIG", "a.Sketch", "a.svg", "a.jpeg", "a.webp", "a.txt", "noext"]
+    let kinds: Vec<FileKind> = ["a.kmockup", "a.FIG", "a.Sketch", "a.svg", "a.jpeg", "a.webp", "a.txt", "noext"]
         .iter()
         .map(|p| FileKind::of(std::path::Path::new(p)))
         .collect();
     assert_eq!(
         kinds,
-        [FileKind::KitionDesign, FileKind::Fig, FileKind::Sketch, FileKind::Svg, FileKind::Image, FileKind::Image, FileKind::Other, FileKind::Other]
+        [FileKind::KitionMockup, FileKind::Fig, FileKind::Sketch, FileKind::Svg, FileKind::Image, FileKind::Image, FileKind::Other, FileKind::Other]
     );
 }
 
@@ -140,8 +140,8 @@ fn files_on_disk_by_kind() {
 fn doc_on(rgb: [f32; 3]) -> Document {
     let mut d = Document::new("File");
     let p = d.first_page().unwrap();
-    if let Some(kition_design_doc::NodeKind::Page { background, .. }) = d.node_mut(p).map(|n| &mut n.kind) {
-        *background = kition_design_doc::color::Color { r: rgb[0], g: rgb[1], b: rgb[2], a: 1.0 };
+    if let Some(kition_mockup_doc::NodeKind::Page { background, .. }) = d.node_mut(p).map(|n| &mut n.kind) {
+        *background = kition_mockup_doc::color::Color { r: rgb[0], g: rgb[1], b: rgb[2], a: 1.0 };
     }
     d
 }
@@ -150,7 +150,7 @@ fn doc_on(rgb: [f32; 3]) -> Document {
 fn previews_carry_the_first_pages_colour() {
     use crate::thumbnail::{Preview, archive_preview, file_preview};
     let thumb = png(8, 4);
-    // `.kdesign`: the first page's background from its content, and no picture.
+    // `.kmockup`: the first page's background from its content, and no picture.
     let bytes = crate::save_bytes(&doc_on([0.1, 0.2, 0.3])).unwrap();
     let p = archive_preview(Cursor::new(&bytes), 640);
     assert_eq!(p.page, Some([0.1, 0.2, 0.3, 1.0]));
@@ -165,29 +165,29 @@ fn previews_carry_the_first_pages_colour() {
     assert_eq!(archive_preview(Cursor::new(&bytes), 640), Preview { page: Some([0.9, 0.9, 0.9, 1.0]), picture: None, kind: Default::default() });
     // A board says so (the home screen marks it).
     let mut board = doc_on([0.9, 0.9, 0.9]);
-    board.kind = kition_design_doc::FileKind::Board;
+    board.kind = kition_mockup_doc::FileKind::Board;
     let bytes = crate::save_bytes(&board).unwrap();
-    assert_eq!(archive_preview(Cursor::new(&bytes), 640).kind, kition_design_doc::FileKind::Board);
+    assert_eq!(archive_preview(Cursor::new(&bytes), 640).kind, kition_mockup_doc::FileKind::Board);
     // Damaged or odd metadata: no colour, never a panic.
     for meta in [&b"{"[..], b"{\"client_meta\":{\"background_color\":{\"r\":\"x\",\"g\":0,\"b\":0}}}", b"[]", b"{\"client_meta\":7}"] {
         assert_eq!(archive_preview(Cursor::new(zip(&[("meta.json", meta)])), 640).page, None, "{}", String::from_utf8_lossy(meta));
     }
     // Damaged content: no colour, never a panic.
     for content in [&b"junk"[..], b""] {
-        let entries = [(kition_design_kdm::file::META, &b"{}"[..]), (kition_design_kdm::file::CONTENT, content)];
+        let entries = [(kition_mockup_kdm::file::META, &b"{}"[..]), (kition_mockup_kdm::file::CONTENT, content)];
         assert_eq!(archive_preview(Cursor::new(zip(&entries)), 640).page, None, "{}", String::from_utf8_lossy(content));
     }
     // Out-of-range channels are clamped, alpha too.
     let mut odd = doc_on([0.0, 0.0, 0.0]);
     let p = odd.first_page().unwrap();
-    if let Some(kition_design_doc::NodeKind::Page { background, .. }) = odd.node_mut(p).map(|n| &mut n.kind) {
-        *background = kition_design_doc::color::Color { r: 2.0, g: -1.0, b: 0.5, a: 3.0 };
+    if let Some(kition_mockup_doc::NodeKind::Page { background, .. }) = odd.node_mut(p).map(|n| &mut n.kind) {
+        *background = kition_mockup_doc::color::Color { r: 2.0, g: -1.0, b: 0.5, a: 3.0 };
     }
     let bytes = crate::save_bytes(&odd).unwrap();
     assert_eq!(archive_preview(Cursor::new(&bytes), 640).page, Some([1.0, 0.0, 0.5, 1.0]));
     // Not an archive, or no file at all.
     assert_eq!(archive_preview(Cursor::new(b"junk".to_vec()), 640), Preview::default());
-    assert_eq!(file_preview(std::path::Path::new("/nonexistent/x.kdesign"), 640), Preview::default());
+    assert_eq!(file_preview(std::path::Path::new("/nonexistent/x.kmockup"), 640), Preview::default());
     let d = dir("preview");
     let svg = d.join("a.svg");
     std::fs::write(&svg, "<svg/>").unwrap();
@@ -206,7 +206,7 @@ fn sketch_files_show_their_preview_png() {
     std::fs::write(&sketch, zip(&[("document.json", b"{}"), ("previews/preview.png", &png(8, 4))])).unwrap();
     assert_eq!(file_thumbnail(&sketch, 640).map(|t| (t.width, t.height)), Some((8, 4)));
     let p = file_preview(&sketch, 640);
-    assert_eq!((p.page, p.picture.map(|t| (t.width, t.height)), p.kind), (None, Some((8, 4)), kition_design_doc::FileKind::Design));
+    assert_eq!((p.page, p.picture.map(|t| (t.width, t.height)), p.kind), (None, Some((8, 4)), kition_mockup_doc::FileKind::Design));
     // Only `previews/preview.png` counts; a damaged file has no picture.
     let other = d.join("other.sketch");
     std::fs::write(&other, zip(&[("thumbnail.png", &png(8, 4))])).unwrap();

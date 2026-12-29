@@ -8,7 +8,7 @@
 
 use std::hash::{Hash, Hasher};
 
-use kition_design_geom::{BezPath, Point, Shape};
+use kition_mockup_geom::{BezPath, Point, Shape};
 
 use crate::vector::{VectorNetwork, WindingRule};
 

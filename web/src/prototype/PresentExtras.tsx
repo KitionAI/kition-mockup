@@ -10,7 +10,7 @@
  * prototype changed (variables, Change to, a device's reflow).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { Note, SectionHeader } from '../ui'
 import { InspectSections, type Section } from '../dev/DevPanel'
 import { useDev } from '../dev/store'
@@ -29,7 +29,7 @@ export type Inspected = { id: number | null; name?: string; area?: Box | null; c
  * prototype's changes.
  */
 export function usePresentInspect(on: boolean, s: PlayerState | null) {
-  const { invoke } = useDesignKit()
+  const { invoke } = useMockupKit()
   const dev = useDev()
   const [inspected, setInspected] = useState<Inspected | null>(null)
   const last = useRef<number | null>(null)
@@ -67,8 +67,8 @@ export function usePresentInspect(on: boolean, s: PlayerState | null) {
     const clip = inspected?.clip
     if (!b || !clip) return null
     return (
-      <span className="design-proto-inspect-clip" style={{ left: clip.x * scale, top: clip.y * scale, width: clip.width * scale, height: clip.height * scale }}>
-        <span className="design-proto-inspect-outline" style={{ left: (b.x - clip.x) * scale, top: (b.y - clip.y) * scale, width: b.width * scale, height: b.height * scale }} data-testid="design-proto-present-inspect-outline" data-id={inspected?.id} />
+      <span className="mockup-proto-inspect-clip" style={{ left: clip.x * scale, top: clip.y * scale, width: clip.width * scale, height: clip.height * scale }}>
+        <span className="mockup-proto-inspect-outline" style={{ left: (b.x - clip.x) * scale, top: (b.y - clip.y) * scale, width: b.width * scale, height: b.height * scale }} data-testid="mockup-proto-present-inspect-outline" data-id={inspected?.id} />
       </span>
     )
   }
@@ -77,9 +77,9 @@ export function usePresentInspect(on: boolean, s: PlayerState | null) {
 
 /** The presenter's Inspect panel (upstream `inspect_panel`): the inspected layer's name and properties. */
 export function PresentInspectPanel({ inspected }: { inspected: Inspected | null }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   return (
-    <aside className="design-proto-present-inspect" aria-label={t('Inspect')} data-testid="design-proto-present-inspect">
+    <aside className="mockup-proto-present-inspect" aria-label={t('Inspect')} data-testid="mockup-proto-present-inspect">
       {inspected?.id == null ? (
         <>
           <SectionHeader title={t('Inspect')} />
@@ -87,8 +87,8 @@ export function PresentInspectPanel({ inspected }: { inspected: Inspected | null
         </>
       ) : (
         <>
-          <SectionHeader title={inspected.name ?? ''} testId="design-proto-present-inspect-name" />
-          <InspectSections sections={inspected.sections ?? []} testId="design-proto-present-inspect-section" />
+          <SectionHeader title={inspected.name ?? ''} testId="mockup-proto-present-inspect-name" />
+          <InspectSections sections={inspected.sections ?? []} testId="mockup-proto-present-inspect-section" />
         </>
       )}
     </aside>
@@ -122,8 +122,8 @@ export function PresentComments({ s, scale }: { s: PlayerState; scale: number })
         const id = Number(thread.id)
         const active = open === id
         return (
-          <span key={id} className="design-comment-pin" data-open={active || undefined} style={{ left: x * scale, top: y * scale - 24 }} onPointerDown={(event) => event.stopPropagation()}>
-            <ThreadMarker id={id} initial={byId.get(id)?.initials} open={active} testId={`design-proto-present-pin-${id}`} />
+          <span key={id} className="mockup-comment-pin" data-open={active || undefined} style={{ left: x * scale, top: y * scale - 24 }} onPointerDown={(event) => event.stopPropagation()}>
+            <ThreadMarker id={id} initial={byId.get(id)?.initials} open={active} testId={`mockup-proto-present-pin-${id}`} />
           </span>
         )
       })}

@@ -1,7 +1,7 @@
 /**
  * A dropdown-looking button whose menu runs actions (`dropdown(...)` upstream with
  * `menu_item_with` rows): Tessera's `MenuButton`, its trigger Tessera's `Button` in the panels'
- * dropdown look (`design-dropdown`), its menu drawn at the end of the page right under the button
+ * dropdown look (`mockup-dropdown`), its menu drawn at the end of the page right under the button
  * and at least as wide as it, the keyboard back to the editor as it closes (`menuReturn`; with
  * `escapeToButton`, Escape gives it to the button).
  *
@@ -70,7 +70,7 @@ export function useDropdownButton({ label, width, icon: Glyph, lead, art, mixed,
       <Button
         ref={button}
         size="2xs"
-        className="design-dropdown"
+        className="mockup-dropdown"
         style={{ width }}
         disabled={disabled}
         aria-haspopup="menu"
@@ -81,10 +81,10 @@ export function useDropdownButton({ label, width, icon: Glyph, lead, art, mixed,
         data-testid={testId}
         onClick={toggle}
       >
-        {Glyph || lead ? <span className="design-dropdown-lead">{Glyph ? <Glyph size={14} /> : lead}</span> : null}
-        <span className="design-dropdown-label">{label}</span>
-        {art ? <span className="design-dropdown-art">{art}</span> : null}
-        <ChevronDownIcon size={12} className="design-chevron" />
+        {Glyph || lead ? <span className="mockup-dropdown-lead">{Glyph ? <Glyph size={14} /> : lead}</span> : null}
+        <span className="mockup-dropdown-label">{label}</span>
+        {art ? <span className="mockup-dropdown-art">{art}</span> : null}
+        <ChevronDownIcon size={12} className="mockup-chevron" />
       </Button>
     ),
   }

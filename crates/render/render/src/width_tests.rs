@@ -1,8 +1,8 @@
 //! Variable width strokes render along the path, past the weight where the profile widens them.
 
 use super::*;
-use kition_design_color::{Color, Paint};
-use kition_design_doc::{NodeKind, WidthPreset, WidthProfile};
+use kition_mockup_color::{Color, Paint};
+use kition_mockup_doc::{NodeKind, WidthPreset, WidthProfile};
 
 fn dark(p: &Pixmap, x: u32, y: u32) -> bool {
     let i = ((y * p.width() + x) * 4) as usize;
@@ -10,8 +10,8 @@ fn dark(p: &Pixmap, x: u32, y: u32) -> bool {
 }
 
 /// A horizontal line from (10, 50) to (90, 50) with a 20 wide black stroke.
-fn line_doc(profile: Option<WidthProfile>) -> (kition_design_doc::Document, kition_design_doc::NodeId) {
-    let mut d = kition_design_doc::Document::new("t");
+fn line_doc(profile: Option<WidthProfile>) -> (kition_mockup_doc::Document, kition_mockup_doc::NodeId) {
+    let mut d = kition_mockup_doc::Document::new("t");
     let p = d.first_page().unwrap();
     let l = d.create(p, NodeKind::Line, "L", 10.0, 50.0, 80.0, 0.0).unwrap();
     let n = d.get_mut(l).unwrap();
@@ -21,7 +21,7 @@ fn line_doc(profile: Option<WidthProfile>) -> (kition_design_doc::Document, kiti
     (d, p)
 }
 
-fn render(d: &kition_design_doc::Document, p: kition_design_doc::NodeId) -> Pixmap {
+fn render(d: &kition_mockup_doc::Document, p: kition_mockup_doc::NodeId) -> Pixmap {
     render_view(d, p, &View { origin: (0.0, 0.0), scale: 1.0, width: 100, height: 100 }, &Options::default()).unwrap()
 }
 

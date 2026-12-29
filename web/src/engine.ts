@@ -9,10 +9,10 @@ export const COMMENT_COMMANDS = ['comment.add', 'comment.reply', 'comment.edit',
 /** The engine, from this package's own folder. */
 export function engineManifest(viewer = false): KitModuleManifest {
   return {
-    kitId: 'kit.design',
+    kitId: 'kit.mockup',
     base: new URL('./engine/', document.baseURI).href,
-    module: 'kition_design_kit',
-    documentClass: 'DesignDocument',
+    module: 'kition_mockup_kit',
+    documentClass: 'MockupDocument',
     ...(viewer ? { setup: [{ method: 'enterViewer', args: [] }] } : {}),
     commentCommands: COMMENT_COMMANDS,
   }

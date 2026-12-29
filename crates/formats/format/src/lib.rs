@@ -1,8 +1,8 @@
-//! The native `.kdesign` format.
+//! The native `.kmockup` format.
 //!
 //! A zip archive ([`container`]: a stored `mimetype` first, then `meta.json` naming the document and
 //! `content.json`) holding the document's **content** (kition-sdk data model 7.3, rule M16b): its
-//! `kit.design` KDM state's content (kition-sdk data model 7.4; [`kition_design_kdm::file`]). Entries
+//! `kit.mockup` KDM state's content (kition-sdk data model 7.4; [`kition_mockup_kdm::file`]). Entries
 //! this build does not know are kept and written back. No image bytes: an image is a reference to
 //! the host's asset (`kition-asset:<sha256>`, the kit asset standard). Only a **package** carries
 //! them too, one `assets/<sha256>` entry for each image the content or the library names (kit-assets
@@ -31,15 +31,15 @@ use std::io::{Read, Seek, Write};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use kition_design_doc::{Document, ImageData};
-use kition_design_kdm::kition_kit::session::MemoryBlobs;
+use kition_mockup_doc::{Document, ImageData};
+use kition_mockup_kdm::kition_kit::session::MemoryBlobs;
 use serde::de::{DeserializeSeed, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Serialize, Serializer};
 use serde_json::Value;
 use sha2::Digest;
 
-pub const EXTENSION: &str = "kdesign";
-pub const FORMAT: &str = "kdesign";
+pub const EXTENSION: &str = "kmockup";
+pub const FORMAT: &str = "kmockup";
 pub const VERSION: u32 = 1;
 /// Largest archive member we read (guards against zip bombs).
 const MAX_MEMBER: u64 = 512 * 1024 * 1024;
@@ -51,7 +51,7 @@ const PACKED: &str = "assets/";
 
 static EVERY_FILE_A_PACKAGE: AtomicBool = AtomicBool::new(false);
 
-/// Whether every `.kdesign` this process writes is a package, for a process that no host keeps
+/// Whether every `.kmockup` this process writes is a package, for a process that no host keeps
 /// attachments for (the headless kit).
 pub fn package_every_file(on: bool) {
     EVERY_FILE_A_PACKAGE.store(on, Ordering::Relaxed);
@@ -67,7 +67,7 @@ pub enum FormatError {
     Io(String),
     Corrupt(String),
     Newer(u32),
-    /// The container reads, its content is a newer Kition Design's: why it does not.
+    /// The container reads, its content is a newer Kition Mockup's: why it does not.
     NewerContent(String),
 }
 
@@ -75,9 +75,9 @@ impl std::fmt::Display for FormatError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             FormatError::Io(e) => write!(f, "{e}"),
-            FormatError::Corrupt(e) => write!(f, "not a valid Kition Design file: {e}"),
-            FormatError::Newer(v) => write!(f, "this file was saved by a newer Kition Design (format version {v})"),
-            FormatError::NewerContent(e) => write!(f, "this file was saved by a newer Kition Design ({e})"),
+            FormatError::Corrupt(e) => write!(f, "not a valid Kition Mockup file: {e}"),
+            FormatError::Newer(v) => write!(f, "this file was saved by a newer Kition Mockup (format version {v})"),
+            FormatError::NewerContent(e) => write!(f, "this file was saved by a newer Kition Mockup ({e})"),
         }
     }
 }
@@ -380,7 +380,7 @@ impl<'de> Deserialize<'de> for Header {
         impl<'de> Visitor<'de> for HeaderVisitor {
             type Value = Header;
             fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str("a Kition Design document object")
+                f.write_str("a Kition Mockup document object")
             }
             fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Header, A::Error> {
                 let mut h = Header::default();
@@ -459,7 +459,7 @@ pub(crate) fn json_options() -> zip::write::SimpleFileOptions {
     zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated).compression_level(Some(JSON_LEVEL))
 }
 
-/// Write a `.kdesign` archive to bytes: `doc`'s content in a new KDM state (a new document id; the
+/// Write a `.kmockup` archive to bytes: `doc`'s content in a new KDM state (a new document id; the
 /// engine saves its own KDM state's content with [`save_bytes_with_kdm_state`]).
 pub fn save_bytes(doc: &Document) -> Result<Vec<u8>, FormatError> {
     save_bytes_with_kdm_state(doc, &[])
@@ -473,11 +473,11 @@ fn content_of(doc: &Document) -> Result<Vec<(String, Vec<u8>)>, FormatError> {
     let (mut clean, _) = from_json(std::str::from_utf8(&json).map_err(io_err)?)?;
     clean.images.clone_from(&doc.images);
     clean.published.clone_from(&doc.published);
-    kition_design_kdm::file::content_entries(&Arc::new(clean)).map_err(io_err)
+    kition_mockup_kdm::file::content_entries(&Arc::new(clean)).map_err(io_err)
 }
 
-/// A `.kdesign` holding `kdm_state` (the entries of the document's KDM state,
-/// `kition_design_kdm::file::save`) as its content; with none, `doc`'s content in a new KDM state;
+/// A `.kmockup` holding `kdm_state` (the entries of the document's KDM state,
+/// `kition_mockup_kdm::file::save`) as its content; with none, `doc`'s content in a new KDM state;
 /// and `doc`'s published library. No image bytes but in a package.
 pub fn save_bytes_with_kdm_state(doc: &Document, kdm_state: &[(String, Vec<u8>)]) -> Result<Vec<u8>, FormatError> {
     save_with_entries(doc, kdm_state, &[])
@@ -501,9 +501,9 @@ pub fn save_as(doc: &Document, kdm_state: &[(String, Vec<u8>)], kept: &[(String,
         kdm_state
     };
     let entry = |name: &str| kdm_state.iter().find(|(n, _)| n == name).map(|(_, bytes)| bytes);
-    let meta = entry(kition_design_kdm::file::META).ok_or_else(|| FormatError::Io("no meta.json to write".into()))?;
+    let meta = entry(kition_mockup_kdm::file::META).ok_or_else(|| FormatError::Io("no meta.json to write".into()))?;
     let meta: container::Meta = serde_json::from_slice(meta).map_err(io_err)?;
-    let content = entry(kition_design_kdm::file::CONTENT).ok_or_else(|| FormatError::Io("no content.json to write".into()))?.clone();
+    let content = entry(kition_mockup_kdm::file::CONTENT).ok_or_else(|| FormatError::Io("no content.json to write".into()))?.clone();
     let mut extra = match &doc.published {
         Some(lib) => library::entries(lib)?,
         None => Vec::new(),
@@ -524,7 +524,7 @@ pub fn save_as(doc: &Document, kdm_state: &[(String, Vec<u8>)], kept: &[(String,
 
 /// The hash a package's entry `name` (`assets/<sha256>`) says its bytes have.
 fn packed_hash(name: &str) -> Option<&str> {
-    name.strip_prefix(PACKED).filter(|hash| kition_design_kdm::asset::is_asset_hash(hash))
+    name.strip_prefix(PACKED).filter(|hash| kition_mockup_kdm::asset::is_asset_hash(hash))
 }
 
 /// The hashes of the assets a file names: in its content and in its published library's.
@@ -583,7 +583,7 @@ impl<'de> Visitor<'de> for AssetNames<'_> {
     }
 
     fn visit_str<E: serde::de::Error>(self, text: &str) -> Result<(), E> {
-        self.0.extend(kition_design_kdm::asset::asset_hash_of(text).map(str::to_owned));
+        self.0.extend(kition_mockup_kdm::asset::asset_hash_of(text).map(str::to_owned));
         Ok(())
     }
 
@@ -624,16 +624,16 @@ pub(crate) fn carried(entries: &[(String, Vec<u8>)]) -> MemoryBlobs {
 
 /// The file `loaded` (as read) holding its document as it is now (`loaded.doc`, edited by
 /// another program): the same document, its KDM state taking the edit as one `import` transaction
-/// ([`kition_design_kdm::file::rewrite`]).
+/// ([`kition_mockup_kdm::file::rewrite`]).
 pub fn save_edited(loaded: &Loaded) -> Result<Vec<u8>, FormatError> {
     if loaded.kdm_state.is_empty() {
         return save_bytes(&loaded.doc);
     }
-    let entries = kition_design_kdm::file::rewrite(&loaded.kdm_state, &Arc::new(loaded.doc.clone())).map_err(io_err)?;
+    let entries = kition_mockup_kdm::file::rewrite(&loaded.kdm_state, &Arc::new(loaded.doc.clone())).map_err(io_err)?;
     save_as(&loaded.doc, &entries, &loaded.extra, loaded.package)
 }
 
-/// Read a `.kdesign` archive from bytes. Returns the document and any repairs made.
+/// Read a `.kmockup` archive from bytes. Returns the document and any repairs made.
 pub fn load_bytes(bytes: &[u8]) -> Result<(Document, Vec<String>), FormatError> {
     load_with_kdm_state(bytes).map(|l| (l.doc, l.issues))
 }
@@ -662,18 +662,18 @@ fn container_error(e: container::ContainerError) -> FormatError {
     }
 }
 
-/// Read a `.kdesign` archive with its KDM state entries. Its images read with their size, and with
+/// Read a `.kmockup` archive with its KDM state entries. Its images read with their size, and with
 /// their bytes from a package; else the bytes are the host's assets, which the editor hands over. Entries this build does
 /// not know are kept ([`Loaded::extra`]).
 pub fn load_with_kdm_state(bytes: &[u8]) -> Result<Loaded, FormatError> {
     let parts = container::read(bytes).map_err(container_error)?;
     let mut issues = Vec::new();
     let kdm_state = vec![
-        (kition_design_kdm::file::META.to_owned(), serde_json::to_vec_pretty(&parts.meta).map_err(io_err)?),
-        (kition_design_kdm::file::CONTENT.to_owned(), parts.content),
+        (kition_mockup_kdm::file::META.to_owned(), serde_json::to_vec_pretty(&parts.meta).map_err(io_err)?),
+        (kition_mockup_kdm::file::CONTENT.to_owned(), parts.content),
     ];
     let package = parts.extra.iter().any(|(name, _)| packed_hash(name).is_some());
-    let mut doc = kition_design_kdm::file::read_content(&kdm_state, carried(&parts.extra)).map_err(|e| content_error(&e))?;
+    let mut doc = kition_mockup_kdm::file::read_content(&kdm_state, carried(&parts.extra)).map_err(|e| content_error(&e))?;
     // New ids continue after the highest one the document holds.
     doc.set_client_id(0);
     // A library that does not read is left out of the design and stays in the file, with the
@@ -705,35 +705,35 @@ pub fn load_with_kdm_state(bytes: &[u8]) -> Result<Loaded, FormatError> {
 /// A content that does not open, as a format error.
 fn content_error(e: &impl std::fmt::Display) -> FormatError {
     let m = e.to_string();
-    if m.starts_with("newer-version") || m.contains("newer Kition Design") { FormatError::NewerContent(m) } else { FormatError::Corrupt(m) }
+    if m.starts_with("newer-version") || m.contains("newer Kition Mockup") { FormatError::NewerContent(m) } else { FormatError::Corrupt(m) }
 }
 
-/// The KDM state entries (`meta.json`, `content.json`) of a `.kdesign` file, read without the
-/// document (`file.identity`): none for bytes that do not start like a `.kdesign` (a file the
-/// engine imports). A damaged `.kdesign` is an error, never an empty KDM state.
+/// The KDM state entries (`meta.json`, `content.json`) of a `.kmockup` file, read without the
+/// document (`file.identity`): none for bytes that do not start like a `.kmockup` (a file the
+/// engine imports). A damaged `.kmockup` is an error, never an empty KDM state.
 pub fn kdm_state_entries(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>, FormatError> {
     if !container::is_container(bytes) {
         return Ok(Vec::new());
     }
     match container::read(bytes) {
         Ok(parts) => Ok(vec![
-            (kition_design_kdm::file::META.to_owned(), serde_json::to_vec_pretty(&parts.meta).map_err(io_err)?),
-            (kition_design_kdm::file::CONTENT.to_owned(), parts.content),
+            (kition_mockup_kdm::file::META.to_owned(), serde_json::to_vec_pretty(&parts.meta).map_err(io_err)?),
+            (kition_mockup_kdm::file::CONTENT.to_owned(), parts.content),
         ]),
         Err(e) => Err(container_error(e)),
     }
 }
 
-/// `bytes` (a `.kdesign` file) as the file of a new document (`file.fork`): `kdm_state` (the new
+/// `bytes` (a `.kmockup` file) as the file of a new document (`file.fork`): `kdm_state` (the new
 /// document's `meta.json` and `content.json`) in place of the file's. Every other entry (the
 /// published library, entries this build does not know) is kept as it is; of a package's images,
 /// those the new file names.
 pub fn replace_kdm_state(bytes: &[u8], kdm_state: &[(String, Vec<u8>)]) -> Result<Vec<u8>, FormatError> {
     let mut parts = container::read(bytes).map_err(container_error)?;
     let entry = |name: &str| kdm_state.iter().find(|(n, _)| n == name).map(|(_, bytes)| bytes);
-    let meta = entry(kition_design_kdm::file::META).ok_or_else(|| FormatError::Io("no meta.json to write".into()))?;
+    let meta = entry(kition_mockup_kdm::file::META).ok_or_else(|| FormatError::Io("no meta.json to write".into()))?;
     parts.meta = serde_json::from_slice(meta).map_err(io_err)?;
-    parts.content = entry(kition_design_kdm::file::CONTENT).ok_or_else(|| FormatError::Io("no content.json to write".into()))?.clone();
+    parts.content = entry(kition_mockup_kdm::file::CONTENT).ok_or_else(|| FormatError::Io("no content.json to write".into()))?.clone();
     let named = named_assets(&parts.content, &parts.extra);
     parts.extra.retain(|(name, _)| packed_hash(name).is_none_or(|hash| named.contains(hash)));
     container::write(&parts).map_err(|e| FormatError::Io(e.to_string()))
@@ -748,7 +748,7 @@ pub fn save_file(doc: &Document, path: &std::path::Path) -> Result<(), FormatErr
 
 /// Write `bytes` to `path` through a staging file and one atomic rename, so a reader of `path`
 /// sees either the previous file or the complete new one, never a partial write. The staging file
-/// is a uniquely named sibling (`<path>.tmp-kition-design-<process id>-<counter>`) created exclusively
+/// is a uniquely named sibling (`<path>.tmp-kition-mockup-<process id>-<counter>`) created exclusively
 /// (`create_new`) and written through its own handle: a file or symlink that already exists at a
 /// staging name is never truncated or followed, and separate writers (also of separate processes)
 /// never share a staging file. On failure only the staging file this call created is removed, and
@@ -764,7 +764,7 @@ pub fn write_file_atomic(path: &std::path::Path, bytes: &[u8]) -> std::io::Resul
     // of a dead process that now shares our process id can collide, and the next counter won't.
     for _ in 0..3 {
         let mut name = path.as_os_str().to_os_string();
-        name.push(format!(".tmp-kition-design-{}-{}", std::process::id(), STAGING.fetch_add(1, Relaxed)));
+        name.push(format!(".tmp-kition-mockup-{}-{}", std::process::id(), STAGING.fetch_add(1, Relaxed)));
         let tmp = std::path::PathBuf::from(name);
         match std::fs::OpenOptions::new().write(true).create_new(true).open(&tmp) {
             Ok(mut file) => {
@@ -806,7 +806,7 @@ mod thumbnail_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kition_design_doc::NodeKind;
+    use kition_mockup_doc::NodeKind;
     use serde_json::json;
 
     fn png() -> Vec<u8> {
@@ -824,7 +824,7 @@ mod tests {
         let (hash, w, h) = add_image(&mut d, png()).unwrap();
         assert_eq!((w, h), (3, 2));
         // The file lists the images the design uses (an unused one is not kept).
-        d.get_mut(r).unwrap().fills = vec![kition_design_doc::color::Paint::image(hash.clone(), kition_design_doc::color::ImageScaleMode::Fill)];
+        d.get_mut(r).unwrap().fills = vec![kition_mockup_doc::color::Paint::image(hash.clone(), kition_mockup_doc::color::ImageScaleMode::Fill)];
         let bytes = save_bytes(&d).unwrap();
         let (back, issues) = load_bytes(&bytes).unwrap();
         assert!(issues.is_empty());
@@ -835,13 +835,13 @@ mod tests {
         let z = zip::ZipArchive::new(std::io::Cursor::new(&bytes)).unwrap();
         let mut names: Vec<&str> = z.file_names().collect();
         names.sort_unstable();
-        assert_eq!(names, [kition_design_kdm::file::CONTENT, kition_design_kdm::file::META, "mimetype"]);
-        // A bare document JSON is not a `.kdesign`.
+        assert_eq!(names, [kition_mockup_kdm::file::CONTENT, kition_mockup_kdm::file::META, "mimetype"]);
+        // A bare document JSON is not a `.kmockup`.
         let json = serde_json::to_vec(&to_json(&d).unwrap()).unwrap();
         assert!(load_bytes(&json).is_err());
     }
 
-    /// A `.kdesign` container of `entries` after its stored `mimetype`.
+    /// A `.kmockup` container of `entries` after its stored `mimetype`.
     fn container_of(entries: &[(&str, &[u8])]) -> Vec<u8> {
         let mut buf = std::io::Cursor::new(Vec::new());
         {
@@ -860,15 +860,15 @@ mod tests {
     fn a_file_without_its_content_is_damaged() {
         let bytes = save_bytes(&Document::new("x")).unwrap();
         let mut z = zip::ZipArchive::new(std::io::Cursor::new(&bytes)).unwrap();
-        let meta = read_member(&mut z, kition_design_kdm::file::META, u64::MAX).unwrap();
-        let only_meta = container_of(&[(kition_design_kdm::file::META, meta.as_slice())]);
+        let meta = read_member(&mut z, kition_mockup_kdm::file::META, u64::MAX).unwrap();
+        let only_meta = container_of(&[(kition_mockup_kdm::file::META, meta.as_slice())]);
         assert!(matches!(load_bytes(&only_meta), Err(FormatError::Corrupt(m)) if m.contains("content")));
         // A content of a newer format is refused with what to do.
         let mut newer: Value = serde_json::from_slice(&meta).unwrap();
         newer["formatVersion"] = json!(99);
         let newer = serde_json::to_vec(&newer).unwrap();
-        let content = read_member(&mut z, kition_design_kdm::file::CONTENT, u64::MAX).unwrap();
-        let file = container_of(&[(kition_design_kdm::file::META, newer.as_slice()), (kition_design_kdm::file::CONTENT, content.as_slice())]);
+        let content = read_member(&mut z, kition_mockup_kdm::file::CONTENT, u64::MAX).unwrap();
+        let file = container_of(&[(kition_mockup_kdm::file::META, newer.as_slice()), (kition_mockup_kdm::file::CONTENT, content.as_slice())]);
         assert!(matches!(load_bytes(&file), Err(e) if e.to_string().contains("newer")));
     }
 

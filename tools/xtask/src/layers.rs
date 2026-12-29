@@ -14,7 +14,7 @@ const TABLE: &[(&str, u8)] = &[
     ("pathops", 2),
     ("collab", 2),
     ("plugin", 2),
-    // The `kit.design` KDM bridge: the document (L1) as a KDM state.
+    // The `kit.mockup` KDM bridge: the document (L1) as a KDM state.
     ("kdm", 2),
     ("render", 3),
     ("format", 3),
@@ -36,7 +36,7 @@ pub fn check(root: &std::path::Path) -> bool {
         .output();
     let Ok(out) = out else { return false };
     let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) else { return false };
-    let layer: BTreeMap<String, u8> = TABLE.iter().map(|(n, l)| (format!("kition-design-{n}"), *l)).collect();
+    let layer: BTreeMap<String, u8> = TABLE.iter().map(|(n, l)| (format!("kition-mockup-{n}"), *l)).collect();
     let mut ok = true;
     for pkg in v["packages"].as_array().cloned().unwrap_or_default() {
         let name = pkg["name"].as_str().unwrap_or("").to_string();
@@ -67,5 +67,5 @@ pub fn check(root: &std::path::Path) -> bool {
 
 fn same_layer_ok(from: &str, to: &str) -> bool {
     // Within L0: color uses geom types; within L2: text/layout/pathops/collab are independent.
-    matches!((from, to), ("kition-design-color", "kition-design-geom") | ("kition-design-render", "kition-design-format"))
+    matches!((from, to), ("kition-mockup-color", "kition-mockup-geom") | ("kition-mockup-render", "kition-mockup-format"))
 }

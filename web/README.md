@@ -1,6 +1,6 @@
-# kit.design editor (web/)
+# kit.mockup editor (web/)
 
-The Design kit's own editor: a React app on `@kition/base/editor` that rebuilds the upstream editor's
+The Mockup kit's own editor: a React app on `@kition/base/editor` that rebuilds the upstream editor's
 UI. A host (Kition, or `dev.html` here)
 shows it in an iframe over the Kit UI protocol; the engine (`bindings/wasm`) runs in a worker.
 
@@ -46,7 +46,7 @@ row's end: Kition shares files itself and has no live session, so there is no Sh
 people menu. Present asks for the `present` UI request (the prototype package draws the player);
 Preview runs `proto.preview`. Menu rows that kit-editor's rules would draw with one icon get their
 own in `src/menus/commandIcons.ts`. An edit saves itself a moment later (the frame's `autosave`;
-tests that need unsaved edits set `localStorage` `kit.design.autosave` to `off` first).
+tests that need unsaved edits set `localStorage` `kit.mockup.autosave` to `off` first).
 
 ## Folders
 
@@ -55,7 +55,7 @@ tests that need unsaved edits set `localStorage` `kit.design.autosave` to `off` 
 | `src/kit/` | context, hooks, types, UI requests, F6 regions |
 | `src/ui/` | the control kit (below) |
 | `src/shell/` | layout, rail, toolbar pill and flyouts, right header, help, shell keys |
-| `src/canvas/` | `DesignCanvas` (kit-editor canvas, page background, chrome, auto layout handles), `chrome.ts`, and `engineOverlays.ts` (the engine's overlays in the upstream style) |
+| `src/canvas/` | `MockupCanvas` (kit-editor canvas, page background, chrome, auto layout handles), `chrome.ts`, and `engineOverlays.ts` (the engine's overlays in the upstream style) |
 | `src/left/` | `LeftPanel`: the top row (Collapse panel; no document name, the host names the document), Pages, Layers, Assets and libraries, Local variables, the variable and style pickers |
 | `src/design/` | `DesignPanel`: the section router and the structure sections |
 | `src/paint/` | `PaintSections`: Typography, Fill, Stroke, Effects; the colour picker (`ColorPicker`, and `TargetColorPicker` on engine paints) and its canvas handles |
@@ -69,8 +69,8 @@ tests that need unsaved edits set `localStorage` `kit.design.autosave` to `off` 
 
 Everything a panel needs comes from `src/kit/hooks.ts`:
 
-- `useDesignKit()`: `{ inspect, run, query, invoke, interaction, viewTo, refresh, canvas, tools, ui, t, strings, readOnly, toast }`.
-- `useInspect()`: the engine's `inspect()` (`DesignInspect` in `kit/types.ts`): pages, selection,
+- `useMockupKit()`: `{ inspect, run, query, invoke, interaction, viewTo, refresh, canvas, tools, ui, t, strings, readOnly, toast }`.
+- `useInspect()`: the engine's `inspect()` (`MockupInspect` in `kit/types.ts`): pages, selection,
   selection area (`selectionArea`), tool, editing modes, area.
 - `useSelection()`: `{ ids, count, bounds, set, toggle, clear }`.
 - `useQuery(name, params?, { skip? })`: a panel query (`bindings/wasm/src/query.rs`); re-run after every change of the document or selection, cached and deduplicated per
@@ -87,10 +87,10 @@ Everything a panel needs comes from `src/kit/hooks.ts`:
   `NumberField` (spread them on it) that writes `node.set { ids, props: { [prop]: v } }`, a scrub
   as one undo step, and relative edits of a mixed value per layer (`command.batch`).
 - `useChecked()`: View and Preferences toggles that are on. `useView()`: the canvas view (zoom,
-  document point at the top-left, size). `designKit.viewTo(command)`: move the view where a View command
+  document point at the top-left, size). `mockupKit.viewTo(command)`: move the view where a View command
   takes it (`viewTarget`).
 - Keyboard regions: put `{...regionProps('layers' | 'properties' | …, label)}` on a region root and
-  `data-design-prefer` on the control F6 should land on (the selected layer row).
+  `data-mockup-prefer` on the control F6 should land on (the selected layer row).
 - The colour picker (`src/paint`): `<ColorPicker paint onChange={(paint, phase) => …} onClose />`
   is controlled (`phase` is `live` during a drag, `done` when an edit is complete; `paint.ts`
   reads and writes the engine's paint JSON). To edit an engine paint, open the shared picker with
@@ -109,7 +109,7 @@ gives the keyboard back to the editor), `Button variant="link"` for an accent te
 at `size="2xs"` (24 px) in panels and dialogs, `3xs` (18 px) for the smallest, `sm` (32 px) for the toolbar's tools. An
 `IconButton` names itself with `label` and keeps the editor's tooltip with `data-tip` and
 `tooltip="none"` (no native `title`). Segmented groups are Tessera's `Segmented` at `size="2xs"`
-with `tooltip="none"`, `className="design-segmented"` and `segments={tipped([...])}` (each icon
+with `tooltip="none"`, `className="mockup-segmented"` and `segments={tipped([...])}` (each icon
 cell's label as its `data-tip`, the editor's tooltip), `cellWidth`, `fill` for text cells, `value={null}` for none pressed.
 A text cell that shows less than its name (Type settings' "U") takes `name` ("Underline"). A paint's
 swatch is Tessera's `SwatchButton` with `{...swatchLook(paint)}` (`src/paint/Swatch.tsx`: a solid
@@ -136,14 +136,14 @@ easing, status, component property bindings, Add measurement) is Tessera's `Menu
 `Button` in the same look, the menu under it at least as wide (`matchWidth`), the keyboard back to
 the editor; with `escapeToButton`, as Dev Mode's Status, Escape gives it back to the button)
 and `menuRows` rows; letters typed on it pick nothing. Popovers (type settings, the font picker, export options, the Dev palette, a comment
-thread) are Tessera's `AnchoredPanel` (`className="design-popover"`) with `ownKeys` (Escape in it
+thread) are Tessera's `AnchoredPanel` (`className="mockup-popover"`) with `ownKeys` (Escape in it
 closes it, and no key in it reaches the editor's tools), `initialFocus` for the field that takes
 the keyboard as it shows (the font search, a comment's field), and `<KeyboardReturn />` or
 `useKeyboardReturn()` from `src/kit/focus.ts` (the keyboard goes back to the editor when it goes);
 the button that opens one only toggles it (Escape on the button closes the popover: Tessera's
 layer stack counts its anchor as inside for presses only). Tab strips are Tessera's
-`Tabs` at `size="2xs"` with `className="design-tabs …"` (the editor's flat look in `src/app.css`). Dialogs are Tessera's `Dialog` with `modal={false} escapeFrom="anywhere" closeButton
-portal className="design-dialog"` (`foldable` and `design-dialog-plain` for Find and replace;
+`Tabs` at `size="2xs"` with `className="mockup-tabs …"` (the editor's flat look in `src/app.css`). Dialogs are Tessera's `Dialog` with `modal={false} escapeFrom="anywhere" closeButton
+portal className="mockup-dialog"` (`foldable` and `mockup-dialog-plain` for Find and replace;
 `width` is the content's; Keyboard shortcuts is the frame's searchable list, opened with
 `useFrameShortcuts()`, with the keymap's other keys, tool letters and gestures as `shortcuts` rows); `src/dialogs/DialogHost.tsx`
 gives the keyboard back when one closes. The kit's own floating windows (the colour picker, the
@@ -152,10 +152,10 @@ are on Tessera's layer stack with `useLayer(open, ref, { onEscape, onPressOutsid
 `onKeyDown` on their root: Escape closes the topmost layer that takes Escape, so a menu or popover
 opened over a window closes first, and a field's own Escape (a drag, a typed edit) keeps the key.
 The prototype preview pane is on the stack too, taking neither Escape nor presses.
-Text fields drawn in the panels' filled look take `className="design-text"` (TextInput and
+Text fields drawn in the panels' filled look take `className="mockup-text"` (TextInput and
 Textarea at `size="2xs"`); a search field adds `prefix={<SearchIcon size={12} />}`,
 `clearable` (Tessera's clear button at its end while it holds text) and
-`wrapperClassName="design-search …"` (the glass, and the box's geometry). A rename in a Tessera
+`wrapperClassName="mockup-search …"` (the glass, and the box's geometry). A rename in a Tessera
 list is the list's own (`renaming`, `onRename`, `renameTestId`); elsewhere (a style or variable
 folder) it is `RenameInput` (`src/left/fields.tsx`: Tessera's `RenameField` in the
 row's box). The layers tree is Tessera's `TreeView` and the pages list Tessera's `ListBox` (rows 32
@@ -173,16 +173,16 @@ Tessera's `Disclosure` (`open`/`onOpenChange`, the old trigger's test id in `tri
 style picker's grid is Tessera's `Gallery`.
 Number fields are Tessera's `NumberField` with `{...fieldProps(value, { suffix, precision })}`
 (`src/ui/fields.ts`: 24 px, two decimals, a step a pixel with Pointer Lock, the value selected on
-focus, Design's field math through `parseNumberExpression` (`10+5`, `50%` of the value, `10x2`,
+focus, Mockup's field math through `parseNumberExpression` (`10+5`, `50%` of the value, `10x2`,
 relative `+10`, `*2`, `/2`), a suffix kept in the text (`22%`), the editor's tooltips, the
-keyboard back to the editor after Enter or Escape, and the panels' filled look `design-number`);
+keyboard back to the editor after Enter or Escape, and the panels' filled look `mockup-number`);
 a text lead's tooltip is `{...leadTip(t('X position'))}`, an icon lead `{...iconLead(Icon, tip)}`,
 a field with no lead `label={…} lead={false}`. Its actions come from `useNumberProp`,
 `usePropField`/`useCommandField` (`src/design/hooks.ts`) or `fieldActions(commit, drag)`: typed,
 stepped and relative values as a `NumberEdit`, a drag's previews through a `FieldDrag` (one undo
 step, Escape cancels it), a mixed selection's scrub, arrows and `+10` per layer (`onRelative`); a
 field that only commits takes `onChange={committed(write)}`. The typography spacing fields (line
-height, letter spacing, paragraph spacing) read what is typed with Design's own parser
+height, letter spacing, paragraph spacing) read what is typed with Mockup's own parser
 (`src/paint/spacing.ts`: `Auto`, `150%`, `24px`, a bare number in the current unit) as `parse`,
 a word or another unit through `onTextEntry`, and show Auto as `valueText`. `BindableField`
 (`src/design/fields.tsx`) adds the variable button (`addon`) and the bound chip (`bound`).
@@ -192,13 +192,13 @@ The kit's own controls (`src/ui/index.ts`), sized and coloured to the upstream e
 `columnWidth`.
 Tooltips: any element with `data-tip="Label  ⇧L"` (use `tip(label, shortcut)`). Toasts:
 Tessera's `toast.info(text)` or `toast.error(text)` (kit-editor's frame draws them; `src/main.tsx`
-configures them one at a time, bottom-centred above the toolbar, test id `design-toast`). Icons: Tessera's, `<LayersIcon size={16} />` from `@kition/tessera/icons/react`;
+configures them one at a time, bottom-centred above the toolbar, test id `mockup-toast`). Icons: Tessera's, `<LayersIcon size={16} />` from `@kition/tessera/icons/react`;
 controls take the component (`icon={PlusIcon}`, typed `IconComponent`), never a name. Never pass a
 stroke width. Icons draw plain line; the toolbar and its flyouts show the tool icons' accents
 (`--tessera-icon-accent-opacity` in `src/app.css`). The canvas chrome draws them with `drawIcon`
 from `@kition/tessera/icons`.
 
-Styles: only the `--design-*` tokens in `src/app.css`, the type classes (`design-r11`, `design-s11`,
+Styles: only the `--mockup-*` tokens in `src/app.css`, the type classes (`mockup-r11`, `mockup-s11`,
 …) and the metrics variables. The tokens' block at the top of `app.css` maps them from the host's
 theme (`--kit-*`, light or dark as the host's skin is) and Tessera's tokens (`--kui-*`), so the
 editor, its menus and toasts included, follow the skin; only content colours (the canvas, component
@@ -215,7 +215,7 @@ zh-CN). The editor follows the host's locale changes.
 ## Open engine requests
 
 - Canvas chrome: a section's size on screen (for "Contents hidden" inside hidden sections).
-- A node link scheme (`kition-design://node/<id>`) that `comment.goto`-like commands accept;
+- A node link scheme (`kition-mockup://node/<id>`) that `comment.goto`-like commands accept;
   `comment.goto { ids }` and `comment.goto { view }` move the engine's view, which the kit's canvas
   does not follow (the editor zooms and pans itself).
 

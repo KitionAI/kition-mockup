@@ -1,4 +1,4 @@
-//! The Kition Design document model.
+//! The Kition Mockup document model.
 //!
 //! A [`Document`] holds pages; each page is the root of a tree of [`Node`]s (frames, groups, shapes,
 //! text, components, instances…). Nodes are stored by id in a map of `Arc`s, so cloning a document
@@ -32,8 +32,8 @@ pub use colors::*;
 pub use comments::*;
 pub use facilitation::*;
 pub use handoff::*;
-pub use kition_design_color as color;
-pub use kition_design_geom as geom;
+pub use kition_mockup_color as color;
+pub use kition_mockup_geom as geom;
 pub use library::*;
 pub use node::*;
 pub use props::*;
@@ -42,14 +42,14 @@ pub use text::*;
 pub use vector::*;
 pub use vector_faces::Face;
 
-use kition_design_color::{Color, ColorProfile};
-use kition_design_geom::{Affine, Point, Rect};
+use kition_mockup_color::{Color, ColorProfile};
+use kition_mockup_geom::{Affine, Point, Rect};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// Deepest descendant [`Document::world_render_bounds`] follows: as deep as the renderer draws
-/// (`kition_design_render::MAX_EXPORT_DEPTH`), so a hostile chain can't overflow the stack.
+/// (`kition_mockup_render::MAX_EXPORT_DEPTH`), so a hostile chain can't overflow the stack.
 const MAX_RENDER_DEPTH: usize = 256;
 
 /// Stable node identifier, unique within a document.
@@ -722,7 +722,7 @@ impl Document {
         if n.is_page() {
             return self.page_content_bounds(id);
         }
-        Some(kition_design_geom::transform_rect_bbox(self.world_transform(id), n.local_rect()))
+        Some(kition_mockup_geom::transform_rect_bbox(self.world_transform(id), n.local_rect()))
     }
 
     /// Bounds of everything painted by a node, effects and strokes included (page coordinates):
@@ -787,7 +787,7 @@ impl Document {
         // Children bounds in the group's current local space (a mask stands for what it masks).
         let mut local: Option<Rect> = None;
         for (c, cn) in self.box_children(n) {
-            let r = kition_design_geom::transform_rect_bbox(inv * self.world_transform(c), cn.local_rect());
+            let r = kition_mockup_geom::transform_rect_bbox(inv * self.world_transform(c), cn.local_rect());
             local = Some(local.map_or(r, |l| l.union(r)));
         }
         let Some(local) = local else { return Ok(()) };
@@ -898,7 +898,7 @@ impl Document {
             }
             // A pattern tiling a layer of the copy tiles the copy's layer.
             for p in c.fills.iter_mut().chain(c.strokes.iter_mut()) {
-                if let kition_design_color::PaintKind::Pattern(pt) = &mut p.kind
+                if let kition_mockup_color::PaintKind::Pattern(pt) = &mut p.kind
                     && let Some(m) = map.get(&NodeId(pt.source))
                 {
                     pt.source = m.0;
@@ -1293,7 +1293,7 @@ impl Node {
             b.remap(map);
         }
         for p in self.fills.iter_mut().chain(self.strokes.iter_mut()) {
-            if let kition_design_color::PaintKind::Pattern(pt) = &mut p.kind
+            if let kition_mockup_color::PaintKind::Pattern(pt) = &mut p.kind
                 && let Some(m) = map.get(&NodeId(pt.source))
             {
                 pt.source = m.0;

@@ -7,8 +7,8 @@ mod shapes;
 mod strokes;
 mod xml_out;
 
-use kition_design_color::{Color, Paint};
-use kition_design_doc::{Document, NodeId, NodeKind};
+use kition_mockup_color::{Color, Paint};
+use kition_mockup_doc::{Document, NodeId, NodeKind};
 
 use crate::{Compat, VdExport, VdOptions, try_export};
 

@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-ctrl-shift-question
-feature: design.platform.display-modes
+feature: mockup.platform.display-modes
 intent: >-
   Ctrl+Shift+? opens Keyboard shortcuts off the Mac too: the `?` matcher took the Ctrl key for Cmd
   there and then asked for Cmd not pressed and Ctrl pressed, which no key press is, so on Linux and
@@ -9,7 +9,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design CI on GitHub's Linux runners (web/tests/menus.mjs)
+  from: Kition Mockup CI on GitHub's Linux runners (web/tests/menus.mjs)
   license: owned
 input: []
 steps:

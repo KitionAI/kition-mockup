@@ -3,8 +3,8 @@
 //! test binary of its own, in one test: the faces are the process's.
 #![allow(clippy::unwrap_used, clippy::panic)]
 
-use kition_design_doc::{TextData, TextStyle};
-use kition_design_text::{TextLayout, family_names, family_styles, has_family, layout, package};
+use kition_mockup_doc::{TextData, TextStyle};
+use kition_mockup_text::{TextLayout, family_names, family_styles, has_family, layout, package};
 
 const DROID: &str = "droid-sans-fallback/DroidSansFallbackFull.ttf";
 const NANUM: &str = "nanum-gothic/NanumGothic-Regular.ttf";
@@ -33,7 +33,7 @@ fn a_text_asks_for_the_file_of_its_font_and_no_other() {
         eprintln!("skipped: no kition-resources checkout beside the repository");
         return;
     };
-    if kition_design_text::INTER.is_none() {
+    if kition_mockup_text::INTER.is_none() {
         eprintln!("skipped: built without kition-resources");
         return;
     }
@@ -62,10 +62,10 @@ fn a_text_asks_for_the_file_of_its_font_and_no_other() {
     package::fonts_from_package();
     package::want_for(["droid sans fallback"]);
     assert_eq!(package::wanted(), [DROID], "a family of the package by its name");
-    let generation = kition_design_text::layout_generation();
+    let generation = kition_mockup_text::layout_generation();
     assert_eq!(package::add(DROID, droid.clone()), 1);
     assert_eq!(package::add(DROID, droid), 0, "once");
-    assert!(kition_design_text::layout_generation() > generation, "what was laid out before is laid out again");
+    assert!(kition_mockup_text::layout_generation() > generation, "what was laid out before is laid out again");
     let there = laid("AB\u{4f60}\u{597d}", "Inter");
     assert_eq!(drawn(&there), (vec!["Inter".into(), "Droid Sans Fallback".into()], 4));
     assert_eq!(there.height.to_bits(), height.to_bits(), "a line keeps its height when the font comes");

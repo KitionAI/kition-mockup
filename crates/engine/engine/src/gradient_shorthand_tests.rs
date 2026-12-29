@@ -2,8 +2,8 @@
 //! through every route into the engine: every caller sends params straight to
 //! `Session::execute`.
 
-use kition_design_color::Paint;
-use kition_design_doc::NodeId;
+use kition_mockup_color::Paint;
+use kition_mockup_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;

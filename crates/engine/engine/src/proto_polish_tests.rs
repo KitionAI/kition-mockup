@@ -4,8 +4,8 @@
 //! Overlays opened through the commands close on a click outside unless told not to, as in the
 //! interaction editor.
 
-use kition_design_doc::proto::{Action, Expr, ExprOp};
-use kition_design_doc::{NodeId, VariableValue};
+use kition_mockup_doc::proto::{Action, Expr, ExprOp};
+use kition_mockup_doc::{NodeId, VariableValue};
 use serde_json::{Value, json};
 
 use crate::Session;

@@ -1,4 +1,4 @@
-//! The Kition Design engine.
+//! The Kition Mockup engine.
 //!
 //! Every user-visible action is a command with a stable id (`node.add`, `align.left`,
 //! `layout.add`, `component.add`…) taking JSON params. The kit's editor and agents (through the
@@ -83,16 +83,16 @@ pub use sharing::online;
 
 pub use batch::{BatchScope, BatchStep};
 pub use cmd::{CommandSpec, all_commands, find_command};
-pub use kition_design_collab;
-pub use kition_design_doc as doc;
-pub use kition_design_svg::looks_like_svg;
+pub use kition_mockup_collab;
+pub use kition_mockup_doc as doc;
+pub use kition_mockup_svg::looks_like_svg;
 pub use tools::{PointerEvent, PointerKind, ToolId};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use kition_design_doc::{Document, Node, NodeId};
-pub use kition_design_kdm::kition_kit::kdm::UndoScope;
+use kition_mockup_doc::{Document, Node, NodeId};
+pub use kition_mockup_kdm::kition_kit::kdm::UndoScope;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -131,14 +131,14 @@ pub struct Session {
     group_depth: usize,
     closed_in_group: Vec<DocState>,
     /// Recently used colours.
-    pub recent_colors: Vec<kition_design_color::Color>,
+    pub recent_colors: Vec<kition_mockup_color::Color>,
     /// The last undoable command executed through [`Session::execute`], excluding "Repeat".
     pub last_command: Option<(String, Value)>,
     /// Status / toast message for the UI.
     pub message: Option<String>,
     /// The match `edit.find` shows (the search, by its text and options, the document's
     /// [`DocState::uid`] and the layer), so the next call with the same search goes on from it.
-    pub found: Option<(String, u64, kition_design_doc::NodeId)>,
+    pub found: Option<(String, u64, kition_mockup_doc::NodeId)>,
     /// Library files read for the open documents.
     pub libraries: library::Cache,
     /// Plugin modules loaded in this session and the last plugin run.
@@ -151,12 +151,12 @@ pub struct Session {
     /// The KDM bridge is on ([`Session::enable_kdm`]).
     kdm_on: bool,
     /// Who the commands act for ([`Session::execute_as`]); `None`: the local person.
-    origin: Option<kition_design_kdm::kition_kit::kdm::Origin>,
+    origin: Option<kition_mockup_kdm::kition_kit::kdm::Origin>,
     /// Nesting of top-level calls: the bridge writes when the outermost one ends.
     kdm_depth: usize,
     /// What the person the editor serves may do with comments (KitCommon CM-C12), as the host's
     /// permission says (`setCommentRole`); `edit` until it is set.
-    pub comment_role: kition_design_kdm::kition_kit::comments::Role,
+    pub comment_role: kition_mockup_kdm::kition_kit::comments::Role,
     /// The display name of the person the editor serves (`setCommentName`, the host's
     /// `document.comments.name`): a message whose author is only a name is theirs when it is this
     /// name (KitCommon CM-C12, `kition_kit::comments::is_own`). `None` owns none.

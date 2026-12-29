@@ -4,7 +4,7 @@
  * character runs.
  */
 import { useMemo } from 'react'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 
 export type NodeJson = Record<string, unknown> & { id: number; kind: string; name?: string }
 
@@ -23,7 +23,7 @@ export type SelectionData = {
 
 /** The selection's data, or null while the first answer is on its way or nothing is selected. */
 export function useSelectionData(): SelectionData | null {
-  const { inspect } = useDesignKit()
+  const { inspect } = useMockupKit()
   const answer = useQuery<SelectionData>('selection', {}, { skip: inspect.selection.length === 0 })
   return answer && answer.count > 0 ? answer : null
 }

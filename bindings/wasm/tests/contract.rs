@@ -4,25 +4,25 @@
 
 use std::io::Write;
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::testing::check_contract;
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
 /// A 400 × 300 design: the created frame and a rectangle inside it.
 fn fixture() -> Vec<u8> {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
     doc.execute("shape.rectangle", json!({ "x": 20, "y": 20, "width": 120, "height": 80 })).unwrap();
     doc.save_file(None).unwrap()
 }
 
-fn layers(doc: &DesignDocument) -> u64 {
+fn layers(doc: &MockupDocument) -> u64 {
     doc.inspect().unwrap()["layers"].as_u64().unwrap()
 }
 
 #[test]
 fn keeps_the_kit_contract() {
-    check_contract::<DesignDocument>(&fixture(), "Design.kdesign", |doc| {
+    check_contract::<MockupDocument>(&fixture(), "Design.kmockup", |doc| {
         doc.execute(
             "shape.ellipse",
             json!({ "x": 200, "y": 120, "width": 80, "height": 60, "props": { "fills": [{ "kind": "solid", "color": {"rgb": "#FF0000"} }] } }),
@@ -34,8 +34,8 @@ fn keeps_the_kit_contract() {
 
 #[test]
 fn keeps_the_contract_on_a_real_example_file() {
-    let bytes = include_bytes!("../../../examples/mobile-app.kdesign");
-    check_contract::<DesignDocument>(bytes, "mobile-app.kdesign", |doc| {
+    let bytes = include_bytes!("../../../examples/mobile-app.kmockup");
+    check_contract::<MockupDocument>(bytes, "mobile-app.kmockup", |doc| {
         // A rectangle at the frame's top-left content corner, where the page shows.
         let area = doc.area();
         doc.execute(
@@ -49,24 +49,24 @@ fn keeps_the_contract_on_a_real_example_file() {
 
 #[test]
 fn create_makes_one_page_with_one_frame_and_is_clean() {
-    let doc = DesignDocument::create("Untitled design.kdesign", 1440, 1024).unwrap();
+    let doc = MockupDocument::create("Untitled mockup.kmockup", 1440, 1024).unwrap();
     let inspected = doc.inspect().unwrap();
     assert_eq!(inspected["pages"].as_array().unwrap().len(), 1);
     assert_eq!(inspected["layers"], 1, "{inspected}");
-    assert_eq!(inspected["name"], "Untitled design");
+    assert_eq!(inspected["name"], "Untitled mockup");
     assert_eq!(inspected["canUndo"], false, "creating is not an undo step");
     assert!(!doc.dirty());
     // The frame plus the margin, out to whole 1000-unit chunks.
     assert_eq!((doc.width(), doc.height()), (3000, 3000));
     assert_eq!(inspected["area"], json!({ "x": -1000.0, "y": -1000.0, "width": 3000, "height": 3000 }));
     assert_eq!(inspected["initialArea"], json!({ "x": 1000.0, "y": 1000.0, "width": 1440.0, "height": 1024.0 }));
-    let small = DesignDocument::create("Small.kdesign", 100, 50).unwrap();
+    let small = MockupDocument::create("Small.kmockup", 100, 50).unwrap();
     assert_eq!((small.width(), small.height()), (2000, 2000));
 }
 
 #[test]
 fn renders_the_page_background_and_the_art_opaque_in_straight_alpha() {
-    let doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
+    let doc = MockupDocument::open("Design.kmockup", &fixture()).unwrap();
     let (w, h) = (doc.width(), doc.height());
     let pixels = doc.render(0.0, 0.0, 1.0, w, h).unwrap();
     assert_eq!(pixels.len(), (w * h * 4) as usize);
@@ -86,30 +86,30 @@ fn renders_the_page_background_and_the_art_opaque_in_straight_alpha() {
 }
 
 #[test]
-fn saving_writes_kdesign_and_leaves_the_document_dirty_until_marked() {
-    let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
+fn saving_writes_kmockup_and_leaves_the_document_dirty_until_marked() {
+    let mut doc = MockupDocument::open("Design.kmockup", &fixture()).unwrap();
     assert!(!doc.dirty());
     doc.execute("object.toggleVisible", json!({})).ok();
     doc.execute("edit.selectAll", json!({})).unwrap();
     doc.execute("arrange.group", json!({})).unwrap();
     assert!(doc.dirty());
-    let bytes = doc.save_file(Some("Design.kdesign")).unwrap();
-    assert_eq!(&bytes[..2], b"PK", "a .kdesign is a zip");
+    let bytes = doc.save_file(Some("Design.kmockup")).unwrap();
+    assert_eq!(&bytes[..2], b"PK", "a .kmockup is a zip");
     assert!(doc.dirty());
     doc.mark_saved();
     assert!(!doc.dirty());
     assert!(doc.save(Some("Design.svg")).is_err(), "other formats are exports");
-    let reopened = DesignDocument::open("Design.kdesign", &bytes).unwrap();
+    let reopened = MockupDocument::open("Design.kmockup", &bytes).unwrap();
     assert_eq!(layers(&reopened), layers(&doc));
 }
 
 #[test]
 fn opens_a_fig_file_from_bytes() {
-    let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
+    let mut doc = MockupDocument::open("Design.kmockup", &fixture()).unwrap();
     let exported = doc.execute("file.export", json!({ "format": "fig", "ids": [] })).unwrap();
     let data = exported["data"].as_str().expect("the .fig bytes as base64");
     let bytes = base64_decode(data);
-    let fig = DesignDocument::open("Design.fig", &bytes).unwrap();
+    let fig = MockupDocument::open("Design.fig", &bytes).unwrap();
     assert!(layers(&fig) >= 2, "{}", fig.inspect().unwrap());
     assert!(!fig.dirty(), "an import opens clean");
 }
@@ -126,7 +126,7 @@ fn opens_a_rest_api_file_json() {
             ]}
         ]}
     ]}, "components": {}, "styles": {}});
-    let doc = DesignDocument::open("Kit.json", file.to_string().as_bytes()).unwrap();
+    let doc = MockupDocument::open("Kit.json", file.to_string().as_bytes()).unwrap();
     assert_eq!(layers(&doc), 2);
     let pages = doc.query("pages", &json!({})).unwrap();
     assert_eq!(pages["pages"][0]["name"], "Main");
@@ -146,7 +146,7 @@ fn opens_a_sketch_file() {
         z.write_all(json!({"_class": "page", "do_objectID": "P1", "name": "Screens", "layers": []}).to_string().as_bytes()).unwrap();
         z.finish().unwrap();
     }
-    let doc = DesignDocument::open("App.sketch", &out).unwrap();
+    let doc = MockupDocument::open("App.sketch", &out).unwrap();
     assert_eq!(doc.query("pages", &json!({})).unwrap()["pages"][0]["name"], "Screens");
 }
 
@@ -154,13 +154,13 @@ fn opens_a_sketch_file() {
 fn opens_svg_and_pictures() {
     let svg =
         br##"<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><rect x="10" y="10" width="60" height="40" fill="#336699"/></svg>"##;
-    let doc = DesignDocument::open("Icon.svg", svg).unwrap();
+    let doc = MockupDocument::open("Icon.svg", svg).unwrap();
     assert!(layers(&doc) >= 1);
     let mut png = Vec::new();
     image::RgbaImage::from_pixel(32, 16, image::Rgba([10, 200, 30, 255]))
         .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
         .unwrap();
-    let picture = DesignDocument::open("Photo.png", &png).unwrap();
+    let picture = MockupDocument::open("Photo.png", &png).unwrap();
     assert_eq!(layers(&picture), 1);
     let pixels = picture.render(1000.0, 1000.0, 1.0, 32, 16).unwrap();
     assert_eq!(&pixels[..4], &[10, 200, 30, 255], "the picture is drawn at the canvas origin");
@@ -169,30 +169,30 @@ fn opens_svg_and_pictures() {
 #[test]
 fn bad_input_is_an_error_not_a_panic() {
     for (name, bytes) in [
-        ("Broken.kdesign", &b"not a design"[..]),
+        ("Broken.kmockup", &b"not a design"[..]),
         ("Broken.fig", b"fig-kiwi\x00\x00\x00\x00garbage"),
         ("Broken.sketch", b"PK\x03\x04broken zip"),
         ("Broken.json", b"{\"document\": 3}"),
         ("Broken.png", b"\x89PNG\r\n\x1a\nnope"),
-        ("Empty.kdesign", b""),
+        ("Empty.kmockup", b""),
         ("Design.docx", b"PK\x03\x04"),
     ] {
-        assert!(DesignDocument::open(name, bytes).is_err(), "{name}");
+        assert!(MockupDocument::open(name, bytes).is_err(), "{name}");
     }
-    let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
+    let mut doc = MockupDocument::open("Design.kmockup", &fixture()).unwrap();
     assert!(doc.execute("no.such.command", json!({})).is_err());
     assert!(doc.execute("file.open", json!({ "path": "/etc/passwd" })).is_err(), "shell commands are not offered");
     assert!(doc.execute("shape.rectangle", json!([1, 2])).is_err());
     assert!(doc.execute("edit.undo", json!({ "scope": "everyone" })).is_err());
-    assert!(doc.execute("file.export", json!({ "path": "/tmp/kition-design-escape.png" })).is_err(), "no file system");
-    assert!(!std::path::Path::new("/tmp/kition-design-escape.png").exists());
+    assert!(doc.execute("file.export", json!({ "path": "/tmp/kition-mockup-escape.png" })).is_err(), "no file system");
+    assert!(!std::path::Path::new("/tmp/kition-mockup-escape.png").exists());
     assert!(doc.query("no-such-query", &json!({})).is_err());
     assert!(doc.render(f64::NAN, f64::INFINITY, f64::NAN, 0, 0).is_ok());
 }
 
 #[test]
 fn undo_and_redo_take_a_scope() {
-    let mut doc = DesignDocument::open("Design.kdesign", &fixture()).unwrap();
+    let mut doc = MockupDocument::open("Design.kmockup", &fixture()).unwrap();
     let before = layers(&doc);
     doc.execute("shape.rectangle", json!({ "x": 300, "y": 10, "width": 10, "height": 10 })).unwrap();
     assert_eq!(layers(&doc), before + 1);
@@ -211,19 +211,19 @@ fn undo_and_redo_take_a_scope() {
 
 #[test]
 fn check_reports_missing_components_and_empty_layers() {
-    let mut doc = DesignDocument::create("Design.kdesign", 400, 300).unwrap();
-    assert!(doc.check().is_empty() || doc.check().iter().all(|d| d.code != "design.missing-component"));
+    let mut doc = MockupDocument::create("Design.kmockup", 400, 300).unwrap();
+    assert!(doc.check().is_empty() || doc.check().iter().all(|d| d.code != "mockup.missing-component"));
     doc.execute("text.add", json!({ "text": " ", "x": 10, "y": 10 })).unwrap();
     doc.execute("frame.add", json!({ "x": 600, "y": 0, "width": 50, "height": 50, "props": { "fills": [] } })).unwrap();
     let codes: Vec<String> = doc.check().into_iter().map(|d| d.code).collect();
-    assert!(codes.contains(&"design.empty-text".to_owned()), "{codes:?}");
-    assert!(codes.contains(&"design.empty-frame".to_owned()), "{codes:?}");
-    let mut missing = kition_design_doc::Document::new("Broken");
+    assert!(codes.contains(&"mockup.empty-text".to_owned()), "{codes:?}");
+    assert!(codes.contains(&"mockup.empty-frame".to_owned()), "{codes:?}");
+    let mut missing = kition_mockup_doc::Document::new("Broken");
     let page = missing.first_page().unwrap();
     missing
         .create(
             page,
-            kition_design_doc::NodeKind::Instance { component: kition_design_doc::NodeId(9999), props: Default::default() },
+            kition_mockup_doc::NodeKind::Instance { component: kition_mockup_doc::NodeId(9999), props: Default::default() },
             "Orphan",
             0.0,
             0.0,
@@ -231,8 +231,8 @@ fn check_reports_missing_components_and_empty_layers() {
             10.0,
         )
         .unwrap();
-    let found = kition_design_kit::check::check_with(&missing, &mut |_| true);
-    assert_eq!(found.first().map(|d| d.code.as_str()), Some("design.missing-component"));
+    let found = kition_mockup_kit::check::check_with(&missing, &mut |_| true);
+    assert_eq!(found.first().map(|d| d.code.as_str()), Some("mockup.missing-component"));
     kition_kit::diagnostics::check_diagnostics(&found).unwrap();
 }
 

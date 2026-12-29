@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-shift-space-preview
-feature: design.editor.keyboard
+feature: mockup.editor.keyboard
 intent: >-
   Shift+Space previews the selected frame in the canvas (Preview, `proto.preview`), the key the
   Keyboard shortcuts dialog gives it. It did nothing: kit-editor takes Space for the hand and the
@@ -11,7 +11,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough, the shortcuts dialog's keys pressed one by one
+  from: Kition Mockup hand walkthrough, the shortcuts dialog's keys pressed one by one
   license: owned
 input: []
 steps:

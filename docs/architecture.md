@@ -1,8 +1,8 @@
-# Kition Design architecture
+# Kition Mockup architecture
 
 > **Last reviewed:** 2026-11-17 · **Last updated:** 2026-11-17
 
-How Kition Design is built today. Engine first, a thin editor, everything a command; a
+How Kition Mockup is built today. Engine first, a thin editor, everything a command; a
 data model (a scene graph of frames with auto layout, components and variables).
 
 ## Crates and layers
@@ -12,23 +12,23 @@ lower layers, and no crate below L6 may depend on a UI toolkit or a networking c
 
 | Layer | Crate | Role |
 |---|---|---|
-| L0 | `kition-design-geom` | Affine transforms, shape path builders (rounded and smoothed corners, polygons, stars, arcs) on kurbo |
-| L0 | `kition-design-color` | Colours (HSB/HSL, LCH/OKLCH, hex/CSS, Display P3), paints (solid, gradients, image), blend modes |
-| L1 | `kition-design-doc` | Document model: pages, node tree in a persistent map (its own `pmap`: a copy-on-write B+ tree, stable ids), properties, components, styles, variables, prototype data, comments, versions. Serde everywhere |
-| L2 | `kition-design-layout` | Auto layout (horizontal, vertical, wrap, grid; hug/fill/fixed; min/max), constraints, layout grid geometry |
-| L2 | `kition-design-text` | Font database (Inter compiled in, the files the kit brings, the fonts the host lends; a system scan in a native process that asks for one), shaping (harfrust), bidi, line layout, glyph outlines (skrifa), variable fonts |
-| L2 | `kition-design-collab` | The upstream application's own sync model and wire messages (synced objects, change sets, server ordering), used by the engine's `sharing/` modules, the library server and the plugin directory. It is off in Kition and not how people edit together: Kition's live editing is the KDM state's ordered changes ([`kdm.md`](features/kdm.md), "Ordered editing") |
-| L2 | `kition-design-kdm` | Kition's own: the `kit.design` KDM schema and the bridge between the document and a KDM state (diff writes, reads, repairs, the `.kdesign` KDM state entries); the engine's `kdm` module drives it (engine contract 2, [`kdm.md`](features/kdm.md)) |
-| L2 | `kition-design-plugin` | Plugin manifest and the WebAssembly sandbox (wasmi, metered, memory cap, no file system, network or clock) |
-| L2 | `kition-design-pathops` | Booleans (linesweeper), outline stroke with alignment, arrowheads |
-| L3 | `kition-design-render` | Scene → pixels on tiny-skia (CPU): isolated layers for opacity/blend/effects, clips, masks, shadows, blurs (uniform, progressive, background), noise, texture, glass, text; banded in parallel; retained rendering of only what changed; levels of detail when zoomed out |
-| L3 | `kition-design-format` | Native `.kdesign` (the container: `mimetype`, `meta.json`, `content.json` with the KDM content, the published library; images are the host's assets), local library files, versions, REST API file JSON import (`rest/`) |
-| L4 | `kition-design-svg` | SVG export and import (usvg) |
-| L4 | `kition-design-pdf` | PDF export (krilla) with print options |
-| L4 | `kition-design-vectordrawable` | Android Vector Drawable (XML) export: baked path data, gradients through `aapt:attr`, clip groups, compatibility modes and warnings |
-| L5 | `kition-design-engine` | Sessions, undo history (`Arc` snapshots), the command registry (`cmd/*`, `spec!`), pointer tools and vector edit mode, snapping and measuring, components sync, libraries, prototype runtime, Dev Mode code generation, the menu catalog (`catalog.rs`) and the keymap (`keymap.rs`), a panic guard |
-| L6 | `kition-design-kit` (`bindings/wasm`) | The engine behind kition-base's `KitDocument` contract, compiled to WebAssembly for the editor: commands, queries, tools, overlays, rendering, the KDM collaboration members |
-| L6 | `kition-design` (`bindings/headless`) | The headless kit executable: the same document served over the Kit Protocol for agents; it never shows a window |
+| L0 | `kition-mockup-geom` | Affine transforms, shape path builders (rounded and smoothed corners, polygons, stars, arcs) on kurbo |
+| L0 | `kition-mockup-color` | Colours (HSB/HSL, LCH/OKLCH, hex/CSS, Display P3), paints (solid, gradients, image), blend modes |
+| L1 | `kition-mockup-doc` | Document model: pages, node tree in a persistent map (its own `pmap`: a copy-on-write B+ tree, stable ids), properties, components, styles, variables, prototype data, comments, versions. Serde everywhere |
+| L2 | `kition-mockup-layout` | Auto layout (horizontal, vertical, wrap, grid; hug/fill/fixed; min/max), constraints, layout grid geometry |
+| L2 | `kition-mockup-text` | Font database (Inter compiled in, the files the kit brings, the fonts the host lends; a system scan in a native process that asks for one), shaping (harfrust), bidi, line layout, glyph outlines (skrifa), variable fonts |
+| L2 | `kition-mockup-collab` | The upstream application's own sync model and wire messages (synced objects, change sets, server ordering), used by the engine's `sharing/` modules, the library server and the plugin directory. It is off in Kition and not how people edit together: Kition's live editing is the KDM state's ordered changes ([`kdm.md`](features/kdm.md), "Ordered editing") |
+| L2 | `kition-mockup-kdm` | Kition's own: the `kit.mockup` KDM schema and the bridge between the document and a KDM state (diff writes, reads, repairs, the `.kmockup` KDM state entries); the engine's `kdm` module drives it (engine contract 2, [`kdm.md`](features/kdm.md)) |
+| L2 | `kition-mockup-plugin` | Plugin manifest and the WebAssembly sandbox (wasmi, metered, memory cap, no file system, network or clock) |
+| L2 | `kition-mockup-pathops` | Booleans (linesweeper), outline stroke with alignment, arrowheads |
+| L3 | `kition-mockup-render` | Scene → pixels on tiny-skia (CPU): isolated layers for opacity/blend/effects, clips, masks, shadows, blurs (uniform, progressive, background), noise, texture, glass, text; banded in parallel; retained rendering of only what changed; levels of detail when zoomed out |
+| L3 | `kition-mockup-format` | Native `.kmockup` (the container: `mimetype`, `meta.json`, `content.json` with the KDM content, the published library; images are the host's assets), local library files, versions, REST API file JSON import (`rest/`) |
+| L4 | `kition-mockup-svg` | SVG export and import (usvg) |
+| L4 | `kition-mockup-pdf` | PDF export (krilla) with print options |
+| L4 | `kition-mockup-vectordrawable` | Android Vector Drawable (XML) export: baked path data, gradients through `aapt:attr`, clip groups, compatibility modes and warnings |
+| L5 | `kition-mockup-engine` | Sessions, undo history (`Arc` snapshots), the command registry (`cmd/*`, `spec!`), pointer tools and vector edit mode, snapping and measuring, components sync, libraries, prototype runtime, Dev Mode code generation, the menu catalog (`catalog.rs`) and the keymap (`keymap.rs`), a panic guard |
+| L6 | `kition-mockup-kit` (`bindings/wasm`) | The engine behind kition-base's `KitDocument` contract, compiled to WebAssembly for the editor: commands, queries, tools, overlays, rendering, the KDM collaboration members |
+| L6 | `kition-mockup` (`bindings/headless`) | The headless kit executable: the same document served over the Kit Protocol for agents; it never shows a window |
 | tools | `xtask` | `ci`, `test`, `layers`, `assets`, `parity`, `version`, `wasm`, `eval` |
 | editor | `web/` (not a crate) | The kit's editor: a React app on kition-base's `@kition/base/editor` that runs the WebAssembly engine in a worker; a host shows it in an iframe over the Kit UI protocol ([`web/README.md`](../web/README.md)) |
 
@@ -63,20 +63,20 @@ and embed rasters where those formats can't express an effect.
 
 ## File I/O
 
-`.kdesign` is the native format. In the editor, files are read and written only through the host.
+`.kmockup` is the native format. In the editor, files are read and written only through the host.
 Imports: `.fig` and `.sketch` (best effort), REST API file JSON with variables and images, SVG,
 raster images, clipboard content. Exports: PNG, JPG, WebP, SVG, PDF, code
 ([`file-format-parity.md`](parity/file-format-parity.md)).
 
-## The `.kdesign` file
+## The `.kmockup` file
 
-A `.kdesign` is the Kition document file of kition-base's `KitModel` (M25 to M27), read and written
+A `.kmockup` is the Kition document file of kition-base's `KitModel` (M25 to M27), read and written
 by kition-base's `kition-container` (`crates/formats/format/src/container.rs`): a stored `mimetype`
-(`application/vnd.kition.design+zip`) first, then `meta.json` (`format` `kition.design`, `kit`
-`kit.design`) and `content.json`, the `kit.design` KDM state's content. It holds no image bytes (an
+(`application/vnd.kition.mockup+zip`) first, then `meta.json` (`format` `kition.mockup`, `kit`
+`kit.mockup`) and `content.json`, the `kit.mockup` KDM state's content. It holds no image bytes (an
 image is an asset reference, M30, whose bytes the host keeps), no history and no thumbnail. No host
 keeps attachments for the headless kit, so what it writes is a **package**
-(`kition_design_format::package_every_file`; kit-assets standard K3, K4): one `assets/<sha256>` entry
+(`kition_mockup_format::package_every_file`; kit-assets standard K3, K4): one `assets/<sha256>` entry
 more for each image the content or the library names, and its blob bundles hold the same bytes, so an
 agent's draft keeps its pictures. A copy counts only while its bytes hash to its name. A file opened
 from a package saves as one again, in the editor too. Errors are `not-a-design`,
@@ -144,7 +144,7 @@ A panic kills the editor's worker, so shipped code never panics:
   Shipped code returns `Result`/`Option`, uses `.get()` for data-derived indexes, slices strings
   only at char boundaries, checks that floats are finite and caps sizes.
 - `unsafe_code = "forbid"` workspace-wide.
-- `kition_design_engine::guard` turns a panicking command into `EngineError::Internal` and rolls
+- `kition_mockup_engine::guard` turns a panicking command into `EngineError::Internal` and rolls
   the document back. It is a safety net, not a substitute for `Result`.
 - Every crash fix comes with a regression test. The engine has a junk-parameter sweep over every
   command (`crates/engine/engine/src/tests.rs`): extend the fuzz and sweep tests when you add a

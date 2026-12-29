@@ -1,9 +1,9 @@
 //! Glass renders the same however a render is cut: a band or a canvas patch whose edge runs
 //! through a pane shows exactly the pixels of the whole render.
 
-use kition_design_color::{Color, Paint};
-use kition_design_doc::{Document, Effect, EffectKind, Glass, NodeId, NodeKind};
-use kition_design_geom::Affine;
+use kition_mockup_color::{Color, Paint};
+use kition_mockup_doc::{Document, Effect, EffectKind, Glass, NodeId, NodeKind};
+use kition_mockup_geom::Affine;
 use tiny_skia::Pixmap;
 
 use crate::{Options, View, render_view_single};
@@ -81,7 +81,7 @@ fn the_light_fades_out_where_it_stops() {
 }
 
 /// Digests of glass renders over a spread of settings, scales and corners: compare two builds'
-/// output with `cargo test --release -p kition-design-render --lib glass_digests -- --ignored --nocapture`.
+/// output with `cargo test --release -p kition-mockup-render --lib glass_digests -- --ignored --nocapture`.
 #[test]
 #[ignore = "prints digests to compare builds"]
 fn glass_digests() {

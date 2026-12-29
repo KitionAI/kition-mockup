@@ -3,8 +3,8 @@
 //! across the whole canvas. Only top-level frames (on the page or in sections) have guides: a
 //! frame moved into another keeps its guides, but they stop showing and snapping until it's back.
 
-use kition_design_doc::{Document, NodeId};
-use kition_design_geom::{Affine, Point};
+use kition_mockup_doc::{Document, NodeId};
+use kition_mockup_geom::{Affine, Point};
 
 /// Whether `owner`'s guides apply: it's a page or a top-level frame.
 pub fn keeps_guides(doc: &Document, owner: NodeId) -> bool {
@@ -109,7 +109,7 @@ pub fn snap_offset(doc: &Document, page: NodeId, owner: NodeId, vertical: bool, 
     let mut best: Option<f64> = None;
     let mut consider = |id: NodeId| {
         let Some(n) = doc.node(id) else { return };
-        let r = kition_design_geom::transform_rect_bbox(to * doc.world_transform(id), n.local_rect());
+        let r = kition_mockup_geom::transform_rect_bbox(to * doc.world_transform(id), n.local_rect());
         if !r.is_finite() {
             return;
         }

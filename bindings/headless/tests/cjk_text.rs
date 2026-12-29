@@ -1,5 +1,5 @@
 //! Chinese, Japanese, Korean and Arabic text an agent sets comes out as itself (regressions/
-//! issue-headless-cjk-text): the `kition-design` executable draws it with the files the kit brings, as
+//! issue-headless-cjk-text): the `kition-mockup` executable draws it with the files the kit brings, as
 //! the editor does (`bindings/headless/build.rs` puts them beside it). Through the kits' MCP server's
 //! tools on the executable, as an agent calls them. Needs the kition-resources checkout.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
@@ -28,7 +28,7 @@ impl Desk {
     fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
         let kit = KitDefinition::from_manifest_text(include_str!("../../../kit.json")).unwrap();
-        let kits = KitManager::new(Some(dir.path().to_path_buf()), vec![(kit, Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-design"))))]);
+        let kits = KitManager::new(Some(dir.path().to_path_buf()), vec![(kit, Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-mockup"))))]);
         Self { kits, dir }
     }
 
@@ -44,9 +44,9 @@ impl Desk {
     /// `text`.
     async fn drawn(&self, text: &str) -> Vec<u8> {
         let name = text.chars().map(|c| format!("{:x}", u32::from(c))).collect::<String>();
-        let (file, picture) = (format!("{name}.kdesign"), format!("{name}.png"));
-        self.ok("design_create", json!({ "path": file })).await;
-        let page = self.ok("design_inspect", json!({ "path": file })).await["details"]["pages"][0]["id"].clone();
+        let (file, picture) = (format!("{name}.kmockup"), format!("{name}.png"));
+        self.ok("mockup_create", json!({ "path": file })).await;
+        let page = self.ok("mockup_inspect", json!({ "path": file })).await["details"]["pages"][0]["id"].clone();
         let steps = json!([
             { "command": "node.add", "as": "card", "params": {
                 "kind": "frame", "parent": page, "frame": { "x": 0, "y": 0, "width": 320, "height": 320 },
@@ -55,8 +55,8 @@ impl Desk {
                 "kind": "text", "parent": "$card", "frame": { "x": 40, "y": 40 }, "props": { "text": text } } },
             { "command": "text.style", "params": { "id": "$text", "fontSize": 160 } },
         ]);
-        self.ok("design_run", json!({ "path": file, "steps": steps })).await;
-        self.ok("design_export", json!({ "path": file, "to": picture })).await;
+        self.ok("mockup_run", json!({ "path": file, "steps": steps })).await;
+        self.ok("mockup_export", json!({ "path": file, "to": picture })).await;
         pixels(&std::fs::read(self.dir.path().join(picture)).unwrap())
     }
 }

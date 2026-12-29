@@ -3,7 +3,7 @@
  * open at first). Choosing one runs `frame.add`, returns to the Move tool and shows the frame.
  */
 import { useState } from 'react'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { Button, Disclosure } from '@kition/tessera/ui'
 import { SectionHeader } from '../ui'
 
@@ -13,7 +13,7 @@ type Preset = { category: string; name: string; width: number; height: number }
 const opened = new Map<string, boolean>()
 
 export function FramePresets() {
-  const { t, run, viewTo } = useDesignKit()
+  const { t, run, viewTo } = useMockupKit()
   const presets = useQuery<Preset[]>('framePresets') ?? []
   const [, redraw] = useState(0)
   const categories = [...new Set(presets.map((p) => p.category))]
@@ -23,7 +23,7 @@ export function FramePresets() {
     await viewTo('view.zoomSelection')
   }
   return (
-    <div data-testid="design-design-panel" data-selection="frame-tool">
+    <div data-testid="mockup-design-panel" data-selection="frame-tool">
       <SectionHeader title={t('Frame')} />
       {categories.map((category) => {
         const open = opened.get(category) ?? category === 'Phone'
@@ -31,21 +31,21 @@ export function FramePresets() {
           <Disclosure
             key={category}
             title={t(category)}
-            className="design-d-preset-group"
+            className="mockup-d-preset-group"
             open={open}
             onOpenChange={(next) => {
               opened.set(category, next)
               redraw((v) => v + 1)
             }}
             chevronSize={10}
-            triggerProps={{ className: 'design-d-preset-cat', 'data-testid': `design-design-preset-cat-${category}` }}
+            triggerProps={{ className: 'mockup-d-preset-cat', 'data-testid': `mockup-design-preset-cat-${category}` }}
           >
             {presets
               .filter((p) => p.category === category)
               .map((p) => (
-                <Button key={p.name} variant="ghost" className="design-d-preset" onClick={() => void choose(p)} data-testid={`design-design-frame-preset-${p.name}`}>
+                <Button key={p.name} variant="ghost" className="mockup-d-preset" onClick={() => void choose(p)} data-testid={`mockup-design-frame-preset-${p.name}`}>
                   <span>{p.name}</span>
-                  <span className="design-secondary">{`${p.width}×${p.height}`}</span>
+                  <span className="mockup-secondary">{`${p.width}×${p.height}`}</span>
                 </Button>
               ))}
           </Disclosure>

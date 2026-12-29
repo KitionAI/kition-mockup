@@ -9,7 +9,7 @@
  */
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { focusEditor, keyboardLost, menuReturn, layerOpen } from '../kit/focus'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { Button, IconButton, TextInput, Textarea, toast, ContextMenu } from '@kition/tessera/ui'
 import { menuRows, Note, Separator, tip, type MenuEntry } from '../ui'
 import { deleteVersion, ownCheckpoint, previewVersion, refusal, renameVersion, restoreVersion, saveVersion, useCheckpoints, type KitCheckpoint } from './checkpoints'
@@ -26,7 +26,7 @@ type FormProps = { title: string; placeholder: string; description?: string | nu
 
 /** The save and rename form: a title, a description, Save and Cancel. */
 function Form({ title, placeholder, description, submit, onSubmit, onCancel, requireTitle, busy, testId }: FormProps) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const [name, setName] = useState(title)
   const [text, setText] = useState(description ?? '')
   const send = () => {
@@ -42,10 +42,10 @@ function Form({ title, placeholder, description, submit, onSubmit, onCancel, req
     }
   }
   return (
-    <div className="design-versions-form" data-testid={testId}>
-      <TextInput size="2xs" className="design-text" autoFocus value={name} placeholder={placeholder} aria-label={placeholder} spellCheck={false} onChange={(event) => setName(event.target.value)} onKeyDown={keys(false)} data-testid={testId ? `${testId}-title` : undefined} />
-      {description !== null ? <Textarea size="2xs" className="design-text" rows={3} value={text} placeholder={t('Describe what changed')} aria-label={t('Describe what changed')} onChange={(event) => setText(event.target.value)} onKeyDown={keys(true)} data-testid={testId ? `${testId}-description` : undefined} /> : null}
-      <div className="design-versions-form-buttons">
+    <div className="mockup-versions-form" data-testid={testId}>
+      <TextInput size="2xs" className="mockup-text" autoFocus value={name} placeholder={placeholder} aria-label={placeholder} spellCheck={false} onChange={(event) => setName(event.target.value)} onKeyDown={keys(false)} data-testid={testId ? `${testId}-title` : undefined} />
+      {description !== null ? <Textarea size="2xs" className="mockup-text" rows={3} value={text} placeholder={t('Describe what changed')} aria-label={t('Describe what changed')} onChange={(event) => setText(event.target.value)} onKeyDown={keys(true)} data-testid={testId ? `${testId}-description` : undefined} /> : null}
+      <div className="mockup-versions-form-buttons">
         <Button size="2xs" variant="primary" onClick={send} disabled={(requireTitle && !name.trim()) || busy} data-testid={testId ? `${testId}-submit` : undefined}>
           {submit}
         </Button>
@@ -56,8 +56,8 @@ function Form({ title, placeholder, description, submit, onSubmit, onCancel, req
 }
 
 export function VersionHistory() {
-  const designKit = useDesignKit()
-  const { t, run } = designKit
+  const mockupKit = useMockupKit()
+  const { t, run } = mockupKit
   const dev = useDev()
   const versions = useCheckpoints(true)
   const previewing = useQuery<{ id: string } | null>('version.previewState')?.id ?? null
@@ -72,8 +72,8 @@ export function VersionHistory() {
   // Escape closes the panel when nothing else takes it: the engine's own Escape comes first (a
   // drawing tool back to Move, the end of a text or vector edit, a drag cancelled), and so do a
   // field's (the save and rename forms cancel) and a menu's or dialog's over it.
-  const latest = useRef({ designKit, close })
-  latest.current = { designKit, close }
+  const latest = useRef({ mockupKit, close })
+  latest.current = { mockupKit, close }
   useEffect(() => {
     // A button held: a drag may run on the canvas, and its Escape cancels it.
     let held = 0
@@ -89,11 +89,11 @@ export function VersionHistory() {
       const target = event.target
       if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]')) return
       if (layerOpen() || document.querySelector('.kui-dialog, [role="dialog"]')) return
-      const { inspect } = latest.current.designKit
+      const { inspect } = latest.current.mockupKit
       if (held || inspect.gesture === true || inspect.editing !== 'none' || inspect.tool !== 'move') return
       event.preventDefault()
       event.stopPropagation()
-      const inside = target instanceof Element && target.closest('[data-testid="design-version-history"]') != null
+      const inside = target instanceof Element && target.closest('[data-testid="mockup-version-history"]') != null
       latest.current.close()
       // The panel had the keyboard: the editor has it next, not the page.
       if (inside) window.setTimeout(() => keyboardLost() && focusEditor(), 0)
@@ -126,27 +126,27 @@ export function VersionHistory() {
     {
       label: t('Restore this version'),
       onSelect: async () => {
-        if ((await attempt(() => restoreVersion(designKit, v.id))) != null) toast.info(t('Restored “{name}”', { name: nameOf(v) }))
+        if ((await attempt(() => restoreVersion(mockupKit, v.id))) != null) toast.info(t('Restored “{name}”', { name: nameOf(v) }))
       },
-      testId: 'design-version-menu-restore',
+      testId: 'mockup-version-menu-restore',
     },
     ...(ownCheckpoint(v)
       ? [
-          { label: t('Rename'), onSelect: () => setRenaming(v.id), testId: 'design-version-menu-rename' },
-          { label: t('Delete'), onSelect: () => setDeleting(v.id), testId: 'design-version-menu-delete' },
+          { label: t('Rename'), onSelect: () => setRenaming(v.id), testId: 'mockup-version-menu-rename' },
+          { label: t('Delete'), onSelect: () => setDeleting(v.id), testId: 'mockup-version-menu-delete' },
         ]
       : []),
   ]
 
   return (
-    <div className="design-versions" data-testid="design-version-history" data-available={versions.available}>
-      <div className="design-versions-head">
-        <span className="design-versions-title">{t('Version history')}</span>
-        <IconButton size="2xs" icon={PlusIcon} label={t('Save version')} data-tip={tip(t('Save version'), 'Cmd+Alt+S')} pressed={saving} disabled={!versions.available} onClick={() => setSaving(!saving)} data-testid="design-version-save-toggle" tooltip="none" />
-        <IconButton size="2xs" icon={XIcon} label={t('Close version history')} data-tip={t('Close version history')} onClick={close} data-testid="design-version-close" tooltip="none" />
+    <div className="mockup-versions" data-testid="mockup-version-history" data-available={versions.available}>
+      <div className="mockup-versions-head">
+        <span className="mockup-versions-title">{t('Version history')}</span>
+        <IconButton size="2xs" icon={PlusIcon} label={t('Save version')} data-tip={tip(t('Save version'), 'Cmd+Alt+S')} pressed={saving} disabled={!versions.available} onClick={() => setSaving(!saving)} data-testid="mockup-version-save-toggle" tooltip="none" />
+        <IconButton size="2xs" icon={XIcon} label={t('Close version history')} data-tip={t('Close version history')} onClick={close} data-testid="mockup-version-close" tooltip="none" />
       </div>
       {!versions.available ? (
-        <div className="design-versions-scroll" data-testid="design-version-unavailable">
+        <div className="mockup-versions-scroll" data-testid="mockup-version-unavailable">
           <Note>{t('Saved versions are kept by the app that opened this file, and this one keeps none. Save a copy of the file to keep a version of it.')}</Note>
         </div>
       ) : (
@@ -158,13 +158,13 @@ export function VersionHistory() {
                 placeholder={t('Title')}
                 submit={t('Save')}
                 busy={busy}
-                testId="design-version-save-form"
+                testId="mockup-version-save-form"
                 onCancel={() => setSaving(false)}
                 onSubmit={async (name, description) => {
                   setBusy(true)
                   try {
                     const label = name || t('Version {n}', { n: versions.list.length + 1 })
-                    if (await saveVersion(designKit, label, description)) setSaving(false)
+                    if (await saveVersion(mockupKit, label, description)) setSaving(false)
                     else toast.info(t('The design was saved, but no version of it was kept'))
                   } catch (error) {
                     toast.error(refusal(t, error))
@@ -176,10 +176,10 @@ export function VersionHistory() {
               <Separator />
             </>
           ) : null}
-          <div className="design-versions-scroll">
-            <div className="design-versions-timeline">
-              <div className="design-version-row" data-current="true" data-selected={!previewing || undefined} data-tip={t('Back to the current version')} onClick={() => void run('version.exitPreview', {})} data-testid="design-version-current">
-                <span className="design-version-dot" />
+          <div className="mockup-versions-scroll">
+            <div className="mockup-versions-timeline">
+              <div className="mockup-version-row" data-current="true" data-selected={!previewing || undefined} data-tip={t('Back to the current version')} onClick={() => void run('version.exitPreview', {})} data-testid="mockup-version-current">
+                <span className="mockup-version-dot" />
                 {t('Current version')}
               </div>
               {versions.list.map((v, index) =>
@@ -191,22 +191,22 @@ export function VersionHistory() {
                     description={v.description ?? ''}
                     submit={t('Save')}
                     requireTitle
-                    testId="design-version-rename-form"
+                    testId="mockup-version-rename-form"
                     onCancel={() => setRenaming(null)}
                     onSubmit={async (name, description) => {
-                      if ((await attempt(() => renameVersion(designKit, v, name, description))) != null) setRenaming(null)
+                      if ((await attempt(() => renameVersion(mockupKit, v, name, description))) != null) setRenaming(null)
                     }}
                   />
                 ) : deleting === v.id ? (
-                  <div key={v.id} className="design-versions-confirm">
+                  <div key={v.id} className="mockup-versions-confirm">
                     <span>{t('Delete “{name}”? This can\'t be undone.', { name: nameOf(v) })}</span>
-                    <div className="design-versions-form-buttons">
+                    <div className="mockup-versions-form-buttons">
                       <Button
                         size="2xs"
                         variant="primary"
-                        data-testid="design-version-delete-confirm"
+                        data-testid="mockup-version-delete-confirm"
                         onClick={async () => {
-                          await attempt(() => deleteVersion(designKit, v))
+                          await attempt(() => deleteVersion(mockupKit, v))
                           setDeleting(null)
                         }}
                       >
@@ -223,7 +223,7 @@ export function VersionHistory() {
                     name={nameOf(v)}
                     previewing={previewing === v.id}
                     menuOpen={menu?.id === v.id}
-                    onPreview={() => void attempt(() => previewVersion(designKit, v))}
+                    onPreview={() => void attempt(() => previewVersion(mockupKit, v))}
                     onMenu={(anchor) => setMenu({ id: v.id, anchor })}
                     onRename={() => {
                       if (ownCheckpoint(v)) setRenaming(v.id)
@@ -233,8 +233,8 @@ export function VersionHistory() {
               )}
             </div>
             {versions.more ? (
-              <div className="design-versions-form-buttons" style={{ padding: '8px 16px' }}>
-                <Button size="2xs" onClick={versions.older} data-testid="design-version-older">
+              <div className="mockup-versions-form-buttons" style={{ padding: '8px 16px' }}>
+                <Button size="2xs" onClick={versions.older} data-testid="mockup-version-older">
                   {t('Show older versions')}
                 </Button>
               </div>
@@ -252,7 +252,7 @@ export function VersionHistory() {
           portal
           returnFocus={menuReturn}
           onClose={() => setMenu(null)}
-          testId="design-version-menu"
+          testId="mockup-version-menu"
         >
           {menuRows((() => {
             const v = versions.list.find((item) => item.id === menu.id)
@@ -276,14 +276,14 @@ type RowProps = {
 }
 
 function VersionRow({ version, index, name, previewing, menuOpen, onPreview, onMenu, onRename }: RowProps) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const more = useRef<HTMLSpanElement>(null)
   return (
     <div
-      className="design-version-row"
+      className="mockup-version-row"
       data-version="true"
       data-selected={previewing || undefined}
-      data-testid={`design-version-${index}`}
+      data-testid={`mockup-version-${index}`}
       data-checkpoint={version.id}
       onClick={onPreview}
       onDoubleClick={onRename}
@@ -292,12 +292,12 @@ function VersionRow({ version, index, name, previewing, menuOpen, onPreview, onM
         onMenu({ left: event.clientX, top: event.clientY, right: event.clientX, bottom: event.clientY })
       }}
     >
-      <span className="design-version-dot" />
-      <div className="design-version-name">{name}</div>
-      <div className="design-version-time">{relativeTime(t, version.time / 1000)}</div>
-      {version.description ? <div className="design-version-desc">{version.description}</div> : null}
-      <span ref={more} className="design-version-more" aria-expanded={menuOpen} onClick={(event) => event.stopPropagation()}>
-        <IconButton size="2xs" icon={EllipsisIcon} label={t('More')} data-tip={t('More')} onClick={() => more.current && onMenu(more.current)} data-testid={`design-version-more-${index}`} tooltip="none" />
+      <span className="mockup-version-dot" />
+      <div className="mockup-version-name">{name}</div>
+      <div className="mockup-version-time">{relativeTime(t, version.time / 1000)}</div>
+      {version.description ? <div className="mockup-version-desc">{version.description}</div> : null}
+      <span ref={more} className="mockup-version-more" aria-expanded={menuOpen} onClick={(event) => event.stopPropagation()}>
+        <IconButton size="2xs" icon={EllipsisIcon} label={t('More')} data-tip={t('More')} onClick={() => more.current && onMenu(more.current)} data-testid={`mockup-version-more-${index}`} tooltip="none" />
       </span>
     </div>
   )

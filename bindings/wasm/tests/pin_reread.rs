@@ -3,32 +3,32 @@
 //! editor state it was made with.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::kdm::Origin;
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
-const FILE: &str = "Reread.kdesign";
+const FILE: &str = "Reread.kmockup";
 
-fn rectangle(doc: &mut DesignDocument, name: &str, x: f64) -> Value {
+fn rectangle(doc: &mut MockupDocument, name: &str, x: f64) -> Value {
     let frame = doc.inspect().unwrap()["tree"][0]["id"].clone();
     doc.execute("node.add", json!({"kind":"rectangle","parent":frame,"name":name,"x":x,"y":20,"width":40,"height":40})).unwrap()["id"].clone()
 }
 
 /// `live`'s file as another program saved it after `edit`, read again.
-fn saved_elsewhere(live: &mut DesignDocument, edit: impl FnOnce(&mut DesignDocument)) -> DesignDocument {
-    let mut writer = DesignDocument::open(FILE, &live.save_file(None).unwrap()).unwrap();
+fn saved_elsewhere(live: &mut MockupDocument, edit: impl FnOnce(&mut MockupDocument)) -> MockupDocument {
+    let mut writer = MockupDocument::open(FILE, &live.save_file(None).unwrap()).unwrap();
     edit(&mut writer);
-    DesignDocument::open(FILE, &writer.save_file(None).unwrap()).unwrap()
+    MockupDocument::open(FILE, &writer.save_file(None).unwrap()).unwrap()
 }
 
-fn x_of(doc: &DesignDocument, id: &Value) -> f64 {
-    doc.session().doc().unwrap().node(kition_design_doc::NodeId(id.as_u64().unwrap())).unwrap().transform.translation().x
+fn x_of(doc: &MockupDocument, id: &Value) -> f64 {
+    doc.session().doc().unwrap().node(kition_mockup_doc::NodeId(id.as_u64().unwrap())).unwrap().transform.translation().x
 }
 
 #[test]
 fn the_file_read_again_restores_the_previous_selection_and_page() {
-    let mut live = DesignDocument::create(FILE, 800, 600).unwrap();
+    let mut live = MockupDocument::create(FILE, 800, 600).unwrap();
     let a = rectangle(&mut live, "A", 20.0);
     live.execute("select.set", json!({"ids":[a]})).unwrap();
     let saved = live.editor_state();
@@ -41,7 +41,7 @@ fn the_file_read_again_restores_the_previous_selection_and_page() {
 
 #[test]
 fn the_file_read_again_refuses_a_deleted_active_target_and_changes_nothing() {
-    let mut live = DesignDocument::create(FILE, 800, 600).unwrap();
+    let mut live = MockupDocument::create(FILE, 800, 600).unwrap();
     let a = rectangle(&mut live, "A", 20.0);
     live.execute("select.set", json!({"ids":[a]})).unwrap();
     let saved = live.editor_state();
@@ -63,7 +63,7 @@ fn the_file_read_again_refuses_a_deleted_active_target_and_changes_nothing() {
 
 #[test]
 fn an_outside_save_keeps_the_agents_undo_and_the_colleagues_edit() {
-    let mut live = DesignDocument::create(FILE, 800, 600).unwrap();
+    let mut live = MockupDocument::create(FILE, 800, 600).unwrap();
     let a = rectangle(&mut live, "A", 20.0);
     live.execute_as("node.transform", json!({"ids":[format!("shape:{a}")],"dx":30,"dy":0}), &Origin::agent("agent:me")).unwrap();
     live.mark_saved();
@@ -83,14 +83,14 @@ fn an_outside_save_keeps_the_agents_undo_and_the_colleagues_edit() {
 
 #[test]
 fn undo_and_redo_keep_the_reread_library() {
-    let mut live = DesignDocument::create(FILE, 800, 600).unwrap();
+    let mut live = MockupDocument::create(FILE, 800, 600).unwrap();
     let frame = live.inspect().unwrap()["tree"][0]["id"].clone();
     live.execute("component.add", json!({ "ids": [frame] })).unwrap();
     assert_eq!(live.execute("library.publish", json!({})).unwrap()["version"], 1);
     let component = live.inspect().unwrap()["selection"][0].clone();
     let first = live.save_file(None).unwrap();
     for redo_first in [false, true] {
-        let mut doc = DesignDocument::open(FILE, &first).unwrap();
+        let mut doc = MockupDocument::open(FILE, &first).unwrap();
         doc.execute("node.set", json!({ "id": component, "props": { "fill": { "rgb": "#112233" } } })).unwrap();
         let before = doc.inspect().unwrap()["layers"].as_u64().unwrap();
         doc.execute("shape.rectangle", json!({ "x": 600, "y": 20, "width": 40, "height": 40 })).unwrap();
@@ -109,7 +109,7 @@ fn undo_and_redo_keep_the_reread_library() {
             assert_eq!(doc.inspect().unwrap()["layers"], if redo { before + 1 } else { before });
             assert_eq!(doc.dirty(), redo == redo_first, "returning to the reread file leaves it clean");
             let file = doc.copy_file().unwrap();
-            let saved = kition_design_format::read_library(std::io::Cursor::new(file)).unwrap().unwrap();
+            let saved = kition_mockup_format::read_library(std::io::Cursor::new(file)).unwrap().unwrap();
             assert_eq!(saved.manifest, published.manifest);
         }
         // Reading the same publication again leaves the local publish undoable.
@@ -127,7 +127,7 @@ fn undo_and_redo_keep_the_reread_library() {
 
 #[test]
 fn a_planning_copy_restores_the_editor_state_it_was_made_with() {
-    let mut live = DesignDocument::create(FILE, 800, 600).unwrap();
+    let mut live = MockupDocument::create(FILE, 800, 600).unwrap();
     let a = rectangle(&mut live, "A", 20.0);
     live.execute("select.set", json!({"ids":[a]})).unwrap();
     live.version().unwrap();
@@ -142,9 +142,9 @@ fn a_planning_copy_restores_the_editor_state_it_was_made_with() {
 
 /// `file` with its entries outside the design changed by `change`, as another program writes them.
 fn with_entries(file: &[u8], change: impl FnOnce(&mut Vec<(String, Vec<u8>)>)) -> Vec<u8> {
-    let mut parts = kition_design_format::container::read(file).unwrap();
+    let mut parts = kition_mockup_format::container::read(file).unwrap();
     change(&mut parts.extra);
-    kition_design_format::container::write(&parts).unwrap()
+    kition_mockup_format::container::write(&parts).unwrap()
 }
 
 /// What another program's save of the file holds beside the design (entries this build does not
@@ -156,21 +156,21 @@ fn the_file_read_again_brings_its_other_entries_and_its_packaging() {
     image::RgbaImage::from_pixel(2, 2, image::Rgba([10, 20, 30, 255]))
         .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
         .unwrap();
-    let packed = format!("assets/{}", kition_design_format::image_hash(&png));
-    let mut made = DesignDocument::create(FILE, 800, 600).unwrap();
+    let packed = format!("assets/{}", kition_mockup_format::image_hash(&png));
+    let mut made = MockupDocument::create(FILE, 800, 600).unwrap();
     let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &png);
     made.execute("image.place", json!({ "name": "p.png", "data": data })).unwrap();
     let file = with_entries(&made.save_file(None).unwrap(), |extra| extra.push(("notes/old.txt".into(), b"old".to_vec())));
-    let mut live = DesignDocument::open(FILE, &file).unwrap();
+    let mut live = MockupDocument::open(FILE, &file).unwrap();
     // The other program drops one entry, adds another and carries the picture's bytes.
     let elsewhere = with_entries(&file, |extra| {
         extra.retain(|(name, _)| name != "notes/old.txt");
         extra.push(("notes/new.txt".into(), b"new".to_vec()));
         extra.push((packed.clone(), png.clone()));
     });
-    assert!(live.reconcile_reread(&DesignDocument::open(FILE, &elsewhere).unwrap()).unwrap());
+    assert!(live.reconcile_reread(&MockupDocument::open(FILE, &elsewhere).unwrap()).unwrap());
     live.execute("shape.rectangle", json!({ "x": 20, "y": 20, "width": 40, "height": 40 })).unwrap();
-    let saved = kition_design_format::container::read(&live.save_file(None).unwrap()).unwrap().extra;
+    let saved = kition_mockup_format::container::read(&live.save_file(None).unwrap()).unwrap().extra;
     let entry = |name: &str| saved.iter().find(|(n, _)| n == name).map(|(_, bytes)| bytes.as_slice());
     assert_eq!(entry("notes/new.txt"), Some(&b"new"[..]), "the entry it added stays");
     assert_eq!(entry("notes/old.txt"), None, "the entry it dropped stays dropped");

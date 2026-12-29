@@ -1,5 +1,5 @@
 use super::*;
-use kition_design_geom::Point;
+use kition_mockup_geom::Point;
 
 fn page(doc: &Document) -> NodeId {
     doc.first_page().unwrap()
@@ -200,13 +200,13 @@ fn text_case() {
 #[test]
 fn vector_network_paths() {
     let net = VectorNetwork::from_points(&[Point::new(0.0, 0.0), Point::new(10.0, 0.0), Point::new(10.0, 10.0)], true);
-    use kition_design_geom::Shape;
+    use kition_mockup_geom::Shape;
     assert!((net.fill_path().area().abs() - 50.0).abs() < 1e-9);
     let open = VectorNetwork::from_points(&[Point::new(0.0, 0.0), Point::new(10.0, 0.0), Point::new(10.0, 10.0)], false);
     assert!(open.fill_path().elements().is_empty());
     assert_eq!(open.stroke_path().segments().count(), 2);
     // Round-trip a bezier path.
-    let rr = kition_design_geom::rounded_rect(40.0, 20.0, [5.0; 4], 0.0);
+    let rr = kition_mockup_geom::rounded_rect(40.0, 20.0, [5.0; 4], 0.0);
     let n2 = VectorNetwork::from_path(&rr);
     assert!((n2.fill_path().area() - rr.area()).abs() < 1e-6);
     let mut bad = VectorNetwork {
@@ -592,7 +592,7 @@ fn text_insert_at_run_boundary_keeps_runs_disjoint() {
 fn many_small_vector_subpaths_build_and_stroke_without_rescans() {
     // Many closed subpaths whose last point repeats the start (#F-332), a long open chain (#F-334)
     // and a big rounded polygon (#F-333): each used to scan the whole network per step.
-    let mut p = kition_design_geom::kurbo::BezPath::new();
+    let mut p = kition_mockup_geom::kurbo::BezPath::new();
     for i in 0..3_000 {
         let x = f64::from(i) * 10.0;
         p.move_to((x, 0.0));

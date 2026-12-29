@@ -11,9 +11,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { SearchIcon } from '@kition/tessera/icons/react'
 import { Tabs, TextInput, toast } from '@kition/tessera/ui'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { useKeyboardReturn } from '../kit/focus'
-import type { DesignKit } from '../kit/context'
+import type { MockupKit } from '../kit/context'
 import { TOP_MENUS } from './catalog'
 import { invoke, recentActions, recordRecent } from './invoke'
 import { rowId, useMenuModel } from './model'
@@ -30,29 +30,29 @@ const CONTENT_HEIGHT = 450
 /** The one-line toolbar pill's 554 px and the frame's 1 px stroke a side. */
 const PALETTE_WIDTH = 556
 
-function viewCentre(designKit: DesignKit) {
-  const view = designKit.canvas.current?.view()
-  const area = designKit.inspect.area
+function viewCentre(mockupKit: MockupKit) {
+  const view = mockupKit.canvas.current?.view()
+  const area = mockupKit.inspect.area
   return view ? { x: area.x + view.x + view.width / view.zoom / 2, y: area.y + view.y + view.height / view.zoom / 2 } : { x: 0, y: 0 }
 }
 
 /** Runs a palette row (upstream `run_action`). */
-function runAction(designKit: DesignKit, key: string) {
+function runAction(mockupKit: MockupKit, key: string) {
   const [kind, value] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)]
   if (kind === 'command') {
     recordRecent(key)
-    invoke(designKit, value)
+    invoke(mockupKit, value)
   } else if (kind === 'component') {
-    void designKit.run('instance.place', { component: Number(value), ...viewCentre(designKit) })
+    void mockupKit.run('instance.place', { component: Number(value), ...viewCentre(mockupKit) })
   } else if (kind === 'style') {
-    if (!designKit.inspect.selection.length) toast.info(designKit.t('Select layers to apply the style to'))
-    else void designKit.run('style.apply', { style: value })
+    if (!mockupKit.inspect.selection.length) toast.info(mockupKit.t('Select layers to apply the style to'))
+    else void mockupKit.run('style.apply', { style: value })
   }
 }
 
 export function ActionsPalette({ anchor, onClose }: { anchor: Element | null; onClose: () => void }) {
-  const designKit = useDesignKit()
-  const { t, editor, strings } = designKit
+  const mockupKit = useMockupKit()
+  const { t, editor, strings } = mockupKit
   const { rows, shown } = useMenuModel()
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState<Tab>('all')
@@ -154,7 +154,7 @@ export function ActionsPalette({ anchor, onClose }: { anchor: Element | null; on
     const down = (event: PointerEvent) => {
       const target = event.target
       if (!(target instanceof Node) || panel.current?.contains(target)) return
-      if (target instanceof Element && target.closest('[data-testid="design-actions"], [data-testid="design-main-menu-actions"]')) return
+      if (target instanceof Element && target.closest('[data-testid="mockup-actions"], [data-testid="mockup-main-menu-actions"]')) return
       onClose()
     }
     document.addEventListener('pointerdown', down, true)
@@ -164,7 +164,7 @@ export function ActionsPalette({ anchor, onClose }: { anchor: Element | null; on
   const run = (action: Action | undefined) => {
     if (!action) return
     onClose()
-    runAction(designKit, action.key)
+    runAction(mockupKit, action.key)
   }
 
   const scrollTo = (index: number) => {
@@ -176,10 +176,10 @@ export function ActionsPalette({ anchor, onClose }: { anchor: Element | null; on
   return createPortal(
     <div
       ref={panel}
-      className="design-palette"
+      className="mockup-palette"
       role="dialog"
       aria-label={t('Actions')}
-      data-testid="design-actions-palette"
+      data-testid="mockup-actions-palette"
       style={at ? { left: at.left, top: at.top, width: at.width } : { left: -9999, top: -9999 }}
       onKeyDown={(event) => {
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -196,8 +196,8 @@ export function ActionsPalette({ anchor, onClose }: { anchor: Element | null; on
       <TextInput
         ref={input}
         size="xs"
-        className="design-palette-search"
-        wrapperClassName="design-search design-palette-search-box"
+        className="mockup-palette-search"
+        wrapperClassName="mockup-search mockup-palette-search-box"
         prefix={<SearchIcon size={14} />}
         clearable
         value={query}
@@ -205,7 +205,7 @@ export function ActionsPalette({ anchor, onClose }: { anchor: Element | null; on
         spellCheck={false}
         autoComplete="off"
         aria-label={t('Search actions, layers and tools')}
-        data-testid="design-palette-search"
+        data-testid="mockup-palette-search"
         onChange={(event) => {
           setQuery(event.target.value)
           setHi(0)
@@ -213,9 +213,9 @@ export function ActionsPalette({ anchor, onClose }: { anchor: Element | null; on
       />
       <Tabs
         size="2xs"
-        className="design-tabs design-palette-tabs"
+        className="mockup-tabs mockup-palette-tabs"
         label={t('Search actions, layers and tools')}
-        items={(['all', 'assets'] as const).map((name) => ({ key: name, label: t(name === 'all' ? 'All' : 'Assets'), testId: `design-palette-tab-${name}` }))}
+        items={(['all', 'assets'] as const).map((name) => ({ key: name, label: t(name === 'all' ? 'All' : 'Assets'), testId: `mockup-palette-tab-${name}` }))}
         activeKey={tab}
         onChange={(name) => {
           setTab(name === 'assets' ? 'assets' : 'all')
@@ -223,28 +223,28 @@ export function ActionsPalette({ anchor, onClose }: { anchor: Element | null; on
           input.current?.focus()
         }}
       />
-      <div ref={list} className="design-palette-list" role="listbox" data-testid="design-palette-list">
+      <div ref={list} className="mockup-palette-list" role="listbox" data-testid="mockup-palette-list">
         {sections.map((section) => (
           <div key={section.name} role="group" aria-label={section.name}>
-            <div className="design-palette-section">{section.name}</div>
+            <div className="mockup-palette-section">{section.name}</div>
             {section.rows.map((action) => {
               index += 1
               const mine = index
               return (
                 <div
                   key={`${section.name}:${action.key}`}
-                  className="design-palette-row"
+                  className="mockup-palette-row"
                   role="option"
                   aria-selected={mine === highlight}
                   data-active={mine === highlight || undefined}
                   data-index={mine}
                   data-key={action.key}
-                  data-testid={`design-palette-row-${action.key}`}
+                  data-testid={`mockup-palette-row-${action.key}`}
                   onPointerMove={() => mine !== highlight && setHi(mine)}
                   onClick={() => run(action)}
                 >
-                  <span className="design-palette-label">{action.label}</span>
-                  {action.hint ? <span className="design-palette-hint">{action.hint}</span> : null}
+                  <span className="mockup-palette-label">{action.label}</span>
+                  {action.hint ? <span className="mockup-palette-hint">{action.hint}</span> : null}
                 </div>
               )
             })}

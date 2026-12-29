@@ -5,7 +5,7 @@
  * when the host serves it (`open-url`).
  */
 import { useRef, useState } from 'react'
-import { useDesignKit } from '../kit/hooks'
+import { useMockupKit } from '../kit/hooks'
 import { dispatchUiRequests } from '../kit/requests'
 import { menuRows } from '../ui/menuRows'
 import { prettyShortcut } from '../ui/shortcuts'
@@ -16,7 +16,7 @@ import { menuReturn } from '../kit/focus'
 export const HELP_URL = 'https://kition.ai'
 
 export function HelpButton() {
-  const { t, editor } = useDesignKit()
+  const { t, editor } = useMockupKit()
   const { host } = editor
   const canOpenUrl = host.init.capabilities.includes('open-url')
   const openHelp = () => void host.peer.request('host/openUrl', { url: HELP_URL }).catch(() => undefined)
@@ -25,7 +25,7 @@ export function HelpButton() {
   const ask = (kind: string) => () => dispatchUiRequests([{ kind, data: {} }])
   return (
     <>
-      <Button ref={button} className="design-help" aria-label={t('Help and resources')} aria-haspopup="menu" aria-expanded={open} data-tip={t('Help and resources')} onClick={() => setOpen((now) => !now)} data-testid="design-help">
+      <Button ref={button} className="mockup-help" aria-label={t('Help and resources')} aria-haspopup="menu" aria-expanded={open} data-tip={t('Help and resources')} onClick={() => setOpen((now) => !now)} data-testid="mockup-help">
         ?
       </Button>
       {open ? (
@@ -42,7 +42,7 @@ export function HelpButton() {
           {menuRows([
             { label: t('Keyboard shortcuts'), shortcut: prettyShortcut('Ctrl+Shift+?'), onSelect: ask('panel.shortcuts') },
             ...(canOpenUrl ? [{ label: t('Help page'), onSelect: openHelp }] : []),
-            { label: t('About Kition Design'), onSelect: ask('dialog.about') },
+            { label: t('About Kition Mockup'), onSelect: ask('dialog.about') },
           ])}
         </ContextMenu>
       ) : null}

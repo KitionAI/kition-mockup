@@ -10,8 +10,8 @@
 use std::path::Path;
 
 use base64::Engine as _;
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
 fn repo() -> &'static Path {
@@ -22,8 +22,8 @@ fn manifest() -> Value {
     serde_json::from_str(&std::fs::read_to_string(repo().join("kit.json")).unwrap()).unwrap()
 }
 
-fn basic() -> DesignDocument {
-    DesignDocument::open("basic.kdesign", &std::fs::read(repo().join("conformance/basic.kdesign")).unwrap()).unwrap()
+fn basic() -> MockupDocument {
+    MockupDocument::open("basic.kmockup", &std::fs::read(repo().join("conformance/basic.kmockup")).unwrap()).unwrap()
 }
 
 #[test]
@@ -31,8 +31,8 @@ fn every_creates_entry_makes_a_clean_design() {
     for entry in manifest()["creates"].as_array().unwrap() {
         let name = format!("{}.{}", entry["baseName"].as_str().unwrap(), entry["extension"].as_str().unwrap());
         let size = &entry["size"];
-        let mut doc = DesignDocument::create(&name, size["width"].as_u64().unwrap() as u32, size["height"].as_u64().unwrap() as u32).unwrap();
-        let reopened = DesignDocument::open(&name, &doc.save_file(None).unwrap()).unwrap();
+        let mut doc = MockupDocument::create(&name, size["width"].as_u64().unwrap() as u32, size["height"].as_u64().unwrap() as u32).unwrap();
+        let reopened = MockupDocument::open(&name, &doc.save_file(None).unwrap()).unwrap();
         assert!(reopened.check().is_empty(), "{name}: {:?}", reopened.check());
         assert_eq!(reopened.inspect().unwrap()["layers"], 1, "{name}: one frame");
         let ds = reopened.session().ds().unwrap();
@@ -41,7 +41,7 @@ fn every_creates_entry_makes_a_clean_design() {
     }
 }
 
-fn exported(doc: &mut DesignDocument, command: &str, format: &str) -> Vec<u8> {
+fn exported(doc: &mut MockupDocument, command: &str, format: &str) -> Vec<u8> {
     let answer = doc.execute(command, json!({ "format": format })).unwrap_or_else(|error| panic!("{command} {format}: {error}"));
     assert_eq!(answer["format"], format, "{answer}");
     base64::engine::general_purpose::STANDARD.decode(answer["data"].as_str().unwrap()).unwrap()
@@ -71,7 +71,7 @@ fn every_exports_entry_writes_a_file_a_reader_reads_back() {
     let exports = manifest["exports"].as_array().unwrap();
     let extensions: Vec<&str> = exports.iter().map(|entry| entry["extension"].as_str().unwrap()).collect();
     assert_eq!(extensions, ["png", "jpg", "webp", "svg", "pdf", "xml", "fig", "mp4"]);
-    assert_eq!(DesignDocument::exports(), extensions);
+    assert_eq!(MockupDocument::exports(), extensions);
     let mut doc = basic();
     let (revision, saved) = (doc.revision(), doc.save_file(None).unwrap());
     for entry in exports {
@@ -103,7 +103,7 @@ fn every_exports_entry_writes_a_file_a_reader_reads_back() {
                 );
             }
             "fig" => {
-                let reopened = DesignDocument::open("export.fig", &bytes).unwrap();
+                let reopened = MockupDocument::open("export.fig", &bytes).unwrap();
                 assert!(reopened.inspect().unwrap()["layers"].as_u64().unwrap() > 0, "the .fig opens with its layers");
             }
             "mp4" => {
@@ -127,7 +127,7 @@ fn every_exports_entry_writes_a_file_a_reader_reads_back() {
 #[test]
 fn an_export_never_writes_a_file_itself() {
     let mut doc = basic();
-    let dir = std::env::temp_dir().join(format!("kition-design-export-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("kition-mockup-export-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("out.png");
     assert!(doc.execute("file.export", json!({ "format": "png", "path": path.to_string_lossy() })).is_err());

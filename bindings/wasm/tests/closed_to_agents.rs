@@ -4,28 +4,28 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kit::kdm::Origin;
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Map, Value, json};
 
 /// The agent's check is an allow-list (agent-interface standard section 4): every command of the
 /// person's catalogue is in exactly one of the agent's set (the kept commands and the shared ones,
-/// `DesignDocument::offered_to_agents`) or `agent.editorOnly`, and the agent's catalogue
+/// `MockupDocument::offered_to_agents`) or `agent.editorOnly`, and the agent's catalogue
 /// (`agent_commands`) lists every command of the agent's set.
 #[test]
 fn every_command_is_the_agents_or_the_persons_exactly_once() {
     let manifest: Value = serde_json::from_str(include_str!("../../../kit.json")).unwrap();
     let closed = manifest["agent"]["editorOnly"].as_object().unwrap();
-    let doc = DesignDocument::create("Closed.kdesign", 400, 300).unwrap();
+    let doc = MockupDocument::create("Closed.kmockup", 400, 300).unwrap();
     let listed: std::collections::BTreeSet<String> = doc.agent_commands().into_iter().map(|c| c.id).collect();
     let persons: std::collections::BTreeSet<String> = doc.editor_commands().into_iter().map(|c| c.id).collect();
     let mut wrong = Vec::new();
     for id in &persons {
-        match (DesignDocument::offered_to_agents(id), closed.contains_key(id)) {
+        match (MockupDocument::offered_to_agents(id), closed.contains_key(id)) {
             (true, true) => wrong.push(format!("{id}: offered to agents and in agent.editorOnly")),
             (false, false) => wrong.push(format!("{id}: neither offered to agents nor in agent.editorOnly")),
-            (true, false) if !listed.contains(id) => wrong.push(format!("{id}: offered to agents but not in design_commands")),
+            (true, false) if !listed.contains(id) => wrong.push(format!("{id}: offered to agents but not in mockup_commands")),
             _ => {}
         }
     }
@@ -40,7 +40,7 @@ fn every_closed_command_and_parameter_is_refused_naming_the_kept_way() {
     let manifest: Value = serde_json::from_str(include_str!("../../../kit.json")).unwrap();
     let closed = manifest["agent"]["editorOnly"].as_object().unwrap();
     assert!(!closed.is_empty());
-    let mut doc = DesignDocument::create("Closed.kdesign", 400, 300).unwrap();
+    let mut doc = MockupDocument::create("Closed.kmockup", 400, 300).unwrap();
     let agent = Origin::agent("agent:test");
     let revision = doc.revision();
     let mut wrong = Vec::new();
@@ -66,7 +66,7 @@ fn every_closed_command_and_parameter_is_refused_naming_the_kept_way() {
 /// required), and the agent's reads name pages by their ids and leave out the editor's state.
 #[test]
 fn the_open_editor_answers_the_person_and_the_agent_each_in_their_own_form() {
-    let doc = DesignDocument::create("Faces.kdesign", 400, 300).unwrap();
+    let doc = MockupDocument::create("Faces.kmockup", 400, 300).unwrap();
     let required = |commands: Vec<kition_kit::KitCommand>, id: &str| {
         let command = commands.into_iter().find(|c| c.id == id).unwrap_or_else(|| panic!("{id} is listed"));
         command.schema.and_then(|schema| schema.get("ids").and_then(|ids| ids.get("required")).and_then(Value::as_bool)).unwrap_or(false)

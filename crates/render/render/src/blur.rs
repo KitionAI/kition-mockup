@@ -6,8 +6,8 @@
 //! the two levels around its own radius. Each level is one Gaussian-like blur (three box passes,
 //! linear in the pixel count whatever the radius), so the cost is a handful of uniform blurs.
 
-use kition_design_doc::Blur;
-use kition_design_geom::{Affine, Point};
+use kition_mockup_doc::Blur;
+use kition_mockup_geom::{Affine, Point};
 use tiny_skia::Pixmap;
 
 use crate::fx;

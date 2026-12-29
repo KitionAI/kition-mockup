@@ -8,7 +8,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KitCanvasView } from '@kition/base/editor'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import type { Rect } from '../kit/types'
 import { topLevelFrame, useTree } from './data'
 import { openEditor, useProtoState } from './store'
@@ -62,7 +62,7 @@ function distance(points: Point[], p: Point) {
 }
 
 export function ProtoCanvasLayer({ view }: { view: KitCanvasView }) {
-  const { run, query, inspect, ui, canvas } = useDesignKit()
+  const { run, query, inspect, ui, canvas } = useMockupKit()
   const zoom = Math.round(view.zoom * 1000) / 1000
   const answer = useQuery<Answer>('protoConnections', { zoom })
   const tree = useTree()
@@ -96,7 +96,7 @@ export function ProtoCanvasLayer({ view }: { view: KitCanvasView }) {
 
   // Hover over connections: the canvas surface is under this layer, so listen around it.
   useEffect(() => {
-    const surface = root.current?.closest<HTMLElement>('.design-canvas-cell')
+    const surface = root.current?.closest<HTMLElement>('.mockup-canvas-cell')
     if (!surface) return undefined
     const move = (event: PointerEvent) => {
       const hit = hitAt(event.clientX, event.clientY)
@@ -111,7 +111,7 @@ export function ProtoCanvasLayer({ view }: { view: KitCanvasView }) {
   // connection; a click on a connection selects its layer and opens its editor; any other press
   // closes the editor and goes on to the next layer.
   usePressLayer('prototype', (event) => {
-    if (event.target instanceof Element && event.target.closest('.design-proto-handle')) return 'own'
+    if (event.target instanceof Element && event.target.closest('.mockup-proto-handle')) return 'own'
     const hit = onControl(event.target) ? null : hitAt(event.clientX, event.clientY)
     if (!hit) {
       openEditor(null)
@@ -182,8 +182,8 @@ export function ProtoCanvasLayer({ view }: { view: KitCanvasView }) {
 
   const r = answer?.handleRadius ?? 7
   return (
-    <div ref={root} className="design-proto-canvas" data-testid="design-proto-canvas">
-      <svg className="design-proto-noodles" width="100%" height="100%">
+    <div ref={root} className="mockup-proto-canvas" data-testid="mockup-proto-canvas">
+      <svg className="mockup-proto-noodles" width="100%" height="100%">
         {connections.map((c) => {
           const key = `${c.source}:${c.index}`
           const open = editor?.node === c.source && editor.index === c.index
@@ -194,7 +194,7 @@ export function ProtoCanvasLayer({ view }: { view: KitCanvasView }) {
           const arrow = c.arrow.map(([x, y]) => toScreen(x, y).join(',')).join(' ')
           const dest = c.destination
           return (
-            <g key={key} opacity={bright ? 1 : 0.55} data-testid={`design-proto-connection-${c.source}-${c.index}`} data-selected={c.selected || undefined} data-open={open || undefined}>
+            <g key={key} opacity={bright ? 1 : 0.55} data-testid={`mockup-proto-connection-${c.source}-${c.index}`} data-selected={c.selected || undefined} data-open={open || undefined}>
               {(c.selected || open) && dest ? (
                 <rect x={(dest.x - view.x) * view.zoom - 1} y={(dest.y - view.y) * view.zoom - 1} width={dest.width * view.zoom + 2} height={dest.height * view.zoom + 2} fill="none" stroke={accent} strokeOpacity={0.7} strokeWidth={1} />
               ) : null}
@@ -205,7 +205,7 @@ export function ProtoCanvasLayer({ view }: { view: KitCanvasView }) {
           )
         })}
         {drag ? (
-          <g data-testid="design-proto-drag">
+          <g data-testid="mockup-proto-drag">
             {drag.bounds ? <rect x={(drag.bounds.x - view.x) * view.zoom - 2} y={(drag.bounds.y - view.y) * view.zoom - 2} width={drag.bounds.width * view.zoom + 4} height={drag.bounds.height * view.zoom + 4} fill="none" stroke={accent} strokeWidth={2} /> : null}
             <DragNoodle from={toScreen(...drag.from)} to={toScreen(...drag.to)} color={accent} />
           </g>
@@ -216,7 +216,7 @@ export function ProtoCanvasLayer({ view }: { view: KitCanvasView }) {
         : (answer?.handles ?? []).map((h) => {
             const [x, y] = toScreen(h.x, h.y)
             return (
-              <div key={h.id} className="design-proto-handle" style={{ left: x - r, top: y - r, width: 2 * r, height: 2 * r, background: accent }} onPointerDown={(event) => startDrag(h.id, h.x, h.y, event)} data-testid={`design-proto-handle-${h.id}`}>
+              <div key={h.id} className="mockup-proto-handle" style={{ left: x - r, top: y - r, width: 2 * r, height: 2 * r, background: accent }} onPointerDown={(event) => startDrag(h.id, h.x, h.y, event)} data-testid={`mockup-proto-handle-${h.id}`}>
                 <svg width={2 * r} height={2 * r} viewBox={`${-r} ${-r} ${2 * r} ${2 * r}`} aria-hidden="true">
                   <path d="M-3.5 0H3.5M0 -3.5V3.5" stroke="#ffffff" strokeWidth="1.5" />
                 </svg>

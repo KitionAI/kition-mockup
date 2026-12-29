@@ -1,11 +1,11 @@
 //! Board presets: ready-made layouts (a retrospective, a brainstorm, a weekly planner, a flow
 //! chart, a kanban board) placed on a board as ordinary board objects in one undo step. They are
 //! built in code by running the board commands, so everything in them edits like anything else on
-//! the board; their wording is Kition Design's own.
+//! the board; their wording is Kition Mockup's own.
 
 use std::sync::Arc;
 
-use kition_design_doc::{Document, NodeId};
+use kition_mockup_doc::{Document, NodeId};
 use serde_json::{Value, json};
 
 use crate::board::require;

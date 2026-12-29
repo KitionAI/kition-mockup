@@ -7,7 +7,7 @@
  * cell, and Clip content.
  */
 import { useState } from 'react'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { useLiveNodes } from '../kit/gesture'
 import { DistributeSpacingHorizontalIcon, DistributeSpacingVerticalIcon, FoldHorizontalIcon, GapHorizontalIcon, GapVerticalIcon, LayoutArrowDownIcon, LayoutArrowRightIcon, LayoutGridIcon, LayoutWrapIcon, LinkIcon, MinusIcon, PaddingBottomIcon, PaddingHorizontalIcon, PaddingIndependentIcon, PaddingLeftIcon, PaddingRightIcon, PaddingTopIcon, PaddingVerticalIcon, PlusIcon, RotateCcwIcon, SizeFixedIcon, UnfoldHorizontalIcon, UnlinkIcon, type IconComponent } from '@kition/tessera/icons/react'
 import { Checkbox, IconButton, Segmented, MenuButton, MenuSelect, NumberField } from '@kition/tessera/ui'
@@ -23,7 +23,7 @@ const FROM_MAIN = 'In an instance, this comes from the main component'
 let paddingOpen = false
 
 export function LayoutSection() {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const { answer, nodes, ids, setProps } = useDesign()
   const tipFor = useShortcutTip()
   const frames = nodes.every(isFrameLike)
@@ -31,11 +31,11 @@ export function LayoutSection() {
   const hasAl = al !== null
   const instance = nodes.some(inInstance)
   const nested = answer.insideInstance === true
-  const action = instance ? [] : frames && !hasAl ? [{ icon: PlusIcon, label: tipFor(t('Add auto layout'), 'layout.add'), onClick: () => void run('layout.add', { ids }), testId: 'design-design-layout-add' }] : hasAl ? [{ icon: MinusIcon, label: tipFor(t('Remove auto layout'), 'layout.remove'), onClick: () => void run('layout.remove', { ids }), testId: 'design-design-layout-remove' }] : []
+  const action = instance ? [] : frames && !hasAl ? [{ icon: PlusIcon, label: tipFor(t('Add auto layout'), 'layout.add'), onClick: () => void run('layout.add', { ids }), testId: 'mockup-design-layout-add' }] : hasAl ? [{ icon: MinusIcon, label: tipFor(t('Remove auto layout'), 'layout.remove'), onClick: () => void run('layout.remove', { ids }), testId: 'mockup-design-layout-remove' }] : []
   const gridParent = nodes.every((n) => n.parentGrid === true)
   const clip = common(nodes, (n) => n.clip === true)
   return (
-    <div data-testid="design-design-layout">
+    <div data-testid="mockup-design-layout">
       <SectionHeader title={hasAl ? t('Auto layout') : t('Layout')} actions={action} />
       {al ? <Direction layout={al} disabled={instance} /> : null}
       <Dimensions hasAl={hasAl} nested={nested} />
@@ -43,7 +43,7 @@ export function LayoutSection() {
         <>
           <Alignment layout={al} />
           <Padding layout={al} />
-          <div className="design-d-block" data-disabled={instance || undefined} data-tip={instance ? t(FROM_MAIN) : undefined}>
+          <div className="mockup-d-block" data-disabled={instance || undefined} data-tip={instance ? t(FROM_MAIN) : undefined}>
             <Advanced layout={al} disabled={instance} />
             {al.mode === 'grid' && ids.length === 1 ? <Tracks layout={al} id={ids[0]} disabled={instance} /> : null}
           </div>
@@ -53,7 +53,7 @@ export function LayoutSection() {
       {gridParent && common(nodes, (n) => n.absolute === true) === false ? <GridCell disabled={nested} /> : null}
       {frames ? (
         <Line>
-          <Checkbox size="2xs" checked={clip ?? false} label={t('Clip content')} onChange={() => setProps({ clip: !(clip ?? false) })} testId="design-design-clip" />
+          <Checkbox size="2xs" checked={clip ?? false} label={t('Clip content')} onChange={() => setProps({ clip: !(clip ?? false) })} testId="mockup-design-clip" />
         </Line>
       ) : null}
     </div>
@@ -61,12 +61,12 @@ export function LayoutSection() {
 }
 
 function Direction({ layout, disabled }: { layout: AutoLayout; disabled: boolean }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const { setProps } = useDesign()
   return (
     <Line>
       <span data-tip={disabled ? t(FROM_MAIN) : undefined}>
-        <Segmented size="2xs" tooltip="none" className="design-segmented" label={t('Direction')}
+        <Segmented size="2xs" tooltip="none" className="mockup-segmented" label={t('Direction')}
           value={layout.mode}
           cellWidth={32}
           disabled={disabled}
@@ -76,10 +76,10 @@ function Direction({ layout, disabled }: { layout: AutoLayout; disabled: boolean
             { value: 'grid', label: t('Grid'), icon: LayoutGridIcon },
           ])}
           onChange={(mode) => setProps({ layout: mode })}
-          testId="design-design-direction" groupTestId="design-design-direction"
+          testId="mockup-design-direction" groupTestId="mockup-design-direction"
         />
       </span>
-      {layout.mode !== 'grid' ? <IconButton size="2xs" icon={LayoutWrapIcon} label={t('Wrap')} data-tip={t('Wrap')} pressed={layout.wrap} disabled={disabled} onClick={() => setProps({ wrap: !layout.wrap })} data-testid="design-design-wrap" tooltip="none" /> : null}
+      {layout.mode !== 'grid' ? <IconButton size="2xs" icon={LayoutWrapIcon} label={t('Wrap')} data-tip={t('Wrap')} pressed={layout.wrap} disabled={disabled} onClick={() => setProps({ wrap: !layout.wrap })} data-testid="mockup-design-wrap" tooltip="none" /> : null}
     </Line>
   )
 }
@@ -94,7 +94,7 @@ const SIZING_ICON: Record<Sizing, IconComponent> = { fixed: SizeFixedIcon, hug: 
 const sizingLabel = (s: Sizing) => (s === 'fill' ? 'Fill|sizing' : s === 'hug' ? 'Hug' : 'Fixed')
 
 function Dimensions({ hasAl, nested }: { hasAl: boolean; nested: boolean }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const design = useDesign()
   const { answer, ids, setProps } = design
   // W and H follow a resize on the canvas (the engine's answers, kit/gesture.ts).
@@ -114,10 +114,10 @@ function Dimensions({ hasAl, nested }: { hasAl: boolean; nested: boolean }) {
     <>
       <Sub a={t('Dimensions')} />
       <Line>
-        <BindableField ids={ids} nodes={nodes} field="width" {...fieldProps(ws)} label="W" {...leadTip(t('Width'))} mixed={ws === null} width={COL} min={0} {...w} testId="design-design-width" />
-        <BindableField ids={ids} nodes={nodes} field="height" {...fieldProps(hs)} label="H" {...leadTip(t('Height'))} mixed={hs === null} width={COL} min={0} {...h} testId="design-design-height" />
+        <BindableField ids={ids} nodes={nodes} field="width" {...fieldProps(ws)} label="W" {...leadTip(t('Width'))} mixed={ws === null} width={COL} min={0} {...w} testId="mockup-design-width" />
+        <BindableField ids={ids} nodes={nodes} field="height" {...fieldProps(hs)} label="H" {...leadTip(t('Height'))} mixed={hs === null} width={COL} min={0} {...h} testId="mockup-design-height" />
         <span data-tip={nested ? t(FROM_MAIN) : undefined}>
-          <IconButton size="2xs" icon={locked ? LinkIcon : UnlinkIcon} label={t('Constrain proportions')} data-tip={t('Constrain proportions')} pressed={locked} disabled={nested} onClick={() => setProps({ constrainProportions: !locked })} data-testid="design-design-constrain" tooltip="none" />
+          <IconButton size="2xs" icon={locked ? LinkIcon : UnlinkIcon} label={t('Constrain proportions')} data-tip={t('Constrain proportions')} pressed={locked} disabled={nested} onClick={() => setProps({ constrainProportions: !locked })} data-testid="mockup-design-constrain" tooltip="none" />
         </span>
       </Line>
       {hasAl || parentAl || isText ? (
@@ -135,7 +135,7 @@ function Dimensions({ hasAl, nested }: { hasAl: boolean; nested: boolean }) {
 const limitOf = (n: NodeJson, key: string) => (n as Record<string, unknown>)[key] as number | undefined
 
 function SizingDropdown({ axis, hasAl, isText, canFill, canLimit }: { axis: Axis; hasAl: boolean; isText: boolean; canFill: boolean; canLimit: boolean }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const { nodes, setProps } = useDesign()
   const current = common(nodes, (n) => (axis.horizontal ? n.sizing?.horizontal : n.sizing?.vertical) ?? 'fixed')
   const SizingIcon = SIZING_ICON[current ?? 'fixed']
@@ -143,14 +143,14 @@ function SizingDropdown({ axis, hasAl, isText, canFill, canLimit }: { axis: Axis
   const first = nodes[0]
   const size = first ? (axis.horizontal ? first.width : first.height) ?? 0 : 0
   const items: MenuEntry[] = [
-    { label: t('Fixed'), onSelect: () => setProps({ [axis.sizing]: 'fixed' }), testId: `design-design-${axis.sizing}-fixed` },
-    ...(hasAl || isText ? [{ label: t('Hug contents'), onSelect: () => setProps({ [axis.sizing]: 'hug' }), testId: `design-design-${axis.sizing}-hug` }] : []),
-    ...(canFill ? [{ label: t('Fill container'), onSelect: () => setProps({ [axis.sizing]: 'fill' }), testId: `design-design-${axis.sizing}-fill` }] : []),
+    { label: t('Fixed'), onSelect: () => setProps({ [axis.sizing]: 'fixed' }), testId: `mockup-design-${axis.sizing}-fixed` },
+    ...(hasAl || isText ? [{ label: t('Hug contents'), onSelect: () => setProps({ [axis.sizing]: 'hug' }), testId: `mockup-design-${axis.sizing}-hug` }] : []),
+    ...(canFill ? [{ label: t('Fill container'), onSelect: () => setProps({ [axis.sizing]: 'fill' }), testId: `mockup-design-${axis.sizing}-fill` }] : []),
   ]
   if (canLimit) {
     items.push({ type: 'separator' })
-    if (first && limitOf(first, axis.min) === undefined) items.push({ label: t(axis.addMin), onSelect: () => setProps({ [axis.min]: size }), testId: `design-design-${axis.min}-add` })
-    if (first && limitOf(first, axis.max) === undefined) items.push({ label: t(axis.addMax), onSelect: () => setProps({ [axis.max]: size }), testId: `design-design-${axis.max}-add` })
+    if (first && limitOf(first, axis.min) === undefined) items.push({ label: t(axis.addMin), onSelect: () => setProps({ [axis.min]: size }), testId: `mockup-design-${axis.min}-add` })
+    if (first && limitOf(first, axis.max) === undefined) items.push({ label: t(axis.addMax), onSelect: () => setProps({ [axis.max]: size }), testId: `mockup-design-${axis.max}-add` })
     if (anyLimit) items.push({ label: t('Remove min and max'), onSelect: () => setProps({ [axis.min]: null, [axis.max]: null }) })
   }
   // A menu of actions (Fixed, Hug, Fill and adding or removing limits), so letters typed on the
@@ -159,13 +159,13 @@ function SizingDropdown({ axis, hasAl, isText, canFill, canLimit }: { axis: Axis
     label: current ? t(sizingLabel(current)) : t('Mixed'),
     mixed: current === null,
     lead: (
-      <span className="design-d-sizing-lead" data-limits={anyLimit || undefined}>
+      <span className="mockup-d-sizing-lead" data-limits={anyLimit || undefined}>
         <SizingIcon size={14} />
       </span>
     ),
     width: COL,
     ariaLabel: axis.horizontal ? t('Horizontal resizing') : t('Vertical resizing'),
-    testId: `design-design-${axis.sizing}`,
+    testId: `mockup-design-${axis.sizing}`,
   })
   return (
     <MenuButton {...menu.props} minWidth={200}>
@@ -175,7 +175,7 @@ function SizingDropdown({ axis, hasAl, isText, canFill, canLimit }: { axis: Axis
 }
 
 function LimitRow({ axis }: { axis: Axis }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const { nodes, ids, setProps } = useDesign()
   const has = (key: string) => nodes.some((n) => limitOf(n, key) !== undefined)
   const min = usePropField(ids, axis.min, { map: (v) => Math.max(0, v) })
@@ -184,15 +184,15 @@ function LimitRow({ axis }: { axis: Axis }) {
   const first = nodes[0]
   const size = first ? (axis.horizontal ? first.width : first.height) ?? 0 : 0
   const side = (key: string, lead: string, add: string, actions: typeof min) => {
-    if (!has(key)) return <AddSlot label={t(lead)} tip={t(add)} onClick={() => setProps({ [key]: size })} testId={`design-design-${key}-slot`} />
+    if (!has(key)) return <AddSlot label={t(lead)} tip={t(add)} onClick={() => setProps({ [key]: size })} testId={`mockup-design-${key}-slot`} />
     const v = common(nodes, (n) => (limitOf(n, key) === undefined ? null : round2(limitOf(n, key) as number)))
-    return <BindableField ids={ids} nodes={nodes} field={key} {...fieldProps(v)} label={t(lead)} width={COL} min={0} {...actions} testId={`design-design-${key}`} />
+    return <BindableField ids={ids} nodes={nodes} field={key} {...fieldProps(v)} label={t(lead)} width={COL} min={0} {...actions} testId={`mockup-design-${key}`} />
   }
   return (
     <Line>
       {side(axis.min, axis.minLead, axis.addMin, min)}
       {side(axis.max, axis.maxLead, axis.addMax, max)}
-      <IconButton size="2xs" icon={MinusIcon} label={t(axis.remove)} data-tip={t(axis.remove)} onClick={() => setProps({ [axis.min]: null, [axis.max]: null })} data-testid={`design-design-${axis.min}-remove`} tooltip="none" />
+      <IconButton size="2xs" icon={MinusIcon} label={t(axis.remove)} data-tip={t(axis.remove)} onClick={() => setProps({ [axis.min]: null, [axis.max]: null })} data-testid={`mockup-design-${axis.min}-remove`} tooltip="none" />
     </Line>
   )
 }
@@ -200,7 +200,7 @@ function LimitRow({ axis }: { axis: Axis }) {
 const AUTO_GAPS = ['spaceBetween', 'spaceAround', 'spaceEvenly']
 
 function Alignment({ layout }: { layout: AutoLayout }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const { nodes, ids, setProps } = useDesign()
   const grid = layout.mode === 'grid'
   const horizontal = layout.mode !== 'vertical'
@@ -219,7 +219,7 @@ function Alignment({ layout }: { layout: AutoLayout }) {
       const on = (curMain === mainI || curMain === 9) && (curCross === crossI || curCross === 9)
       const pick = () => setProps({ mainAlign: auto && !grid ? layout.mainAlign : ['min', 'center', 'max'][mainI], crossAlign: ['min', 'center', 'max'][crossI] })
       cells.push(
-        <button key={`${xi}-${yi}`} type="button" className="design-d-align-cell" style={{ left: 12 + xi * 24 - 11, top: 10 + yi * 22 - 10 }} data-on={on || undefined} data-dir={horizontal ? 'h' : 'v'} aria-pressed={on} aria-label={`${t('Alignment')} ${xi + 1}, ${yi + 1}`} onClick={pick} data-testid={`design-design-align-cell-${xi}-${yi}`}>
+        <button key={`${xi}-${yi}`} type="button" className="mockup-d-align-cell" style={{ left: 12 + xi * 24 - 11, top: 10 + yi * 22 - 10 }} data-on={on || undefined} data-dir={horizontal ? 'h' : 'v'} aria-pressed={on} aria-label={`${t('Alignment')} ${xi + 1}, ${yi + 1}`} onClick={pick} data-testid={`mockup-design-align-cell-${xi}-${yi}`}>
           <span />
         </button>,
       )
@@ -227,19 +227,19 @@ function Alignment({ layout }: { layout: AutoLayout }) {
   }
   return (
     <>
-      <div className="design-row design-d-row" style={{ height: 76, alignItems: 'flex-start', paddingTop: 6 }}>
-        <div className="design-d-align-grid" data-testid="design-design-align-grid">
+      <div className="mockup-row mockup-d-row" style={{ height: 76, alignItems: 'flex-start', paddingTop: 6 }}>
+        <div className="mockup-d-align-grid" data-testid="mockup-design-align-grid">
           {cells}
         </div>
-        <div className="design-d-stack">
+        <div className="mockup-d-stack">
           {grid ? (
             <>
-              <BindableField ids={ids} nodes={nodes} field="columnGap" {...fieldProps(layout.gap)} {...iconLead(GapHorizontalIcon, t('Column gap'))} width={96} min={0} {...columnGap} testId="design-design-column-gap" />
-              <BindableField ids={ids} nodes={nodes} field="rowGap" {...fieldProps(layout.crossGap)} {...iconLead(GapVerticalIcon, t('Row gap'))} width={96} min={0} {...rowGap} testId="design-design-row-gap" />
+              <BindableField ids={ids} nodes={nodes} field="columnGap" {...fieldProps(layout.gap)} {...iconLead(GapHorizontalIcon, t('Column gap'))} width={96} min={0} {...columnGap} testId="mockup-design-column-gap" />
+              <BindableField ids={ids} nodes={nodes} field="rowGap" {...fieldProps(layout.crossGap)} {...iconLead(GapVerticalIcon, t('Row gap'))} width={96} min={0} {...rowGap} testId="mockup-design-row-gap" />
             </>
           ) : (
             <>
-              <BindableField ids={ids} nodes={nodes} field="gap" {...fieldProps(auto ? null : layout.gap)} {...iconLead(layout.mode === 'vertical' ? GapVerticalIcon : GapHorizontalIcon, t('Gap between items'))} placeholder={t('Auto')} width={96} {...gap} testId="design-design-gap" />
+              <BindableField ids={ids} nodes={nodes} field="gap" {...fieldProps(auto ? null : layout.gap)} {...iconLead(layout.mode === 'vertical' ? GapVerticalIcon : GapHorizontalIcon, t('Gap between items'))} placeholder={t('Auto')} width={96} {...gap} testId="mockup-design-gap" />
               <MenuSelect
                 {...DROPDOWN}
                 checks={false}
@@ -255,7 +255,7 @@ function Alignment({ layout }: { layout: AutoLayout }) {
                 width={96}
                 label={t('Auto gap')}
                 onChange={(mainAlign) => setProps({ mainAlign })}
-                testId="design-design-gap-mode"
+                testId="mockup-design-gap-mode"
               />
             </>
           )}
@@ -263,7 +263,7 @@ function Alignment({ layout }: { layout: AutoLayout }) {
       </div>
       {layout.mode === 'horizontal' ? (
         <Line h={28}>
-          <Checkbox size="2xs" checked={layout.crossAlign === 'baseline'} label={t('Align text baselines')} onChange={() => setProps({ crossAlign: layout.crossAlign === 'baseline' ? 'min' : 'baseline' })} testId="design-design-baseline" />
+          <Checkbox size="2xs" checked={layout.crossAlign === 'baseline'} label={t('Align text baselines')} onChange={() => setProps({ crossAlign: layout.crossAlign === 'baseline' ? 'min' : 'baseline' })} testId="mockup-design-baseline" />
         </Line>
       ) : null}
     </>
@@ -271,7 +271,7 @@ function Alignment({ layout }: { layout: AutoLayout }) {
 }
 
 function Padding({ layout }: { layout: AutoLayout }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const { nodes, ids, setProps } = useDesign()
   const [open, setOpen] = useState(paddingOpen)
   const { top: pt, right: pr, bottom: pb, left: pl } = layout.padding
@@ -298,12 +298,12 @@ function Padding({ layout }: { layout: AutoLayout }) {
         paddingOpen = !open
         setOpen(!open)
       }}
-      data-testid="design-design-padding-individual"
+      data-testid="mockup-design-padding-individual"
       tooltip="none"
     />
   )
   const side = (key: keyof typeof fields, icon: IconComponent, name: string, value: number | null) => (
-    <BindableField ids={ids} nodes={nodes} field={key} {...fieldProps(value)} {...iconLead(icon, t(name))} mixed={value === null} width={COL} min={0} {...fields[key]} onPair={pair} testId={`design-design-${key}`} />
+    <BindableField ids={ids} nodes={nodes} field={key} {...fieldProps(value)} {...iconLead(icon, t(name))} mixed={value === null} width={COL} min={0} {...fields[key]} onPair={pair} testId={`mockup-design-${key}`} />
   )
   const vertical = layout.mode === 'vertical'
   const spread = layout.contentAlign === 'spaceBetween'
@@ -332,7 +332,7 @@ function Padding({ layout }: { layout: AutoLayout }) {
         <>
           <Sub a={vertical ? t('Column gap') : t('Row gap')} />
           <Line>
-            <BindableField ids={ids} nodes={nodes} field="crossGap" {...fieldProps(spread ? null : layout.crossGap)} {...iconLead(vertical ? GapHorizontalIcon : GapVerticalIcon, vertical ? t('Gap between columns') : t('Gap between rows'))} placeholder={t('Auto')} width={COL} min={0} {...crossGap} testId="design-design-cross-gap" />
+            <BindableField ids={ids} nodes={nodes} field="crossGap" {...fieldProps(spread ? null : layout.crossGap)} {...iconLead(vertical ? GapHorizontalIcon : GapVerticalIcon, vertical ? t('Gap between columns') : t('Gap between rows'))} placeholder={t('Auto')} width={COL} min={0} {...crossGap} testId="mockup-design-cross-gap" />
             <MenuSelect
               {...DROPDOWN}
               checks={false}
@@ -344,7 +344,7 @@ function Padding({ layout }: { layout: AutoLayout }) {
               width={COL}
               label={vertical ? t('Column gap') : t('Row gap')}
               onChange={(contentAlign) => setProps({ contentAlign })}
-              testId="design-design-cross-gap-mode"
+              testId="mockup-design-cross-gap-mode"
             />
           </Line>
         </>
@@ -355,7 +355,7 @@ function Padding({ layout }: { layout: AutoLayout }) {
 }
 
 function GridCount({ layout }: { layout: AutoLayout }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const { ids } = useDesign()
   const cols = usePropField(ids, 'gridColumns', { map: (v) => Math.max(1, Math.round(v)) })
   const rows = usePropField(ids, 'gridRows', { map: (v) => Math.max(1, Math.round(v)) })
@@ -363,15 +363,15 @@ function GridCount({ layout }: { layout: AutoLayout }) {
     <>
       <Sub a={t('Columns')} b={t('Rows')} />
       <Line>
-        <NumberField {...fieldProps(layout.gridColumns, { precision: 0 })} label={t('Columns')} lead={false} min={1} width={COL} {...cols} testId="design-design-grid-columns" />
-        <NumberField {...fieldProps(layout.gridRows, { precision: 0 })} label={t('Rows')} lead={false} min={1} width={COL} {...rows} testId="design-design-grid-rows" />
+        <NumberField {...fieldProps(layout.gridColumns, { precision: 0 })} label={t('Columns')} lead={false} min={1} width={COL} {...cols} testId="mockup-design-grid-columns" />
+        <NumberField {...fieldProps(layout.gridRows, { precision: 0 })} label={t('Rows')} lead={false} min={1} width={COL} {...rows} testId="mockup-design-grid-rows" />
       </Line>
     </>
   )
 }
 
 function Advanced({ layout, disabled }: { layout: AutoLayout; disabled: boolean }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const { setProps } = useDesign()
   return (
     <>
@@ -389,7 +389,7 @@ function Advanced({ layout, disabled }: { layout: AutoLayout; disabled: boolean 
           disabled={disabled}
           label={t('Strokes')}
           onChange={(value) => setProps({ strokesIncluded: value === 'included' })}
-          testId="design-design-strokes"
+          testId="mockup-design-strokes"
         />
         <MenuSelect
           {...DROPDOWN}
@@ -403,7 +403,7 @@ function Advanced({ layout, disabled }: { layout: AutoLayout; disabled: boolean 
           disabled={disabled}
           label={t('Canvas stacking')}
           onChange={(value) => setProps({ reverseZ: value === 'first' })}
-          testId="design-design-stacking"
+          testId="mockup-design-stacking"
         />
       </Line>
     </>
@@ -416,7 +416,7 @@ type GridGeometry = { id: number; columns: Track[]; rows: Track[] } | null
 
 /** Track sizes of one grid frame, as the engine resolves them from the children's sizes. */
 function Tracks({ layout, id, disabled }: { layout: AutoLayout; id: number; disabled: boolean }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const geometry = useQuery<GridGeometry>('layout.gridGeometry', { id })
   if (!geometry) return null
   return (
@@ -439,7 +439,7 @@ type SpacingInfo = { horizontal: SpacingAxis; vertical: SpacingAxis }
 
 /** The Spacing row (upstream `selection_spacing::panel`): the gap between the selection's columns and rows, Mixed when they differ. */
 function Spacing() {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const { ids } = useDesign()
   const info = useQuery<SpacingInfo>('arrange.spacingInfo', { ids }, { skip: ids.length < 2 })
   const horizontal = useCommandField((v) => ({ command: 'arrange.spacing', params: { ids, horizontal: Math.min(Math.max(v, -1e6), 1e6), fromGesture: true } }))
@@ -449,21 +449,21 @@ function Spacing() {
     <>
       <Sub a={t('Spacing')} />
       <Line>
-        {info.horizontal ? <NumberField {...fieldProps(info.horizontal.value)} {...iconLead(DistributeSpacingHorizontalIcon, t('Horizontal spacing'))} mixed={info.horizontal.value === null} width={COL} {...horizontal} testId="design-design-spacing-h" /> : null}
-        {info.vertical ? <NumberField {...fieldProps(info.vertical.value)} {...iconLead(DistributeSpacingVerticalIcon, t('Vertical spacing'))} mixed={info.vertical.value === null} width={COL} {...vertical} testId="design-design-spacing-v" /> : null}
+        {info.horizontal ? <NumberField {...fieldProps(info.horizontal.value)} {...iconLead(DistributeSpacingHorizontalIcon, t('Horizontal spacing'))} mixed={info.horizontal.value === null} width={COL} {...horizontal} testId="mockup-design-spacing-h" /> : null}
+        {info.vertical ? <NumberField {...fieldProps(info.vertical.value)} {...iconLead(DistributeSpacingVerticalIcon, t('Vertical spacing'))} mixed={info.vertical.value === null} width={COL} {...vertical} testId="mockup-design-spacing-v" /> : null}
       </Line>
     </>
   )
 }
 
 function TrackRow({ id, axis, index, track, size, disabled }: { id: number; axis: 'columns' | 'rows'; index: number; track: GridTrack; size: number; disabled: boolean }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const fill = track.kind === 'fill'
   const base = { ids: [id], axis, index }
   const actions = useCommandField((v) => ({ command: 'layout.setTrack', params: { ...base, kind: fill ? 'fill' : 'fixed', value: Math.max(0, v) } }))
   return (
     <Line>
-      <NumberField {...fieldProps(fill ? (track.value ?? 1) : size, { suffix: fill ? 'fr' : '' })} label={String(index + 1)} step={fill ? 0.1 : 1} width={COL} disabled={disabled} {...actions} testId={`design-design-track-${axis}-${index}`} />
+      <NumberField {...fieldProps(fill ? (track.value ?? 1) : size, { suffix: fill ? 'fr' : '' })} label={String(index + 1)} step={fill ? 0.1 : 1} width={COL} disabled={disabled} {...actions} testId={`mockup-design-track-${axis}-${index}`} />
       {/* Upstream's button says Fixed / Hug / Fill; its menu (no check marks) says Hug contents and Fill (fr). */}
       <MenuSelect<Sizing>
         {...DROPDOWN}
@@ -481,14 +481,14 @@ function TrackRow({ id, axis, index, track, size, disabled }: { id: number; axis
         disabled={disabled}
         label={t('Resizing')}
         onChange={(kind) => void run('layout.setTrack', { ...base, kind })}
-        testId={`design-design-track-${axis}-${index}-sizing`}
+        testId={`mockup-design-track-${axis}-${index}-sizing`}
       />
     </Line>
   )
 }
 
 function GridCell({ disabled }: { disabled: boolean }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const { nodes, ids, setProps } = useDesign()
   const one = nodes.length === 1 ? nodes[0].gridCell : undefined
   const c0 = (one?.column ?? 0) + 1
@@ -503,21 +503,21 @@ function GridCell({ disabled }: { disabled: boolean }) {
   const alignH = common(nodes, (n) => n.gridCell?.alignH ?? 'auto')
   const alignV = common(nodes, (n) => n.gridCell?.alignV ?? 'auto')
   return (
-    <div className="design-d-block" data-disabled={disabled || undefined} data-tip={disabled ? t(FROM_MAIN) : undefined}>
+    <div className="mockup-d-block" data-disabled={disabled || undefined} data-tip={disabled ? t(FROM_MAIN) : undefined}>
       {one ? (
         <>
           <Sub a={t('Column')} b={t('Row')} />
           <Line>
-            <NumberField {...fieldProps(c0, { precision: 0 })} label={t('Column')} lead={false} min={1} width={COL} disabled={disabled} {...column} testId="design-design-cell-column" />
-            <NumberField {...fieldProps(r0, { precision: 0 })} label={t('Row')} lead={false} min={1} width={COL} disabled={disabled} {...row} testId="design-design-cell-row" />
-            {one.anchored ? <IconButton size="2xs" icon={RotateCcwIcon} label={t('Place automatically')} data-tip={t('Place automatically')} disabled={disabled} onClick={() => setProps({ gridColumn: null, gridRow: null })} data-testid="design-design-cell-reset" tooltip="none" /> : null}
+            <NumberField {...fieldProps(c0, { precision: 0 })} label={t('Column')} lead={false} min={1} width={COL} disabled={disabled} {...column} testId="mockup-design-cell-column" />
+            <NumberField {...fieldProps(r0, { precision: 0 })} label={t('Row')} lead={false} min={1} width={COL} disabled={disabled} {...row} testId="mockup-design-cell-row" />
+            {one.anchored ? <IconButton size="2xs" icon={RotateCcwIcon} label={t('Place automatically')} data-tip={t('Place automatically')} disabled={disabled} onClick={() => setProps({ gridColumn: null, gridRow: null })} data-testid="mockup-design-cell-reset" tooltip="none" /> : null}
           </Line>
         </>
       ) : null}
       <Sub a={t('Column span')} b={t('Row span')} />
       <Line>
-        <NumberField {...fieldProps(cs, { precision: 0 })} label={t('Column span')} lead={false} mixed={cs === null} min={1} width={COL} disabled={disabled} {...colSpan} testId="design-design-cell-column-span" />
-        <NumberField {...fieldProps(rs, { precision: 0 })} label={t('Row span')} lead={false} mixed={rs === null} min={1} width={COL} disabled={disabled} {...rowSpan} testId="design-design-cell-row-span" />
+        <NumberField {...fieldProps(cs, { precision: 0 })} label={t('Column span')} lead={false} mixed={cs === null} min={1} width={COL} disabled={disabled} {...colSpan} testId="mockup-design-cell-column-span" />
+        <NumberField {...fieldProps(rs, { precision: 0 })} label={t('Row span')} lead={false} mixed={rs === null} min={1} width={COL} disabled={disabled} {...rowSpan} testId="mockup-design-cell-row-span" />
       </Line>
       <Sub a={t('Horizontal align')} b={t('Vertical align')} />
       <Line>
@@ -536,7 +536,7 @@ function GridCell({ disabled }: { disabled: boolean }) {
           width={COL}
           disabled={disabled}
           label={t('Horizontal align')}
-          testId="design-design-cell-align-h"
+          testId="mockup-design-cell-align-h"
         />
         <MenuSelect
           {...DROPDOWN}
@@ -553,7 +553,7 @@ function GridCell({ disabled }: { disabled: boolean }) {
           width={COL}
           disabled={disabled}
           label={t('Vertical align')}
-          testId="design-design-cell-align-v"
+          testId="mockup-design-cell-align-v"
         />
       </Line>
     </div>

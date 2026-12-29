@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-hand-comment-tool
-feature: design.editor.keyboard
+feature: mockup.editor.keyboard
 intent: >-
   After a comment is posted the next key is the canvas's: the post opened its thread with the reply
   field focused (and its draft composer, unmounted, left the body holding the keyboard), so V, R, S
@@ -11,7 +11,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design hand walkthrough 2026-11-26
+  from: Kition Mockup hand walkthrough 2026-11-26
   license: owned
 input: []
 steps:

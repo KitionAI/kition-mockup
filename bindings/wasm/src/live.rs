@@ -1,16 +1,16 @@
 //! Durable identities and canvas geometry for the host's ordered editing session.
 use std::collections::BTreeSet;
 
-use kition_design_doc::{Document, NodeId};
-use kition_design_engine::params::id_of;
-use kition_design_geom::{Point, Rect};
 use kition_kit::KitDocument;
 use kition_kit::kdm::ObjectId;
 use kition_kit::tools::{KitTools, PointerAction, ToolMods, ToolPointer};
+use kition_mockup_doc::{Document, NodeId};
+use kition_mockup_engine::params::id_of;
+use kition_mockup_geom::{Point, Rect};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::DesignDocument;
+use crate::MockupDocument;
 
 #[derive(Serialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
@@ -41,7 +41,7 @@ fn characters_only(command: &str, params: &Value) -> bool {
 }
 
 struct Scopes<'a> {
-    kit: &'a DesignDocument,
+    kit: &'a MockupDocument,
     doc: &'a Document,
     scopes: BTreeSet<String>,
     /// The trial run writes what no scope names: the edit cannot be leased and is refused.
@@ -148,7 +148,7 @@ impl Scopes<'_> {
             }
             return Ok(());
         }
-        if !kition_design_engine::find_command(command).is_some_and(|s| crate::commands::mutates(&self.kit.session, s)) && command != "command.batch"
+        if !kition_mockup_engine::find_command(command).is_some_and(|s| crate::commands::mutates(&self.kit.session, s)) && command != "command.batch"
         {
             return Ok(());
         }
@@ -228,7 +228,7 @@ impl Scopes<'_> {
     }
 
     /// The scopes of everything else the command's transaction would write (G9): what the KDM state
-    /// would record from `after` ([`kition_design_kdm::DesignSession::planned_writes`]). Layers,
+    /// would record from `after` ([`kition_mockup_kdm::MockupSession::planned_writes`]). Layers,
     /// their paints and effects, and comment threads take the scopes above (their page, their
     /// containers); every other existing object takes `object("design", id)` (styles, variables,
     /// variable collections and their modes, images, library links and library copies, and the
@@ -306,7 +306,7 @@ impl Scopes<'_> {
     }
 }
 
-impl DesignDocument {
+impl MockupDocument {
     pub fn collaboration_scopes(&self, request: &Value) -> Result<Vec<String>, String> {
         let mut out = Scopes { kit: self, doc: &self.ds()?.doc, scopes: BTreeSet::new(), unplanned: false };
         if let Some(command) = request["command"].as_str() {
@@ -382,7 +382,7 @@ impl DesignDocument {
             return ds.doc.world_bounds(id).map(|b| area.rect_json(b)).into_iter().collect();
         }
         let Some(node) = ds.doc.node(id) else { return vec![] };
-        let Some((layout, dy)) = kition_design_text::layout_node(node) else { return vec![] };
+        let Some((layout, dy)) = kition_mockup_text::layout_node(node) else { return vec![] };
         let offset = |v: &Value| v["offset"].as_u64().and_then(|n| usize::try_from(n).ok());
         let Some(focus) = offset(end) else { return vec![] };
         let world = ds.doc.world_transform(id);

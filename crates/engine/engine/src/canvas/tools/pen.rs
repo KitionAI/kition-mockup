@@ -191,7 +191,7 @@ impl Session {
         let inv = pw.inverse();
         // Anchors and handles into the parent's space.
         let pts: Vec<(Point, Point, Point)> = pen.points.iter().map(|(p, i, o)| (inv * *p, inv * (*p + *i), inv * (*p + *o))).collect();
-        let mut path = kition_design_geom::BezPath::new();
+        let mut path = kition_mockup_geom::BezPath::new();
         for (k, (p, _, _)) in pts.iter().enumerate() {
             if k == 0 {
                 path.move_to(*p);
@@ -205,7 +205,7 @@ impl Session {
             path.curve_to(last.2, first.1, first.0);
             path.close_path();
         }
-        use kition_design_geom::Shape;
+        use kition_mockup_geom::Shape;
         let bb = path.bounding_box();
         path.apply_affine(Affine::translate((-bb.x0, -bb.y0)));
         let mut net = VectorNetwork::from_path(&path);
@@ -230,7 +230,7 @@ impl Session {
                 let id = doc.alloc_id();
                 let mut n = Node::new(id, NodeKind::Vector { network: VectorNetwork::default() }, "Vector", 0.0, 0.0);
                 n.fills.clear();
-                n.strokes = vec![kition_design_color::Paint::solid(kition_design_color::Color::BLACK)];
+                n.strokes = vec![kition_mockup_color::Paint::solid(kition_mockup_color::Color::BLACK)];
                 n.stroke.align = StrokeAlign::Center;
                 doc.insert(n, parent, None)?;
                 id
@@ -242,7 +242,7 @@ impl Session {
         n.height = bb.height();
         n.transform = Affine::translate((bb.x0, bb.y0));
         if pen.closed && n.fills.is_empty() {
-            n.fills = vec![kition_design_color::Paint::solid(kition_design_color::Color::DEFAULT_SHAPE)];
+            n.fills = vec![kition_mockup_color::Paint::solid(kition_mockup_color::Color::DEFAULT_SHAPE)];
         }
         ds.selection = vec![id];
         ds.revision += 1;
@@ -325,7 +325,7 @@ impl Session {
             return Ok(());
         }
         // Smooth: fit a curve through the samples.
-        let mut poly = kition_design_geom::BezPath::new();
+        let mut poly = kition_mockup_geom::BezPath::new();
         for (k, p) in points.iter().enumerate() {
             if k == 0 {
                 poly.move_to(*p);
@@ -333,7 +333,7 @@ impl Session {
                 poly.line_to(*p);
             }
         }
-        let fitted = kition_design_geom::kurbo::simplify::simplify_bezpath(poly.iter(), 0.75, &Default::default());
+        let fitted = kition_mockup_geom::kurbo::simplify::simplify_bezpath(poly.iter(), 0.75, &Default::default());
         let d = fitted.to_svg();
         if matches!(self.tool.tool, ToolId::Marker | ToolId::Highlighter) {
             return self.ink_finish(&d);
@@ -345,7 +345,7 @@ impl Session {
         local.apply_affine(pw.inverse());
         let _ = d;
         let (color, weight) = PENCIL_STROKE;
-        let mut props = json!({"fills": [], "strokes": [kition_design_color::kdm::json(color)], "strokeWeight": weight, "strokeCap": "round", "strokeJoin": "round", "strokeAlign": "center"});
+        let mut props = json!({"fills": [], "strokes": [kition_mockup_color::kdm::json(color)], "strokeWeight": weight, "strokeCap": "round", "strokeJoin": "round", "strokeAlign": "center"});
         // Pen pressure becomes the stroke's width profile (brushes follow it too).
         if let Some(points) = pressure_profile(points, pressure) {
             props["widthProfile"] = json!(points);

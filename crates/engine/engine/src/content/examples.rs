@@ -1,7 +1,7 @@
-//! Example designs: the documents of `examples/*.kdesign` (written by the wasm binding's
+//! Example designs: the documents of `examples/*.kmockup` (written by the wasm binding's
 //! `designs` example), built in code by running commands. Everything in them is original and
 //! synthetic: the Ridgeline names, people and figures are invented, the pictures are drawn from
-//! shapes and the icons are Kition Design's own ([`glyphs`]).
+//! shapes and the icons are Kition Mockup's own ([`glyphs`]).
 //!
 //! Each example is real, editable content: shared colour and text styles, auto layout,
 //! components with properties and instances of them, variables with modes, constraints and
@@ -18,8 +18,8 @@ mod slides;
 mod social;
 mod wireframe;
 
-use kition_design_color::Color;
-use kition_design_doc::Document;
+use kition_mockup_color::Color;
+use kition_mockup_doc::Document;
 
 use crate::Result;
 

@@ -40,12 +40,12 @@ pub fn anchor_name(a: (u8, u8)) -> &'static str {
 /// background (None: the model's default, black). The background is the nearest layer from `parent`
 /// out whose top visible fill is a mostly opaque solid colour, else the page. For text made
 /// in the app: by the Text tool, or by a command that names no fill while the interface is up.
-pub(crate) fn readable_text_fills(doc: &Document, parent: NodeId) -> Option<Vec<kition_design_color::Paint>> {
+pub(crate) fn readable_text_fills(doc: &Document, parent: NodeId) -> Option<Vec<kition_mockup_color::Paint>> {
     let dark = std::iter::once(parent).chain(doc.ancestors(parent)).filter_map(|id| doc.node(id)).find_map(|n| match &n.kind {
         NodeKind::Page { background, .. } => Some(background.is_dark()),
         _ => n.fills.iter().rev().find(|p| p.visible).and_then(|p| p.solid_color()).filter(|c| c.a >= 0.5).map(|c| c.is_dark()),
     });
-    dark.unwrap_or(false).then(|| vec![kition_design_color::Paint::solid(kition_design_color::Color::WHITE)])
+    dark.unwrap_or(false).then(|| vec![kition_mockup_color::Paint::solid(kition_mockup_color::Color::WHITE)])
 }
 
 const ANCHORS: [&str; 9] = ["topLeft", "top", "topRight", "left", "center", "right", "bottomLeft", "bottom", "bottomRight"];
@@ -78,7 +78,7 @@ pub(super) fn path_candidates(doc: &Document, id: NodeId, p: Point, reach: f64, 
     for c in n.paint_order().rev() {
         let before = out.len();
         path_candidates(doc, c, p, reach, depth + 1, out);
-        if out.len() > before && kition_design_doc::geometry::masked_out(doc, n, c, p) {
+        if out.len() > before && kition_mockup_doc::geometry::masked_out(doc, n, c, p) {
             out.truncate(before);
         }
     }
@@ -110,7 +110,7 @@ pub fn selection_frame(doc: &Document, sel: &[NodeId]) -> Option<(Affine, f64, f
     let inv = rot.inverse();
     let b = ids
         .iter()
-        .filter_map(|i| Some(kition_design_geom::transform_rect_bbox(inv * doc.world_transform(*i), doc.node(*i)?.local_rect())))
+        .filter_map(|i| Some(kition_mockup_geom::transform_rect_bbox(inv * doc.world_transform(*i), doc.node(*i)?.local_rect())))
         .reduce(|a, b| a.union(b))?;
     Some((rot * Affine::translate((b.x0, b.y0)), b.width(), b.height()))
 }
@@ -191,7 +191,7 @@ pub(super) fn on_corner_square(doc: &Document, sel: &[NodeId], p: Point, zoom: f
 pub const SMALL_BOX_PX: f64 = 16.0;
 
 /// The stroke the Pencil draws: its colour and weight (the canvas previews it the same).
-pub const PENCIL_STROKE: (kition_design_color::Color, f64) = (kition_design_color::Color::BLACK, 2.0);
+pub const PENCIL_STROKE: (kition_mockup_color::Color, f64) = (kition_mockup_color::Color::BLACK, 2.0);
 
 /// The shorter and longer sides, in screen pixels, of the box with `corners` (tl, tr, br, bl).
 pub fn box_sides_px(corners: &[Point; 4], zoom: f64) -> (f64, f64) {
@@ -222,10 +222,10 @@ pub fn handle_at_corners(corners: &[Point; 4], p: Point, zoom: f64, is_line: boo
         return corner;
     }
     if !is_line {
-        use kition_design_geom::kurbo::ParamCurveNearest;
+        use kition_mockup_geom::kurbo::ParamCurveNearest;
         let edge = nearest(&mut (0..4).filter_map(|i| {
             let (a, b) = (corners.get(i)?, corners.get((i + 1) % 4)?);
-            let near = kition_design_geom::kurbo::Line::new(*a, *b).nearest(p, 0.001);
+            let near = kition_mockup_geom::kurbo::Line::new(*a, *b).nearest(p, 0.001);
             let d = near.distance_sq.sqrt();
             (d <= edge_reach && near.t > 0.05 && near.t < 0.95).then_some((d, Handle::Edge(i as u8)))
         }));
@@ -259,7 +259,7 @@ pub(crate) fn handle_cursor(c: &[Point; 4], h: Handle) -> Cursor {
             let b = c.get((i as usize + 2) % 4).copied().unwrap_or_default();
             // Along the box's own axes at 45°, not the diagonal, so wide or tall boxes still get a
             // diagonal cursor. A box with no width or height falls back to the diagonal.
-            let unit = |v: kition_design_geom::kurbo::Vec2| {
+            let unit = |v: kition_mockup_geom::kurbo::Vec2| {
                 let len = v.hypot();
                 (len.is_finite() && len > 1e-9).then(|| v / len)
             };

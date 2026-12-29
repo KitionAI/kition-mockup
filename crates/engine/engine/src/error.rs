@@ -26,18 +26,18 @@ pub enum EngineError {
     Internal { cmd: String, msg: String },
 }
 
-impl From<kition_design_doc::DocError> for EngineError {
-    fn from(e: kition_design_doc::DocError) -> Self {
+impl From<kition_mockup_doc::DocError> for EngineError {
+    fn from(e: kition_mockup_doc::DocError) -> Self {
         match e {
-            kition_design_doc::DocError::NoNode(id) => EngineError::NoNode(id),
+            kition_mockup_doc::DocError::NoNode(id) => EngineError::NoNode(id),
             other => EngineError::Other(other.to_string()),
         }
     }
 }
 
-impl From<kition_design_format::FormatError> for EngineError {
-    fn from(e: kition_design_format::FormatError) -> Self {
-        use kition_design_format::FormatError::{Newer, NewerContent};
+impl From<kition_mockup_format::FormatError> for EngineError {
+    fn from(e: kition_mockup_format::FormatError) -> Self {
+        use kition_mockup_format::FormatError::{Newer, NewerContent};
         match e {
             Newer(_) | NewerContent(_) => EngineError::NewerFile(e.to_string()),
             other => EngineError::Other(other.to_string()),

@@ -1,17 +1,17 @@
 import { useMemo, useRef } from 'react'
 import { usePresence, type CommentsOptions } from '@kition/base/editor'
 import { Button, Select } from '@kition/tessera/ui'
-import { useDesignKit } from '../kit/hooks'
+import { useMockupKit } from '../kit/hooks'
 import { askPlace, takeCommentPoint, type PagePoint } from './place'
 
 type Reaction = { emoji: string; users: string[] }
 
-/** The Design fields accompanying the shared thread data in the same comment.list answer. */
+/** The Mockup fields accompanying the shared thread data in the same comment.list answer. */
 export type ListedThread = { id: string; unread: boolean; comments: { id: string; reactions: Reaction[] }[] }
 const EMOJI = ['👍', '❤️', '😂', '🎉', '👀', '🙏', '🔥', '✅']
 
 export function useCommentOptions(listed: ListedThread[]): CommentsOptions {
-  const kit = useDesignKit()
+  const kit = useMockupKit()
   const latest = useRef(kit)
   latest.current = kit
   const { host } = kit.editor

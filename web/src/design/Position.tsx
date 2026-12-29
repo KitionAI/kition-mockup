@@ -4,7 +4,7 @@
  * and the flips, and the constraint dropdowns. Disabled inside instances.
  */
 import { useRef, useState } from 'react'
-import { useDesignKit } from '../kit/hooks'
+import { useMockupKit } from '../kit/hooks'
 import { useLiveNodes } from '../kit/gesture'
 import { IconButton, Segmented, ContextMenu, MenuSelect, NumberField } from '@kition/tessera/ui'
 import { fieldProps, iconLead, leadTip, menuRows, SectionHeader, DROPDOWN, dropdownTip, tipped } from '../ui'
@@ -30,7 +30,7 @@ const V_CONSTRAINTS = [
 ] as const
 
 export function PositionSection() {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const design = useDesign()
   const { answer, ids, setProps } = design
   // X, Y and rotation follow a drag on the canvas (the engine's answers, kit/gesture.ts).
@@ -60,11 +60,11 @@ export function PositionSection() {
   return (
     <>
       <SectionHeader title={t('Position')} />
-      <div className="design-d-block" data-disabled={nested || undefined} data-tip={disabledTip} data-testid="design-design-position">
+      <div className="mockup-d-block" data-disabled={nested || undefined} data-tip={disabledTip} data-testid="mockup-design-position">
         <Sub a={t('Alignment')} />
         <Line>
-          <span className="design-d-col3" data-tip={canAlign || nested ? undefined : t('A layer on its own aligns to its frame: select more layers, or one in a frame')}>
-            <Segmented size="2xs" tooltip="none" className="design-segmented" label={t('Alignment')}
+          <span className="mockup-d-col3" data-tip={canAlign || nested ? undefined : t('A layer on its own aligns to its frame: select more layers, or one in a frame')}>
+            <Segmented size="2xs" tooltip="none" className="mockup-segmented" label={t('Alignment')}
               value={null}
               disabled={nested || !canAlign}
               segments={tipped([
@@ -73,11 +73,11 @@ export function PositionSection() {
                 { value: 'align.right', label: tipFor(t('Align right'), 'align.right'), icon: AlignEndVerticalIcon },
               ])}
               onChange={align}
-              testId="design-design-align" groupTestId="design-design-align"
+              testId="mockup-design-align" groupTestId="mockup-design-align"
             />
           </span>
-          <span className="design-d-col3">
-            <Segmented size="2xs" tooltip="none" className="design-segmented" label={t('Alignment')}
+          <span className="mockup-d-col3">
+            <Segmented size="2xs" tooltip="none" className="mockup-segmented" label={t('Alignment')}
               value={null}
               disabled={nested || !canAlign}
               segments={tipped([
@@ -86,12 +86,12 @@ export function PositionSection() {
                 { value: 'align.bottom', label: tipFor(t('Align bottom'), 'align.bottom'), icon: AlignEndHorizontalIcon },
               ])}
               onChange={align}
-              testId="design-design-align" groupTestId="design-design-align"
+              testId="mockup-design-align" groupTestId="mockup-design-align"
             />
           </span>
           {ids.length > 2 ? (
-            <span ref={distribute} className="design-d-anchor">
-              <IconButton size="2xs" icon={DistributeSpacingHorizontalIcon} label={t('Distribute and tidy')} data-tip={t('Distribute and tidy')} disabled={nested} onClick={() => setMenu(true)} data-testid="design-design-distribute" tooltip="none" />
+            <span ref={distribute} className="mockup-d-anchor">
+              <IconButton size="2xs" icon={DistributeSpacingHorizontalIcon} label={t('Distribute and tidy')} data-tip={t('Distribute and tidy')} disabled={nested} onClick={() => setMenu(true)} data-testid="mockup-design-distribute" tooltip="none" />
             </span>
           ) : null}
           {menu ? (
@@ -112,8 +112,8 @@ export function PositionSection() {
         </Line>
         <Sub a={t('Position')} />
         <Line>
-          <NumberField {...fieldProps(xs)} label="X" {...leadTip(t('X position'))} mixed={xs === null} width={COL} disabled={nested} {...x} testId="design-design-x" />
-          <NumberField {...fieldProps(ys)} label="Y" {...leadTip(t('Y position'))} mixed={ys === null} width={COL} disabled={nested} {...y} testId="design-design-y" />
+          <NumberField {...fieldProps(xs)} label="X" {...leadTip(t('X position'))} mixed={xs === null} width={COL} disabled={nested} {...x} testId="mockup-design-x" />
+          <NumberField {...fieldProps(ys)} label="Y" {...leadTip(t('Y position'))} mixed={ys === null} width={COL} disabled={nested} {...y} testId="mockup-design-y" />
           {parentAl ? (
             <IconButton
               size="2xs"
@@ -123,16 +123,16 @@ export function PositionSection() {
               pressed={absolute}
               disabled={nested}
               onClick={() => setProps({ absolute: !absolute })}
-              data-testid="design-design-absolute"
+              data-testid="mockup-design-absolute"
               tooltip="none"
             />
           ) : null}
         </Line>
         <Sub a={t('Rotation')} />
         <Line>
-          <NumberField {...fieldProps(rs, { suffix: '°' })} {...iconLead(AngleIcon, t('Rotation'))} mixed={rs === null} width={COL} disabled={nested} {...rot} testId="design-design-rotation" />
-          <span className="design-d-col3">
-            <Segmented size="2xs" tooltip="none" className="design-segmented" label={t('Transform')}
+          <NumberField {...fieldProps(rs, { suffix: '°' })} {...iconLead(AngleIcon, t('Rotation'))} mixed={rs === null} width={COL} disabled={nested} {...rot} testId="mockup-design-rotation" />
+          <span className="mockup-d-col3">
+            <Segmented size="2xs" tooltip="none" className="mockup-segmented" label={t('Transform')}
               value={null}
               disabled={nested}
               segments={tipped([
@@ -141,7 +141,7 @@ export function PositionSection() {
                 { value: 'object.flipV', label: tipFor(t('Flip vertical'), 'object.flipV'), icon: FlipVerticalIcon },
               ])}
               onChange={align}
-              testId="design-design-transform" groupTestId="design-design-transform"
+              testId="mockup-design-transform" groupTestId="mockup-design-transform"
             />
           </span>
         </Line>
@@ -159,7 +159,7 @@ export function PositionSection() {
                 width={COL}
                 disabled={nested}
                 label={t('Horizontal constraint')}
-                testId="design-design-constraint-h"
+                testId="mockup-design-constraint-h"
                 data={dropdownTip(H_CONSTRAINTS.map(([value, label]) => ({ value, label: t(label) })), constraints?.horizontal ?? null)}
               />
               <MenuSelect
@@ -172,7 +172,7 @@ export function PositionSection() {
                 width={COL}
                 disabled={nested}
                 label={t('Vertical constraint')}
-                testId="design-design-constraint-v"
+                testId="mockup-design-constraint-v"
                 data={dropdownTip(V_CONSTRAINTS.map(([value, label]) => ({ value, label: t(label) })), constraints?.vertical ?? null)}
               />
             </Line>

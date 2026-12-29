@@ -7,10 +7,10 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use kition_design_doc::{Document, NodeId, NodeKind};
-use kition_design_kdm::{DesignSession, schema};
 use kition_kit::kdm::tool_ids::ToolIds;
 use kition_kit::kdm::{KdmState, Origin};
+use kition_mockup_doc::{Document, NodeId, NodeKind};
+use kition_mockup_kdm::{MockupSession, schema};
 
 fn sample() -> Document {
     let mut doc = Document::new("Sample");
@@ -25,7 +25,7 @@ fn sample() -> Document {
 }
 
 /// Every layer's tool id, by its layer id.
-fn named(session: &DesignSession) -> BTreeMap<NodeId, String> {
+fn named(session: &MockupSession) -> BTreeMap<NodeId, String> {
     let kdm_state: &KdmState = session.kdm_state();
     let tools = ToolIds::of_kdm_state(kdm_state);
     session
@@ -54,7 +54,7 @@ fn the_schema_declares_the_layer_id_as_the_tool_id() {
 #[test]
 fn layers_and_pages_are_named_by_the_ids_the_kit_lists() {
     let doc = Arc::new(sample());
-    let session = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let session = MockupSession::create(&doc, &Origin::system("create")).unwrap();
     let names = named(&session);
     assert_eq!(names, expected(&doc));
     for page in &doc.pages {
@@ -65,7 +65,7 @@ fn layers_and_pages_are_named_by_the_ids_the_kit_lists() {
 #[test]
 fn the_ids_survive_a_rename_a_reorder_a_reparent_and_a_new_kdm_state() {
     let doc = Arc::new(sample());
-    let mut session = DesignSession::create(&doc, &Origin::system("create")).unwrap();
+    let mut session = MockupSession::create(&doc, &Origin::system("create")).unwrap();
     let mut after = (**session.document()).clone();
     let rect = after.nodes().find(|n| n.name == "Rectangle 1").map(|n| n.id).unwrap();
     let ellipse = after.nodes().find(|n| n.name == "Ellipse").map(|n| n.id).unwrap();
@@ -75,6 +75,6 @@ fn the_ids_survive_a_rename_a_reorder_a_reparent_and_a_new_kdm_state() {
     after.pages.reverse();
     session.record(&Origin::person("person:test"), &Arc::new(after)).unwrap();
     assert_eq!(named(&session), expected(session.document()));
-    let reopened = DesignSession::open(&session.snapshot().unwrap(), &[], session.blobs().clone()).unwrap();
+    let reopened = MockupSession::open(&session.snapshot().unwrap(), &[], session.blobs().clone()).unwrap();
     assert_eq!(named(&reopened), expected(&doc), "a new KDM state names every layer and page as before");
 }

@@ -10,8 +10,8 @@
 
 use std::collections::BTreeMap;
 
-use kition_design_color::{Color, Paint};
-use kition_design_doc::*;
+use kition_mockup_color::{Color, Paint};
+use kition_mockup_doc::*;
 use serde_json::Value;
 
 use crate::components::{create_instance, sync_instance};
@@ -259,7 +259,7 @@ fn component_set(
 ) -> DocResult<(NodeId, usize)> {
     let set = doc.alloc_id();
     let mut n = Node::new(set, NodeKind::ComponentSet { description: format!("Synthetic {name} component set") }, name, 100.0, 100.0);
-    n.transform = kition_design_geom::Affine::translate((x, y));
+    n.transform = kition_mockup_geom::Affine::translate((x, y));
     n.fills.clear();
     doc.insert(n, page, None)?;
     let mut combos: Vec<BTreeMap<&str, &str>> = vec![BTreeMap::new()];

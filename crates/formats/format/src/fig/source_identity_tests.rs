@@ -1,8 +1,8 @@
 //! Synthetic .fig source identity: cached library components, contextual sources, main switches
 //! and invalid provenance.
 
-use kition_design_doc::color::PaintKind;
-use kition_design_doc::{Document, NodeId, NodeKind, PropDef};
+use kition_mockup_doc::color::PaintKind;
+use kition_mockup_doc::{Document, NodeId, NodeKind, PropDef};
 use serde_json::{Value, json};
 
 use super::kiwi::{Kv, Schema};

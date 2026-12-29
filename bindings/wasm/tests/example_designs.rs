@@ -3,7 +3,7 @@
 //! document id and the object ids are new in every build that does not count them), `examples/`
 //! holds no other design, and each file opens.
 //!
-//! The development host's sample (`web/public/sample/Sample.kdesign`) is the design the editor's
+//! The development host's sample (`web/public/sample/Sample.kmockup`) is the design the editor's
 //! browser tests (`web/tests/`) work on: it opens, saves back to its own bytes, and holds the layers
 //! those tests name by id and by name.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing, clippy::panic)]
@@ -15,9 +15,9 @@ mod designs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use kition_design_doc::{EffectKind, LayoutMode, LineHeight, Node, NodeId, NodeKind, VariableType};
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_mockup_doc::{EffectKind, LayoutMode, LineHeight, Node, NodeId, NodeKind, VariableType};
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Map, Value, json};
 
 fn repo() -> PathBuf {
@@ -60,13 +60,13 @@ fn the_examples_are_the_designs_the_generator_makes() {
     for (path, bytes) in &made {
         let committed = std::fs::read(repo().join(path)).unwrap_or_else(|error| panic!("{path}: {error}"));
         assert_eq!(without_ids(&content(&committed)), without_ids(&content(bytes)), "{path} is the design examples/designs.rs makes");
-        let doc = DesignDocument::open("Example.kdesign", &committed).unwrap_or_else(|error| panic!("{path}: {error}"));
+        let doc = MockupDocument::open("Example.kmockup", &committed).unwrap_or_else(|error| panic!("{path}: {error}"));
         assert!(doc.inspect().unwrap()["layers"].as_u64().unwrap() > 0, "{path} has layers");
     }
     let mut examples: Vec<String> = std::fs::read_dir(repo().join("examples"))
         .unwrap()
         .map(|entry| format!("examples/{}", entry.unwrap().file_name().to_string_lossy()))
-        .filter(|path| path.ends_with(".kdesign"))
+        .filter(|path| path.ends_with(".kmockup"))
         .collect();
     examples.sort();
     let mut expected: Vec<String> = made.iter().map(|(path, _)| path.clone()).collect();
@@ -75,7 +75,7 @@ fn the_examples_are_the_designs_the_generator_makes() {
 }
 
 /// The layer `id` of `doc`, checked to be a layer of `kind` named `name`.
-fn layer<'a>(doc: &'a kition_design_doc::Document, id: u64, kind: &str, name: &str) -> &'a Node {
+fn layer<'a>(doc: &'a kition_mockup_doc::Document, id: u64, kind: &str, name: &str) -> &'a Node {
     let node = doc.node(NodeId(id)).unwrap_or_else(|| panic!("the sample has a layer {id}"));
     assert_eq!((node.kind.type_name(), node.name.as_str()), (kind, name), "layer {id}");
     node
@@ -83,10 +83,10 @@ fn layer<'a>(doc: &'a kition_design_doc::Document, id: u64, kind: &str, name: &s
 
 #[test]
 fn the_sample_opens_saves_to_its_own_bytes_and_holds_the_layers_the_browser_tests_name() {
-    let path = "web/public/sample/Sample.kdesign";
+    let path = "web/public/sample/Sample.kmockup";
     let bytes = std::fs::read(repo().join(path)).unwrap();
     assert_eq!(designs::resaved(&bytes).unwrap(), bytes, "{path} saves to its own bytes");
-    let (doc, issues) = kition_design_format::load_bytes(&bytes).unwrap();
+    let (doc, issues) = kition_mockup_format::load_bytes(&bytes).unwrap();
     assert!(issues.is_empty(), "{path} opens without repairs: {issues:?}");
 
     // web/tests/design.mjs, flow.mjs, left.mjs, prototype.mjs, scrub-repeat.mjs, paint.mjs, canvas.mjs.

@@ -2,8 +2,8 @@
 //! it onto other layers (`fill.paste`, `stroke.paste`, `effect.paste`): the Design panel's row
 //! menus.
 
-use kition_design_color::{Color, Paint};
-use kition_design_doc::{Effect, EffectKind, NodeId};
+use kition_mockup_color::{Color, Paint};
+use kition_mockup_doc::{Effect, EffectKind, NodeId};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -20,7 +20,7 @@ fn rect(s: &mut Session) -> NodeId {
     id(ex(s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10})))
 }
 
-fn node(s: &Session, id: NodeId) -> kition_design_doc::Node {
+fn node(s: &Session, id: NodeId) -> kition_mockup_doc::Node {
     s.doc().unwrap().node(id).unwrap().clone()
 }
 
@@ -57,7 +57,7 @@ fn a_copied_stroke_pastes_as_a_stroke_only() {
     ex(&mut s, "stroke.paste", json!({"ids": [b], "index": 0}));
     assert_eq!(node(&s, b).strokes, [blue]);
     assert_eq!(node(&s, b).stroke, node(&s, a).stroke, "the weight and alignment come with the paint");
-    assert_eq!((node(&s, b).stroke.weight, node(&s, b).stroke.align), (3.0, kition_design_doc::StrokeAlign::Outside));
+    assert_eq!((node(&s, b).stroke.weight, node(&s, b).stroke.align), (3.0, kition_mockup_doc::StrokeAlign::Outside));
     // A copied fill doesn't paste as a stroke, and the target keeps its stroke.
     ex(&mut s, "fill.copy", json!({"id": a}));
     assert!(s.execute("stroke.paste", &json!({"ids": [b]})).is_err());

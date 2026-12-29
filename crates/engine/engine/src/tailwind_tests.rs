@@ -5,7 +5,7 @@
 use crate::Session;
 use crate::components::tests::{ex, idv};
 use crate::tailwind::{classes, merge};
-use kition_design_doc::NodeId;
+use kition_mockup_doc::NodeId;
 use serde_json::json;
 
 fn code(s: &mut Session, id: NodeId, extra: serde_json::Value) -> String {

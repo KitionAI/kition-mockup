@@ -17,11 +17,11 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use kition_design_doc::color::{
+use kition_mockup_doc::color::{
     BlendMode, Color, ColorStop, Gradient, GradientKind, ImageFilters, ImagePaint, ImageScaleMode, Paint, PaintKind, PatternPaint,
 };
-use kition_design_doc::proto::{Action, Easing, Expr, ExprOp, Interaction, Transition, Trigger};
-use kition_design_doc::*;
+use kition_mockup_doc::proto::{Action, Easing, Expr, ExprOp, Interaction, Transition, Trigger};
+use kition_mockup_doc::*;
 use serde_json::{Value, json};
 
 use crate::{add_image, container, save_bytes};
@@ -64,7 +64,7 @@ fn every_kind() -> (Document, Made) {
     d.create(page, NodeKind::Polygon { count: 5 }, "Polygon", 500.0, 0.0, 50.0, 50.0).unwrap();
     d.create(page, NodeKind::Star { count: 5, inner_ratio: 0.4 }, "Star", 600.0, 0.0, 50.0, 50.0).unwrap();
     d.create(page, NodeKind::Line, "Line", 700.0, 0.0, 50.0, 0.0).unwrap();
-    let path = kition_design_doc::geom::BezPath::from_svg("M0 0 L10 0 L10 10 Z").unwrap();
+    let path = kition_mockup_doc::geom::BezPath::from_svg("M0 0 L10 0 L10 10 Z").unwrap();
     d.create(page, NodeKind::Vector { network: VectorNetwork::from_path(&path) }, "Vector", 800.0, 0.0, 10.0, 10.0).unwrap();
     let boolean = d.create(page, NodeKind::BooleanOp { op: BoolOp::Subtract }, "Boolean", 900.0, 0.0, 50.0, 50.0).unwrap();
     d.create(boolean, NodeKind::Rectangle, "A", 0.0, 0.0, 50.0, 50.0).unwrap();
@@ -361,9 +361,9 @@ fn breaks(value: &Value, path: &str, data_keys: bool, out: &mut Vec<String>) {
     }
 }
 
-/// The JSON a `.kdesign` entry holds.
+/// The JSON a `.kmockup` entry holds.
 fn entry(parts: &container::Container, name: &str) -> Value {
-    let bytes = if name == kition_design_kdm::file::CONTENT { &parts.content } else { &parts.extra.iter().find(|(n, _)| n == name).unwrap().1 };
+    let bytes = if name == kition_mockup_kdm::file::CONTENT { &parts.content } else { &parts.extra.iter().find(|(n, _)| n == name).unwrap().1 };
     serde_json::from_slice(bytes).unwrap()
 }
 
@@ -385,7 +385,7 @@ fn every_stored_value_has_the_value_form() {
     let (d, _) = every_kind();
     let parts = container::read(&save_bytes(&d).unwrap()).unwrap();
     let mut out = Vec::new();
-    for name in [kition_design_kdm::file::CONTENT, "library/content.json", "library/manifest.json"] {
+    for name in [kition_mockup_kdm::file::CONTENT, "library/content.json", "library/manifest.json"] {
         let value = entry(&parts, name);
         if name.ends_with("content.json") {
             for (id, object) in value["objects"].as_object().unwrap() {
@@ -397,7 +397,7 @@ fn every_stored_value_has_the_value_form() {
     }
     assert!(out.is_empty(), "{}", out.join("\n"));
     // Every node kind, paint kind and effect kind was written.
-    let content = entry(&parts, kition_design_kdm::file::CONTENT);
+    let content = entry(&parts, kition_mockup_kdm::file::CONTENT);
     let kinds: std::collections::BTreeSet<String> =
         objects(&content, "Node").iter().filter_map(|n| n["kind"]["kind"].as_str().map(str::to_owned)).collect();
     for kind in [
@@ -438,7 +438,7 @@ fn every_stored_value_has_the_value_form() {
 fn values_are_written_as_the_format_says() {
     let (d, made) = every_kind();
     let parts = container::read(&save_bytes(&d).unwrap()).unwrap();
-    let content = entry(&parts, kition_design_kdm::file::CONTENT);
+    let content = entry(&parts, kition_mockup_kdm::file::CONTENT);
     let frame = node(&content, made.auto);
     assert_eq!(frame["kind"], json!({ "kind": "frame" }));
     assert_eq!(
@@ -482,7 +482,7 @@ fn values_are_written_as_the_format_says() {
             "asset": { "asset": format!("kition-asset:{}", made.hash), "mime": "image/png", "size": png().len() } }),
         "{image}"
     );
-    assert!(kition_design_kdm::kition_kit::kdm::asset::is_asset_ref_value(&image["asset"]));
+    assert!(kition_mockup_kdm::kition_kit::kdm::asset::is_asset_ref_value(&image["asset"]));
     let button = node(&content, made.button);
     let clicks = &button["prototype"]["interactions"][0];
     assert_eq!(
@@ -512,8 +512,8 @@ fn values_are_written_as_the_format_says() {
 /// component property, styles and variables with their bindings and settings, a comment's
 /// reactions, and library links, copies and the library store.
 fn every_stored_value() -> (Document, Made) {
-    use kition_design_doc::color::ColorProfile;
-    use kition_design_doc::proto::{DeviceRotation, Flow, Overflow, PrototypeSettings, ScrollPosition};
+    use kition_mockup_doc::color::ColorProfile;
+    use kition_mockup_doc::proto::{DeviceRotation, Flow, Overflow, PrototypeSettings, ScrollPosition};
 
     let (mut d, made) = every_kind();
     let page = d.first_page().unwrap();
@@ -778,7 +778,7 @@ fn every_stored_value() -> (Document, Made) {
     let store = d.ensure_library_store();
     let copy = d.create(store, NodeKind::Component { description: String::new(), props: BTreeMap::new() }, "Chip", 0.0, 0.0, 80.0, 24.0).unwrap();
     let libraries = Arc::make_mut(&mut d.libraries);
-    libraries.enabled = vec![LibraryLink { id: "ui-kit".into(), name: "UI kit".into(), path: "libraries/UI kit.kdesign".into(), version: 2 }];
+    libraries.enabled = vec![LibraryLink { id: "ui-kit".into(), name: "UI kit".into(), path: "libraries/UI kit.kmockup".into(), version: 2 }];
     libraries.components = vec![ImportedComponent {
         library: "ui-kit".into(),
         key: NodeId(5),
@@ -793,19 +793,19 @@ fn every_stored_value() -> (Document, Made) {
     (d, made)
 }
 
-/// The content of `bytes` (a `.kdesign`'s `content.json` or `library/content.json`) loaded as a
+/// The content of `bytes` (a `.kmockup`'s `content.json` or `library/content.json`) loaded as a
 /// KDM state, as a file opens it before any repair.
-fn kdm_state_of(bytes: &[u8]) -> kition_design_kdm::kition_kit::kdm::KdmState {
-    use kition_design_kdm::kition_kit::kdm::{ActorId, KdmState};
-    KdmState::load(kition_design_kdm::schema().unwrap(), bytes, ActorId::random()).unwrap()
+fn kdm_state_of(bytes: &[u8]) -> kition_mockup_kdm::kition_kit::kdm::KdmState {
+    use kition_mockup_kdm::kition_kit::kdm::{ActorId, KdmState};
+    KdmState::load(kition_mockup_kdm::schema().unwrap(), bytes, ActorId::random()).unwrap()
 }
 
 /// What the conformance check reports of `kdm_state`, and whether it is clean: the schema describes
 /// every value (a comment thread's `anchor` too: the shared `kdm.CommentAnchor`,
 /// `kition_kdm::comment::COMMENT_THREAD_TYPE_DESCRIBED_JSON`), every type it names resolves, and
 /// the content holds what it describes (`KitModel` M31).
-fn conforms(kdm_state: &kition_design_kdm::kition_kit::kdm::KdmState) -> (bool, String) {
-    let report = kition_design_kdm::kition_kit::kdm::testing::conformance(kdm_state).unwrap();
+fn conforms(kdm_state: &kition_mockup_kdm::kition_kit::kdm::KdmState) -> (bool, String) {
+    let report = kition_mockup_kdm::kition_kit::kdm::testing::conformance(kdm_state).unwrap();
     let clean = report.undescribed.is_empty() && report.unresolved.is_empty() && report.violations.is_empty();
     (clean, report.to_string())
 }
@@ -815,7 +815,7 @@ fn conforms(kdm_state: &kition_design_kdm::kition_kit::kdm::KdmState) -> (bool, 
 /// and the same design after an edit in a session (written by `write_changes`).
 #[test]
 fn a_design_using_every_feature_conforms_to_the_schema() {
-    use kition_design_kdm::kition_kit::kdm::Origin;
+    use kition_mockup_kdm::kition_kit::kdm::Origin;
     let (d, made) = every_stored_value();
     let parts = container::read(&save_bytes(&d).unwrap()).unwrap();
     let (clean, report) = conforms(&kdm_state_of(&parts.content));
@@ -824,7 +824,7 @@ fn a_design_using_every_feature_conforms_to_the_schema() {
     let (clean, report) = conforms(&kdm_state_of(library));
     assert!(clean, "library/content.json:\n{report}");
 
-    let mut session = kition_design_kdm::DesignSession::create(&Arc::new(d.clone()), &Origin::system("create")).unwrap();
+    let mut session = kition_mockup_kdm::MockupSession::create(&Arc::new(d.clone()), &Origin::system("create")).unwrap();
     let mut edited = (**session.document()).clone();
     let rich = edited.nodes().find(|n| n.name == "Rich").map(|n| n.id).unwrap();
     if let NodeKind::Text(t) = &mut edited.get_mut(rich).unwrap().kind {
@@ -863,7 +863,7 @@ fn an_image_paint_stores_its_rotation_in_degrees() {
     assert_eq!(first["paint"]["rotation"], json!(90), "{}", first["paint"]);
 }
 
-/// Every committed `.kdesign` (the conformance files, the examples, the editor's sample and its
+/// Every committed `.kmockup` (the conformance files, the examples, the editor's sample and its
 /// library, the browser tests' fixtures and the agent cases' inputs) conforms to the schema, its
 /// published library too.
 #[test]
@@ -877,7 +877,7 @@ fn every_committed_design_conforms_to_the_schema() {
             let path = entry.unwrap().path();
             if path.is_dir() {
                 folders.push(path);
-            } else if path.extension().is_some_and(|ext| ext == "kdesign") {
+            } else if path.extension().is_some_and(|ext| ext == "kmockup") {
                 files.push(path);
             }
         }

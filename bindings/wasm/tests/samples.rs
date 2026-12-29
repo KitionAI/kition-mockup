@@ -1,6 +1,6 @@
-//! Every committed `.kdesign` sample (`conformance/`, `cases/`, `examples/`, `web/public/sample/`,
+//! Every committed `.kmockup` sample (`conformance/`, `cases/`, `examples/`, `web/public/sample/`,
 //! `web/tests/fixtures/`) loads and saves to its own bytes (kition-sdk data model 7.4; feature
-//! `design.file.content-only`): its content is the canonical `content.json` the kit writes, so
+//! `mockup.file.content-only`): its content is the canonical `content.json` the kit writes, so
 //! the samples are the kit's own files. The content is written again from the bytes alone, without
 //! the repair on open, so a sample of a broken design (the `check-*` fixtures) stays broken.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing, clippy::panic)]
@@ -8,7 +8,7 @@
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use kition_design_kdm::file::{CONTENT, fork_entries};
+use kition_mockup_kdm::file::{CONTENT, fork_entries};
 
 fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -25,7 +25,7 @@ fn samples() -> Vec<String> {
             let path = entry.unwrap().path();
             if path.is_dir() {
                 stack.push(path);
-            } else if path.extension().is_some_and(|extension| extension == "kdesign") {
+            } else if path.extension().is_some_and(|extension| extension == "kmockup") {
                 found.push(path.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/"));
             }
         }
@@ -34,13 +34,13 @@ fn samples() -> Vec<String> {
     found
 }
 
-/// The file the kit saves for `bytes` (a `.kdesign` whose `content.json` is `content`): the
+/// The file the kit saves for `bytes` (a `.kmockup` whose `content.json` is `content`): the
 /// content written by the KDM (`KdmState::content_snapshot`, through `fork_entries`, which keeps
 /// the docId and repairs nothing), with the published library the file holds.
 fn kit_save(bytes: &[u8], content: &[u8]) -> Vec<u8> {
-    let loaded = kition_design_format::load_with_kdm_state(bytes).unwrap();
+    let loaded = kition_mockup_format::load_with_kdm_state(bytes).unwrap();
     let entries = fork_entries(content).unwrap();
-    kition_design_format::save_bytes_with_kdm_state(&loaded.doc, &entries).unwrap()
+    kition_mockup_format::save_bytes_with_kdm_state(&loaded.doc, &entries).unwrap()
 }
 
 fn entry(bytes: &[u8], name: &str) -> Vec<u8> {
@@ -57,7 +57,7 @@ fn every_committed_sample_loads_and_saves_to_its_own_bytes() {
     for sample in samples {
         let bytes = std::fs::read(repo().join(&sample)).unwrap();
         let content = entry(&bytes, CONTENT);
-        assert!(kition_design_format::load_with_kdm_state(&bytes).is_ok(), "{sample} opens");
+        assert!(kition_mockup_format::load_with_kdm_state(&bytes).is_ok(), "{sample} opens");
         assert_eq!(kit_save(&bytes, &content), bytes, "{sample} saves to its own bytes");
     }
 }

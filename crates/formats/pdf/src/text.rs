@@ -1,20 +1,20 @@
 //! Text: real, selectable text in embedded (subset) fonts, positioned glyph by glyph from the
-//! `kition_design_text` layout the renderer uses, with outline fallbacks.
+//! `kition_mockup_text` layout the renderer uses, with outline fallbacks.
 
 use std::collections::BTreeSet;
 use std::ops::Range;
 use std::sync::Arc;
 
-use kition_design_doc::{Node, NodeKind};
-use kition_design_geom::{Affine, BezPath};
-use kition_design_text::fontdb::FontBytes;
-use kition_design_text::{Face, Glyph, TextLayout};
+use kition_mockup_doc::{Node, NodeKind};
+use kition_mockup_geom::{Affine, BezPath};
+use kition_mockup_text::fontdb::FontBytes;
+use kition_mockup_text::{Face, Glyph, TextLayout};
 use krilla::geom::Point;
 use krilla::paint::{Fill, FillRule};
 use krilla::surface::Surface;
 use krilla::text::{Font, GlyphId, KrillaGlyph};
 
-use kition_design_color::{GradientKind, Paint, PaintKind};
+use kition_mockup_color::{GradientKind, Paint, PaintKind};
 
 use crate::draw::{Exporter, above, affine_ok, blend, stroke_rule, to_xf, vector_paint};
 use crate::raster::Raster;
@@ -36,7 +36,7 @@ struct Run {
 /// Draw a text node; `xf` maps its local space to the page.
 pub(crate) fn draw_text(ex: &mut Exporter, s: &mut Surface, n: &Node, xf: Affine, inner: &[Raster]) {
     let NodeKind::Text(t) = &n.kind else { return };
-    let Some((layout, dy)) = kition_design_text::layout_node(n) else { return };
+    let Some((layout, dy)) = kition_mockup_text::layout_node(n) else { return };
     let gxf = xf * Affine::translate((0.0, dy));
     if !affine_ok(gxf) {
         return;
@@ -86,7 +86,7 @@ pub(crate) fn draw_text(ex: &mut Exporter, s: &mut Surface, n: &Node, xf: Affine
     ex.place_inner(s, inner);
     // Glyph outlines are closed: inside and outside strokes clip to them, as on the canvas.
     for outlines in &stroked {
-        let area = kition_design_render::draw::stroke_area(n, outlines, true);
+        let area = kition_mockup_render::draw::stroke_area(n, outlines, true);
         for p in &n.strokes {
             ex.fill(s, &area, stroke_rule(n, true), p, w, h, gxf);
         }
@@ -118,7 +118,7 @@ fn record_links(ex: &mut Exporter, layout: &TextLayout, gxf: Affine) {
             if let Some((url, x0, x1)) = run.take()
                 && ex.links.len() < MAX_LINKS
             {
-                let area = gxf.transform_rect_bbox(kition_design_geom::Rect::new(x0, line.top, x1, line.top + line.height));
+                let area = gxf.transform_rect_bbox(kition_mockup_geom::Rect::new(x0, line.top, x1, line.top + line.height));
                 ex.links.push((area, url.to_string()));
             }
             run = link;

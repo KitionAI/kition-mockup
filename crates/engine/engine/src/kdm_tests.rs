@@ -1,9 +1,9 @@
 //! The KDM bridge ([`crate::kdm`]): commands become transactions, undo works per scope, another
-//! session takes the changes in order, and a `.kdesign` carries its KDM state's content.
+//! session takes the changes in order, and a `.kmockup` carries its KDM state's content.
 
 use super::*;
-use kition_design_kdm::kition_kit::kdm::live_port::LiveRequest;
-use kition_design_kdm::kition_kit::kdm::{Origin, UndoScope, Version};
+use kition_mockup_kdm::kition_kit::kdm::live_port::LiveRequest;
+use kition_mockup_kdm::kition_kit::kdm::{Origin, UndoScope, Version};
 
 fn session() -> Session {
     let mut s = Session::new();
@@ -21,14 +21,14 @@ fn rect(s: &mut Session, x: f64, name: &str) -> NodeId {
 fn view_matches(s: &mut Session) {
     let ds = s.ds().unwrap();
     let kdm = ds.kdm().unwrap();
-    let (read, _) = kition_design_kdm::read_document(kdm.kdm_state(), kdm.blobs()).unwrap();
-    assert!(kition_design_kdm::same_content(&read, &ds.doc), "the view differs from the KDM state");
+    let (read, _) = kition_mockup_kdm::read_document(kdm.kdm_state(), kdm.blobs()).unwrap();
+    assert!(kition_mockup_kdm::same_content(&read, &ds.doc), "the view differs from the KDM state");
 }
 
 fn peer(s: &mut Session) -> Session {
     let snapshot = s.snapshot().unwrap();
     // The image bytes are the host's assets: the peer is handed the session's.
-    let blobs = kition_design_kdm::blobs_of(&s.ds().unwrap().doc);
+    let blobs = kition_mockup_kdm::blobs_of(&s.ds().unwrap().doc);
     let mut b = Session::empty();
     b.enable_kdm();
     b.open_snapshot(&snapshot, blobs).unwrap();
@@ -185,7 +185,7 @@ fn a_gesture_on_a_text_someone_else_writes_in_keeps_both() {
     let shows = |s: &Session| {
         let node = s.doc().unwrap().node(id).unwrap().clone();
         let text = node.kind.text().unwrap();
-        (text.characters.clone(), text.style.font_size, text.runs.len(), kition_design_text::auto_size(&node), node.width)
+        (text.characters.clone(), text.style.font_size, text.runs.len(), kition_mockup_text::auto_size(&node), node.width)
     };
     let (characters, size, runs, fit, width) = shows(&a);
     assert_eq!((characters.as_str(), size, runs), ("one more", 40.0, 0));
@@ -204,7 +204,7 @@ fn file_bytes(s: &mut Session) -> Vec<u8> {
 }
 
 #[test]
-fn a_kdesign_carries_its_kdm_states_content() {
+fn a_kmockup_carries_its_kdm_states_content() {
     let mut s = session();
     rect(&mut s, 0.0, "Saved");
     let id = s.doc_id().unwrap();
@@ -216,7 +216,7 @@ fn a_kdesign_carries_its_kdm_states_content() {
     t.enable_kdm();
     let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &bytes);
     // Opened under its own name (another name renames the document, an import of one change).
-    t.execute("file.open", &json!({ "name": "Untitled.kdesign", "data": data })).unwrap();
+    t.execute("file.open", &json!({ "name": "Untitled.kmockup", "data": data })).unwrap();
     assert_eq!(t.doc_id(), Some(id.clone()), "the file's KDM state keeps the document's identity");
     assert_eq!(t.state_hash().unwrap(), state, "the same objects under the same ids");
     view_matches(&mut t);
@@ -224,9 +224,9 @@ fn a_kdesign_carries_its_kdm_states_content() {
     // A second save holds the content as it is now, and still no history.
     rect(&mut s, 100.0, "Later");
     let again = file_bytes(&mut s);
-    let loaded = kition_design_format::load_with_kdm_state(&again).unwrap();
+    let loaded = kition_mockup_format::load_with_kdm_state(&again).unwrap();
     let names: Vec<&str> = loaded.kdm_state.iter().map(|(n, _)| n.as_str()).collect();
-    assert_eq!(names, [kition_design_kdm::file::META, kition_design_kdm::file::CONTENT]);
+    assert_eq!(names, [kition_mockup_kdm::file::META, kition_mockup_kdm::file::CONTENT]);
     assert!(loaded.doc.nodes().any(|n| n.name == "Later"));
     let _ = Version::empty();
 }
@@ -236,19 +236,19 @@ fn the_examples_round_trip_through_a_kdm_state() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../examples");
     for entry in std::fs::read_dir(dir).unwrap() {
         let path = entry.unwrap().path();
-        if path.extension().and_then(|e| e.to_str()) != Some("kdesign") {
+        if path.extension().and_then(|e| e.to_str()) != Some("kmockup") {
             continue;
         }
         let bytes = std::fs::read(&path).unwrap();
         let mut s = Session::empty();
         s.enable_kdm();
         let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &bytes);
-        s.execute("file.open", &json!({ "name": "x.kdesign", "data": data })).unwrap();
+        s.execute("file.open", &json!({ "name": "x.kmockup", "data": data })).unwrap();
         assert!(s.kdm().is_some(), "{} got no KDM state", path.display());
         view_matches(&mut s);
         let mut b = peer(&mut s);
         assert_eq!(s.state_hash().unwrap(), b.state_hash().unwrap(), "{}", path.display());
-        assert!(kition_design_kdm::same_content(b.doc().unwrap(), s.doc().unwrap()), "{}: a peer reads another document", path.display());
+        assert!(kition_mockup_kdm::same_content(b.doc().unwrap(), s.doc().unwrap()), "{}: a peer reads another document", path.display());
     }
 }
 
@@ -298,7 +298,7 @@ fn undoing_a_guide_move_through_the_kdm_state_puts_it_back() {
     let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, file_bytes(&mut s));
     let mut t = Session::empty();
     t.enable_kdm();
-    t.execute("file.open", &json!({ "name": "Untitled.kdesign", "data": data })).unwrap();
+    t.execute("file.open", &json!({ "name": "Untitled.kmockup", "data": data })).unwrap();
     assert_eq!(guides_of(&t, page), page_guides, "the page's guides after a save and an open");
     assert_eq!(guides_of(&t, f), frame_guides, "the frame's guides after a save and an open");
 }

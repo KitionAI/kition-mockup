@@ -36,7 +36,7 @@ fi
 # vocabulary and is not in kition-base's tools/vocabulary-known.json. The kit's CI run checks the
 # same. Without a kition-base checkout beside this one (../kition-base) it is skipped, with a note.
 if [[ -f "$REPO_DIR/../kition-base/tools/vocabulary-known.json" ]]; then
-  CHECK_COMMAND="$CHECK_COMMAND && node ../kition-base/tools/vocabulary.mjs --root .. --kits design --check >/dev/null"
+  CHECK_COMMAND="$CHECK_COMMAND && node ../kition-base/tools/vocabulary.mjs --root .. --kits mockup --check >/dev/null"
 else
   echo "[quality-gate] no ../kition-base/tools/vocabulary-known.json beside this checkout: vocabulary check skipped" >&2
 fi

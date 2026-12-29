@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use kition_design_doc::{LetterSpacing, TextData};
+use kition_mockup_doc::{LetterSpacing, TextData};
 
 use crate::{clear_layout_cache, layout_cached, layout_generation};
 

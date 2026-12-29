@@ -1,20 +1,20 @@
 [package]
-name = "kition-design-render"
+name = "kition-mockup-render"
 version.workspace = true
 publish = false
 edition.workspace = true
 license.workspace = true
-description = "Kition Design renderer: the scene graph to pixels on tiny-skia (fills, gradients, images, aligned strokes, shadows, blurs, masks, blend modes, text)"
+description = "Kition Mockup renderer: the scene graph to pixels on tiny-skia (fills, gradients, images, aligned strokes, shadows, blurs, masks, blend modes, text)"
 
 [lints]
 workspace = true
 
 [dependencies]
-kition-design-geom = { workspace = true }
-kition-design-color = { workspace = true }
-kition-design-doc = { workspace = true }
-kition-design-text = { workspace = true }
-kition-design-pathops = { workspace = true }
+kition-mockup-geom = { workspace = true }
+kition-mockup-color = { workspace = true }
+kition-mockup-doc = { workspace = true }
+kition-mockup-text = { workspace = true }
+kition-mockup-pathops = { workspace = true }
 tiny-skia = { workspace = true }
 image = { workspace = true }
 kition-media-playback = { workspace = true }
@@ -27,4 +27,4 @@ log = { workspace = true }
 rayon = "1"
 
 [dev-dependencies]
-kition-design-text = { workspace = true, features = ["testing"] }
+kition-mockup-text = { workspace = true, features = ["testing"] }

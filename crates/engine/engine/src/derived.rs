@@ -43,7 +43,7 @@ pub fn normalize(doc: &mut Document, before: &Document) {
     // 0b. Fill and hug only where they can apply (a layer moved out of auto layout, a parent that
     // started to hug or lost auto layout): the rest becomes fixed at its current size.
     for id in live(doc, &touched) {
-        kition_design_layout::coherent_sizing(doc, id);
+        kition_mockup_layout::coherent_sizing(doc, id);
     }
     touched.extend(doc.take_dirty());
     // 1. Text auto-size (a sticky's note first takes the size its length calls for).
@@ -51,10 +51,10 @@ pub fn normalize(doc: &mut Document, before: &Document) {
     touched.extend(doc.take_dirty());
     for id in live(doc, &touched) {
         let Some(n) = doc.node(id) else { continue };
-        if let Some((w, h)) = kition_design_text::auto_size(n)
+        if let Some((w, h)) = kition_mockup_text::auto_size(n)
             && ((w - n.width).abs() > 1e-6 || (h - n.height).abs() > 1e-6)
         {
-            kition_design_layout::set_size(doc, id, w, h);
+            kition_mockup_layout::set_size(doc, id, w, h);
         }
     }
     touched.extend(doc.take_dirty());
@@ -123,7 +123,7 @@ pub fn normalize(doc: &mut Document, before: &Document) {
             .into_iter()
             .filter_map(|i| doc.node_arc(i).map(|a| (a.clone(), doc.dirty().contains(&i))))
             .collect();
-        kition_design_layout::layout_frame(doc, f, &m);
+        kition_mockup_layout::layout_frame(doc, f, &m);
         for (a, was_dirty) in kept {
             doc.keep_if_unchanged(a, was_dirty);
         }
@@ -166,7 +166,7 @@ fn binding_scope(doc: &Document, before: &Document, touched: &BTreeSet<NodeId>) 
         return None;
     }
     let main = |n: &Node| match n.kind {
-        kition_design_doc::NodeKind::Instance { component, .. } => Some(component),
+        kition_mockup_doc::NodeKind::Instance { component, .. } => Some(component),
         _ => None,
     };
     let mut out = BTreeSet::new();
@@ -182,7 +182,7 @@ fn binding_scope(doc: &Document, before: &Document, touched: &BTreeSet<NodeId>) 
         } else {
             out.insert(id);
         }
-        if modes && matches!(n.kind, kition_design_doc::NodeKind::Component { .. }) {
+        if modes && matches!(n.kind, kition_mockup_doc::NodeKind::Component { .. }) {
             for i in components::instances_of(doc, id) {
                 out.extend(doc.subtree(i));
             }
@@ -195,7 +195,7 @@ fn binding_scope(doc: &Document, before: &Document, touched: &BTreeSet<NodeId>) 
 /// design `touched` changed (added, removed or edited; the handoff status itself and hiding a
 /// section's contents don't count).
 fn mark_dev_changes(doc: &mut Document, before: &Document, touched: &BTreeSet<NodeId>) {
-    let ready = |d: &Document, id: NodeId| d.node(id).is_some_and(|n| n.dev_status == kition_design_doc::DevStatus::ReadyForDev);
+    let ready = |d: &Document, id: NodeId| d.node(id).is_some_and(|n| n.dev_status == kition_mockup_doc::DevStatus::ReadyForDev);
     let mut changed: BTreeSet<NodeId> = BTreeSet::new();
     for &id in touched {
         // Ready-for-dev frames around it first (the cheap test).
@@ -227,7 +227,7 @@ fn mark_dev_changes(doc: &mut Document, before: &Document, touched: &BTreeSet<No
     }
     // Snapshots last until the change is resolved, the layer is marked again or it's deleted.
     if !doc.dev_snapshots.is_empty() {
-        let keep = |d: &Document, id: NodeId| d.node(id).is_some_and(|n| n.dev_status == kition_design_doc::DevStatus::ReadyForDev && n.dev_changed);
+        let keep = |d: &Document, id: NodeId| d.node(id).is_some_and(|n| n.dev_status == kition_mockup_doc::DevStatus::ReadyForDev && n.dev_changed);
         let stale: Vec<NodeId> = doc.dev_snapshots.keys().copied().filter(|id| !keep(doc, *id)).collect();
         for id in stale {
             doc.dev_snapshots.remove(&id);

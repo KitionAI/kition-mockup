@@ -115,22 +115,22 @@ const boxOf = async (locator) => ((await visible(locator)) ? locator.first().bou
 const near = (a, b, by) => Math.abs(a - b) <= by
 const overlaps = (a, b) => a && b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 
-const inspect = () => dk(() => window.designKit.inspect)
-const query = (name, params = {}) => dk(([name, params]) => window.designKit.query(name, params), [name, params])
+const inspect = () => dk(() => window.mockupKit.inspect)
+const query = (name, params = {}) => dk(([name, params]) => window.mockupKit.query(name, params), [name, params])
 const node = (id) => query('node', { id })
 /** The threads as `comment.list` reads them, every page. */
-const threads = async () => (await dk(() => window.designKit.run('comment.list', { page: 'all' })))?.threads ?? []
+const threads = async () => (await dk(() => window.mockupKit.run('comment.list', { page: 'all' })))?.threads ?? []
 const threadOf = async (id) => (await threads()).find((t) => t.id === id)
 /** A page point (the engine's page coordinates) on the browser page. */
 const toPage = async (x, y) => {
   const surface = await kit.getByTestId('kit-canvas-surface').boundingBox()
-  const [v, area] = await dk(() => [window.designKit.canvas.current.view(), window.designKit.inspect.area])
+  const [v, area] = await dk(() => [window.mockupKit.canvas.current.view(), window.mockupKit.inspect.area])
   return { x: surface.x + (x - area.x - v.x) * v.zoom, y: surface.y + (y - area.y - v.y) * v.zoom }
 }
 /** A browser page point as a page point. */
 const toDoc = async (px, py) => {
   const surface = await kit.getByTestId('kit-canvas-surface').boundingBox()
-  const [v, area] = await dk(() => [window.designKit.canvas.current.view(), window.designKit.inspect.area])
+  const [v, area] = await dk(() => [window.mockupKit.canvas.current.view(), window.mockupKit.inspect.area])
   return { x: (px - surface.x) / v.zoom + v.x + area.x, y: (py - surface.y) / v.zoom + v.y + area.y }
 }
 /** A layer's box on the browser page. */
@@ -143,8 +143,8 @@ const screenBox = async (id) => {
 /** Setup, not a gesture: the view at `zoom` with page point (`x`, `y`) at the canvas's centre. */
 async function viewAt(zoom, x, y) {
   await dk(([zoom, x, y]) => {
-    const handle = window.designKit.canvas.current
-    const area = window.designKit.inspect.area
+    const handle = window.mockupKit.canvas.current
+    const area = window.mockupKit.inspect.area
     handle.zoomTo(zoom)
     const v = handle.view()
     handle.panTo(x - area.x - v.width / zoom / 2, y - area.y - v.height / zoom / 2)
@@ -156,7 +156,7 @@ const settle = async (min = 200) => {
   let last = ''
   for (let i = 0; i < 30; i += 1) {
     const now = await dk(() => {
-      const i = window.designKit.inspect
+      const i = window.mockupKit.inspect
       return JSON.stringify([i.selection, i.tool, i.undo, i.editing, i.textEdit, i.page])
     }).catch(() => '')
     if (now === last) return
@@ -165,15 +165,15 @@ const settle = async (min = 200) => {
   }
 }
 
-const panel = kit.getByTestId('design-comments-panel')
-const composer = kit.getByTestId('design-comments-panel-composer-input')
-const newThread = kit.getByTestId('design-comments-panel-new-thread')
-const pinOf = (thread) => kit.getByTestId(`design-comment-pin-${thread}`)
-const markerOf = (thread) => kit.getByTestId(`design-comment-marker-${thread}`)
-const threadBeside = kit.getByTestId('design-comment-thread')
-const pending = kit.getByTestId('design-comment-pending')
-const place = kit.getByTestId('design-comment-place')
-const menu = kit.getByTestId('design-context-menu')
+const panel = kit.getByTestId('mockup-comments-panel')
+const composer = kit.getByTestId('mockup-comments-panel-composer-input')
+const newThread = kit.getByTestId('mockup-comments-panel-new-thread')
+const pinOf = (thread) => kit.getByTestId(`mockup-comment-pin-${thread}`)
+const markerOf = (thread) => kit.getByTestId(`mockup-comment-marker-${thread}`)
+const threadBeside = kit.getByTestId('mockup-comment-thread')
+const pending = kit.getByTestId('mockup-comment-pending')
+const place = kit.getByTestId('mockup-comment-place')
+const menu = kit.getByTestId('mockup-context-menu')
 let mac = true
 /** New Comment's key: the frame's Cmd/Ctrl+Alt+M on every platform. */
 const newCommentKey = () => (mac ? 'Meta+Alt+KeyM' : 'Control+Alt+KeyM')
@@ -181,7 +181,7 @@ const newCommentKey = () => (mac ? 'Meta+Alt+KeyM' : 'Control+Alt+KeyM')
 /** The comments panel shown (true) or hidden (false), by its top bar button. */
 async function showPanel(shown) {
   if ((await visible(panel)) === shown) return
-  const button = kit.getByTestId('design-comments')
+  const button = kit.getByTestId('mockup-comments')
   if (!(await visible(button))) return
   await button.click()
   await until(async () => (await visible(panel)) === shown, 30)
@@ -199,8 +199,8 @@ async function openDocument(role) {
     await page.goto(`${origin}/dev.html?${search}`)
   }
   await page.waitForFunction(() => document.getElementById('status')?.textContent?.includes(' open in '), null, { timeout: 90000 })
-  await until(async () => (await dk(() => Boolean(window.designKit?.canvas.current?.view() && window.designKit.inspect.page))) === true, 300)
-  await until(async () => (await dk(() => window.designKit.tools.tools.length)) >= 0, 100)
+  await until(async () => (await dk(() => Boolean(window.mockupKit?.canvas.current?.view() && window.mockupKit.inspect.page))) === true, 300)
+  await until(async () => (await dk(() => window.mockupKit.tools.tools.length)) >= 0, 100)
   await page.waitForTimeout(800)
   mac = await dk(() => /Mac|iPhone|iPad/i.test(navigator.platform))
 }
@@ -337,7 +337,7 @@ const closeMenu = async () => {
 /** Starts a thread from the panel's New. */
 async function panelNew() {
   await showPanel(true)
-  const start = (await visible(kit.getByTestId('design-comments-panel-new'))) ? kit.getByTestId('design-comments-panel-new') : kit.getByTestId('design-comments-panel-empty-new')
+  const start = (await visible(kit.getByTestId('mockup-comments-panel-new'))) ? kit.getByTestId('mockup-comments-panel-new') : kit.getByTestId('mockup-comments-panel-empty-new')
   if (await visible(start)) await start.click()
   return until(async () => visible(composer), 30)
 }
@@ -357,10 +357,10 @@ async function send(text) {
   await page.keyboard.press('ControlOrMeta+Enter')
 }
 async function save() {
-  const was = await page.evaluate(() => window.devHost.files.get('Sample.kdesign').version)
+  const was = await page.evaluate(() => window.devHost.files.get('Sample.kmockup').version)
   await dk(() => document.querySelector('.kui-app')?.focus())
   await page.keyboard.press('ControlOrMeta+s')
-  return until(async () => (await page.evaluate(() => window.devHost.files.get('Sample.kdesign').version)) > was, 60)
+  return until(async () => (await page.evaluate(() => window.devHost.files.get('Sample.kmockup').version)) > was, 60)
 }
 
 let texts = null
@@ -459,7 +459,7 @@ try {
     check(!(await inView()), 'scrolling did not move the pin out of view')
     await snap('away')
     await showPanel(true)
-    const row = kit.locator(`[data-testid="design-comments-panel-thread"][data-thread="${posted.id}"]`)
+    const row = kit.locator(`[data-testid="mockup-comments-panel-thread"][data-thread="${posted.id}"]`)
     check(await until(async () => visible(row), 30), 'the thread is not listed in the panel')
     await row.click()
     check(await until(inView, 40), 'the document did not come back to the pin')
@@ -630,14 +630,14 @@ try {
     await settle()
     const pinBox = opened ? await pending.boundingBox().catch(() => null) : null
     const placed = pinBox ? await toDoc(pinBox.x, pinBox.y + pinBox.height) : null
-    const zoom = await dk(() => window.designKit.canvas.current.view().zoom)
+    const zoom = await dk(() => window.mockupKit.canvas.current.view().zoom)
     const atPoint = placed && Math.hypot(placed.x - blankAt.x, placed.y - blankAt.y) <= 3 / zoom
     entries.push(['the canvas menu', !row ? 'the menu on the canvas has no New Comment' : !opened ? 'the canvas menu\'s New Comment opens no field' : atPoint ? null : `the new comment is not at the point pressed (${JSON.stringify(placed)} vs ${JSON.stringify(blankAt)})`])
     await closeMenu()
     await cancelNew()
     await showPanel(false)
     // The comment button beside a selection: design has no bar beside a selection.
-    console.log(`  SKIP ${which} 9-entries the selection's button - Design has no bar beside a selection; the shared button ${sdkSelectionButton ? 'is in the installed @kition/base but is adopted after its release' : 'is not in the installed @kition/base'}`)
+    console.log(`  SKIP ${which} 9-entries the selection's button - Mockup has no bar beside a selection; the shared button ${sdkSelectionButton ? 'is in the installed @kition/base but is adopted after its release' : 'is not in the installed @kition/base'}`)
     const failed = entries.filter(([, note]) => note)
     for (const [name, note] of entries) console.log(`  ${note ? 'FAIL' : 'PASS'} ${which} 9-entries ${name}${note ? ` - ${note}` : ''}`)
     check(!failed.length, failed.map(([, note]) => note).join('; '))
@@ -647,7 +647,7 @@ try {
     await selectNothing()
     const before = (await threads()).length
     await showPanel(true)
-    const start = kit.getByTestId('design-comments-panel-new')
+    const start = kit.getByTestId('mockup-comments-panel-new')
     await start.click()
     const armed = await until(async () => visible(place), 20)
     await snap('place')
@@ -721,7 +721,7 @@ try {
     await openDocument('viewer')
     texts = await sampleTexts()
     await showLayer(texts.about.id)
-    const pins = kit.locator('[data-testid^="design-comment-pin-"]')
+    const pins = kit.locator('[data-testid^="mockup-comment-pin-"]')
     check(await until(async () => (await pins.count()) > 0, 30), 'a viewer sees no pins')
     const first = posted ? pinOf(posted.id) : pins.first()
     const box = await boxOf(first)
@@ -732,7 +732,7 @@ try {
     check((await threadBeside.locator('textarea').count()) === 0, 'a viewer can reply')
     await page.keyboard.press('Escape')
     await showPanel(true)
-    check(!(await visible(kit.getByTestId('design-comments-panel-new'))), 'a viewer has New in the panel')
+    check(!(await visible(kit.getByTestId('mockup-comments-panel-new'))), 'a viewer has New in the panel')
     await showPanel(false)
     await dk(() => document.querySelector('.kui-app')?.focus())
     await page.keyboard.press(newCommentKey())

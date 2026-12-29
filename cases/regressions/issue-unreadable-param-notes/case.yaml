@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-unreadable-param-notes
-feature: design.agent.recover
+feature: mockup.agent.recover
 intent: >-
   Every entry of a command's parameter notation is one the schema parser reads, so the command's
   schema names each parameter its handler takes. `grid.add` wrote `grid? {kind: ..}` (no `:`
@@ -15,7 +15,7 @@ source:
 input: []
 steps:
   - cargo-test:
-      package: kition-design-kit
+      package: kition-mockup-kit
       test: commands
 expected:
   - actual: out:cargo-test

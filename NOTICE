@@ -1,4 +1,4 @@
-Kition Design
+Kition Mockup
 Copyright (c) 2026 the Kition authors.
 Licensed under the Apache License, Version 2.0 (LICENSE).
 
@@ -11,13 +11,13 @@ Third-party material
 - craft-docpath from craft-libs (crates/support/docpath): Copyright (c) 2026 ArtCraft Team,
   dual-licensed under MIT or Apache-2.0 and used here under the MIT License (below).
 - Inter: Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter), SIL Open Font License
-  1.1 (below). It is compiled into the engine and the kition-design executable.
+  1.1 (below). It is compiled into the engine and the kition-mockup executable.
 - MPL-2.0 crates used unmodified (source on crates.io): symphonia, symphonia-bundle-flac,
   symphonia-bundle-mp3, symphonia-codec-aac, symphonia-codec-adpcm, symphonia-codec-alac,
   symphonia-codec-pcm, symphonia-codec-vorbis, symphonia-common, symphonia-core,
   symphonia-format-caf, symphonia-format-ogg, symphonia-format-riff, symphonia-metadata.
 
-The other fonts the editor and the kition-design executable draw text with are not in their packages:
+The other fonts the editor and the kition-mockup executable draw text with are not in their packages:
 resources.lock.json lists them, each with its license file, and the host brings both from the packages
 it names.
 

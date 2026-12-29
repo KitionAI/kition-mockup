@@ -3,11 +3,11 @@
 //! showcase's `tools/build.mjs` from its `showcase.yaml`:
 //!
 //! ```json
-//! { "create": { "name": "x.kdesign", "width": 1200, "height": 800 },
+//! { "create": { "name": "x.kmockup", "width": 1200, "height": 800 },
 //!   "fonts": ["/abs/DroidSansFallbackFull.ttf"],
 //!   "steps": [{ "command": "layer.new.layer", "params": { "name": "Ink" }, "as": "ink" },
 //!             { "command": "layer.setProps", "params": { "layer": "$ink.layer", "opacity": 0.5 } }],
-//!   "save": "/abs/out/x.kdesign",
+//!   "save": "/abs/out/x.kmockup",
 //!   "renders": [{ "file": "/abs/out/thumb.png", "max": 640, "area": null,
 //!                 "steps": [] }],
 //!   "inspect": "/abs/out/inspect.json" }
@@ -15,13 +15,13 @@
 //!
 //! A string parameter `"$name.path.0"` is the value at that path in the result of the step saved
 //! `as` `name` (`"$$…"` is a literal `$…`); a render's `area` may also name `$inspect.…`. The report (named results, size, diagnostics, timings)
-//! is printed on stdout as JSON; `--commands` prints the command catalogue instead. `cargo run --release -p kition-design-kit --example showcase -- req.json`
+//! is printed on stdout as JSON; `--commands` prints the command catalogue instead. `cargo run --release -p kition-mockup-kit --example showcase -- req.json`
 
 use std::path::Path;
 use std::time::Instant;
 
-use kition_design_kit::DesignDocument as Doc;
 use kition_kit::KitDocument;
+use kition_mockup_kit::MockupDocument as Doc;
 use serde_json::{Map, Value, json};
 
 fn resolve(value: &Value, results: &Map<String, Value>) -> Result<Value, String> {
@@ -96,7 +96,7 @@ fn build(request: &Value) -> Result<Value, String> {
     for font in request["fonts"].as_array().map(Vec::as_slice).unwrap_or_default() {
         let path = font.as_str().ok_or("fonts: a path")?;
         let bytes = std::fs::read(path).map_err(|error| format!("{path}: {error}"))?;
-        kition_design_text::load_font_bytes(bytes);
+        kition_mockup_text::load_font_bytes(bytes);
     }
     let mut doc = if let Some(path) = request["open"].as_str() {
         let bytes = std::fs::read(path).map_err(|error| format!("{path}: {error}"))?;
@@ -178,7 +178,7 @@ fn main() {
     };
     let outcome = if path == "--commands" {
         // The command catalogue with each command's parameters, for writing samples.
-        Doc::create("commands.kdesign", 64, 64).and_then(|doc| serde_json::to_string_pretty(&doc.commands()).map_err(|error| error.to_string()))
+        Doc::create("commands.kmockup", 64, 64).and_then(|doc| serde_json::to_string_pretty(&doc.commands()).map_err(|error| error.to_string()))
     } else {
         std::fs::read(&path)
             .map_err(|error| format!("{path}: {error}"))

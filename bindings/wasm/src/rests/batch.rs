@@ -5,13 +5,13 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use kition_design_doc::{Document, NodeId, NodeKind};
-use kition_design_engine::{BatchScope, BatchStep, Session};
 use kition_kit::{Covers, Under, Within};
+use kition_mockup_doc::{Document, NodeId, NodeKind};
+use kition_mockup_engine::{BatchScope, BatchStep, Session};
 use serde_json::{Value, json};
 
 use super::Rest;
-use crate::{DesignDocument, engine_error, no_files};
+use crate::{MockupDocument, engine_error, no_files};
 
 /// Bounds the work needed before a guarded batch can begin, including nested batches.
 const MAX_STEPS: usize = 4096;
@@ -26,7 +26,7 @@ enum Source {
     Other,
 }
 
-pub(super) fn under(design: &DesignDocument, params: &Value) -> Result<Option<Under>, String> {
+pub(super) fn under(design: &MockupDocument, params: &Value) -> Result<Option<Under>, String> {
     crate::agent::screen_batch(params)?;
     let doc = &design.ds()?.doc;
     let mut scratch = scratch(design)?;
@@ -44,7 +44,7 @@ pub(super) fn under(design: &DesignDocument, params: &Value) -> Result<Option<Un
     Ok((!under.premises.is_empty() || !under.objects.is_empty() || !under.within.is_empty() || under.covers.is_some()).then_some(under))
 }
 
-pub(crate) fn scratch(design: &DesignDocument) -> Result<DesignDocument, String> {
+pub(crate) fn scratch(design: &MockupDocument) -> Result<MockupDocument, String> {
     let mut session = Session::empty();
     session.docs = design.session.docs.clone();
     session.active = design.session.active;
@@ -55,7 +55,7 @@ pub(crate) fn scratch(design: &DesignDocument) -> Result<DesignDocument, String>
     session.found.clone_from(&design.session.found);
     session.libraries = design.session.libraries.clone();
     session.set_origin(Some(design.session.origin()));
-    Ok(DesignDocument {
+    Ok(MockupDocument {
         session,
         viewer: design.viewer,
         zoom: design.zoom,
@@ -92,14 +92,14 @@ fn steps(params: &Value) -> Result<Vec<BatchStep>, String> {
             Ok(BatchStep {
                 command: command.to_owned(),
                 params: step.get("params").cloned().unwrap_or_else(|| json!({})),
-                name: kition_design_engine::batch::step_name(index, step).map_err(engine_error)?,
+                name: kition_mockup_engine::batch::step_name(index, step).map_err(engine_error)?,
             })
         })
         .collect()
 }
 
 fn replay(
-    design: &mut DesignDocument,
+    design: &mut MockupDocument,
     params: &Value,
     collected: &mut Rest<'_>,
     initial: &BTreeSet<String>,
@@ -114,13 +114,13 @@ fn replay(
     let mut scope = BatchScope::new(&steps).map_err(engine_error)?;
     let label = params.get("label").and_then(Value::as_str).unwrap_or("Batch");
     // Keep the engine's grouping depth and history behavior while permitting each leaf's
-    // premise calculation to read the complete scratch DesignDocument.
+    // premise calculation to read the complete scratch MockupDocument.
     let mut session = std::mem::replace(&mut design.session, Session::empty());
     let result = session.grouped(label, |session| {
         std::mem::swap(session, &mut design.session);
         let result = replay_steps(design, &steps, &mut scope, collected, initial, created, remaining);
         std::mem::swap(session, &mut design.session);
-        result.map_err(|error| kition_design_engine::bad("command.batch", error))
+        result.map_err(|error| kition_mockup_engine::bad("command.batch", error))
     });
     design.session = session;
     let sources = result.map_err(engine_error)?;
@@ -128,7 +128,7 @@ fn replay(
 }
 
 fn replay_steps(
-    design: &mut DesignDocument,
+    design: &mut MockupDocument,
     steps: &[BatchStep],
     scope: &mut BatchScope,
     collected: &mut Rest<'_>,
@@ -158,7 +158,7 @@ fn replay_steps(
                 }
             } else if step.command == "style.list" {
                 Source::Styles { doc: design.ds()?.doc.clone(), kind: params.get("kind").and_then(Value::as_str).map(str::to_owned) }
-            } else if kition_design_engine::find_command(&step.command).is_some_and(|spec| !spec.history) {
+            } else if kition_mockup_engine::find_command(&step.command).is_some_and(|spec| !spec.history) {
                 // Comparison gap: other non-history result schemas have no field provenance
                 // table yet. Hold their document only if a later reference consumes the result.
                 Source::Document(design.ds()?.doc.clone())
@@ -368,7 +368,7 @@ fn node_input(doc: &Document, id: NodeId, path: &str, collected: &mut Rest<'_>) 
         }
         "mainComponentName" => {
             collected.need(id.0, &["kind.component"], false);
-            if let Some(kition_design_doc::Node { kind: NodeKind::Instance { component, .. }, .. }) = doc.node(id) {
+            if let Some(kition_mockup_doc::Node { kind: NodeKind::Instance { component, .. }, .. }) = doc.node(id) {
                 collected.need(component.0, &["name"], false);
             }
             return;
@@ -409,7 +409,7 @@ fn whole_query(doc: &Document, id: NodeId, collected: &mut Rest<'_>) {
         modes_input(doc, node, None, collected);
         resources_input(doc, node, collected);
         slot_input(doc, node, collected);
-        if let Some(kition_design_doc::Node { kind: NodeKind::Instance { component, .. }, .. }) = doc.node(node) {
+        if let Some(kition_mockup_doc::Node { kind: NodeKind::Instance { component, .. }, .. }) = doc.node(node) {
             collected.need(component.0, &["name"], false);
         }
     }
@@ -457,10 +457,10 @@ fn resources_input(doc: &Document, id: NodeId, collected: &mut Rest<'_>) {
             break;
         }
     }
-    if kition_design_engine::components::inside_instance(doc, id) {
+    if kition_mockup_engine::components::inside_instance(doc, id) {
         return;
     }
-    if let Some(kition_design_doc::Node { kind: NodeKind::Instance { component, .. }, .. }) = doc.node(id) {
+    if let Some(kition_mockup_doc::Node { kind: NodeKind::Instance { component, .. }, .. }) = doc.node(id) {
         collected.need(component.0, &["dev.devResources", "~hierarchy.parent"], false);
         if let Some(parent) = doc.node(*component).and_then(|node| node.parent) {
             collected.need(parent.0, &["kind.type"], false);
@@ -585,7 +585,7 @@ fn absorb(rest: &mut Rest<'_>, under: Under) {
 
 /// A copy in the batch freezes file data for a later paste; unlike a pre-existing clipboard it
 /// is therefore a dependency of this call.
-fn copied_inputs(design: &DesignDocument, command: &str, params: &Value, collected: &mut Rest<'_>) -> Result<(), String> {
+fn copied_inputs(design: &MockupDocument, command: &str, params: &Value, collected: &mut Rest<'_>) -> Result<(), String> {
     if !matches!(command, "edit.copy" | "edit.copyProperties" | "fill.copy" | "stroke.copy" | "effect.copy") {
         return Ok(());
     }

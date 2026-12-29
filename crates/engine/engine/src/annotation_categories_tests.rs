@@ -2,7 +2,7 @@
 
 use crate::components::tests::{ex, idv, node};
 use crate::{EngineError, Session};
-use kition_design_doc::*;
+use kition_mockup_doc::*;
 use serde_json::{Value, json};
 
 fn rect(s: &mut Session) -> NodeId {
@@ -51,7 +51,7 @@ fn categories_are_added_renamed_recoloured_and_deleted_with_undo() {
     let list = ex(&mut s, "annotation.list", json!({}));
     assert_eq!(
         list["annotations"][0]["category"],
-        json!({"id": "custom-1", "name": "Motion", "color": kition_design_color::kdm::json(motion.color)})
+        json!({"id": "custom-1", "name": "Motion", "color": kition_mockup_color::kdm::json(motion.color)})
     );
     assert!(list["annotations"][2].get("category").is_none());
     // Filtering the list by category.
@@ -116,8 +116,8 @@ fn categories_are_saved_and_old_files_open() {
     let r = rect(&mut s);
     ex(&mut s, "annotation.addCategory", json!({"name": "Motion", "color": {"rgb": "#FF00AA"}}));
     ex(&mut s, "annotation.add", json!({"id": r, "label": "Fade", "category": "Motion"}));
-    let bytes = kition_design_format::save_bytes(s.doc().unwrap()).unwrap();
-    let (back, issues) = kition_design_format::load_bytes(&bytes).unwrap();
+    let bytes = kition_mockup_format::save_bytes(s.doc().unwrap()).unwrap();
+    let (back, issues) = kition_mockup_format::load_bytes(&bytes).unwrap();
     assert!(issues.is_empty());
     assert_eq!(back.annotation_categories, s.doc().unwrap().annotation_categories);
     assert_eq!(back.node(r).unwrap().annotations[0].category.as_deref(), Some("custom-1"));

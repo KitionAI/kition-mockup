@@ -32,7 +32,7 @@ try {
   let shown = null
   await part('frame drawn while zoomed out', async () => {
     const pages = (await inspect()).pages.length
-    await kit.getByTestId('design-pages-add').click()
+    await kit.getByTestId('mockup-pages-add').click()
     await until(async () => (await inspect()).pages.length === pages + 1 && (await inspect()).layers === 0, 60)
     await settle()
     const before = (await inspect()).area
@@ -75,8 +75,8 @@ try {
     const onPixels = (v, scale) => near(v.x * scale, Math.round(v.x * scale), 1e-6) && near(v.y * scale, Math.round(v.y * scale), 1e-6)
     for (const zoom of [1, 2]) {
       // Half a device pixel off on purpose, as a centred zoom on a canvas of odd size puts it.
-      await hand.designKit(([zoom, dpr]) => {
-        const handle = window.designKit.canvas.current
+      await hand.mockupKit(([zoom, dpr]) => {
+        const handle = window.mockupKit.canvas.current
         handle.zoomTo(zoom)
         const v = handle.view()
         handle.panTo(Math.round(v.x) + 0.5 / (zoom * dpr), Math.round(v.y) + 0.5 / (zoom * dpr))
@@ -86,8 +86,8 @@ try {
       step(`at ${zoom * 100} % the view is on whole device pixels`, v.zoom === zoom && onPixels(v, zoom * dpr), JSON.stringify(v))
     }
     await viewAt(1, 190, 120)
-    await hand.designKit(() => {
-      const handle = window.designKit.canvas.current
+    await hand.mockupKit(() => {
+      const handle = window.mockupKit.canvas.current
       const v = handle.view()
       handle.panTo(v.x + 0.5, v.y + 0.5)
     })
@@ -208,20 +208,20 @@ try {
     const centre = { x: surface.x + surface.width / 2, y: surface.y + surface.height / 2 }
     const before = await toDoc(centre.x, centre.y)
     const pages = (await inspect()).pages.length
-    await kit.getByTestId('design-pages-add').click()
+    await kit.getByTestId('mockup-pages-add').click()
     await until(async () => (await inspect()).pages.length === pages + 1, 60)
     await page.keyboard.press('Escape')
     await settle()
     const other = (await inspect()).page
     await viewAt(0.5, 0, 0)
-    await kit.getByTestId(`design-page-${here}`).click()
+    await kit.getByTestId(`mockup-page-${here}`).click()
     await until(async () => (await inspect()).page === here, 60)
     await page.waitForTimeout(600)
     await settle()
     const back = await view()
     const at = await toDoc(centre.x, centre.y)
     step('going back to a page shows its view as it was left', back.zoom === 2 && near(at.x, before.x, 1) && near(at.y, before.y, 1), `zoom ${back.zoom}, centre ${Math.round(at.x)},${Math.round(at.y)} (was ${Math.round(before.x)},${Math.round(before.y)})`)
-    await kit.getByTestId(`design-page-${other}`).click()
+    await kit.getByTestId(`mockup-page-${other}`).click()
     await until(async () => (await inspect()).page === other, 60)
     await page.waitForTimeout(600)
     step('the other page keeps its own view', (await view()).zoom === 0.5, `zoom ${(await view()).zoom}`)
@@ -238,13 +238,13 @@ try {
     const dpr = await page.evaluate(() => window.devicePixelRatio || 1)
     // A page of its own, so nothing on it takes the frame in.
     const pages = (await inspect()).pages.length
-    await kit.getByTestId('design-pages-add').click()
+    await kit.getByTestId('mockup-pages-add').click()
     await until(async () => (await inspect()).pages.length === pages + 1 && (await inspect()).layers === 0, 60)
     await page.keyboard.press('Escape')
     await settle()
-    await hand.designKit(([dpr]) => {
-      const handle = window.designKit.canvas.current
-      const area = window.designKit.inspect.area
+    await hand.mockupKit(([dpr]) => {
+      const handle = window.mockupKit.canvas.current
+      const area = window.mockupKit.inspect.area
       handle.zoomTo(0.75)
       const device = 0.75 * dpr
       const half = (value) => (Math.round(value * device) + 0.5) / device
@@ -259,7 +259,7 @@ try {
     // Measured now: the host page above the editor may have moved it since the start.
     const box = await kit.getByTestId('kit-canvas-surface').boundingBox()
     const at = async (x, y) => {
-      const [v, area] = await hand.designKit(() => [window.designKit.canvas.current.view(), window.designKit.inspect.area])
+      const [v, area] = await hand.mockupKit(() => [window.mockupKit.canvas.current.view(), window.mockupKit.inspect.area])
       return { x: box.x + (x - area.x - v.x) * v.zoom, y: box.y + (y - area.y - v.y) * v.zoom }
     }
     await drag(await at(600, 100), await at(700, 180))
@@ -287,7 +287,7 @@ try {
     await page.mouse.click(away.x, away.y)
     await page.keyboard.press('Escape')
     await settle()
-    const cursor = () => hand.designKit(() => document.querySelector('.design-canvas-root')?.getAttribute('data-cursor') ?? null)
+    const cursor = () => hand.mockupKit(() => document.querySelector('.mockup-canvas-root')?.getAttribute('data-cursor') ?? null)
     const at = await toPage(640, 130)
     const under = await toDoc(at.x, at.y)
     await page.mouse.move(at.x, at.y)

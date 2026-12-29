@@ -13,7 +13,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Button, Checkbox } from '@kition/tessera/ui'
-import { useDesignKit } from '../kit/hooks'
+import { useMockupKit } from '../kit/hooks'
 import { cssColor, readColor, toCssHex } from '../paint/color'
 import { ease, placement as transitionPlacement, type EasingJson } from './easing'
 
@@ -225,7 +225,7 @@ function DeviceBody({ device, w, h }: { device: PlayerDevice; w: number; h: numb
     parts.push(at(slab.x + band, slab.y + band, slab.w - 2 * band, slab.h - 2 * band, { background: '#161618', borderRadius: Math.min(screenR + glass, glass * 3.4) }))
   }
   return (
-    <div className="design-proto-device-body" aria-hidden="true" data-testid="design-proto-device-body">
+    <div className="mockup-proto-device-body" aria-hidden="true" data-testid="mockup-proto-device-body">
       {parts.map((style, i) => (
         <span key={i} style={style} />
       ))}
@@ -240,7 +240,7 @@ function Camera({ device, w, h }: { device: PlayerDevice; w: number; h: number }
   const style: CSSProperties = device.landscape
     ? { left: up * 0.045 - up * 0.0425, top: h / 2 - up * 0.15, width: up * 0.085, height: up * 0.3 }
     : { left: w / 2 - up * 0.15, top: up * 0.045 - up * 0.0425, width: up * 0.3, height: up * 0.085 }
-  return <span className="design-proto-camera" style={{ ...style, borderRadius: up * 0.0425 }} aria-hidden="true" />
+  return <span className="mockup-proto-camera" style={{ ...style, borderRadius: up * 0.0425 }} aria-hidden="true" />
 }
 
 /** The engine's screen corner radius for a device with a body. */
@@ -253,7 +253,7 @@ const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn', 
 let linkNoticeSkipped = false
 
 export function Player({ start, width, height, hotspotHints, deviceFrame, scaleMode, pane = false, keys, onKey, onState, onKeyFirst, onPointer, layer, testId }: PlayerProps) {
-  const { invoke, revision, t, editor } = useDesignKit()
+  const { invoke, revision, t, editor } = useMockupKit()
   const [state, setState] = useState<PlayerState | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [cursor, setCursor] = useState('default')
@@ -627,7 +627,7 @@ export function Player({ start, width, height, hotspotHints, deviceFrame, scaleM
       if (MODIFIERS.has(event.key) || event.repeat) return
       const target = event.target
       if (target instanceof HTMLElement && target.closest('input, textarea, [contenteditable="true"]')) return
-      if (document.querySelector('.design-proto-notice, [role="menu"]')) return
+      if (document.querySelector('.mockup-proto-notice, [role="menu"]')) return
       // The presenter closes on Escape whatever the prototype does (it listens itself).
       if (event.key === 'Escape' && onKeyRef.current) return
       if (pane && (event.metaKey || event.ctrlKey)) return
@@ -654,9 +654,9 @@ export function Player({ start, width, height, hotspotHints, deviceFrame, scaleM
     [],
   )
 
-  if (start == null) return <div className="design-proto-player-empty" data-testid={testId}>{t('Select a frame to preview it')}</div>
-  if (failed && !state) return <div className="design-proto-player-empty" data-testid={testId}>{t('Select a frame to preview it')}</div>
-  if (!state || !placement) return <div className="design-proto-player" style={{ width, height }} data-testid={testId} />
+  if (start == null) return <div className="mockup-proto-player-empty" data-testid={testId}>{t('Select a frame to preview it')}</div>
+  if (failed && !state) return <div className="mockup-proto-player-empty" data-testid={testId}>{t('Select a frame to preview it')}</div>
+  if (!state || !placement) return <div className="mockup-proto-player" style={{ width, height }} data-testid={testId} />
 
   const scale = placement.scale
   const toPoint = (event: { clientX: number; clientY: number }) => {
@@ -685,13 +685,13 @@ export function Player({ start, width, height, hotspotHints, deviceFrame, scaleM
     downAt.set(null)
   }
   return (
-    <div className="design-proto-player" style={{ width, height }} data-testid={testId}>
-      <div className="design-proto-stage" style={{ padding: placement.pad }}>
-        <div className="design-proto-device" style={{ width: placement.whole.width, height: placement.whole.height }}>
-          <div className="design-proto-screen-at" style={{ left: placement.offset.x, top: placement.offset.y, width: placement.screen.width, height: placement.screen.height }}>
+    <div className="mockup-proto-player" style={{ width, height }} data-testid={testId}>
+      <div className="mockup-proto-stage" style={{ padding: placement.pad }}>
+        <div className="mockup-proto-device" style={{ width: placement.whole.width, height: placement.whole.height }}>
+          <div className="mockup-proto-screen-at" style={{ left: placement.offset.x, top: placement.offset.y, width: placement.screen.width, height: placement.screen.height }}>
             {placement.body ? <DeviceBody device={placement.body} w={placement.screen.width} h={placement.screen.height} /> : null}
             <div
-              className="design-proto-screen"
+              className="mockup-proto-screen"
               style={{ width: placement.screen.width, height: placement.screen.height, borderRadius: radius, background: state.background, cursor }}
               data-testid={testId ? `${testId}-screen` : undefined}
               data-frame={state.current}
@@ -734,9 +734,9 @@ export function Player({ start, width, height, hotspotHints, deviceFrame, scaleM
                 void send('event', { kind: 'wheel', ...q, dx: (event.deltaX * k) / scale, dy: (event.deltaY * k) / scale })
               }}
             >
-              <canvas ref={canvas} className="design-proto-canvas" style={{ width: placement.screen.width, height: placement.screen.height }} data-testid={testId ? `${testId}-canvas` : undefined} />
+              <canvas ref={canvas} className="mockup-proto-canvas" style={{ width: placement.screen.width, height: placement.screen.height }} data-testid={testId ? `${testId}-canvas` : undefined} />
               {flash ? (
-                <div key={flash} className="design-proto-hints" aria-hidden="true" data-testid={testId ? `${testId}-hints` : undefined}>
+                <div key={flash} className="mockup-proto-hints" aria-hidden="true" data-testid={testId ? `${testId}-hints` : undefined}>
                   {state.hotspots.map((h) => (
                     <span key={h.id} style={{ left: h.x * scale, top: h.y * scale, width: h.width * scale, height: h.height * scale }} />
                   ))}
@@ -744,7 +744,7 @@ export function Player({ start, width, height, hotspotHints, deviceFrame, scaleM
               ) : null}
               {placement.body ? <Camera device={placement.body} w={placement.screen.width} h={placement.screen.height} /> : null}
             </div>
-            {layer ? <div className="design-proto-screen-layer">{layer({ scale, state })}</div> : null}
+            {layer ? <div className="mockup-proto-screen-layer">{layer({ scale, state })}</div> : null}
           </div>
         </div>
       </div>
@@ -771,7 +771,7 @@ function useRefLess() {
 
 /** "Leaving the prototype" (upstream `link_notice`). */
 function LinkNotice({ url, onClose, onOpen }: { url: string; onClose: () => void; onOpen: (skip: boolean) => void }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const [skip, setSkip] = useState(false)
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
@@ -784,16 +784,16 @@ function LinkNotice({ url, onClose, onOpen }: { url: string; onClose: () => void
     return () => window.removeEventListener('keydown', key, true)
   }, [onClose])
   return (
-    <div className="design-proto-notice-scrim" onClick={onClose}>
-      <div className="design-proto-notice" role="dialog" aria-label={t('Leaving the prototype')} onClick={(event) => event.stopPropagation()} data-testid="design-proto-link-notice">
-        <div className="design-s13">{t('Leaving the prototype')}</div>
-        <div className="design-r11">{t('This link opens a website outside the prototype:')}</div>
-        <div className="design-r11 design-secondary" style={{ wordBreak: 'break-all' }} data-testid="design-proto-link-notice-url">
+    <div className="mockup-proto-notice-scrim" onClick={onClose}>
+      <div className="mockup-proto-notice" role="dialog" aria-label={t('Leaving the prototype')} onClick={(event) => event.stopPropagation()} data-testid="mockup-proto-link-notice">
+        <div className="mockup-s13">{t('Leaving the prototype')}</div>
+        <div className="mockup-r11">{t('This link opens a website outside the prototype:')}</div>
+        <div className="mockup-r11 mockup-secondary" style={{ wordBreak: 'break-all' }} data-testid="mockup-proto-link-notice-url">
           {url}
         </div>
-        <Checkbox size="2xs" className="design-proto-notice-check" checked={skip} onChange={setSkip} label={t("Don't show this again")} />
-        <div className="design-proto-notice-buttons">
-          <Button size="2xs" onClick={onClose} data-testid="design-proto-link-notice-cancel">
+        <Checkbox size="2xs" className="mockup-proto-notice-check" checked={skip} onChange={setSkip} label={t("Don't show this again")} />
+        <div className="mockup-proto-notice-buttons">
+          <Button size="2xs" onClick={onClose} data-testid="mockup-proto-link-notice-cancel">
             {t('Cancel')}
           </Button>
           <Button
@@ -803,7 +803,7 @@ function LinkNotice({ url, onClose, onOpen }: { url: string; onClose: () => void
               if (skip) void run('proto.linkNotice', { show: false })
               onOpen(skip)
             }}
-            data-testid="design-proto-link-notice-open"
+            data-testid="mockup-proto-link-notice-open"
           >
             {t('Open link')}
           </Button>

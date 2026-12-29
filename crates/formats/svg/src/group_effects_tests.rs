@@ -2,8 +2,8 @@
 //! layers, over them) makes the group an embedded render; a background blur is an image of what
 //! lies beneath, through the outlines of the group's layers, under them.
 
-use kition_design_color::{Color, Paint};
-use kition_design_doc::{Blur, Document, Effect, EffectKind, NodeId, NodeKind, Shadow};
+use kition_mockup_color::{Color, Paint};
+use kition_mockup_doc::{Blur, Document, Effect, EffectKind, NodeId, NodeKind, Shadow};
 
 use super::*;
 

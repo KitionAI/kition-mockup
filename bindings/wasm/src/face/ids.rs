@@ -8,10 +8,10 @@
 //! layer's id where a page is meant are refused, each refusal naming the one form. The engine
 //! keeps its numbers; this module turns one into the other at the agent's edge.
 
-use kition_design_doc::{Document, NodeId};
+use kition_mockup_doc::{Document, NodeId};
 use serde_json::Value;
 
-pub(crate) use kition_design_kdm::{PAGE, SHAPE};
+pub(crate) use kition_mockup_kdm::{PAGE, SHAPE};
 
 /// The prefix of a comment thread's id.
 pub(crate) const THREAD: &str = "thread:";
@@ -19,11 +19,11 @@ pub(crate) const THREAD: &str = "thread:";
 pub(crate) const COMMENT: &str = "comment:";
 
 /// Where an agent finds the ids it names.
-pub(crate) const LISTED: &str = "design_inspect lists the pages' ids, and with `target: {\"id\": \"page:…\"}` the layers' ids of one page";
+pub(crate) const LISTED: &str = "mockup_inspect lists the pages' ids, and with `target: {\"id\": \"page:…\"}` the layers' ids of one page";
 
 /// The id `id` has for an agent: `page:<n>` for a page of `doc`, else `shape:<n>`.
 pub(crate) fn typed(doc: &Document, id: NodeId) -> String {
-    kition_design_kdm::node_key(id, doc.pages.contains(&id))
+    kition_mockup_kdm::node_key(id, doc.pages.contains(&id))
 }
 
 /// [`typed`] as a JSON string.
@@ -69,7 +69,7 @@ pub(crate) fn engine_id(doc: &Document, value: &Value, at: &str, names: Names) -
         }
         other => return Err(wrong(other.to_string())),
     };
-    let Some(id) = kition_design_kdm::text_node(text) else {
+    let Some(id) = kition_mockup_kdm::text_node(text) else {
         return Err(wrong(format!("{text:?}")));
     };
     let page = doc.pages.contains(&id);
@@ -148,7 +148,7 @@ pub(crate) fn tool_value(doc: &Document, value: &Value) -> Value {
 /// thread's number; every other value as it is.
 pub(crate) fn engine_value(value: &Value) -> Value {
     match value.as_str() {
-        Some(text) => match kition_design_kdm::text_node(text) {
+        Some(text) => match kition_mockup_kdm::text_node(text) {
             Some(id) => Value::from(id.0),
             None => [THREAD, COMMENT]
                 .iter()

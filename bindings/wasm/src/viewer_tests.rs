@@ -3,13 +3,13 @@
 use kition_kit::KitDocument;
 use serde_json::{Value, json};
 
-use crate::DesignDocument;
+use crate::MockupDocument;
 
-fn run(doc: &mut DesignDocument, command: &str, params: Value) -> Value {
+fn run(doc: &mut MockupDocument, command: &str, params: Value) -> Value {
     doc.execute(command, params).unwrap_or_else(|error| panic!("{command}: {error}"))
 }
 
-fn selection(doc: &DesignDocument) -> Value {
+fn selection(doc: &MockupDocument) -> Value {
     json!(doc.session().selection())
 }
 
@@ -17,7 +17,7 @@ fn selection(doc: &DesignDocument) -> Value {
 /// inside a frame is selected. An editor selects the selected layer's siblings.
 #[test]
 fn viewer_select_all_selects_the_page_top_level() {
-    let mut doc = DesignDocument::create("Untitled.kdesign", 64, 64).unwrap_or_else(|error| panic!("{error}"));
+    let mut doc = MockupDocument::create("Untitled.kmockup", 64, 64).unwrap_or_else(|error| panic!("{error}"));
     let frame = run(&mut doc, "frame.add", json!({"x": 0, "y": 0, "width": 200, "height": 200, "name": "Poster"}))["id"].clone();
     let title = run(&mut doc, "text.add", json!({"text": "Title", "x": 10, "y": 10, "parent": frame}))["id"].clone();
     let body = run(&mut doc, "text.add", json!({"text": "Body", "x": 10, "y": 60, "parent": frame}))["id"].clone();

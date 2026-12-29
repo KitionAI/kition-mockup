@@ -5,7 +5,7 @@
  */
 import { useRef } from 'react'
 import { dispatchUiRequests } from '../kit/requests'
-import { useDesignKit, useInspect, useQuery } from '../kit/hooks'
+import { useMockupKit, useInspect, useQuery } from '../kit/hooks'
 import { MenuSelect, SwatchButton, TextInput } from '@kition/tessera/ui'
 import { DROPDOWN, SectionHeader, Separator } from '../ui'
 import { ActionField, Line } from './fields'
@@ -30,7 +30,7 @@ function pageColor(text: string): KdmColor | null {
 type Style = { id: string; name: string; kind: string }
 
 export function PageSection({ answer }: { answer: SelectionAnswer | null }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const inspect = useInspect()
   const styles = useQuery<Style[]>('styles') ?? []
   const swatch = useRef<HTMLButtonElement>(null)
@@ -40,20 +40,20 @@ export function PageSection({ answer }: { answer: SelectionAnswer | null }) {
   const variables = page?.localVariables ?? 0
   const pageName = inspect.pages.find((p) => p.id === inspect.page)?.name ?? t('Page')
   return (
-    <div data-testid="design-design-panel" data-selection="none">
+    <div data-testid="mockup-design-panel" data-selection="none">
       <SectionHeader title={t('Page')} />
-      <Line testId="design-design-page">
+      <Line testId="mockup-design-page">
         <SwatchButton
           ref={swatch}
           size="4xs"
-          className="design-d-page-swatch"
+          className="mockup-d-page-swatch"
           color={`#${background}`}
           aria-label={t('Background')}
           onClick={() => {
             const rect = swatch.current?.getBoundingClientRect()
             dispatchUiRequests([{ kind: 'picker.open', data: { target: 'pageBackground', color: `#${background}`, anchor: rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null } }])
           }}
-          data-testid="design-design-page-swatch"
+          data-testid="mockup-design-page-swatch"
         />
         <TextInput
           size="2xs"
@@ -64,11 +64,11 @@ export function PageSection({ answer }: { answer: SelectionAnswer | null }) {
             const color = pageColor(text)
             if (color) void run('page.setBackground', { color })
           }}
-          data-testid="design-design-page-background"
+          data-testid="mockup-design-page-background"
           mode="property"
           onDone={fieldDone}
         />
-        <span className="design-d-label">100 %</span>
+        <span className="mockup-d-label">100 %</span>
       </Line>
       <Separator />
       <SectionHeader title={t('Color profile')} />
@@ -82,13 +82,13 @@ export function PageSection({ answer }: { answer: SelectionAnswer | null }) {
           width={140}
           label={t('Color profile')}
           onChange={(id) => dispatchUiRequests([{ kind: 'dialog.colorProfile', data: { profile: id } }])}
-          testId="design-design-profile"
+          testId="mockup-design-profile"
         />
       </Line>
       <Separator />
       <SectionHeader title={t('Local variables')} dim={variables === 0} />
       <Line>
-        <ActionField label={t('Open variables ({count})', { count: variables })} icon={StylesIcon} width={200} onClick={() => dispatchUiRequests([{ kind: 'variables', data: {} }])} testId="design-design-open-variables" />
+        <ActionField label={t('Open variables ({count})', { count: variables })} icon={StylesIcon} width={200} onClick={() => dispatchUiRequests([{ kind: 'variables', data: {} }])} testId="mockup-design-open-variables" />
       </Line>
       <Separator />
       <SectionHeader title={t('Local styles')} dim={styles.length === 0} />

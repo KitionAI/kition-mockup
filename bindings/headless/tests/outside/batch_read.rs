@@ -1,13 +1,13 @@
 //! Batch results carried dependencies from their source queries into later writes. command.batch
-//! is the person's (decision 2026-12-11): an agent writes design_run steps, a later step naming what
+//! is the person's (decision 2026-12-11): an agent writes mockup_run steps, a later step naming what
 //! an earlier one made with `as`, and has no form for "a value an earlier read answered"; each
 //! batch below is refused to an agent after the colleague's change, naming that way. What
 //! command.batch rests on is asserted on the editor's path by declarations_independent.rs
 //! `every_write_rests_on_what_its_handler_reads` (its command.batch rows).
 use super::*;
 
-fn prepare(f: &Fixture, edit: impl FnOnce(&mut DesignDocument) -> Value) -> Value {
-    let mut writer = DesignDocument::open(FILE, &f.bytes()).unwrap();
+fn prepare(f: &Fixture, edit: impl FnOnce(&mut MockupDocument) -> Value) -> Value {
+    let mut writer = MockupDocument::open(FILE, &f.bytes()).unwrap();
     let made = edit(&mut writer);
     std::fs::write(f.workspace.path().join(FILE), writer.save_file(None).unwrap()).unwrap();
     made

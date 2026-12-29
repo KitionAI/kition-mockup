@@ -4,9 +4,9 @@
  */
 import { useMemo, useRef } from 'react'
 import { catalogTabs, fileMenu, SHARED_LABELS, type FrameTab, type MenuRow } from '@kition/base/editor'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { checkedIds, KIT_COMMAND_PREFIX, kitId, menuRows, TOGGLES, VIEWER_COMMANDS, VIEW_MENUS, type EngineRow } from './catalog'
-import { isImported, SAVE_AS_DESIGN } from './saveAsDesign'
+import { isImported, SAVE_AS_DESIGN } from './saveAsMockup'
 import { own as ownText } from './strings'
 import { prettyShortcut } from '../ui/shortcuts'
 import { runMenuCommand } from './invoke'
@@ -37,7 +37,7 @@ const LEFT_OUT_FILE_ROWS: ReadonlySet<string> = new Set(['file.rename'])
 let knownRows: EngineRow[] | null = null
 
 export function useMenuModel(): MenuModel {
-  const { strings, editor, readOnly } = useDesignKit()
+  const { strings, editor, readOnly } = useMockupKit()
   const answered = useQuery<EngineRow[]>('menus')
   if (answered) knownRows = answered
   const engine = answered ?? knownRows
@@ -55,7 +55,7 @@ export function useMenuModel(): MenuModel {
     })
     // The File menu (CM-S1): the shared rows in their order and the kit's own rows in their group.
     const own = all.filter((row) => row.path[0] === 'File' && row.path.length === 1 && row.command !== '---' && !COMMON_FILE_ROWS.has(row.command) && !LEFT_OUT_FILE_ROWS.has(row.command)).map((row) => ({ label: row.label, command: row.command, shortcut: row.shortcut ?? null }))
-    // An imported file (`.fig`, `.sketch`) is not edited in place: Save as Kition design (G5).
+    // An imported file (`.fig`, `.sketch`) is not edited in place: Save as Kition mockup (G5).
     if (isImported(editor.host.init.document.path)) own.unshift({ label: ownText({ strings }, SAVE_AS_DESIGN), command: `${KIT_COMMAND_PREFIX}${SAVE_AS_DESIGN}`, shortcut: null })
     const file = fileMenu(editor, { own }).map((row) => (row.command === '---' ? row : { ...row, shortcut: keys.get(row.command) ?? row.shortcut ?? null }))
     const rows = [...file, ...all.filter((row) => row.path[0] !== 'File')]
@@ -71,9 +71,9 @@ export function useMenuModel(): MenuModel {
  * display form) and checks, and the same entry point (`runMenuCommand`), so a dialog opens the same way from both.
  */
 export function useMenuTabs(): FrameTab[] {
-  const designKit = useDesignKit()
-  const latest = useRef(designKit)
-  latest.current = designKit
+  const mockupKit = useMockupKit()
+  const latest = useRef(mockupKit)
+  latest.current = mockupKit
   const { rows, shown, checked } = useMenuModel()
   // The top bar draws a row's shortcut as given: the display form, as the main menu and the
   // shortcuts dialog write it (⌥⌘G on a Mac, Ctrl+Alt+G elsewhere).
@@ -86,5 +86,5 @@ export function useMenuTabs(): FrameTab[] {
     },
     [checked],
   )
-  return useMemo(() => catalogTabs(barRows, { phrase: designKit.strings.phrase, view: VIEW_MENUS, onCommand: run, onKitCommand: run, checked: isChecked }), [barRows, designKit.strings.phrase, isChecked, run])
+  return useMemo(() => catalogTabs(barRows, { phrase: mockupKit.strings.phrase, view: VIEW_MENUS, onCommand: run, onKitCommand: run, checked: isChecked }), [barRows, mockupKit.strings.phrase, isChecked, run])
 }

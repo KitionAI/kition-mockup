@@ -1,8 +1,8 @@
 //! A resource dependency holds the references it uses, with outside-writer controls.
 use super::*;
 
-fn prepare(f: &Fixture, edit: impl FnOnce(&mut DesignDocument) -> Value) -> Value {
-    let mut writer = DesignDocument::open(FILE, &f.bytes()).unwrap();
+fn prepare(f: &Fixture, edit: impl FnOnce(&mut MockupDocument) -> Value) -> Value {
+    let mut writer = MockupDocument::open(FILE, &f.bytes()).unwrap();
     let out = edit(&mut writer);
     std::fs::write(f.workspace.path().join(FILE), writer.save_file(None).unwrap()).unwrap();
     out
@@ -28,8 +28,8 @@ async fn check(f: &Fixture, basis: &Value, command: &str, params: Value, necessa
 async fn accepting_library_updates_is_refused_to_an_agent() {
     for necessary in [true, false] {
         let f = Fixture::new(Guard::Premise);
-        let path = "Resource Library.kdesign";
-        let mut library = DesignDocument::create(path, 100, 100).unwrap();
+        let path = "Resource Library.kmockup";
+        let mut library = MockupDocument::create(path, 100, 100).unwrap();
         library.execute("variable.addCollection", json!({"name":"Library Tokens"})).unwrap();
         library.execute("variable.add", json!({"collection":"Library Tokens","name":"size","kind":"number","value":4})).unwrap();
         library.execute("library.publish", json!({})).unwrap();

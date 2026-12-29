@@ -6,7 +6,7 @@
  * stroke's settings. While text is edited with characters selected, Fill edits their colour.
  */
 import { useRef, useState } from 'react'
-import { useDesignKit, useInspect, useInteraction, type Interaction } from '../kit/hooks'
+import { useMockupKit, useInspect, useInteraction, type Interaction } from '../kit/hooks'
 import { Button, IconButton, NumberField, SwatchButton, TextInput } from '@kition/tessera/ui'
 import { fieldActions, fieldProps, Note, Row, SectionHeader, Separator, type FieldDrag } from '../ui'
 import { colorJson, fromHexOrName, toHex } from './color'
@@ -28,7 +28,7 @@ export function InlineText({ value, onCommit, ariaLabel, testId }: { value: stri
   const [editing, setEditing] = useState(false)
   if (!editing) {
     return (
-      <Button variant="ghost" className="design-inline-text" aria-label={ariaLabel} data-testid={testId} onClick={() => setEditing(true)}>
+      <Button variant="ghost" className="mockup-inline-text" aria-label={ariaLabel} data-testid={testId} onClick={() => setEditing(true)}>
         {value}
       </Button>
     )
@@ -37,7 +37,7 @@ export function InlineText({ value, onCommit, ariaLabel, testId }: { value: stri
     <TextInput
       size="2xs"
       mode="property"
-      className="design-inline-text"
+      className="mockup-inline-text"
       data-editing="true"
       autoFocus
       aria-label={ariaLabel}
@@ -58,7 +58,7 @@ export function InlineText({ value, onCommit, ariaLabel, testId }: { value: stri
 /** An opacity field's scrub as one undo step (`Opacity`). */
 export function useScrub(label: string, write: (value: number, i: Interaction) => void): FieldDrag {
   const interaction = useInteraction()
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const active = useRef<Interaction | null>(null)
   const latest = useRef(write)
   latest.current = write
@@ -78,8 +78,8 @@ export function useScrub(label: string, write: (value: number, i: Interaction) =
 }
 
 export function PaintSection({ data, fills }: { data: SelectionData; fills: boolean }) {
-  const designKit = useDesignKit()
-  const { t, run } = designKit
+  const mockupKit = useMockupKit()
+  const { t, run } = mockupKit
   const inspect = useInspect()
   const ids = data.ids
   const key = fills ? 'fills' : 'strokes'
@@ -89,7 +89,7 @@ export function PaintSection({ data, fills }: { data: SelectionData; fills: bool
   const mixed = value === MIXED
   const list = mixed ? [] : readPaints(value)
   const empty = mixed || list.length === 0
-  const testId = `design-${kind}`
+  const testId = `mockup-${kind}`
   const header = useContextMenu(() => (clipboardState()[kind] ? [{ label: t(fills ? 'Paste fill' : 'Paste stroke'), onSelect: () => void run(`${kind}.paste`, { ids }) }] : []), `${testId}-header-menu`)
   const drag = useListDrag(list.length, (from, to) => {
     void run(`${kind}.move`, { ids, from, to })
@@ -134,13 +134,13 @@ export function PaintSection({ data, fills }: { data: SelectionData; fills: bool
 }
 
 function PaintRow({ data, fills, index, paint, drag }: { data: SelectionData; fills: boolean; index: number; paint: Paint; count: number; drag: ReturnType<typeof useListDrag> }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const state = usePaintState()
   const variables = useVariables()
   const ids = data.ids
   const kind = fills ? 'fill' : 'stroke'
   const cmd = `${kind}.set`
-  const testId = `design-${kind}-${index}`
+  const testId = `mockup-${kind}-${index}`
   const opacity = useScrub('Opacity', (v, i) => i.update(cmd, { ids, index, opacity: Math.min(1, Math.max(0, v / 100)) }))
   // The variable bound to this paint's colour (`fill` or `fills/<i>/color`) on the first layer.
   const bound = (data.nodes[0]?.boundVariables ?? {}) as Record<string, string>
@@ -159,20 +159,20 @@ function PaintRow({ data, fills, index, paint, drag }: { data: SelectionData; fi
     ...(clipboardState()[kind] ? [{ label: t(fills ? 'Paste fill' : 'Paste stroke'), onSelect: () => void run(`${kind}.paste`, { ids, index }) }] : []),
   ], `${testId}-menu`)
   return (
-    <div className="design-paint-row" {...drag.row(index)} onContextMenu={menu.open} data-testid={testId}>
+    <div className="mockup-paint-row" {...drag.row(index)} onContextMenu={menu.open} data-testid={testId}>
       {drag.grip(index, paintLabel(paint))}
       <Row>
-        <div className="design-paint-field">
+        <div className="mockup-paint-field">
           <SwatchButton
             size="2xs"
-            className="design-paint-swatch"
+            className="mockup-paint-swatch"
             {...swatchLook(paint)}
             aria-label={t('Color')}
             aria-expanded={open}
             data-testid={`${testId}-swatch`}
             onClick={() => (open ? closePicker() : openPicker({ kind: 'paint', fills, index, ids }))}
           />
-          <span className="design-paint-text">
+          <span className="mockup-paint-text">
             {paint.type === 'solid' && variable && bindingKey ? (
               <BoundChip name={variable.name} onDetach={() => void run('variable.bind', { ids, field: bindingKey, variable: null })} testId={`${testId}-variable`} />
             ) : paint.type === 'solid' ? (
@@ -186,11 +186,11 @@ function PaintRow({ data, fills, index, paint, drag }: { data: SelectionData; fi
                 }}
               />
             ) : (
-              <span className="design-paint-label">{t(paintLabel(paint))}</span>
+              <span className="mockup-paint-label">{t(paintLabel(paint))}</span>
             )}
           </span>
-          <span className="design-paint-divider" />
-          <span className="design-paint-opacity">
+          <span className="mockup-paint-divider" />
+          <span className="mockup-paint-opacity">
             <NumberField
               {...fieldProps(Math.round(paint.opacity * 100), { suffix: '%' })}
               label={t('Opacity')}
@@ -233,7 +233,7 @@ function PaintRow({ data, fills, index, paint, drag }: { data: SelectionData; fi
 
 /** Fill while characters of the edited text are selected: their colour, or the layer's. */
 function RangeFill({ data, range }: { data: SelectionData; range: { id: number; start: number; end: number } }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const node = data.nodes.find((n) => n.id === range.id)
   const runs = data.text?.id === range.id ? data.text.runs.filter((r) => r.start < range.end && r.end > range.start) : []
   const fills = runs.map((r) => JSON.stringify(r.style.fills ?? node?.fills ?? []))
@@ -241,31 +241,31 @@ function RangeFill({ data, range }: { data: SelectionData; range: { id: number; 
   const paint = same ? readPaints(JSON.parse(fills[0]))[0] : undefined
   const open = () => openPicker({ kind: 'textRange', id: range.id, start: range.start, end: range.end })
   return (
-    <div data-testid="design-fill-section">
-      <SectionHeader title={t('Fill')} testId="design-fill-header" />
+    <div data-testid="mockup-fill-section">
+      <SectionHeader title={t('Fill')} testId="mockup-fill-header" />
       <Row>
-        <div className="design-paint-field" style={{ width: 'calc(100% - 28px)' }}>
+        <div className="mockup-paint-field" style={{ width: 'calc(100% - 28px)' }}>
           {paint ? (
             <>
-              <SwatchButton size="2xs" className="design-paint-swatch" {...swatchLook(paint)} aria-label={t('Color')} onClick={open} data-testid="design-range-swatch" />
-              <span className="design-paint-text">
+              <SwatchButton size="2xs" className="mockup-paint-swatch" {...swatchLook(paint)} aria-label={t('Color')} onClick={open} data-testid="mockup-range-swatch" />
+              <span className="mockup-paint-text">
                 {paint.type === 'solid' ? (
                   <InlineText
                     value={toHex(paint.color)}
                     ariaLabel={t('Name')}
-                    testId="design-range-hex"
+                    testId="mockup-range-hex"
                     onCommit={(text) => {
                       const c = fromHexOrName(text)
                       if (c) void run('text.style', { id: range.id, start: range.start, end: range.end, textFills: [colorJson(c)] })
                     }}
                   />
                 ) : (
-                  <span className="design-paint-label">{t('Gradient')}</span>
+                  <span className="mockup-paint-label">{t('Gradient')}</span>
                 )}
               </span>
             </>
           ) : (
-            <Button variant="ghost" className="design-paint-mixed" onClick={open}>
+            <Button variant="ghost" className="mockup-paint-mixed" onClick={open}>
               {t('Mixed')}
             </Button>
           )}

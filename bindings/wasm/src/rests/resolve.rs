@@ -2,24 +2,24 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use kition_design_doc::proto::Expr;
-use kition_design_doc::{Document, NodeId, NodeKind, PropDef};
 use kition_kit::{Premise, Under, Within};
+use kition_mockup_doc::proto::Expr;
+use kition_mockup_doc::{Document, NodeId, NodeKind, PropDef};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::DesignDocument;
+use crate::MockupDocument;
 
 const COVERS: &[&str] =
     &["frame", "kind", "hidden", "locked", "props", "fills", "strokes", "stroke", "corners", "layout", "childLayout", "~area", "~hierarchy"];
 const REFERENCES: &[&str] = &["name", "resolvedType", "collection"];
 
 fn tool_place_area(
-    design: &DesignDocument,
+    design: &MockupDocument,
     params: &Value,
-) -> Option<(kition_design_engine::ToolId, kition_design_geom::Point, kition_design_geom::Rect)> {
-    use kition_design_engine::ToolId;
-    use kition_design_geom::{Point, Rect};
+) -> Option<(kition_mockup_engine::ToolId, kition_mockup_geom::Point, kition_mockup_geom::Rect)> {
+    use kition_mockup_engine::ToolId;
+    use kition_mockup_geom::{Point, Rect};
     let ds = design.ds().ok()?;
     let tool = params.get("tool").and_then(Value::as_str).and_then(ToolId::from_id).unwrap_or(design.session().tool.tool);
     if !tool.draws_shape() {
@@ -36,23 +36,23 @@ fn tool_place_area(
     Some((tool, start, Rect::new(x0, y0, x1, y1)))
 }
 
-fn tool_place_inputs(design: &DesignDocument, doc: &Document, params: &Value) -> Option<Vec<NodeId>> {
-    use kition_design_engine::ToolId;
+fn tool_place_inputs(design: &MockupDocument, doc: &Document, params: &Value) -> Option<Vec<NodeId>> {
+    use kition_mockup_engine::ToolId;
     let ds = design.ds().ok()?;
     let (tool, start, area) = tool_place_area(design, params)?;
-    let picked = kition_design_engine::cmd::create::frame_at(doc, ds.page, start, &[]);
+    let picked = kition_mockup_engine::cmd::create::frame_at(doc, ds.page, start, &[]);
     let parent =
         picked.filter(|id| tool != ToolId::Section || doc.node(*id).is_some_and(|n| matches!(n.kind, NodeKind::Section { .. }))).unwrap_or(ds.page);
     let mut inputs = vec![parent];
     if matches!(tool, ToolId::Frame | ToolId::Section) {
-        inputs.extend(kition_design_engine::tools::enclosed_layers(doc, parent, area, tool == ToolId::Section, &[]));
+        inputs.extend(kition_mockup_engine::tools::enclosed_layers(doc, parent, area, tool == ToolId::Section, &[]));
     }
     Some(inputs)
 }
 
-pub(super) fn point_target(design: &DesignDocument, doc: &Document, command: &str, params: &Value) -> Option<(Option<NodeId>, NodeId)> {
+pub(super) fn point_target(design: &MockupDocument, doc: &Document, command: &str, params: &Value) -> Option<(Option<NodeId>, NodeId)> {
     let view = &design.ds().ok()?.view;
-    let point = kition_design_geom::Point::new(
+    let point = kition_mockup_geom::Point::new(
         params.get("x").and_then(Value::as_f64).or_else(|| (command == "library.place").then_some(view.cx))?,
         params.get("y").and_then(Value::as_f64).or_else(|| (command == "library.place").then_some(view.cy))?,
     );
@@ -61,28 +61,28 @@ pub(super) fn point_target(design: &DesignDocument, doc: &Document, command: &st
     }
     let page = design.ds().ok()?.page;
     if matches!(command, "library.swapAt" | "library.place") {
-        let link = kition_design_engine::library::find_link(doc, params.get("library")?.as_str()?)?;
+        let link = kition_mockup_engine::library::find_link(doc, params.get("library")?.as_str()?)?;
         let lib = crate::libraries::read(design, link).ok()?;
-        let key = kition_design_engine::library::component_key(&lib, params.get("component")?)?;
+        let key = kition_mockup_engine::library::component_key(&lib, params.get("component")?)?;
         let mut imported = doc.clone();
-        let map = kition_design_engine::library::import(&mut imported, &lib, &[key], false).ok()?;
+        let map = kition_mockup_engine::library::import(&mut imported, &lib, &[key], false).ok()?;
         let local = *map.get(&key)?;
         if command == "library.place" {
-            return kition_design_engine::drop::instance_place_slot(&imported, page, point, local)
+            return kition_mockup_engine::drop::instance_place_slot(&imported, page, point, local)
                 .map(|(source, slot)| (doc.contains(source).then_some(source), slot.parent));
         }
-        return kition_design_engine::drop::instance_swap_target(&imported, page, point, local)
+        return kition_mockup_engine::drop::instance_swap_target(&imported, page, point, local)
             .map(|(source, target)| (doc.contains(source).then_some(source), target));
     }
     let component = params.get("component").and_then(id)?;
     if command == "instance.place" {
-        return kition_design_engine::drop::instance_place_slot(doc, page, point, component).map(|(source, slot)| (Some(source), slot.parent));
+        return kition_mockup_engine::drop::instance_place_slot(doc, page, point, component).map(|(source, slot)| (Some(source), slot.parent));
     }
-    kition_design_engine::drop::instance_swap_target(doc, page, point, component).map(|(source, target)| (Some(source), target))
+    kition_mockup_engine::drop::instance_swap_target(doc, page, point, component).map(|(source, target)| (Some(source), target))
 }
 
 fn id(value: &Value) -> Option<NodeId> {
-    value.as_u64().map(NodeId).or_else(|| value.as_str().and_then(kition_design_kdm::text_node)).or_else(|| value.as_str()?.parse().ok().map(NodeId))
+    value.as_u64().map(NodeId).or_else(|| value.as_str().and_then(kition_mockup_kdm::text_node)).or_else(|| value.as_str()?.parse().ok().map(NodeId))
 }
 
 #[derive(Default)]
@@ -132,7 +132,7 @@ impl Holds {
     }
 }
 
-fn targets(doc: &DesignDocument, params: &Value) -> Vec<NodeId> {
+fn targets(doc: &MockupDocument, params: &Value) -> Vec<NodeId> {
     params
         .get("ids")
         .and_then(Value::as_array)
@@ -174,8 +174,8 @@ fn property(key: &str) -> Option<&'static [&'static str]> {
 
 /// Paths inside values whose grammar resolves another object (not every integer in a value).
 fn expression_refs(doc: &Document, expression: &Expr, objects: &mut Vec<Value>, depth: usize) {
-    use kition_design_doc::VariableValue;
-    if depth > kition_design_doc::proto::MAX_EXPR_DEPTH {
+    use kition_mockup_doc::VariableValue;
+    if depth > kition_mockup_doc::proto::MAX_EXPR_DEPTH {
         return;
     }
     match expression {
@@ -388,7 +388,7 @@ fn stored_inputs(doc: &Document, under: &mut Under, binding: bool) {
             pending.push(variable.collection.clone());
             pending.extend(variable.extends.iter().cloned());
             for value in variable.values.values() {
-                if let kition_design_doc::VariableValue::Alias(alias) = value {
+                if let kition_mockup_doc::VariableValue::Alias(alias) = value {
                     pending.push(alias.clone());
                 }
             }
@@ -440,7 +440,7 @@ fn component_inputs(doc: &Document, roots: impl IntoIterator<Item = NodeId>, und
             continue;
         }
         let root_need =
-            || Premise::on(json!(root.0)).fields(kition_design_kdm::fields::NODE_FIELDS.iter().copied().chain(["nodes"])).positions(["frame"]);
+            || Premise::on(json!(root.0)).fields(kition_mockup_kdm::fields::NODE_FIELDS.iter().copied().chain(["nodes"])).positions(["frame"]);
         under.premises.push(root_need());
         for node in doc.subtree(root) {
             let need = Premise::on(json!(node.0));
@@ -467,7 +467,7 @@ fn component_inputs(doc: &Document, roots: impl IntoIterator<Item = NodeId>, und
             if let Some(source) = n.source {
                 pending.push(source);
             }
-            if let Some(set) = kition_design_engine::components::variant_set(doc, node) {
+            if let Some(set) = kition_mockup_engine::components::variant_set(doc, node) {
                 pending.push(set);
             }
             if let NodeKind::Component { props, .. } = &n.kind {
@@ -486,8 +486,8 @@ fn component_references(doc: &Document, command: &str, params: &Value, ids: &[No
     roots.extend(params.get("layer").and_then(id));
     for node in ids {
         roots.push(*node);
-        roots.extend(kition_design_engine::components::owning_component(doc, *node));
-        roots.extend(kition_design_engine::components::owning_instance(doc, *node));
+        roots.extend(kition_mockup_engine::components::owning_component(doc, *node));
+        roots.extend(kition_mockup_engine::components::owning_instance(doc, *node));
     }
     if matches!(command, "component.addProperty" | "component.editProperty" | "component.makeSlot") {
         let name = params.get("name").and_then(Value::as_str).unwrap_or("");
@@ -523,7 +523,7 @@ fn component_references(doc: &Document, command: &str, params: &Value, ids: &[No
     for node in &roots {
         under
             .premises
-            .push(Premise::on(json!(node.0)).fields(kition_design_kdm::fields::NODE_FIELDS.iter().copied().chain(["nodes"])).positions(["frame"]));
+            .push(Premise::on(json!(node.0)).fields(kition_mockup_kdm::fields::NODE_FIELDS.iter().copied().chain(["nodes"])).positions(["frame"]));
     }
     if matches!(command, "component.editProperty" | "component.deleteProperty") {
         let components: BTreeSet<_> = roots.iter().flat_map(|root| doc.subtree(*root)).collect();
@@ -542,7 +542,7 @@ fn library_usage(doc: &Document) -> Value {
     json!({
         "nodes": doc.nodes().filter_map(|n| {
             let instance = matches!(n.kind, NodeKind::Instance { .. });
-            let text_styles = kition_design_engine::library::style_links(n).collect::<Vec<_>>();
+            let text_styles = kition_mockup_engine::library::style_links(n).collect::<Vec<_>>();
             let linked = [&n.styles.fill, &n.styles.stroke, &n.styles.effect, &n.styles.text, &n.styles.grid].iter().any(|v| v.is_some());
             (instance || linked || !text_styles.is_empty() || !n.bound.is_empty() || !n.var_modes.is_empty() || !n.interactions.is_empty())
                 .then(|| json!({"id":n.id,"ancestors":doc.ancestors(n.id),
@@ -553,7 +553,7 @@ fn library_usage(doc: &Document) -> Value {
             "collections": doc.variables.collections.iter().map(|c| json!({"id":c.id,"extends":c.extends})).collect::<Vec<_>>(),
             "variables": doc.variables.variables.iter().map(|v| {
                 let aliases: BTreeSet<&str> = v.values.values().filter_map(|value| match value {
-                    kition_design_doc::VariableValue::Alias(target) => Some(target.as_str()),
+                    kition_mockup_doc::VariableValue::Alias(target) => Some(target.as_str()),
                     _ => None,
                 }).collect();
                 json!({"id":v.id,"name":v.name,"collection":v.collection,"extends":v.extends,"aliases":aliases})
@@ -580,7 +580,7 @@ fn library_local_inputs(doc: &Document, under: &mut Under) {
 }
 
 fn traversed_inputs(
-    design: &DesignDocument,
+    design: &MockupDocument,
     command: &str,
     params: &Value,
     ids: &[NodeId],
@@ -647,7 +647,7 @@ fn traversed_inputs(
     }
     if command == "library.publish" {
         // Publishing consumes local assets and their dependency graph, not arbitrary canvas layers.
-        let assets = kition_design_engine::library::publishable(doc);
+        let assets = kition_mockup_engine::library::publishable(doc);
         under.premises.push(Premise::on("design").fields(["~assets", "~published"]).positions(Vec::<String>::new()));
         component_inputs(doc, assets.components, under);
         for style in &doc.styles {
@@ -679,7 +679,7 @@ fn whole(doc: &Document, roots: impl IntoIterator<Item = NodeId>, under: &mut Un
 
 /// Families whose handlers read beyond the objects they name.
 fn audited_inputs(
-    design: &DesignDocument,
+    design: &MockupDocument,
     command: &str,
     params: &Value,
     ids: &[NodeId],
@@ -703,7 +703,7 @@ fn audited_inputs(
                     mains.push(*component);
                 }
                 under.objects.extend(node.bound.values().cloned().map(Value::String));
-                under.objects.extend(kition_design_engine::library::style_links(node).cloned().map(Value::String));
+                under.objects.extend(kition_mockup_engine::library::style_links(node).cloned().map(Value::String));
             }
             whole(doc, mains.iter().copied(), under);
             component_inputs(doc, mains.into_iter().filter(|main| doc.contains(*main)), under);
@@ -742,7 +742,7 @@ fn audited_inputs(
         }
         // Links live on the component set or main, and omitted fields keep that owner's link.
         "codeConnect.set" | "codeConnect.remove" => {
-            let owners: Vec<_> = ids.iter().filter_map(|node| kition_design_engine::code_connect::owner(doc, *node)).collect();
+            let owners: Vec<_> = ids.iter().filter_map(|node| kition_mockup_engine::code_connect::owner(doc, *node)).collect();
             whole(doc, owners.iter().copied(), under);
             component_inputs(doc, owners, under);
         }
@@ -771,7 +771,7 @@ fn audited_inputs(
             let table = params.get("id").and_then(id).and_then(|node| {
                 std::iter::once(node)
                     .chain(doc.ancestors(node))
-                    .find(|a| doc.node(*a).is_some_and(|n| n.board == Some(kition_design_doc::BoardItem::Table)))
+                    .find(|a| doc.node(*a).is_some_and(|n| n.board == Some(kition_mockup_doc::BoardItem::Table)))
             });
             whole(doc, table, under);
         }
@@ -790,7 +790,7 @@ fn audited_inputs(
         }
         // Widget callbacks run plugin code that may read and write any part of the file.
         "widget.click" | "widget.setText" | "widget.menu" | "widget.insert" => {
-            let widget = params.get("id").and_then(id).and_then(|node| kition_design_engine::widgets::widget_of(doc, node));
+            let widget = params.get("id").and_then(id).and_then(|node| kition_mockup_engine::widgets::widget_of(doc, node));
             whole(doc, widget, under);
             design_fields(under, &FILE_INPUTS);
         }
@@ -833,7 +833,7 @@ fn audited_inputs(
     Ok(())
 }
 
-pub(super) fn inputs(design: &DesignDocument, command: &str, params: &Value) -> Result<Option<Under>, String> {
+pub(super) fn inputs(design: &MockupDocument, command: &str, params: &Value) -> Result<Option<Under>, String> {
     let doc = &design.ds()?.doc;
     if command == "variable.update"
         && let Some(variable) = params.get("variable").and_then(Value::as_str).and_then(|key| doc.variables.get(key))
@@ -859,7 +859,7 @@ pub(super) fn inputs(design: &DesignDocument, command: &str, params: &Value) -> 
     let mut holds = Holds::default();
     let mut under = Under::default();
     if crate::commands::switches_tool(command) {
-        use kition_design_engine::ToolId;
+        use kition_mockup_engine::ToolId;
         let tool = match command {
             "tool.set" | "tool.place" => params.get("tool").and_then(Value::as_str).and_then(ToolId::from_id),
             "edit.pickColor" => Some(ToolId::Eyedropper),
@@ -978,7 +978,7 @@ pub(super) fn inputs(design: &DesignDocument, command: &str, params: &Value) -> 
                     // Scaling styles and resizing constrained children read the entire subtree.
                     under.objects.extend(doc.subtree(node).into_iter().map(|i| json!(i.0)));
                     if command == "transform.scale" {
-                        holds.fields(node, kition_design_kdm::fields::NODE_FIELDS, true);
+                        holds.fields(node, kition_mockup_kdm::fields::NODE_FIELDS, true);
                     }
                 }
             }
@@ -1081,7 +1081,7 @@ pub(super) fn inputs(design: &DesignDocument, command: &str, params: &Value) -> 
             }) {
                 let need = Premise::on(json!(node.0));
                 under.premises.push(if node == target || Some(node) == component {
-                    need.fields(kition_design_kdm::fields::NODE_FIELDS.iter().copied().chain(["~area"])).positions(["frame"])
+                    need.fields(kition_mockup_kdm::fields::NODE_FIELDS.iter().copied().chain(["~area"])).positions(["frame"])
                 } else {
                     need
                 });
@@ -1103,10 +1103,10 @@ pub(super) fn inputs(design: &DesignDocument, command: &str, params: &Value) -> 
             }
             for &node in &ids {
                 let connector_id = match doc.node(node).and_then(|n| n.board.as_ref()) {
-                    Some(kition_design_doc::BoardItem::Label { connector }) => *connector,
+                    Some(kition_mockup_doc::BoardItem::Label { connector }) => *connector,
                     _ => node,
                 };
-                if let Some(kition_design_doc::BoardItem::Connector(connector)) = doc.node(connector_id).and_then(|n| n.board.as_ref()) {
+                if let Some(kition_mockup_doc::BoardItem::Connector(connector)) = doc.node(connector_id).and_then(|n| n.board.as_ref()) {
                     holds.fields(connector_id, &["props.board"], false);
                     for end in [&connector.from, &connector.to] {
                         if let Some(node) = end.node() {
@@ -1149,14 +1149,14 @@ pub(super) fn inputs(design: &DesignDocument, command: &str, params: &Value) -> 
         }
         "style.renameFolder" => {
             let prefix = format!("{}/", params.get("folder").and_then(Value::as_str).unwrap_or("").trim().trim_matches('/'));
-            for style in doc.styles.iter().filter(|s| s.name.starts_with(&prefix) && !kition_design_engine::library::is_remote_style(doc, &s.id)) {
+            for style in doc.styles.iter().filter(|s| s.name.starts_with(&prefix) && !kition_mockup_engine::library::is_remote_style(doc, &s.id)) {
                 under.objects.push(json!(style.id));
                 under.premises.push(Premise::on(style.id.clone()).fields(["name"]).positions(Vec::<String>::new()));
             }
             under.covers = Some(kition_kit::Covers { fields: vec!["name".into()] });
         }
         "proto.conditional.addBlock" => {
-            if !params.get("else").and_then(kition_design_engine::params::bool_of).unwrap_or(false)
+            if !params.get("else").and_then(kition_mockup_engine::params::bool_of).unwrap_or(false)
                 && ["expression", "condition"].iter().all(|key| params.get(key).is_none_or(Value::is_null))
             {
                 under.premises.push(Premise::on("design").fields(["~defaultCondition"]).positions(Vec::<String>::new()));
@@ -1262,7 +1262,7 @@ pub(super) fn inputs(design: &DesignDocument, command: &str, params: &Value) -> 
 /// (`fills.1.paint.color.r`). `None` when `key` names no item list; `Some(false)` when the entry
 /// cannot be put back.
 fn item_before(fields: &mut BTreeMap<&str, Value>, key: &str, value: &Value) -> Option<bool> {
-    let (list, _, value_field) = kition_design_kdm::items::LISTS.iter().find(|(list, _, _)| key == *list || key.starts_with(&format!("{list}.")))?;
+    let (list, _, value_field) = kition_mockup_kdm::items::LISTS.iter().find(|(list, _, _)| key == *list || key.starts_with(&format!("{list}.")))?;
     let of_item = |item: &Value| item.get(*value_field).cloned().unwrap_or_else(|| item.clone());
     let rest = key.strip_prefix(*list).and_then(|r| r.strip_prefix('.'));
     let Some(rest) = rest else {
@@ -1343,7 +1343,7 @@ fn merge_over(value: &mut Value, patch: &Value) {
 /// Replay the engine picker with all known prior registers installed together. Tree moves and
 /// deleted nodes lack enough hierarchy in CoveredAsk; refuse those instead of guessing.
 pub(crate) fn covered(
-    design: &DesignDocument,
+    design: &MockupDocument,
     command: &str,
     params: &Value,
     asked: &[kition_kit::CoveredAsk],
@@ -1398,11 +1398,11 @@ pub(crate) fn covered(
             return Ok(None);
         };
         let mut fields: BTreeMap<&str, Value> =
-            kition_design_kdm::fields::node_fields(current, None).map_err(crate::engine_error)?.into_iter().collect();
+            kition_mockup_kdm::fields::node_fields(current, None).map_err(crate::engine_error)?.into_iter().collect();
         // The item lists as `node_from` takes them (each the array of its values), the layer's own.
-        for (list, _, _) in kition_design_kdm::items::LISTS {
+        for (list, _, _) in kition_mockup_kdm::items::LISTS {
             let values: Vec<Value> =
-                kition_design_kdm::items::items(current, list).map_err(crate::engine_error)?.into_iter().map(|item| item.value).collect();
+                kition_mockup_kdm::items::items(current, list).map_err(crate::engine_error)?.into_iter().map(|item| item.value).collect();
             fields.insert(list, Value::Array(values));
         }
         for (key, value) in &ask.before {
@@ -1421,17 +1421,17 @@ pub(crate) fn covered(
                 }
                 continue;
             }
-            if !kition_design_kdm::fields::NODE_REGISTERS.contains(&key.as_str()) {
+            if !kition_mockup_kdm::fields::NODE_REGISTERS.contains(&key.as_str()) {
                 return Ok(None);
             }
             fields.insert(key, value.clone());
         }
-        let Ok((mut restored, _)) = kition_design_kdm::fields::node_from(node, &fields, current.parent, current.children.clone()) else {
+        let Ok((mut restored, _)) = kition_mockup_kdm::fields::node_from(node, &fields, current.parent, current.children.clone()) else {
             return Ok(None);
         };
         // What the registers do not hold: the bindings of the items' fields and the text.
         for (key, variable) in &current.bound {
-            if kition_design_kdm::items::item_key(current, key).is_some() {
+            if kition_mockup_kdm::items::item_key(current, key).is_some() {
                 restored.bound.entry(key.clone()).or_insert_with(|| variable.clone());
             }
         }
@@ -1492,13 +1492,13 @@ pub(crate) fn covered(
             return Ok(None);
         };
         let transform = ask.before.get("frame").and_then(|f| f.get("transform")).cloned();
-        let Some(local) = transform.and_then(|v| kition_design_doc::affine_form::deserialize(v).ok()) else {
+        let Some(local) = transform.and_then(|v| kition_mockup_doc::affine_form::deserialize(v).ok()) else {
             return Ok(None);
         };
-        let rect = kition_design_geom::Rect::new(coordinates[0], coordinates[1], coordinates[0] + coordinates[2], coordinates[1] + coordinates[3]);
+        let rect = kition_mockup_geom::Rect::new(coordinates[0], coordinates[1], coordinates[0] + coordinates[2], coordinates[1] + coordinates[3]);
         let world = before.world_transform(parent) * local;
         let view = &design.ds()?.view;
-        let mut at = kition_design_geom::Point::new(
+        let mut at = kition_mockup_geom::Point::new(
             params.get("x").and_then(Value::as_f64).unwrap_or(view.cx),
             params.get("y").and_then(Value::as_f64).unwrap_or(view.cy),
         );
@@ -1506,10 +1506,10 @@ pub(crate) fn covered(
             && let Some((tool, start, area)) = tool_place_area(design, params)
         {
             at = start;
-            let bounds = kition_design_geom::transform_rect_bbox(world, rect);
-            if matches!(tool, kition_design_engine::ToolId::Frame | kition_design_engine::ToolId::Section)
+            let bounds = kition_mockup_geom::transform_rect_bbox(world, rect);
+            if matches!(tool, kition_mockup_engine::ToolId::Frame | kition_mockup_engine::ToolId::Section)
                 && area.contains(bounds.origin())
-                && area.contains(kition_design_geom::Point::new(bounds.x1, bounds.y1))
+                && area.contains(kition_mockup_geom::Point::new(bounds.x1, bounds.y1))
             {
                 return Ok(None);
             }
@@ -1539,7 +1539,7 @@ pub(crate) fn covered(
 /// Replay dynamic expression names with the prior resource names installed together. Deleted
 /// definitions have no complete prior type/value in this SDK journal, so their replay is unknown.
 fn covered_references(
-    design: &DesignDocument,
+    design: &MockupDocument,
     command: &str,
     params: &Value,
     asked: &[kition_kit::CoveredAsk],
@@ -1626,7 +1626,7 @@ pub(super) fn name_key(name: &str) -> String {
     format!("{:x}", Sha256::digest(name.as_bytes()))
 }
 
-pub(crate) fn derived(design: &DesignDocument, ids: &[Value], names: &[String]) -> Result<Vec<kition_kit::DerivedValues>, String> {
+pub(crate) fn derived(design: &MockupDocument, ids: &[Value], names: &[String]) -> Result<Vec<kition_kit::DerivedValues>, String> {
     let ds = design.ds()?;
     let doc = &ds.doc;
     let wanted: Vec<_> = if ids.is_empty() { doc.ids().collect() } else { ids.iter().filter_map(id).collect() };
@@ -1634,7 +1634,7 @@ pub(crate) fn derived(design: &DesignDocument, ids: &[Value], names: &[String]) 
         .into_iter()
         .filter_map(|node| {
             let n = doc.node(node)?;
-            let bounds = n.own_paint_bounds(kition_design_geom::Affine::IDENTITY);
+            let bounds = n.own_paint_bounds(kition_mockup_geom::Affine::IDENTITY);
             let mut values = serde_json::Map::new();
             if names.is_empty() || names.iter().any(|s| s == "area") {
                 values.insert("area".into(), json!({"x": bounds.x0, "y": bounds.y0, "width": bounds.width(), "height": bounds.height()}));
@@ -1648,7 +1648,7 @@ pub(crate) fn derived(design: &DesignDocument, ids: &[Value], names: &[String]) 
             if names.is_empty() || names.iter().any(|s| s == "transform") {
                 values.insert(
                     "transform".into(),
-                    kition_design_doc::affine_form::serialize(&n.transform, serde_json::value::Serializer).unwrap_or(Value::Null),
+                    kition_mockup_doc::affine_form::serialize(&n.transform, serde_json::value::Serializer).unwrap_or(Value::Null),
                 );
             }
             if names.is_empty() || names.iter().any(|s| s == "hierarchy") {
@@ -1686,13 +1686,13 @@ pub(crate) fn derived(design: &DesignDocument, ids: &[Value], names: &[String]) 
         }
         if names.is_empty() || names.iter().any(|n| n == "variableNames") {
             values.insert("variableNames".into(), json!({
-                "collections": doc.variables.collections.iter().map(|c| json!({"id":c.id,"name":c.name,"extends":c.extends,"remote":kition_design_engine::library::is_remote_collection(doc, &c.id)})).collect::<Vec<_>>(),
+                "collections": doc.variables.collections.iter().map(|c| json!({"id":c.id,"name":c.name,"extends":c.extends,"remote":kition_mockup_engine::library::is_remote_collection(doc, &c.id)})).collect::<Vec<_>>(),
                 "variables": doc.variables.variables.iter().map(|v| json!({"id":v.id,"collection":v.collection,"name":v.name,"type":v.kind})).collect::<Vec<_>>()
             }));
         }
         if names.is_empty() || names.iter().any(|n| n == "codeOwners") {
             let mut owners: BTreeMap<String, Vec<u64>> = BTreeMap::new();
-            for n in doc.nodes().filter(|n| kition_design_engine::code_connect::owner(doc, n.id) == Some(n.id)) {
+            for n in doc.nodes().filter(|n| kition_mockup_engine::code_connect::owner(doc, n.id) == Some(n.id)) {
                 owners.entry(name_key(&n.name)).or_default().push(n.id.0);
             }
             for ids in owners.values_mut() {
@@ -1706,11 +1706,11 @@ pub(crate) fn derived(design: &DesignDocument, ids: &[Value], names: &[String]) 
         if names.is_empty() || names.iter().any(|n| n == "defaultCondition") {
             values.insert(
                 "defaultCondition".into(),
-                serde_json::to_value(kition_design_engine::cmd::proto_actions::default_condition(&doc.variables)).map_err(crate::engine_error)?,
+                serde_json::to_value(kition_mockup_engine::cmd::proto_actions::default_condition(&doc.variables)).map_err(crate::engine_error)?,
             );
         }
         if names.is_empty() || names.iter().any(|n| n == "assets") {
-            let assets = kition_design_engine::library::publishable(doc);
+            let assets = kition_mockup_engine::library::publishable(doc);
             let variables: Vec<_> = doc.variables.variables.iter().filter(|v| assets.collections.contains(&v.collection)).map(|v| &v.id).collect();
             values.insert(
                 "assets".into(),
@@ -1735,7 +1735,7 @@ pub(crate) fn derived(design: &DesignDocument, ids: &[Value], names: &[String]) 
     Ok(out)
 }
 
-pub(crate) fn carried(design: &DesignDocument, ids: &[Value], changes: &[Value]) -> Result<Vec<kition_kit::Carried>, String> {
+pub(crate) fn carried(design: &MockupDocument, ids: &[Value], changes: &[Value]) -> Result<Vec<kition_kit::Carried>, String> {
     let doc = &design.ds()?.doc;
     Ok(ids
         .iter()

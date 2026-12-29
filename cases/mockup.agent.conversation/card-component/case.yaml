@@ -1,0 +1,53 @@
+format: 1
+id: mockup.agent.conversation/card-component
+feature: mockup.agent.conversation
+intent: >-
+  Over two messages the agent makes a component and then uses it: Frame 1 becomes a component
+  named Card, then an instance of Card goes on the page to its right. The design kit declares no
+  drafts, so this is the multi-turn case.
+layer: eval
+source:
+  kind: synthetic
+  from: repo:conformance/basic.kmockup
+  license: Apache-2.0
+  note: A copy of the conformance fixture the design engine writes.
+input: [input/screen.kmockup]
+steps:
+  - task:
+      turns:
+        - In screen.kmockup, turn Frame 1 into a component named "Card".
+        - Now put an instance of Card on the page to the right of it, at x 480, y 0.
+      max_turns: 20
+  - query: { path: screen.kmockup, args: { follow: nodes, fields: [key, name, kind, frame, layout] }, as: after }
+  - check: { path: screen.kmockup, as: diagnostics }
+expected:
+  - actual: out:after
+    compare: values
+    value:
+      objects.1.fields.key: 2
+      objects.1.fields.name: Card
+      objects.1.fields.kind.kind: component
+      objects:
+        any: { fields.kind.kind: instance, fields.kind.component: 2, fields.frame.transform.4: 480, fields.frame.transform.5: 0 }
+  - actual: out:diagnostics
+    compare: diagnostics
+    value: { max_errors: 0 }
+  - actual: out:after
+    compare: values
+    collateral: true
+    value:
+      objects.2.fields.name: Rectangle
+      objects.3.fields.name: Ellipse
+      objects.4.fields.frame.width: 320
+      objects.1.fields.frame.width: 400
+solution:
+  - tool: mockup_run
+    args:
+      path: screen.kmockup
+      steps:
+        - { command: node.set, params: { id: 2, props: { name: Card } } }
+        - { command: component.add, params: { ids: [2] } }
+  - tool: mockup_run
+    args: { path: screen.kmockup, steps: [{ command: instance.add, params: { component: 2, parent: 1, x: 480, y: 0 } }] }
+since: "2026-11-17"
+timeout_s: 600

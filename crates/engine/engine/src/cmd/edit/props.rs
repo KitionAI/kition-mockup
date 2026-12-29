@@ -261,7 +261,7 @@ pub(super) fn set(s: &mut Session, p: &Value) -> Result<Value> {
     let ds = s.ds()?;
     let pivot =
         ds.moved_origin().filter(|_| props.contains_key("rotation") && !props.contains_key("x") && !props.contains_key("y") && ds.selection == ids);
-    let pinned: Vec<(NodeId, kition_design_geom::Point)> = match pivot {
+    let pinned: Vec<(NodeId, kition_mockup_geom::Point)> = match pivot {
         Some(o) => roots(&ds.doc, &ids)
             .into_iter()
             .map(|i| (i, ds.doc.world_transform(i)))
@@ -326,7 +326,7 @@ pub(super) fn set(s: &mut Session, p: &Value) -> Result<Value> {
 /// face has another weight or slant than the name asks for ("Black" on a family whose heaviest is
 /// Bold), say which face it is. Families that aren't installed, and names that match a style or a
 /// named instance (spelled any way: "SemiBold", "Semi Bold"), say nothing.
-fn font_style_warnings(doc: &kition_design_doc::Document, ids: &[NodeId], props: &serde_json::Map<String, Value>) -> Vec<String> {
+fn font_style_warnings(doc: &kition_mockup_doc::Document, ids: &[NodeId], props: &serde_json::Map<String, Value>) -> Vec<String> {
     let Some(style) = props.get("fontStyle").and_then(Value::as_str) else { return Vec::new() };
     let mut families: Vec<String> = match props.get("fontFamily").and_then(Value::as_str) {
         Some(f) => vec![f.to_string()],
@@ -340,15 +340,15 @@ fn font_style_warnings(doc: &kition_design_doc::Document, ids: &[NodeId], props:
     families.sort();
     families.dedup();
     let norm = |s: &str| s.to_lowercase().replace([' ', '-', '_'], "");
-    let (want_w, want_i) = (i32::from(kition_design_doc::style_weight(style)), style.to_lowercase().contains("italic"));
+    let (want_w, want_i) = (i32::from(kition_mockup_doc::style_weight(style)), style.to_lowercase().contains("italic"));
     families
         .into_iter()
         .filter_map(|family| {
-            let styles = kition_design_text::family_styles(&family);
+            let styles = kition_mockup_text::family_styles(&family);
             if styles.is_empty() || styles.iter().any(|x| norm(x) == norm(style)) {
                 return None;
             }
-            let face = kition_design_text::find_face(&family, style).filter(|f| f.is_named(&family))?;
+            let face = kition_mockup_text::find_face(&family, style).filter(|f| f.is_named(&family))?;
             let w = face.axis("wght").map_or(i32::from(face.weight), |a| a.clamp(f64::from(want_w)).round() as i32);
             if face.instance(style).is_some() || (w == want_w && face.italic == want_i) {
                 return None;
@@ -381,7 +381,7 @@ pub(super) fn stroke_brush(s: &mut Session, p: &Value) -> Result<Value> {
     for i in ids {
         let n = doc.get_mut(i)?;
         if brush.is_some() && n.strokes.is_empty() {
-            n.strokes.push(kition_design_color::Paint::solid(kition_design_color::Color::BLACK));
+            n.strokes.push(kition_mockup_color::Paint::solid(kition_mockup_color::Color::BLACK));
         }
         n.stroke.brush = brush.clone();
     }
@@ -418,9 +418,9 @@ pub(super) fn paint_list(s: &mut Session, p: &Value, fills: bool, add: bool) -> 
         if add {
             let paint = match get(p, "paint").or_else(|| get(p, "color")) {
                 Some(v) => crate::params::paint_at(cmd, "paint", "a paint or a colour", v)?,
-                None if fills && frameish => kition_design_color::Paint::solid(kition_design_color::Color::WHITE),
-                None if fills => kition_design_color::Paint::solid(kition_design_color::Color::DEFAULT_SHAPE),
-                None => kition_design_color::Paint::solid(kition_design_color::Color::BLACK),
+                None if fills && frameish => kition_mockup_color::Paint::solid(kition_mockup_color::Color::WHITE),
+                None if fills => kition_mockup_color::Paint::solid(kition_mockup_color::Color::DEFAULT_SHAPE),
+                None => kition_mockup_color::Paint::solid(kition_mockup_color::Color::BLACK),
             };
             list.push(paint);
         } else {
@@ -456,10 +456,10 @@ pub(super) fn paint_set(s: &mut Session, p: &Value, fills: bool) -> Result<Value
         let list = if fills { &mut n.fills } else { &mut n.strokes };
         let at = idx.unwrap_or(list.len().saturating_sub(1));
         if list.is_empty() {
-            list.push(kition_design_color::Paint::solid(if fills {
-                kition_design_color::Color::DEFAULT_SHAPE
+            list.push(kition_mockup_color::Paint::solid(if fills {
+                kition_mockup_color::Color::DEFAULT_SHAPE
             } else {
-                kition_design_color::Color::BLACK
+                kition_mockup_color::Color::BLACK
             }));
         }
         let Some(slot) = list.get_mut(at) else { return Err(bad(cmd, format!("no paint at index {at}"))) };
@@ -468,7 +468,7 @@ pub(super) fn paint_set(s: &mut Session, p: &Value, fills: bool) -> Result<Value
             *slot = np.clone();
         }
         if let Some(c) = col {
-            slot.kind = kition_design_color::PaintKind::Solid { color: c.with_alpha(1.0) };
+            slot.kind = kition_mockup_color::PaintKind::Solid { color: c.with_alpha(1.0) };
             if c.a < 1.0 {
                 slot.opacity = c.a;
                 slot.color_alpha = c.a;
@@ -527,7 +527,7 @@ pub(super) fn paint_paste(s: &mut Session, p: &Value, fills: bool) -> Result<Val
     let ids = req_targets(cmd, s, p)?;
     // A copied pattern pointing at a target or a layer inside it would make the layer pattern
     // itself; `fill.pattern` refuses the same, and the renderer would drop the pattern.
-    if let kition_design_color::PaintKind::Pattern(pt) = &paint.kind {
+    if let kition_mockup_color::PaintKind::Pattern(pt) = &paint.kind {
         let doc = s.doc()?;
         if ids.iter().any(|t| doc.is_ancestor(*t, NodeId(pt.source))) {
             return Err(bad(cmd, "a layer can't be filled with itself or a layer inside it"));
@@ -559,19 +559,19 @@ pub(super) fn pattern_fill(s: &mut Session, p: &Value) -> Result<Value> {
     if req_targets(CMD, s, p)?.iter().any(|t| doc.is_ancestor(*t, src)) {
         return Err(bad(CMD, "a layer can't be filled with itself or a layer inside it"));
     }
-    let mut pt = kition_design_color::PatternPaint::new(src.0);
+    let mut pt = kition_mockup_color::PatternPaint::new(src.0);
     pt.tile = parse(CMD, p, "tile")?.unwrap_or_default();
     pt.align = parse(CMD, p, "align")?.unwrap_or_default();
     /// The gap between tiles as stored: `{x, y}`.
     #[derive(serde::Deserialize, serde::Serialize)]
-    struct Spacing(#[serde(with = "kition_design_color::forms::xy")] (f64, f64));
+    struct Spacing(#[serde(with = "kition_mockup_color::forms::xy")] (f64, f64));
     pt.spacing = parse::<Spacing>(CMD, p, "spacing")?.map(|s| s.0).unwrap_or_default();
-    let (lo, hi) = kition_design_color::PatternPaint::SCALE_RANGE;
+    let (lo, hi) = kition_mockup_color::PatternPaint::SCALE_RANGE;
     pt.scale = num(p, "scale").filter(|v| v.is_finite()).unwrap_or(1.0).clamp(lo, hi);
     let mut q = if p.is_object() { p.clone() } else { json!({}) };
-    q["paint"] = serde_json::to_value(kition_design_color::Paint {
-        kind: kition_design_color::PaintKind::Pattern(pt),
-        ..kition_design_color::Paint::pattern(src.0)
+    q["paint"] = serde_json::to_value(kition_mockup_color::Paint {
+        kind: kition_mockup_color::PaintKind::Pattern(pt),
+        ..kition_mockup_color::Paint::pattern(src.0)
     })
     .map_err(|e| bad(CMD, e.to_string()))?;
     paint_set(s, &q, true)

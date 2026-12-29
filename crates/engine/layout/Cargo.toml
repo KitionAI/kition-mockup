@@ -1,14 +1,14 @@
 [package]
-name = "kition-design-layout"
+name = "kition-mockup-layout"
 version.workspace = true
 publish = false
 edition.workspace = true
 license.workspace = true
-description = "Kition Design layout: auto layout (horizontal, vertical, wrap, grid; hug/fill/fixed), constraints, layout grid geometry"
+description = "Kition Mockup layout: auto layout (horizontal, vertical, wrap, grid; hug/fill/fixed), constraints, layout grid geometry"
 
 [lints]
 workspace = true
 
 [dependencies]
-kition-design-geom = { workspace = true }
-kition-design-doc = { workspace = true }
+kition-mockup-geom = { workspace = true }
+kition-mockup-doc = { workspace = true }

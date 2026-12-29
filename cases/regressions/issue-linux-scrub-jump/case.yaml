@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-linux-scrub-jump
-feature: design.object.transform
+feature: mockup.object.transform
 intent: >-
   Scrubbing a number field's lead moves the value by the drag: on Linux, Chromium gave one pointer
   event of the scrub a movementX of about minus the pointer's x, so a scrub of X on a mixed
@@ -11,7 +11,7 @@ layer: gate
 dimension: function
 source:
   kind: issue
-  from: Kition Design CI on GitHub's Linux runners (web/tests/design.mjs, web/tests/paint.mjs)
+  from: Kition Mockup CI on GitHub's Linux runners (web/tests/design.mjs, web/tests/paint.mjs)
   license: owned
 input: []
 steps:

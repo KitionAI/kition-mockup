@@ -8,7 +8,7 @@ use crate::devinspect::{Section, properties};
 use crate::params::id_of;
 use crate::tools::{PointerEvent, PointerKind};
 
-fn id(v: Value) -> kition_design_doc::NodeId {
+fn id(v: Value) -> kition_mockup_doc::NodeId {
     id_of(&v["id"]).unwrap()
 }
 

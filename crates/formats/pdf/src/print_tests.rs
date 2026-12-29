@@ -4,8 +4,8 @@
 use super::*;
 use crate::print::{MARK_GAP, MARK_LENGTH, cmyk_of};
 use crate::tests::{inflated, sample_doc};
-use kition_design_color::{Color, ColorStop, Gradient, GradientKind, Paint};
-use kition_design_doc::{Effect, EffectKind, NodeKind};
+use kition_mockup_color::{Color, ColorStop, Gradient, GradientKind, Paint};
+use kition_mockup_doc::{Effect, EffectKind, NodeKind};
 
 fn text(pdf: &[u8]) -> String {
     String::from_utf8_lossy(pdf).into_owned()
@@ -190,7 +190,7 @@ fn soft_masks_stay_rgb_while_what_they_mask_prints_in_cmyk() {
     {
         let n = d.get_mut(m).unwrap();
         n.is_mask = true;
-        n.mask_type = kition_design_doc::MaskType::Luminance;
+        n.mask_type = kition_mockup_doc::MaskType::Luminance;
         n.fills = vec![Paint::solid(Color::from_hex("808080").unwrap())];
     }
     let c = d.create(g, NodeKind::Rectangle, "Content", 0.0, 0.0, 100.0, 100.0).unwrap();

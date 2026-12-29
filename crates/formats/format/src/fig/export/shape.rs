@@ -194,9 +194,9 @@ impl<'d> Exporter<'d> {
                         st.push((
                             "handleMirroring",
                             e(match m {
-                                kition_design_doc::HandleMirroring::None => "NONE",
-                                kition_design_doc::HandleMirroring::Angle => "ANGLE",
-                                kition_design_doc::HandleMirroring::AngleAndLength => "ANGLE_AND_LENGTH",
+                                kition_mockup_doc::HandleMirroring::None => "NONE",
+                                kition_mockup_doc::HandleMirroring::Angle => "ANGLE",
+                                kition_mockup_doc::HandleMirroring::AngleAndLength => "ANGLE_AND_LENGTH",
                             }),
                         ));
                     }
@@ -289,10 +289,10 @@ impl<'d> Exporter<'d> {
                     return None;
                 }
                 let mut p = if whole {
-                    kition_design_doc::geom::ellipse(gw, gh, 0.0, std::f64::consts::TAU, 0.0)
+                    kition_mockup_doc::geom::ellipse(gw, gh, 0.0, std::f64::consts::TAU, 0.0)
                 } else {
                     let radii = n.corners.radii.map(|r| if r > 0.0 { (r + d).max(0.0) } else { 0.0 });
-                    kition_design_doc::geom::rounded_rect(gw, gh, radii, n.corners.smoothing)
+                    kition_mockup_doc::geom::rounded_rect(gw, gh, radii, n.corners.smoothing)
                 };
                 p.apply_affine(Affine::translate((-d, -d)));
                 Some(p)
@@ -304,10 +304,10 @@ impl<'d> Exporter<'d> {
             let path = match &n.kind {
                 NodeKind::Vector { network } => Some(network.stroke_path()),
                 NodeKind::Text(_) => None,
-                _ => kition_design_doc::geometry::shape_path(n),
+                _ => kition_mockup_doc::geometry::shape_path(n),
             };
             let Some(path) = path.filter(|p| !p.elements().is_empty()) else { return };
-            use kition_design_doc::geom::kurbo::{Cap, Join, Stroke, StrokeOpts, stroke};
+            use kition_mockup_doc::geom::kurbo::{Cap, Join, Stroke, StrokeOpts, stroke};
             let cap = match sp.cap_start {
                 StrokeCap::Round => Cap::Round,
                 StrokeCap::Square => Cap::Square,

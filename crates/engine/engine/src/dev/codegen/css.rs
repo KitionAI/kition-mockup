@@ -143,11 +143,11 @@ pub(crate) fn css_decls(doc: &Document, n: &Node, t: &mut Tokens, hug: (bool, bo
     if n.opacity < 1.0 {
         put("opacity", tok(doc, n, &["opacity"], num(f64::from(n.opacity)), t));
     }
-    if !matches!(n.blend, kition_design_color::BlendMode::Normal | kition_design_color::BlendMode::PassThrough) {
+    if !matches!(n.blend, kition_mockup_color::BlendMode::Normal | kition_mockup_color::BlendMode::PassThrough) {
         put("mix-blend-mode", n.blend.css().into());
     }
     // Rotation turns clockwise about the top-left corner (the position given), as CSS rotate does.
-    let rot = kition_design_geom::rotation_degrees(n.transform);
+    let rot = kition_mockup_geom::rotation_degrees(n.transform);
     if rot.abs() > 0.01 && rot.is_finite() {
         put("transform", format!("rotate({}deg)", num(rot)));
         put("transform-origin", "top left".into());
@@ -239,9 +239,9 @@ pub(crate) fn css_decls(doc: &Document, n: &Node, t: &mut Tokens, hug: (bool, bo
                 LineHeight::Percent(p) => Some(format!("{}%", num(p))),
             };
             match l.style {
-                kition_design_doc::DecorationStyle::Solid => {}
-                kition_design_doc::DecorationStyle::Dotted => put("text-decoration-style", "dotted".into()),
-                kition_design_doc::DecorationStyle::Wavy => put("text-decoration-style", "wavy".into()),
+                kition_mockup_doc::DecorationStyle::Solid => {}
+                kition_mockup_doc::DecorationStyle::Dotted => put("text-decoration-style", "dotted".into()),
+                kition_mockup_doc::DecorationStyle::Wavy => put("text-decoration-style", "wavy".into()),
             }
             if let Some(v) = len(l.thickness) {
                 put("text-decoration-thickness", v);
@@ -259,7 +259,7 @@ pub(crate) fn css_decls(doc: &Document, n: &Node, t: &mut Tokens, hug: (bool, bo
                 }
             }
         }
-        if tx.leading_trim == kition_design_doc::LeadingTrim::CapHeight {
+        if tx.leading_trim == kition_mockup_doc::LeadingTrim::CapHeight {
             put("text-box", "trim-both cap alphabetic".into());
         }
     }
@@ -269,19 +269,19 @@ pub(crate) fn css_decls(doc: &Document, n: &Node, t: &mut Tokens, hug: (bool, bo
 /// A gradient fill on a `w`×`h` box as a CSS background: linear along its handles' direction
 /// (CSS angles: 0deg up, 90deg right), radial with its handles' radii, angular as a conic
 /// gradient from its start direction.
-fn css_gradient(g: &kition_design_color::Gradient, w: f64, h: f64) -> String {
+fn css_gradient(g: &kition_mockup_color::Gradient, w: f64, h: f64) -> String {
     let stops = g.sorted_stops().iter().map(|s| format!("{} {}%", s.color.to_css(), (s.position * 100.0).round())).collect::<Vec<_>>().join(", ");
     let (dx, dy) = ((g.to.0 - g.from.0) * w, (g.to.1 - g.from.1) * h);
     let angle = if dx == 0.0 && dy == 0.0 { 180.0 } else { dx.atan2(-dy).to_degrees().rem_euclid(360.0) };
     let pct = |v: f64| format!("{}%", num(v * 100.0));
     let at = format!("at {} {}", pct(g.from.0), pct(g.from.1));
     match g.kind {
-        kition_design_color::GradientKind::Linear => format!("linear-gradient({}deg, {stops})", num(angle)),
-        kition_design_color::GradientKind::Radial | kition_design_color::GradientKind::Diamond => {
+        kition_mockup_color::GradientKind::Linear => format!("linear-gradient({}deg, {stops})", num(angle)),
+        kition_mockup_color::GradientKind::Radial | kition_mockup_color::GradientKind::Diamond => {
             let (rx, ry) = (((g.width.0 - g.from.0) * w).hypot((g.width.1 - g.from.1) * h), dx.hypot(dy));
             let rel = |r: f64, side: f64| if side > 0.0 { pct(r / side) } else { "50%".into() };
             format!("radial-gradient({} {} {at}, {stops})", rel(rx, w), rel(ry, h))
         }
-        kition_design_color::GradientKind::Angular => format!("conic-gradient(from {}deg {at}, {stops})", num(angle)),
+        kition_mockup_color::GradientKind::Angular => format!("conic-gradient(from {}deg {at}, {stops})", num(angle)),
     }
 }

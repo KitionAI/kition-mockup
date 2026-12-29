@@ -6,11 +6,11 @@
 
 use std::sync::Arc;
 
-use kition_design_engine::tools::{Cursor, PenCursor, PointerEvent, PointerKind, ToolId};
 use kition_kit::tools::{KitTools, PointerAction, ToolInfo, ToolMods, ToolPointer, ToolRequest, ToolResponse};
+use kition_mockup_engine::tools::{Cursor, PenCursor, PointerEvent, PointerKind, ToolId};
 use serde_json::json;
 
-use crate::{DesignDocument, engine_error, no_files};
+use crate::{MockupDocument, engine_error, no_files};
 
 /// The upstream toolbar: groups of tools sharing a slot (`toolbar.rs` `GROUPS`).
 pub const TOOL_GROUPS: &[&[ToolId]] = &[
@@ -136,7 +136,7 @@ fn key_name(key: &str) -> &str {
     }
 }
 
-impl DesignDocument {
+impl MockupDocument {
     /// Remembers the view's zoom where the engine's tools read it (hit tolerances, handle sizes).
     fn set_zoom(&mut self, zoom: f64) {
         let zoom = if zoom.is_finite() && zoom > 0.0 { zoom } else { 1.0 };
@@ -220,7 +220,7 @@ impl DesignDocument {
 
     /// What the editor would otherwise ask for after every answer, in the answer, and only when it
     /// changed: `canvas.hover` (`{ id }`) when the hovered layer is another; during a pointer
-    /// gesture, once per revision, `canvas.chrome` (the [`DesignDocument::chrome`] at `zoom`: the
+    /// gesture, once per revision, `canvas.chrome` (the [`MockupDocument::chrome`] at `zoom`: the
     /// frame labels and the size pill follow the drag) and `canvas.gesture` (`{ nodes: [{ id, x,
     /// y, width, height, rotation }] }`, the selected layers' position and size as the Design panel
     /// shows them, at most 200), while the editor holds its panels' queries until the gesture
@@ -238,14 +238,14 @@ impl DesignDocument {
                 .filter_map(|id| {
                     let n = d.node(*id)?;
                     let c = d.frame_relative(*id).as_coeffs();
-                    let round = |v: f64| kition_design_geom::round_to(v, 2);
+                    let round = |v: f64| kition_mockup_geom::round_to(v, 2);
                     Some(json!({
                         "id": id,
                         "x": round(c[4]),
                         "y": round(c[5]),
                         "width": round(n.width),
                         "height": round(n.height),
-                        "rotation": round(kition_design_geom::rotation_degrees(n.transform)),
+                        "rotation": round(kition_mockup_geom::rotation_degrees(n.transform)),
                     }))
                 })
                 .collect();
@@ -291,7 +291,7 @@ impl DesignDocument {
         }
         let sel = self.session.selection();
         if sel.len() > 1 {
-            let targets = self.session.doc().ok().and_then(|d| kition_design_engine::vectoredit::enter_targets(d, &sel));
+            let targets = self.session.doc().ok().and_then(|d| kition_mockup_engine::vectoredit::enter_targets(d, &sel));
             if let Some(ids) = targets {
                 self.key_command("vector.edit.begin", json!({ "ids": ids }));
                 return Ok(());
@@ -299,15 +299,15 @@ impl DesignDocument {
         }
         if let [id] = sel.as_slice() {
             let id = *id;
-            match kition_design_engine::board::edit_text(&mut self.session, id) {
+            match kition_mockup_engine::board::edit_text(&mut self.session, id) {
                 Ok(true) => return Ok(()),
                 Ok(false) => {}
                 Err(error) => return Err(engine_error(error)),
             }
             let kind =
-                self.session.doc().ok().and_then(|d| d.node(id)).map(|n| (matches!(n.kind, kition_design_doc::NodeKind::Text(_)), n.kind.is_shape()));
+                self.session.doc().ok().and_then(|d| d.node(id)).map(|n| (matches!(n.kind, kition_mockup_doc::NodeKind::Text(_)), n.kind.is_shape()));
             match kind {
-                Some((true, _)) => return kition_design_engine::textedit::begin(&mut self.session, id, None, false).map_err(engine_error),
+                Some((true, _)) => return kition_mockup_engine::textedit::begin(&mut self.session, id, None, false).map_err(engine_error),
                 Some((_, true)) => {
                     self.key_command("vector.edit.begin", json!({ "id": id }));
                     return Ok(());
@@ -332,12 +332,12 @@ impl DesignDocument {
             "a" | "A" if mods.command => "SelectAll",
             _ => return Ok(()),
         };
-        let m = kition_design_engine::keymap::Mods { shift: mods.shift, alt: mods.alt, cmd: mods.command, ctrl: mods.control };
-        let (word, line) = kition_design_engine::keymap::text_motion(self.platform, name, m);
+        let m = kition_mockup_engine::keymap::Mods { shift: mods.shift, alt: mods.alt, cmd: mods.command, ctrl: mods.control };
+        let (word, line) = kition_mockup_engine::keymap::text_motion(self.platform, name, m);
         if name == "Enter" && mods.command {
-            return kition_design_engine::textedit::end(&mut self.session).map_err(engine_error);
+            return kition_mockup_engine::textedit::end(&mut self.session).map_err(engine_error);
         }
-        kition_design_engine::textedit::key(&mut self.session, name, mods.shift, word, line).map_err(engine_error)
+        kition_mockup_engine::textedit::key(&mut self.session, name, mods.shift, word, line).map_err(engine_error)
     }
 
     /// A key on the canvas outside text editing (upstream `key_event`).
@@ -395,7 +395,7 @@ impl DesignDocument {
     }
 }
 
-impl KitTools for DesignDocument {
+impl KitTools for MockupDocument {
     fn tools(&self) -> Vec<ToolInfo> {
         TOOL_GROUPS
             .iter()
@@ -517,7 +517,7 @@ impl KitTools for DesignDocument {
         let shown = self.shown();
         let before = self.session.tool.tool;
         if self.wants_text() {
-            kition_design_engine::textedit::insert(&mut self.session, text).map_err(engine_error)?;
+            kition_mockup_engine::textedit::insert(&mut self.session, text).map_err(engine_error)?;
         }
         let response = self.respond(before, zoom);
         self.note_damage(shown, zoom);
@@ -531,7 +531,7 @@ impl KitTools for DesignDocument {
         self.set_zoom(zoom);
         let shown = self.shown();
         let tool = self.session.tool.tool;
-        Some(kition_design_engine::textedit::preedit(&mut self.session, text, Some(cursor as usize)).map_err(engine_error).map(|()| {
+        Some(kition_mockup_engine::textedit::preedit(&mut self.session, text, Some(cursor as usize)).map_err(engine_error).map(|()| {
             let response = self.respond(tool, zoom);
             self.note_damage(shown, zoom);
             response

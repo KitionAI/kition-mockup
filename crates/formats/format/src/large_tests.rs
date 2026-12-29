@@ -1,11 +1,11 @@
-//! A large document round-trips exactly through a `.kdesign` (its content) and through the
+//! A large document round-trips exactly through a `.kmockup` (its content) and through the
 //! document JSON; layer fields at their defaults are left out of the JSON (and come
 //! back), JSON that spells every field out still reads, and its header is read without building
 //! the document.
 
-use kition_design_doc::color::{BlendMode, Color, Paint};
-use kition_design_doc::geom::Affine;
-use kition_design_doc::{
+use kition_mockup_doc::color::{BlendMode, Color, Paint};
+use kition_mockup_doc::geom::Affine;
+use kition_mockup_doc::{
     AutoLayout, ChildLayout, Document, Effect, EffectKind, ExportSetting, Node, NodeKind, Shadow, Sizing, StrokeAlign, TextAlignH, TextData,
 };
 
@@ -132,7 +132,7 @@ fn defaults_are_left_out_and_come_back() {
     let r = d.create(p, NodeKind::Rectangle, "Plain", 5.0, 0.0, 10.0, 10.0).unwrap();
     let t = d.create(p, NodeKind::Text(TextData::new("Hi")), "Text", 0.0, 20.0, 10.0, 10.0).unwrap();
     let v = to_json(&d).unwrap();
-    let node = |id: kition_design_doc::NodeId| v["nodes"][id.0.to_string()].as_object().unwrap().clone();
+    let node = |id: kition_mockup_doc::NodeId| v["nodes"][id.0.to_string()].as_object().unwrap().clone();
     let plain = node(r);
     for field in [
         "hidden",
@@ -180,14 +180,14 @@ fn defaults_are_left_out_and_come_back() {
 fn files_with_every_field_spelled_out_still_open() {
     // A layer with every member that has a value written out, defaults included (unset members
     // are left out: the stored form never writes null).
-    let old = r##"{"format":"kdesign","version":1,"imageIndex":[],"name":"Old","pages":[1],"nextId":3,"currentPage":1,
+    let old = r##"{"format":"kmockup","version":1,"imageIndex":[],"name":"Old","pages":[1],"nextId":3,"currentPage":1,
         "nodes":{
           "1":{"id":1,"name":"Page 1","kind":"page","children":[2],"hidden":false,"locked":false,"opacity":1.0,"blend":"passThrough","transform":{"a":1.0,"b":0.0,"c":0.0,"d":1.0,"e":0.0,"f":0.0},"width":0.0,"height":0.0,"fills":[],"strokes":[],"effects":[]},
           "2":{"id":2,"name":"Card background","kind":"rectangle","parent":1,"children":[],"hidden":false,"locked":false,"opacity":1.0,"blend":"normal","transform":{"a":1.0,"b":0.0,"c":0.0,"d":1.0,"e":0.0,"f":0.0},"width":160.0,"height":64.0,"fills":[{"kind":"solid","color":{"rgb":"#EEF4FF"},"opacity":1.0,"hidden":false,"blend":"normal"}],"strokes":[],"stroke":{"weight":1.0,"align":"inside","capStart":"none","capEnd":"none","join":"miter","miterLimit":4.0,"dashes":[]},"effects":[],"corners":{"radii":{"topLeft":0.0,"topRight":0.0,"bottomRight":0.0,"bottomLeft":0.0},"smoothing":0.0},"constraints":{"horizontal":"left","vertical":"top"},"childLayout":{"sizingH":"fixed","sizingV":"fixed","absolute":false,"gridColumnSpan":0,"gridRowSpan":0},"clip":false,"isMask":false,"grids":[],"exports":[],"interactions":[],"overflow":"none","scrollPosition":"scrolls","styles":{},"bound":{},"varModes":{},"constrainProportions":false,"overrides":[],"propRefs":{},"pluginData":{}}
         }}"##;
     let (d, issues) = from_json(old).unwrap();
     assert!(issues.is_empty(), "{issues:?}");
-    let n: &Node = d.node(kition_design_doc::NodeId(2)).unwrap();
+    let n: &Node = d.node(kition_mockup_doc::NodeId(2)).unwrap();
     assert_eq!((n.name.as_str(), n.width, n.height, n.visible, n.opacity), ("Card background", 160.0, 64.0, true, 1.0));
     assert_eq!(n.fills.len(), 1);
     // Written again, it's the short form, and reads back the same.

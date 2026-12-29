@@ -1,7 +1,7 @@
 /** View helpers: the page's content bounds (Zoom to fit) and document ↔ screen mapping. */
 import type { RefObject } from 'react'
 import type { KitCanvasHandle, KitCanvasView, RasterRect } from '@kition/base/editor'
-import type { DesignInspect, Rect } from '../kit/types'
+import type { MockupInspect, Rect } from '../kit/types'
 
 type Query = <R>(name: string, params?: Record<string, unknown>) => Promise<R>
 type Child = { area?: Rect }
@@ -11,7 +11,7 @@ type Child = { area?: Rect }
  * empty page. (The engine's `inspect().area` is the content grown to whole chunks; see the engine
  * requests in web/README.md.)
  */
-export async function contentArea(query: Query, inspect: DesignInspect): Promise<Rect | null> {
+export async function contentArea(query: Query, inspect: MockupInspect): Promise<Rect | null> {
   const document = await query<{ currentPage?: number; pages?: Array<{ id: number; children?: Child[] }> }>('document', { depth: 1 }).catch(() => null)
   const page = document?.pages?.find((item) => item.id === (document.currentPage ?? inspect.page)) ?? document?.pages?.[0]
   let box: { x0: number; y0: number; x1: number; y1: number } | null = null

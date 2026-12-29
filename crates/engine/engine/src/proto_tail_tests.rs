@@ -1,11 +1,11 @@
 //! The prototyping tail, written from the public documentation: controller buttons on key/gamepad
 //! triggers, widgets reacting to clicks in a presented prototype, and variable mode lookups in
 //! expressions. Each case states the rule and a one-line derivation; where the documentation is
-//! silent the case says so and pins what Kition Design does. The player's side (injected controller
+//! silent the case says so and pins what Kition Mockup does. The player's side (injected controller
 //! presses, clicks on a widget in the presenter) is not tested here.
 
-use kition_design_doc::proto::{Action, GAMEPAD_BUTTONS, KeyMods, Trigger, gamepad_button, uses_gamepad};
-use kition_design_doc::{NodeId, VariableValue};
+use kition_mockup_doc::proto::{Action, GAMEPAD_BUTTONS, KeyMods, Trigger, gamepad_button, uses_gamepad};
+use kition_mockup_doc::{NodeId, VariableValue};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -69,7 +69,7 @@ fn widgets_react_to_clicks_on_the_prototypes_own_copy() {
     let editor = s.doc().unwrap().clone();
     let undo = crate::plugins_tests::undo_len(&s);
     let state =
-        |d: &kition_design_doc::Document| d.node(w).and_then(|n| n.plugin_data.get("kition-design.widget.state").cloned()).unwrap_or_default();
+        |d: &kition_mockup_doc::Document| d.node(w).and_then(|n| n.plugin_data.get("kition-mockup.widget.state").cloned()).unwrap_or_default();
     // Clicking calls the plugin back with the prototype's state of the widget, which it redraws.
     let (copy, out) = click_on(&s, editor.clone(), w, "inc").unwrap();
     assert_eq!(out["state"], json!({"n": 2}));
@@ -163,9 +163,9 @@ fn set_variable_mode_changes_what_later_expressions_read() {
     let (s, button, inner, a) = modes_session();
     let mut doc = s.doc().unwrap().clone();
     let size = doc.variables.get("size").unwrap().id.clone();
-    let cond = |text: &str, d: &kition_design_doc::Document| {
-        let e = kition_design_doc::proto::Expr::parse(text, &d.variables).unwrap();
-        vec![kition_design_doc::proto::ConditionalBlock { condition: Some(e), actions: vec![Action::Back] }]
+    let cond = |text: &str, d: &kition_mockup_doc::Document| {
+        let e = kition_mockup_doc::proto::Expr::parse(text, &d.variables).unwrap();
+        vec![kition_mockup_doc::proto::ConditionalBlock { condition: Some(e), actions: vec![Action::Back] }]
     };
     assert!(branch(&doc, button, &cond("mode(Theme) == \"Dark\"", &doc)).is_empty(), "Light before the action");
     // The action switches the screen's mode for the prototype: a conditional after it sees Dark.
@@ -173,9 +173,9 @@ fn set_variable_mode_changes_what_later_expressions_read() {
     assert_eq!(branch(&doc, button, &cond("mode(Theme) == \"Dark\"", &doc)), vec![Action::Back]);
     assert_eq!(branch(&doc, button, &cond("size == 20", &doc)), vec![Action::Back], "plain references follow the new mode");
     // A set variable action computes its expression in the new mode.
-    let e = kition_design_doc::proto::Expr::parse("size[Light] + size", &doc.variables).unwrap();
+    let e = kition_mockup_doc::proto::Expr::parse("size[Light] + size", &doc.variables).unwrap();
     assert!(set_variable(&mut doc, button, &size, &Value::Null, Some(&e)));
-    let resolve = |d: &kition_design_doc::Document, mode: &str| {
+    let resolve = |d: &kition_mockup_doc::Document, mode: &str| {
         let m = std::collections::BTreeMap::from([(
             d.variables.collection("Theme").unwrap().id.clone(),
             d.variables.collection("Theme").unwrap().find_mode(mode).unwrap().id.clone(),

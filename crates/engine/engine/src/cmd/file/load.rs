@@ -2,7 +2,7 @@ use super::*;
 
 /// The recovery copy at `path` as a document with unsaved changes and no path.
 pub(crate) fn recovered(path: &str) -> Result<DocState> {
-    let loaded = kition_design_format::load_with_kdm_state(&read(path)?)?;
+    let loaded = kition_mockup_format::load_with_kdm_state(&read(path)?)?;
     Ok(DocState::new(loaded.doc, None).unsaved())
 }
 
@@ -22,7 +22,7 @@ pub(crate) fn read_capped(path: &str, max: u64) -> Result<Vec<u8>> {
 }
 
 /// Write `bytes` to `path` through a uniquely named, exclusively created staging file and one
-/// atomic rename (see [`kition_design_format::write_file_atomic`]): a failed or interrupted write never
+/// atomic rename (see [`kition_mockup_format::write_file_atomic`]): a failed or interrupted write never
 /// truncates `path`, and no file or symlink at a staging name is ever written through.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn write(path: &str, bytes: &[u8]) -> Result<()> {
@@ -54,12 +54,12 @@ pub fn load(path: &str) -> Result<(Document, Vec<String>)> {
 }
 
 pub fn load_bytes(bytes: &[u8], name_hint: &str) -> Result<(Document, Vec<String>)> {
-    load_with(bytes, name_hint, None, &kition_design_format::rest::no_images).map(|(l, _)| (l.doc, l.issues))
+    load_with(bytes, name_hint, None, &kition_mockup_format::rest::no_images).map(|(l, _)| (l.doc, l.issues))
 }
 
 /// [`load`] with its KDM state entries, also telling whether the file was REST API file JSON. A REST
 /// import reads its variables from `variables`, else from a variables JSON next to the file.
-pub fn load_path(path: &str, variables: Option<&Value>) -> Result<(kition_design_format::Loaded, bool)> {
+pub fn load_path(path: &str, variables: Option<&Value>) -> Result<(kition_mockup_format::Loaded, bool)> {
     let bytes = read(path)?;
     let sibling = if variables.is_none() { sibling_variables(path) } else { None };
     load_with(&bytes, path, variables.or(sibling.as_ref()), &rest_images(path))
@@ -72,23 +72,23 @@ pub(super) fn load_with(
     bytes: &[u8],
     name_hint: &str,
     variables: Option<&Value>,
-    images: kition_design_format::rest::ImageResolver,
-) -> Result<(kition_design_format::Loaded, bool)> {
+    images: kition_mockup_format::rest::ImageResolver,
+) -> Result<(kition_mockup_format::Loaded, bool)> {
     match ext(name_hint).as_str() {
         "svg" => {
             let mut doc = Document::new(file_stem(name_hint));
             let page = doc.first_page().ok_or(EngineError::NoDocument)?;
-            let notes = kition_design_svg::import_svg_with_notes(&mut doc, bytes, page, 0.0, 0.0, &file_stem(name_hint))
+            let notes = kition_mockup_svg::import_svg_with_notes(&mut doc, bytes, page, 0.0, 0.0, &file_stem(name_hint))
                 .map_err(|e| EngineError::Other(e.to_string()))?
                 .notes;
-            Ok((kition_design_format::Loaded { issues: notes, ..doc.into() }, false))
+            Ok((kition_mockup_format::Loaded { issues: notes, ..doc.into() }, false))
         }
         "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "tif" | "tiff" => {
             let mut doc = Document::new(file_stem(name_hint));
             let page = doc.first_page().ok_or(EngineError::NoDocument)?;
-            let (hash, w, h) = kition_design_format::add_image(&mut doc, bytes.to_vec()).map_err(|e| EngineError::Other(e.to_string()))?;
+            let (hash, w, h) = kition_mockup_format::add_image(&mut doc, bytes.to_vec()).map_err(|e| EngineError::Other(e.to_string()))?;
             let id = doc.create(page, NodeKind::Rectangle, &file_stem(name_hint), 0.0, 0.0, f64::from(w), f64::from(h))?;
-            doc.get_mut(id)?.fills = vec![kition_design_color::Paint::image(hash, kition_design_color::ImageScaleMode::Fill)];
+            doc.get_mut(id)?.fills = vec![kition_mockup_color::Paint::image(hash, kition_mockup_color::ImageScaleMode::Fill)];
             Ok((doc.into(), false))
         }
         _ => {
@@ -98,13 +98,13 @@ pub(super) fn load_with(
             if let Some(r) = load_sketch(bytes, &file_stem(name_hint)) {
                 return Ok((r?, true));
             }
-            if let Some(r) = kition_design_format::rest::try_import_with(bytes, variables, images) {
+            if let Some(r) = kition_mockup_format::rest::try_import_with(bytes, variables, images) {
                 let (mut doc, warnings) = r.map_err(|e| EngineError::Other(e.to_string()))?;
                 link_instances(&mut doc);
                 doc.link_layer_text_styles();
-                return Ok((kition_design_format::Loaded { issues: warnings, ..doc.into() }, true));
+                return Ok((kition_mockup_format::Loaded { issues: warnings, ..doc.into() }, true));
             }
-            let mut loaded = kition_design_format::load_with_kdm_state(bytes)?;
+            let mut loaded = kition_mockup_format::load_with_kdm_state(bytes)?;
             // Older files saved an untouched default title even after the user chose a filename.
             if loaded.doc.name.is_empty() || loaded.doc.name == "Untitled" {
                 loaded.doc.name = file_stem(name_hint);
@@ -115,15 +115,15 @@ pub(super) fn load_with(
 }
 
 /// Gives `None` when `bytes` are not a `.sketch` file. Then other readers can try.
-fn load_sketch(bytes: &[u8], name: &str) -> Option<Result<kition_design_format::Loaded>> {
-    if !kition_design_format::sketch::is_sketch(bytes) {
+fn load_sketch(bytes: &[u8], name: &str) -> Option<Result<kition_mockup_format::Loaded>> {
+    if !kition_mockup_format::sketch::is_sketch(bytes) {
         return None;
     }
     // The import and what follows read the installed fonts: the system's must be known first (this
     // waits for a scan started earlier).
-    kition_design_text::fontdb::scan_system_fonts();
-    let fonts: kition_design_format::sketch::FontLookup = Box::new(kition_design_text::fontdb::postscript_face);
-    let r = kition_design_format::sketch::try_import_with_fonts(bytes, name, Some(fonts))?;
+    kition_mockup_text::fontdb::scan_system_fonts();
+    let fonts: kition_mockup_format::sketch::FontLookup = Box::new(kition_mockup_text::fontdb::postscript_face);
+    let r = kition_mockup_format::sketch::try_import_with_fonts(bytes, name, Some(fonts))?;
     Some(r.map_err(|e| EngineError::Other(e.to_string())).map(|(mut doc, warnings)| {
         match_font_families(&mut doc);
         platform_tracking(&mut doc);
@@ -131,7 +131,7 @@ fn load_sketch(bytes: &[u8], name: &str) -> Option<Result<kition_design_format::
         link_instances(&mut doc);
         reflow_overridden_text(&mut doc);
         doc.link_layer_text_styles();
-        kition_design_format::Loaded { issues: warnings, ..doc.into() }
+        kition_mockup_format::Loaded { issues: warnings, ..doc.into() }
     }))
 }
 
@@ -163,13 +163,13 @@ fn reflow_overridden_text(doc: &mut Document) {
         .collect();
     resized.sort_by_key(|r| std::cmp::Reverse(r.0));
     for (_, id) in resized {
-        kition_design_layout::layout_frame(doc, id, &m);
+        kition_mockup_layout::layout_frame(doc, id, &m);
     }
     for id in changed {
-        if let Some((w, h)) = doc.node(id).and_then(kition_design_text::auto_size) {
-            kition_design_layout::set_size(doc, id, w, h);
+        if let Some((w, h)) = doc.node(id).and_then(kition_mockup_text::auto_size) {
+            kition_mockup_layout::set_size(doc, id, w, h);
         }
-        kition_design_layout::layout_up(doc, id, &m);
+        kition_mockup_layout::layout_up(doc, id, &m);
     }
 }
 
@@ -177,9 +177,9 @@ fn reflow_overridden_text(doc: &mut Document) {
 /// "PingFangSC-Semibold") take the installed family's name when they differ only in spaces and
 /// case.
 fn match_font_families(doc: &mut Document) {
-    let installed = kition_design_text::fontdb::family_names();
+    let installed = kition_mockup_text::fontdb::family_names();
     let mut cache: std::collections::BTreeMap<String, Option<String>> = std::collections::BTreeMap::new();
-    let mut fix = |style: &mut kition_design_doc::TextStyle| {
+    let mut fix = |style: &mut kition_mockup_doc::TextStyle| {
         let found = cache.entry(style.font_family.clone()).or_insert_with(|| installed_family(&style.font_family, &installed));
         if let Some(f) = found {
             style.font_family = f.clone();
@@ -203,28 +203,28 @@ fn match_font_families(doc: &mut Document) {
 }
 
 /// Sketch draws text with the tracking a font's `trak` table gives at its size (Apple's text engine
-/// adds it; Kition Design's doesn't): the imported text keeps it as letter spacing, so
+/// adds it; Kition Mockup's doesn't): the imported text keeps it as letter spacing, so
 /// lines measure and break as they did there. A named style's optical size follows the text size
-/// there too (Kition Design keeps the instance's), so the imported text carries it as an `opsz` value.
+/// there too (Kition Mockup keeps the instance's), so the imported text carries it as an `opsz` value.
 fn platform_tracking(doc: &mut Document) {
-    let mut cache: std::collections::BTreeMap<(String, String), Option<std::sync::Arc<kition_design_text::fontdb::Face>>> =
+    let mut cache: std::collections::BTreeMap<(String, String), Option<std::sync::Arc<kition_mockup_text::fontdb::Face>>> =
         std::collections::BTreeMap::new();
-    let mut face = |style: &kition_design_doc::TextStyle| {
+    let mut face = |style: &kition_mockup_doc::TextStyle| {
         cache
             .entry((style.font_family.clone(), style.font_style.clone()))
             .or_insert_with(|| {
-                kition_design_text::fontdb::has_family(&style.font_family)
-                    .then(|| kition_design_text::fontdb::find_face(&style.font_family, &style.font_style))
+                kition_mockup_text::fontdb::has_family(&style.font_family)
+                    .then(|| kition_mockup_text::fontdb::find_face(&style.font_family, &style.font_style))
                     .flatten()
             })
             .clone()
     };
-    let mut track = |style: &mut kition_design_doc::TextStyle| {
+    let mut track = |style: &mut kition_mockup_doc::TextStyle| {
         let Some(f) = face(style) else { return };
         let t = f.tracking(style.font_size);
         if t != 0.0 && t.is_finite() {
             let px = style.letter_spacing.resolve(style.font_size);
-            style.letter_spacing = kition_design_doc::LetterSpacing::Pixels(px + t);
+            style.letter_spacing = kition_mockup_doc::LetterSpacing::Pixels(px + t);
         }
         if f.axis("opsz").is_some() && f.instance(&style.font_style).is_some() && style.font_size.is_finite() {
             style.variations.entry("opsz".into()).or_insert(style.font_size);
@@ -254,7 +254,7 @@ const TALL_LINE_FAMILIES: [&str; 11] =
 /// The natural line of a `.sketch` text for a font of `ascent` and `descent` in `upem` units at
 /// `size` px: its height in px and how far down the text moves so its baseline sits where the file
 /// places it. That line rounds the ascent and descent to whole pixels each and leaves the font's line gap out (a fifth
-/// more for [`TALL_LINE_FAMILIES`]), with the baseline above the rounded descent; Kition Design centres
+/// more for [`TALL_LINE_FAMILIES`]), with the baseline above the rounded descent; Kition Mockup centres
 /// the font's own ascent and descent in the line. `(0, 0)` without metrics.
 pub(crate) fn sketch_line(ascent: f64, descent: f64, upem: f64, family: &str, size: f64) -> (f64, f64) {
     let k = size / upem;
@@ -265,12 +265,12 @@ pub(crate) fn sketch_line(ascent: f64, descent: f64, upem: f64, family: &str, si
     let natural = a.round() + d.round();
     let line = if TALL_LINE_FAMILIES.iter().any(|f| f.eq_ignore_ascii_case(family)) { (natural * 1.2).round() } else { natural };
     let sketch_baseline = line - d.round();
-    let kition_design_baseline = (line - (a + d)) / 2.0 + a;
-    (line, sketch_baseline - kition_design_baseline)
+    let kition_mockup_baseline = (line - (a + d)) / 2.0 + a;
+    (line, sketch_baseline - kition_mockup_baseline)
 }
 
 /// Text without a fixed line height takes the line the `.sketch` file laid it out with (Kition
-/// Design's natural line counts the font's line gap and centres the font in it; the file's doesn't), as a
+/// Mockup's natural line counts the font's line gap and centres the font in it; the file's doesn't), as a
 /// share of its size so it still follows the size, and moves to the file's baseline. Shared text
 /// styles take the line too.
 fn sketch_line_heights(doc: &mut Document) {
@@ -282,8 +282,8 @@ fn sketch_line_heights(doc: &mut Document) {
             return 0.0;
         }
         let m = *cache.entry((style.font_family.clone(), style.font_style.clone())).or_insert_with(|| {
-            kition_design_text::fontdb::has_family(&style.font_family)
-                .then(|| kition_design_text::fontdb::find_face(&style.font_family, &style.font_style))
+            kition_mockup_text::fontdb::has_family(&style.font_family)
+                .then(|| kition_mockup_text::fontdb::find_face(&style.font_family, &style.font_style))
                 .flatten()
                 .map(|f| (f.ascent, f.descent, f.upem))
         });
@@ -307,7 +307,7 @@ fn sketch_line_heights(doc: &mut Document) {
         }
         // Down in the layer's own frame (a rotated text moves along its own axis).
         if !laid_out && down.is_finite() && down != 0.0 {
-            n.transform *= kition_design_doc::geom::Affine::translate((0.0, down));
+            n.transform *= kition_mockup_doc::geom::Affine::translate((0.0, down));
         }
     }
     for st in &mut doc.styles {
@@ -329,12 +329,12 @@ pub(crate) fn installed_family(family: &str, installed: &[String]) -> Option<Str
 }
 
 /// Gives `None` when `bytes` are not a `.fig` file. Then other readers can try.
-pub(crate) fn load_fig(bytes: &[u8], name: &str) -> Option<Result<kition_design_format::Loaded>> {
-    let r = kition_design_format::fig::try_import(bytes, name)?;
+pub(crate) fn load_fig(bytes: &[u8], name: &str) -> Option<Result<kition_mockup_format::Loaded>> {
+    let r = kition_mockup_format::fig::try_import(bytes, name)?;
     Some(r.map_err(|e| EngineError::Other(e.to_string())).map(|(mut doc, warnings)| {
         link_instances(&mut doc);
         doc.link_layer_text_styles();
-        kition_design_format::Loaded { issues: warnings, ..doc.into() }
+        kition_mockup_format::Loaded { issues: warnings, ..doc.into() }
     }))
 }
 
@@ -377,7 +377,7 @@ pub(super) fn rest_images(path: &str) -> impl Fn(&str) -> Option<Vec<u8>> {
 
 #[cfg(target_arch = "wasm32")]
 pub(super) fn rest_images(_path: &str) -> impl Fn(&str) -> Option<Vec<u8>> {
-    kition_design_format::rest::no_images
+    kition_mockup_format::rest::no_images
 }
 
 /// Largest variables JSON read from disk.
@@ -395,7 +395,7 @@ pub(super) fn sibling_variables(path: &str) -> Option<Value> {
     let dir = file.parent()?;
     [format!("{}.variables.json", file_stem(path)), "variables.json".to_string()].iter().map(|n| dir.join(n)).filter(|c| c != file).find_map(|c| {
         let v: Value = serde_json::from_slice(&crate::file_access::read_capped(c, MAX_VARIABLES_FILE).ok()?).ok()?;
-        kition_design_format::rest::is_variables_json(&v).then_some(v)
+        kition_mockup_format::rest::is_variables_json(&v).then_some(v)
     })
 }
 
@@ -414,7 +414,7 @@ pub(crate) fn variables_param(cmd: &str, p: &Value) -> Result<Option<Value>> {
         Some(Value::String(path)) => parse(&read(path)?)?,
         Some(_) => return Err(bad(cmd, "variables: the local variables JSON (an object, JSON text or a path)")),
     };
-    if !kition_design_format::rest::is_variables_json(&v) {
+    if !kition_mockup_format::rest::is_variables_json(&v) {
         return Err(bad(cmd, "variables: expected the local variables JSON (`meta.variableCollections` and `meta.variables`)"));
     }
     Ok(Some(v))

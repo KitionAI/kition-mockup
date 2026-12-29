@@ -13,13 +13,13 @@
 //! built into the kit. It never changes the document.
 
 use base64::Engine as _;
-use kition_design_doc::{Document, NodeId};
-use kition_design_geom::Rect;
-use kition_design_render::{Options, View};
 use kition_kit::KitCommand;
+use kition_mockup_doc::{Document, NodeId};
+use kition_mockup_geom::Rect;
+use kition_mockup_render::{Options, View};
 use serde_json::{Value, json};
 
-use crate::DesignDocument;
+use crate::MockupDocument;
 use crate::face::ids::{self, Names, typed};
 
 /// The preview command's id.
@@ -76,7 +76,7 @@ pub fn commands(open: bool) -> Vec<KitCommand> {
             title: "Go to page".to_owned(),
             description: "Makes a page the current one, as clicking it in the Pages list does; answers its id and name.".to_owned(),
             params: Some("{id (a page's id, page:<n>)} → {id, name}".to_owned()),
-            schema: Some(id("The page to go to, by its id (`page:<n>`), as design_inspect lists it.")),
+            schema: Some(id("The page to go to, by its id (`page:<n>`), as mockup_inspect lists it.")),
             output_schema: Some(json!({
                 "type": "object",
                 "additionalProperties": false,
@@ -123,14 +123,14 @@ pub fn commands(open: bool) -> Vec<KitCommand> {
             "target": {
                 "type": "object",
                 "additionalProperties": false,
-                "description": "The view: a page or a layer by its `id`, or an `area` of a page (the page `id` or `part` names, else the first); a design_check diagnostic's `target` (`{part, objectId}`) as it is. Without one, the first page.",
+                "description": "The view: a page or a layer by its `id`, or an `area` of a page (the page `id` or `part` names, else the first); a mockup_check diagnostic's `target` (`{part, objectId}`) as it is. Without one, the first page.",
                 "properties": {
-                    "id": { "type": "string", "description": "A page's id (`page:<n>`) or a layer's (`shape:<n>`), as design_inspect lists it." },
+                    "id": { "type": "string", "description": "A page's id (`page:<n>`) or a layer's (`shape:<n>`), as mockup_inspect lists it." },
                     "area": { "type": "object", "additionalProperties": false, "description": "An area in page coordinates {x, y, width, height}.", "properties": {
                         "x": { "type": "number" }, "y": { "type": "number" }, "width": { "type": "number" }, "height": { "type": "number" }
                     } },
-                    "part": { "type": "string", "description": "The page (`page:<n>`), as a design_check diagnostic's `target.part` gives it; the layer `objectId` names is on it." },
-                    "objectId": { "type": "string", "description": "A layer (`shape:<n>`), as a design_check diagnostic's `target.objectId` gives it." },
+                    "part": { "type": "string", "description": "The page (`page:<n>`), as a mockup_check diagnostic's `target.part` gives it; the layer `objectId` names is on it." },
+                    "objectId": { "type": "string", "description": "A layer (`shape:<n>`), as a mockup_check diagnostic's `target.objectId` gives it." },
                 },
             },
             "scale": { "type": "number", "description": "Device pixels per canvas unit, above 0 and up to 2; default 1." },
@@ -148,7 +148,7 @@ pub fn commands(open: bool) -> Vec<KitCommand> {
 }
 
 /// Runs one of the binding's commands.
-pub fn run(doc: &mut DesignDocument, command: &str, params: &Value) -> Result<Value, String> {
+pub fn run(doc: &mut MockupDocument, command: &str, params: &Value) -> Result<Value, String> {
     match command {
         RENDER => render(doc, params),
         GO => go(doc, params),
@@ -281,7 +281,7 @@ fn content(doc: &Document, page: NodeId) -> Option<Rect> {
 /// design and the call alone, and draws on the calling thread (one band) with the kit's own
 /// fonts, so the same call answers the same bytes whatever the editor shows and however many
 /// threads the host runs.
-fn render(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
+fn render(doc: &MockupDocument, params: &Value) -> Result<Value, String> {
     let ds = doc.ds()?;
     let d: &Document = &ds.doc;
     let scale = match params.get("scale") {
@@ -317,9 +317,9 @@ fn render(doc: &DesignDocument, params: &Value) -> Result<Value, String> {
     let (width, height) = (pixels(area.width()), pixels(area.height()));
     let view = View { origin: (area.x0, area.y0), scale, width, height };
     let options = Options::default();
-    let mut pixmap = kition_design_render::render_view_single(d, page, &view, &options).ok_or_else(|| format!("cannot render {width} x {height}"))?;
-    kition_design_render::to_srgb(&mut pixmap, d.color_profile);
-    let png = kition_design_render::encode_png(&pixmap)?;
+    let mut pixmap = kition_mockup_render::render_view_single(d, page, &view, &options).ok_or_else(|| format!("cannot render {width} x {height}"))?;
+    kition_mockup_render::to_srgb(&mut pixmap, d.color_profile);
+    let png = kition_mockup_render::encode_png(&pixmap)?;
     let mut answer = json!({
         "png": base64::engine::general_purpose::STANDARD.encode(png),
         "mimeType": "image/png",
@@ -345,7 +345,7 @@ fn named_page(d: &Document, params: &Value) -> Result<NodeId, String> {
 }
 
 /// `page.go`: makes the page current, as the Pages list does.
-fn go(doc: &mut DesignDocument, params: &Value) -> Result<Value, String> {
+fn go(doc: &mut MockupDocument, params: &Value) -> Result<Value, String> {
     let page = named_page(&doc.ds()?.doc, params)?;
     doc.run_offered("page.select", json!({ "id": page.0 }))?;
     let d = &doc.ds()?.doc;
@@ -388,7 +388,7 @@ fn children_json(d: &Document, parent: NodeId, left: &mut usize, cut: &mut bool)
 
 /// `page.inspect`: a page's layers, or one layer's, without going there; without `id`, the current
 /// page (the one a call's part goes to).
-fn list(doc: &mut DesignDocument, params: &Value) -> Result<Value, String> {
+fn list(doc: &mut MockupDocument, params: &Value) -> Result<Value, String> {
     let d: &Document = &doc.ds()?.doc;
     let named = match params.get("id").filter(|v| !v.is_null()) {
         Some(id) => ids::engine_id(d, id, "id", Names::LayerOrPage)?,

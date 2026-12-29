@@ -29,7 +29,7 @@ const FONTS = [
 
 // Notices show one at a time, bottom-centred above the toolbar, clear of the menu bar (the frame's
 // Toaster reads this). A toolbar that wraps moves them up (`usePillLayout`).
-toast.configure({ placement: 'bottom', offset: NOTICE_OFFSET, single: true, testId: 'design-toast' })
+toast.configure({ placement: 'bottom', offset: NOTICE_OFFSET, single: true, testId: 'mockup-toast' })
 const root = createRoot(document.getElementById('root')!)
 
 // Opened outside a host, the page says where it belongs instead of waiting forever.
@@ -38,11 +38,11 @@ const alone = window.setTimeout(() => {
   root.render(<div className="kui-alone">{t('noHost')}</div>)
 }, 3000)
 
-// `kdm-state`: engine contract 2. The `.kdesign` file carries the design's content; the host keeps its
+// `kdm-state`: engine contract 2. The `.kmockup` file carries the design's content; the host keeps its
 // history (the KDM state) and relays changes between people editing one design (Kit UI protocol
 // section 7). `checkpoints`: saved versions are the host's checkpoints of that history (section 7m).
 // The SDK announces live-editing after opening the engine against a host that offers it.
-void connectHost({ id: 'kit.design', version: manifest.version, capabilities: ['ai', 'kdm-state', 'checkpoints', 'presence', 'lease', 'history-authors'], brand: manifest.ui?.brand, display: manifest.ui?.display, ui: KIT_UI, exports: manifest.exports, exportData: manifest.agent.export.data, agent: manifest.agent }).then(async (host) => {
+void connectHost({ id: 'kit.mockup', version: manifest.version, capabilities: ['ai', 'kdm-state', 'checkpoints', 'presence', 'lease', 'history-authors'], brand: manifest.ui?.brand, display: manifest.ui?.display, ui: KIT_UI, exports: manifest.exports, exportData: manifest.agent.export.data, agent: manifest.agent }).then(async (host) => {
   window.clearTimeout(alone)
   pageFonts(engineManifest(), FONTS)
   const show = async (locale: string) => {

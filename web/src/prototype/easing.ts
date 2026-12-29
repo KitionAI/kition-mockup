@@ -1,6 +1,6 @@
 /**
  * The engine's easing curves and transition placements, so the player can composite a
- * transition between two pictures in the browser (engine `kition_design_doc::proto::Easing::eval`
+ * transition between two pictures in the browser (engine `kition_mockup_doc::proto::Easing::eval`
  * and the wasm player's `smart::transition_frames`).
  */
 

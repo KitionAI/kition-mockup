@@ -1,4 +1,4 @@
-//! Kition Design colour and paint.
+//! Kition Mockup colour and paint.
 //!
 //! [`Color`] is non-premultiplied sRGB in `0..=1` floats (what a design panel shows as hex + opacity).
 //! [`Paint`] is one entry of a node's fill or stroke list: solid, the four gradient kinds, an
@@ -22,7 +22,7 @@ pub use profile::{ColorProfile, ProfileConversion};
 
 /// Serde for a `visible` flag that is stored, read and taken as its opposite, `hidden`: `true`
 /// when the thing is hidden, left out when it shows. Use it as
-/// `#[serde(rename = "hidden", with = "kition_design_color::hidden", default = "kition_design_color::hidden::shown", skip_serializing_if = "kition_design_color::hidden::is_shown")]`.
+/// `#[serde(rename = "hidden", with = "kition_mockup_color::hidden", default = "kition_mockup_color::hidden::shown", skip_serializing_if = "kition_mockup_color::hidden::is_shown")]`.
 pub mod hidden {
     use serde::{Deserialize, Deserializer, Serializer};
 

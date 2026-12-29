@@ -1,8 +1,8 @@
 //! Regions in vector edit mode (`regions.rs`): hover, the hit priority and clearances, selecting
 //! and dragging regions, and the hatch's geometry (spacing by zoom, anchoring, clipping).
 
-use kition_design_doc::{NodeId, Region, Segment, VectorNetwork, Vertex, WindingRule};
-use kition_design_geom::{Affine, Point, Rect, Vec2};
+use kition_mockup_doc::{NodeId, Region, Segment, VectorNetwork, Vertex, WindingRule};
+use kition_mockup_geom::{Affine, Point, Rect, Vec2};
 use serde_json::json;
 
 use super::regions::*;
@@ -50,9 +50,9 @@ fn editing_vector(s: &mut Session, n: VectorNetwork) -> NodeId {
     let id = crate::params::id_of(&r["id"]).unwrap();
     let doc = s.doc_mut().unwrap();
     let node = doc.get_mut(id).unwrap();
-    node.kind = kition_design_doc::NodeKind::Vector { network: n };
+    node.kind = kition_mockup_doc::NodeKind::Vector { network: n };
     node.transform = Affine::IDENTITY;
-    node.fills = vec![kition_design_color::Paint::solid(kition_design_color::Color::DEFAULT_SHAPE)];
+    node.fills = vec![kition_mockup_color::Paint::solid(kition_mockup_color::Color::DEFAULT_SHAPE)];
     super::refit(doc, id).unwrap();
     ex(s, "vector.edit.begin", json!({"id": id}));
     id

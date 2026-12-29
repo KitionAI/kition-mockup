@@ -8,9 +8,9 @@
 // The tables read best as tuples.
 #![allow(clippy::type_complexity)]
 
-use kition_design_doc::{NodeId, NodeKind, StrokeCap, StrokeJoin, VectorNetwork};
-use kition_design_geom::kurbo::{CubicBez, ParamCurve, ParamCurveDeriv, ParamCurveNearest};
-use kition_design_geom::{BezPath, Point, Rect, Shape, Vec2};
+use kition_mockup_doc::{NodeId, NodeKind, StrokeCap, StrokeJoin, VectorNetwork};
+use kition_mockup_geom::kurbo::{CubicBez, ParamCurve, ParamCurveDeriv, ParamCurveNearest};
+use kition_mockup_geom::{BezPath, Point, Rect, Shape, Vec2};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -187,8 +187,8 @@ fn editing_several_vectors_at_once() {
     assert!(net(&s, a).vertices[atl].radius == 10.0 && net(&s, b).vertices[btl].radius == 10.0, "the corner radius applies to every layer");
     ex(&mut s, "vector.edit.mirroring", json!({"mode": "angle"}));
     assert!(
-        net(&s, a).vertices[atl].mirror == Some(kition_design_doc::HandleMirroring::Angle)
-            && net(&s, b).vertices[btl].mirror == Some(kition_design_doc::HandleMirroring::Angle),
+        net(&s, a).vertices[atl].mirror == Some(kition_mockup_doc::HandleMirroring::Angle)
+            && net(&s, b).vertices[btl].mirror == Some(kition_mockup_doc::HandleMirroring::Angle),
         "mirroring applies to every layer"
     );
     assert!(s.tool_key("Delete", false, false, false).unwrap());
@@ -338,7 +338,7 @@ fn rounding_points_next_to_curves() {
 fn stroke_bounds(s: &Session, id: NodeId) -> Rect {
     let doc = s.doc().unwrap();
     let n = doc.node(id).unwrap();
-    let (area, _) = kition_design_render::draw::stroke_fill(doc, n).unwrap();
+    let (area, _) = kition_mockup_render::draw::stroke_fill(doc, n).unwrap();
     let mut p = (*area).clone();
     p.apply_affine(doc.world_transform(id));
     p.bounding_box()
@@ -399,7 +399,7 @@ fn a_cap_and_a_join_per_point() {
     let back: VectorNetwork = serde_json::from_value(serde_json::to_value(&n).unwrap()).unwrap();
     assert_eq!(back.vertices[tip].join, Some(StrokeJoin::Round), "a point's join is saved");
     // SVG writes such strokes as outlines (attributes would apply one join to the whole path).
-    let svg = kition_design_svg::export_svg(s.doc().unwrap(), &[id], &kition_design_svg::SvgOptions::default()).unwrap();
+    let svg = kition_mockup_svg::export_svg(s.doc().unwrap(), &[id], &kition_mockup_svg::SvgOptions::default()).unwrap();
     assert!(!svg.contains("stroke-width"), "the SVG stroke is an outline");
     // Several layers at once.
     let mut s = Session::new();

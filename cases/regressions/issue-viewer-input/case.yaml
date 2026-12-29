@@ -1,6 +1,6 @@
 format: 1
 id: regressions/issue-viewer-input
-feature: design.editor.viewer
+feature: mockup.editor.viewer
 intent: "Selection, Copy, pan and zoom work. Dragging, double-clicking text, editing shortcuts and clipboard or file input leave the design alone. Context menus offer reading actions."
 layer: gate
 source:

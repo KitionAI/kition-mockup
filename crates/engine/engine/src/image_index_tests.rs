@@ -2,8 +2,8 @@
 //! editor's Image paint type and image fill swap send the bytes the person picked).
 
 use base64::Engine as _;
-use kition_design_color::{ImageScaleMode, PaintKind};
-use kition_design_doc::NodeId;
+use kition_mockup_color::{ImageScaleMode, PaintKind};
+use kition_mockup_doc::NodeId;
 use serde_json::{Value, json};
 
 use crate::Session;

@@ -2,7 +2,7 @@
 
 > **Generated:** 2026-11-17 by `cargo xtask parity`. Do not edit by hand.
 
-Kition Design commands registered for the incumbent's main menu and toolbar (615 commands in the engine).
+Kition Mockup commands registered for the incumbent's main menu and toolbar (615 commands in the engine).
 
 **212 / 212 menu items (100.0%)**
 

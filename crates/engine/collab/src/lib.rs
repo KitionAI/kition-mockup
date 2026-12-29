@@ -1,4 +1,4 @@
-//! Real-time collaboration core for Kition Design: the synced object/property model over
+//! Real-time collaboration core for Kition Mockup: the synced object/property model over
 //! [`Document`], change sets, the session server's ordering and validation, the client's
 //! optimistic state, and the wire messages. Pure library: no networking, no UI (the WebSocket
 //! transport comes on top). The design is `docs/features/collab-protocol.md`.
@@ -39,7 +39,7 @@ pub use client::{Client, HISTORY_LIMIT};
 pub use diff::{Diff, diff};
 pub use history::{BatchKind, Notice};
 pub use kdm_state::{Applied, KdmState, Mode};
-pub use kition_design_doc::{Document, NodeId};
+pub use kition_mockup_doc::{Document, NodeId};
 pub use message::{Accepted, Access, CatchUp, ClientMsg, EditingText, Hello, Peer, Presence, Processed, Resume, ServerMsg, Signal};
 pub use server::{Journal, Outgoing, Server, SessionState, VIEW_ONLY};
 

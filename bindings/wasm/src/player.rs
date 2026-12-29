@@ -123,14 +123,14 @@ mod smart;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use kition_design_color::Color;
-use kition_design_doc::proto::{Action, Easing, KeyMods, Overflow, OverlayAnchor, OverlayPosition, Transition, Trigger};
-use kition_design_doc::{Document, NodeId, NodeKind};
-use kition_design_engine::proto_run;
-use kition_design_geom::{Point, Rect};
+use kition_mockup_color::Color;
+use kition_mockup_doc::proto::{Action, Easing, KeyMods, Overflow, OverlayAnchor, OverlayPosition, Transition, Trigger};
+use kition_mockup_doc::{Document, NodeId, NodeKind};
+use kition_mockup_engine::proto_run;
+use kition_mockup_geom::{Point, Rect};
 use serde_json::{Value, json};
 
-use crate::DesignDocument;
+use crate::MockupDocument;
 use geometry::{anchored_overlay_rect, apply_scroll, clamp_scroll, fit_viewport, page_settings, raise_fixed, scroll_range_in, viewport};
 
 /// How far the pointer moves before a press is a drag (screen units).
@@ -197,7 +197,7 @@ impl Screen {
     fn next_frame(&self) -> Option<f64> {
         std::iter::once((self.current, self.elapsed))
             .chain(self.overlays.iter().map(|o| (o.id, o.elapsed)))
-            .filter_map(|(id, t)| kition_design_render::images::animation_clock(&self.disp, id, t).map(|(_, wait)| wait))
+            .filter_map(|(id, t)| kition_mockup_render::images::animation_clock(&self.disp, id, t).map(|(_, wait)| wait))
             .reduce(f64::min)
     }
 
@@ -473,7 +473,7 @@ impl Player {
     fn relayout(&mut self) {
         let mut d = self.design.clone();
         if let Some(size) = self.fit() {
-            kition_design_engine::cmd::proto::respond(&mut d, self.current, size);
+            kition_mockup_engine::cmd::proto::respond(&mut d, self.current, size);
         }
         proto_run::play_interactions(&mut d);
         raise_fixed(&mut d);
@@ -488,7 +488,7 @@ impl Player {
 
     /// After an action changed `design` (since `before`): derived layout settles, as after an edit.
     fn settle(&mut self, before: &Document) {
-        kition_design_engine::normalize(&mut self.design, before);
+        kition_mockup_engine::normalize(&mut self.design, before);
         self.relayout();
     }
 
@@ -501,7 +501,7 @@ impl Player {
         self.original = Document::clone(doc);
         self.design = self.original.clone();
         if !doc.contains(self.current) {
-            // The start too gone: [`DesignDocument::player_follow`] starts again from the default.
+            // The start too gone: [`MockupDocument::player_follow`] starts again from the default.
             let start = if doc.contains(self.start) { self.start } else { self.current };
             self.restart(start, false);
             self.pending = None;
@@ -805,7 +805,7 @@ impl Player {
             }
             Action::CloseOverlay => self.close_overlay(),
             Action::OpenUrl { url } => {
-                if kition_design_engine::doc_urls::openable(url) && self.links.len() < 16 {
+                if kition_mockup_engine::doc_urls::openable(url) && self.links.len() < 16 {
                     self.links.push(url.trim().to_owned());
                 }
                 true
@@ -822,7 +822,7 @@ impl Player {
                 {
                     *component = *dest;
                 }
-                kition_design_engine::components::sync_instance(&mut self.design, inst);
+                kition_mockup_engine::components::sync_instance(&mut self.design, inst);
                 self.settle(&before);
                 self.end_transition();
                 true
@@ -844,7 +844,7 @@ impl Player {
                 set
             }
             Action::Conditional { blocks } => {
-                if depth >= kition_design_doc::proto::MAX_ACTION_DEPTH {
+                if depth >= kition_mockup_doc::proto::MAX_ACTION_DEPTH {
                     return false;
                 }
                 let mut did = false;
@@ -870,7 +870,7 @@ impl Player {
                 continue;
             }
             let rel = doc.world_transform(f).inverse() * doc.world_transform(target);
-            let b = kition_design_geom::transform_rect_bbox(rel, tn.local_rect());
+            let b = kition_mockup_geom::transform_rect_bbox(rel, tn.local_rect());
             let from = self.scroll.get(&f).copied().unwrap_or((0.0, 0.0));
             let to = clamp_scroll((if rx > 0.0 { b.x0 - off[0] } else { from.0 }, if ry > 0.0 { b.y0 - off[1] } else { from.1 }), (rx, ry));
             out.push((f, from, to));
@@ -1245,7 +1245,7 @@ impl Player {
             Some(NodeKind::Page { flows, .. }) => flows.clone(),
             _ => Vec::new(),
         };
-        let flow_json = |f: &kition_design_doc::proto::Flow| json!({ "start": f.start, "name": f.name, "description": f.description });
+        let flow_json = |f: &kition_mockup_doc::proto::Flow| json!({ "start": f.start, "name": f.name, "description": f.description });
         let name_of = |id: NodeId| doc.node(id).map(|n| n.name.clone());
         let rect_json = |r: Rect| json!({ "x": r.x0, "y": r.y0, "width": r.width(), "height": r.height() });
         let device = settings.device().map(|d| {
@@ -1259,7 +1259,7 @@ impl Player {
             // A custom size has no body, so no finish: the member is left out.
             if let Some(c) = settings.device_finish() {
                 let [r, g, b] = c.rgb;
-                device["finish"] = json!({ "name": c.name, "color": kition_design_color::kdm::json(Color::from_rgb8_const(r, g, b)) });
+                device["finish"] = json!({ "name": c.name, "color": kition_mockup_color::kdm::json(Color::from_rgb8_const(r, g, b)) });
             }
             device
         });
@@ -1278,7 +1278,7 @@ impl Player {
                             "y": placed.rect.y0,
                             "width": placed.rect.width(),
                             "height": placed.rect.height(),
-                            "background": o.background.map(kition_design_color::kdm::json),
+                            "background": o.background.map(kition_mockup_color::kdm::json),
                             "closeOnOutside": o.close_on_outside,
                             "position": o.position,
                         })
@@ -1312,7 +1312,7 @@ impl Player {
             "screen": size,
             "frame": frame,
             "device": device,
-            "background": kition_design_color::kdm::json(settings.background),
+            "background": kition_mockup_color::kdm::json(settings.background),
             "responsive": settings.responsive,
             "history": self.history.iter().map(|v| v.frame).collect::<Vec<_>>(),
             "canBack": !self.history.is_empty() || !self.overlays.is_empty(),
@@ -1353,7 +1353,7 @@ impl Player {
     /// The screen at `params` (see `playerRender`).
     /// `inspect`: the layer under a screen point (or `id`) on the active screen and its properties.
     fn inspect(&self, params: &Value) -> Result<Value, String> {
-        use kition_design_engine::devinspect::{ColorFormat, properties_with};
+        use kition_mockup_engine::devinspect::{ColorFormat, properties_with};
         let fmt = match params.get("colorFormat") {
             None | Some(Value::Null) => ColorFormat::Hex,
             Some(v) => v.as_str().and_then(ColorFormat::from_id).ok_or("invalid-params: `colorFormat` is hex, rgb, css, hsl or hsb")?,
@@ -1383,7 +1383,7 @@ impl Player {
             hit
         });
         let on_screen = |id: NodeId| (id == root || disp.is_ancestor(root, id)) && self.doc.node(id).is_some();
-        let Some(id) = hit.or_else(|| kition_design_engine::params::id(params, "id")).filter(|id| on_screen(*id)) else {
+        let Some(id) = hit.or_else(|| kition_mockup_engine::params::id(params, "id")).filter(|id| on_screen(*id)) else {
             return Ok(json!({ "id": null }));
         };
         let rect = |r: Rect| json!({ "x": r.x0, "y": r.y0, "width": r.width(), "height": r.height() });
@@ -1422,11 +1422,11 @@ impl Player {
         let current = self.screen().ok_or("the frame playing draws nothing")?;
         let pix = self.picture(&current, scale, from, progress)?;
         if !rgba {
-            return kition_design_render::encode_png(&pix);
+            return kition_mockup_render::encode_png(&pix);
         }
         // The size first: the editor reads it rather than rounding the screen's size itself.
         let (width, height) = (pix.width(), pix.height());
-        let pixels = kition_design_render::to_rgba8(&pix);
+        let pixels = kition_mockup_render::to_rgba8(&pix);
         drop(pix);
         let mut out = Vec::with_capacity(8 + pixels.len());
         out.extend_from_slice(&width.to_le_bytes());
@@ -1436,7 +1436,7 @@ impl Player {
     }
 
     /// Draw one sRGB picture, shared by the live player and the private export clock.
-    fn picture(&self, current: &Screen, scale: f64, from: bool, progress: Option<f64>) -> Result<kition_design_render::Pixmap, String> {
+    fn picture(&self, current: &Screen, scale: f64, from: bool, progress: Option<f64>) -> Result<kition_mockup_render::Pixmap, String> {
         let pending = self.pending.as_ref();
         let from_screen = |p: &Pending| screen_of(&p.from.doc, &p.from.scroll, p.from.current, &p.from.overlays, p.from.timing);
         let mut pix = match (pending, from, progress) {
@@ -1447,12 +1447,12 @@ impl Player {
             }
             _ => paint::compose(current, scale, None)?,
         };
-        kition_design_render::to_srgb(&mut pix, current.disp.color_profile);
+        kition_mockup_render::to_srgb(&mut pix, current.disp.color_profile);
         Ok(pix)
     }
 
     /// The last transition `p` at linear progress `t`.
-    fn render_transition(&self, p: &Pending, current: &Screen, scale: f64, t: f64) -> Result<kition_design_render::Pixmap, String> {
+    fn render_transition(&self, p: &Pending, current: &Screen, scale: f64, t: f64) -> Result<kition_mockup_render::Pixmap, String> {
         let e = p.easing.eval(t);
         let from = || {
             screen_of(&p.from.doc, &p.from.scroll, p.from.current, &p.from.overlays, p.from.timing)
@@ -1501,7 +1501,7 @@ impl Player {
                 let f = from()?;
                 let (a, b) = (paint::compose(&f, scale, None)?, paint::compose(current, scale, None)?);
                 let (w, h) = paint::pixel_size(current.size, scale)?;
-                let mut out = kition_design_render::Pixmap::new(w, h).ok_or_else(|| format!("cannot draw {w} x {h}"))?;
+                let mut out = kition_mockup_render::Pixmap::new(w, h).ok_or_else(|| format!("cannot draw {w} x {h}"))?;
                 paint::fill(&mut out, current.background, 1.0);
                 let pl = smart::transition_frames(p.transition, e);
                 let at = |off: (f64, f64)| ((off.0 * f64::from(w)).round() as i64, (off.1 * f64::from(h)).round() as i64);
@@ -1519,7 +1519,7 @@ impl Player {
     }
 }
 
-impl DesignDocument {
+impl MockupDocument {
     /// The frame `start` (a frame, a layer in one, or a flow's start; default as `proto.present`)
     /// presents.
     fn player_start_frame(&self, start: Option<&Value>) -> Result<NodeId, String> {
@@ -1528,7 +1528,7 @@ impl DesignDocument {
             Some(v) => json!({ "start": v }),
         };
         let answer = crate::query::read(self, "proto.present", &params)?;
-        kition_design_engine::params::id(&answer, "start").ok_or_else(|| "no frame to present".to_owned())
+        kition_mockup_engine::params::id(&answer, "start").ok_or_else(|| "no frame to present".to_owned())
     }
 
     /// Follows the document. When the frame playing and the start are gone, the player starts
@@ -1664,7 +1664,7 @@ mod web {
 
     use crate::__kition_kit_export::WebDocument;
 
-    #[wasm_bindgen(js_class = "DesignDocument", wasm_bindgen = kition_kit::wasm_bindgen)]
+    #[wasm_bindgen(js_class = "MockupDocument", wasm_bindgen = kition_kit::wasm_bindgen)]
     impl WebDocument {
         /// The prototype player: `command` is start, stop, state, tick, event, restart, back,
         /// closeOverlay, scrollTo, resize or inspect; `params` a JSON object (an empty string is `{}`). The

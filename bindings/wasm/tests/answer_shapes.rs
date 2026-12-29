@@ -4,26 +4,26 @@
 //! and the layer tree (inspect has one; `node.get` always counts children).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 
-fn run(doc: &mut DesignDocument, command: &str, params: Value) -> Value {
+fn run(doc: &mut MockupDocument, command: &str, params: Value) -> Value {
     doc.execute(command, params).unwrap_or_else(|error| panic!("{command}: {error}"))
 }
 
-fn page(doc: &DesignDocument) -> Value {
+fn page(doc: &MockupDocument) -> Value {
     doc.inspect().unwrap()["page"].clone()
 }
 
-fn frame(doc: &mut DesignDocument, name: &str) -> Value {
+fn frame(doc: &mut MockupDocument, name: &str) -> Value {
     let parent = page(doc);
     run(doc, "frame.add", json!({ "x": 0, "y": 0, "width": 200, "height": 100, "parent": parent, "name": name }))["id"].clone()
 }
 
 #[test]
 fn issue_1_variables() {
-    let mut doc = DesignDocument::create("theme.fig", 800, 600).unwrap();
+    let mut doc = MockupDocument::create("theme.fig", 800, 600).unwrap();
     run(&mut doc, "variable.addCollection", json!({ "name": "Theme", "modes": ["Light", "Dark"] }));
     let surface = run(
         &mut doc,
@@ -33,7 +33,7 @@ fn issue_1_variables() {
         .clone();
     let card = frame(&mut doc, "Card");
     run(&mut doc, "node.set", json!({ "ids": [card], "props": { "fills": [{"rgb": "#FFFFFF"}] } }));
-    let unbound = |doc: &DesignDocument| doc.check().into_iter().filter(|d| d.code == "design.unbound-color").count();
+    let unbound = |doc: &MockupDocument| doc.check().into_iter().filter(|d| d.code == "mockup.unbound-color").count();
     let before = unbound(&doc);
     assert!(before >= 1, "the white fill equals surface");
     // `fill` is the documented alias of the first fill's colour: bound, nothing to report for it.
@@ -53,7 +53,7 @@ fn issue_1_variables() {
 
 #[test]
 fn issue_2_answers_use_the_inputs_keys() {
-    let mut doc = DesignDocument::create("proto.fig", 800, 600).unwrap();
+    let mut doc = MockupDocument::create("proto.fig", 800, 600).unwrap();
     let a = frame(&mut doc, "Start");
     let b = frame(&mut doc, "Next");
     run(
@@ -86,7 +86,7 @@ fn issue_2_answers_use_the_inputs_keys() {
 
 #[test]
 fn issue_3_layer_tree() {
-    let mut doc = DesignDocument::create("tree.fig", 800, 600).unwrap();
+    let mut doc = MockupDocument::create("tree.fig", 800, 600).unwrap();
     let screen = frame(&mut doc, "Screen");
     let row = run(&mut doc, "frame.add", json!({ "x": 0, "y": 0, "width": 100, "height": 40, "parent": screen, "name": "Row" }))["id"].clone();
     run(&mut doc, "text.add", json!({ "text": "Hi", "x": 0, "y": 0, "parent": row }));

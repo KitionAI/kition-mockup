@@ -33,8 +33,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use kition_design_doc::*;
-use kition_design_geom::Affine;
+use kition_mockup_doc::*;
+use kition_mockup_geom::Affine;
 use serde_json::Value;
 
 mod diff;

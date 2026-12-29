@@ -5,7 +5,7 @@
  */
 import { useRenameLease } from '../kit/leases'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { PlusIcon, SearchIcon } from '@kition/tessera/icons/react'
 import { Button, IconButton, ListBox, toast, ContextMenu, type ListDropTarget, type ListHandle } from '@kition/tessera/ui'
 import { ScrollBar } from '../ui/ScrollBar'
@@ -30,9 +30,9 @@ export function pagesListHeight(asked: number | null, avail: number) {
 }
 
 export function Pages({ room }: { room: number }) {
-  const designKit = useDesignKit()
-  const nameLease = useRenameLease(designKit.editor.host, designKit.doc)
-  const { t, run, inspect, readOnly } = designKit
+  const mockupKit = useMockupKit()
+  const nameLease = useRenameLease(mockupKit.editor.host, mockupKit.doc)
+  const { t, run, inspect, readOnly } = mockupKit
   const left = useLeft()
   const answer = useQuery<{ current: number; pages: PageRow[] }>('pages')
   const pages: PageRow[] = answer?.pages ?? inspect.pages.map((page) => ({ id: page.id, name: page.name, current: page.id === inspect.page, divider: false }))
@@ -62,17 +62,17 @@ export function Pages({ room }: { room: number }) {
     setLeft({ pagesFocus: true })
     if (page.divider || page.id === current) return
     // A page shown before goes back to its own view (the canvas restores it); a new one fits.
-    const fits = rememberedPageView(designKit.doc, page.id) == null
-    void run('page.select', { id: page.id }).then(() => (fits ? designKit.viewTo('view.zoomFit') : undefined))
+    const fits = rememberedPageView(mockupKit.doc, page.id) == null
+    void run('page.select', { id: page.id }).then(() => (fits ? mockupKit.viewTo('view.zoomFit') : undefined))
   }
 
   const deletePage = async (id: number) => {
-    if (devRefuses(designKit, 'page.delete')) return
+    if (devRefuses(mockupKit, 'page.delete')) return
     if ((await run('page.delete', { id })) != null) toast.info(t('Page deleted'))
   }
 
   const rename = (id: number) => {
-    if (devRefuses(designKit, 'page.rename')) return
+    if (devRefuses(mockupKit, 'page.rename')) return
     void nameLease.open(id, () => setLeft({ renamePage: id }))
   }
 
@@ -90,22 +90,22 @@ export function Pages({ room }: { room: number }) {
 
   return (
     <>
-      <div className="design-left-header" data-testid="design-pages-header">
-        <Button variant="ghost" className="design-left-header-toggle" aria-expanded={left.pagesOpen} onClick={() => setLeft((now) => ({ pagesOpen: !now.pagesOpen }))} data-testid="design-pages-toggle">
+      <div className="mockup-left-header" data-testid="mockup-pages-header">
+        <Button variant="ghost" className="mockup-left-header-toggle" aria-expanded={left.pagesOpen} onClick={() => setLeft((now) => ({ pagesOpen: !now.pagesOpen }))} data-testid="mockup-pages-toggle">
           {t('Pages')}
         </Button>
-        <IconButton size="2xs" icon={SearchIcon} label={t('Search pages')} className="design-left-header-button" style={{ right: readOnly ? 10 : 38 }} data-tip={t('Search pages')} pressed={left.pageSearch} data-testid="design-pages-search" onClick={() => setLeft((now) => ({ pageSearch: !now.pageSearch, pageFilter: '', pagesOpen: now.pageSearch ? now.pagesOpen : true }))} tooltip="none" />
+        <IconButton size="2xs" icon={SearchIcon} label={t('Search pages')} className="mockup-left-header-button" style={{ right: readOnly ? 10 : 38 }} data-tip={t('Search pages')} pressed={left.pageSearch} data-testid="mockup-pages-search" onClick={() => setLeft((now) => ({ pageSearch: !now.pageSearch, pageFilter: '', pagesOpen: now.pageSearch ? now.pagesOpen : true }))} tooltip="none" />
         {!readOnly && <IconButton
           size="2xs"
           icon={PlusIcon}
           label={t('Add new page')}
-          className="design-left-header-button"
+          className="mockup-left-header-button"
           style={{ right: 10 }}
           data-tip={t('Add new page')}
-          data-testid="design-pages-add"
+          data-testid="mockup-pages-add"
           onClick={() => {
             setLeft({ pagesFocus: true })
-            if (devRefuses(designKit, 'page.add')) return
+            if (devRefuses(mockupKit, 'page.add')) return
             // The new page's name is open for typing (Enter keeps it), so a name typed right
             // away names it instead of pressing the + button again.
             void run<{ id?: number; divider?: boolean }>('page.add', {}).then((added) => {
@@ -115,12 +115,12 @@ export function Pages({ room }: { room: number }) {
           tooltip="none"
         />}
       </div>
-      {left.pagesOpen && left.pageSearch ? <SearchRow value={left.pageFilter} placeholder={t('Search pages')} onChange={(value) => setLeft({ pageFilter: value })} onClose={() => setLeft({ pageSearch: false, pageFilter: '' })} testId="design-pages-search-field" /> : null}
+      {left.pagesOpen && left.pageSearch ? <SearchRow value={left.pageFilter} placeholder={t('Search pages')} onChange={(value) => setLeft({ pageFilter: value })} onClose={() => setLeft({ pageSearch: false, pageFilter: '' })} testId="mockup-pages-search-field" /> : null}
       {left.pagesOpen ? (
         <>
           <div
             ref={wrap}
-            className="design-pages-wrap"
+            className="mockup-pages-wrap"
             onPointerDownCapture={(event) => {
               rightPress.current = event.button === 2
             }}
@@ -128,15 +128,15 @@ export function Pages({ room }: { room: number }) {
             <ListBox
               handle={list}
               label={t('Pages')}
-              className="design-pages-list design-scroll-hidden"
+              className="mockup-pages-list mockup-scroll-hidden"
               style={{ height }}
               rows={shown.map((page) => ({
                 key: String(page.id),
                 label: page.divider ? '' : page.name,
                 text: page.divider ? t('Divider') : page.name,
-                className: 'design-page-row',
-                labelClassName: `design-page-row-name ${page.id === current ? 'design-s11' : 'design-r11'}`,
-                testId: `design-page-${page.id}`,
+                className: 'mockup-page-row',
+                labelClassName: `mockup-page-row-name ${page.id === current ? 'mockup-s11' : 'mockup-r11'}`,
+                testId: `mockup-page-${page.id}`,
                 data: {
                   current: page.id === current || undefined,
                   divider: (page.divider && left.renamePage !== page.id) || undefined,
@@ -144,7 +144,7 @@ export function Pages({ room }: { room: number }) {
                   'layer-drop': left.drag?.page === page.id || undefined,
                   'page-id': page.divider || page.id === current ? undefined : page.id,
                   'page-name': page.name,
-                  'design-prefer': page.id === current && left.pagesFocus ? true : undefined,
+                  'mockup-prefer': page.id === current && left.pagesFocus ? true : undefined,
                 },
               }))}
               rowHeight={ROW}
@@ -181,7 +181,7 @@ export function Pages({ room }: { room: number }) {
                 const page = pages.find((one) => String(one.id) === key)
                 nameLease.finish(page && text != null && text !== page.name && text.trim() !== '' ? run('page.rename', { id: page.id, name: text }) : undefined)
               }}
-              renameTestId="design-page-rename"
+              renameTestId="mockup-page-rename"
               renameLabel={t('Rename')}
               draggable={!readOnly && !filtering}
               dropPositions="between"
@@ -189,11 +189,11 @@ export function Pages({ room }: { room: number }) {
                 canDrop: (target, drag) => moveIndex(drag.from, target) != null,
                 onDrop: (target, drag) => {
                   const to = moveIndex(drag.from, target)
-                  if (to != null && !devRefuses(designKit, 'page.move')) void run('page.move', { id: Number(drag.from), index: to })
+                  if (to != null && !devRefuses(mockupKit, 'page.move')) void run('page.move', { id: Number(drag.from), index: to })
                 },
                 preview: (drag) => {
                   const page = shown.find((one) => String(one.id) === drag.from)
-                  return <span className="design-drag-label design-r11">{page?.divider ? t('Divider') : page?.name}</span>
+                  return <span className="mockup-drag-label mockup-r11">{page?.divider ? t('Divider') : page?.name}</span>
                 },
               }}
               onKeyDown={readOnly ? undefined : (event) => {
@@ -203,7 +203,7 @@ export function Pages({ room }: { room: number }) {
                   void deletePage(current)
                 }
               }}
-              testId="design-pages-list"
+              testId="mockup-pages-list"
             />
           </div>
           <ScrollBar target={scroller} />
@@ -217,12 +217,12 @@ export function Pages({ room }: { room: number }) {
           portal
           returnFocus={menuReturn}
           onClose={() => setMenu(null)}
-          testId="design-page-menu"
+          testId="mockup-page-menu"
         >
           {menuRows([
-            { label: t('Rename page'), onSelect: () => rename(menu.page.id), testId: 'design-page-menu-rename' },
-            { label: t('Duplicate page'), onSelect: () => !devRefuses(designKit, 'page.duplicate') && void run('page.duplicate', { id: menu.page.id }), testId: 'design-page-menu-duplicate' },
-            { label: t('Delete page'), onSelect: () => void deletePage(menu.page.id), testId: 'design-page-menu-delete' },
+            { label: t('Rename page'), onSelect: () => rename(menu.page.id), testId: 'mockup-page-menu-rename' },
+            { label: t('Duplicate page'), onSelect: () => !devRefuses(mockupKit, 'page.duplicate') && void run('page.duplicate', { id: menu.page.id }), testId: 'mockup-page-menu-duplicate' },
+            { label: t('Delete page'), onSelect: () => void deletePage(menu.page.id), testId: 'mockup-page-menu-delete' },
           ])}
         </ContextMenu>
       ) : null}
@@ -235,9 +235,9 @@ function PagesSplitter({ shown }: { shown: number }) {
   const [active, setActive] = useState(false)
   return (
     <div
-      className="design-pages-splitter"
+      className="mockup-pages-splitter"
       data-active={active || undefined}
-      data-testid="design-pages-splitter"
+      data-testid="mockup-pages-splitter"
       onDoubleClick={() => setLeft({ pagesHeight: null })}
       onPointerDown={(event) => {
         if (event.button !== 0) return

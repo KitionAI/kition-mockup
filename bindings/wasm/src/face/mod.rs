@@ -3,7 +3,7 @@
 //! answer, read and diagnostic. The engine and the person's editor keep their own numbers and
 //! words; an agent's call is turned into the engine's here, and the engine's answer back.
 
-use kition_design_doc::{Document, NodeId};
+use kition_mockup_doc::{Document, NodeId};
 use serde_json::{Map, Value};
 
 pub(crate) mod comments;
@@ -49,7 +49,7 @@ pub(crate) fn editor_only() -> &'static Map<String, Value> {
 
 /// The editor's state `kit.json` names (`engine.editorState`): the current page, the selection, the
 /// view, the edit modes. The headless kit leaves them out of what its agent reads
-/// (`kition_kit::document_content`); the open editor's agent reads ([`crate::DesignDocument`]'s
+/// (`kition_kit::document_content`); the open editor's agent reads ([`crate::MockupDocument`]'s
 /// `agent_inspect`) leave them out the same way.
 pub(crate) fn editor_state() -> &'static [String] {
     static KEYS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
@@ -119,7 +119,7 @@ pub(crate) fn engine_params(doc: &Document, command: &str, params: &Value) -> Re
     }
     for key in MAYBE_NAMING {
         if let Some(text) = given.get(*key).and_then(Value::as_str)
-            && kition_design_kdm::text_node(text).is_some()
+            && kition_mockup_kdm::text_node(text).is_some()
         {
             out.insert((*key).to_owned(), Value::from(ids::engine_id(doc, &Value::String(text.to_owned()), key, Names::LayerOrPage)?.0));
         }

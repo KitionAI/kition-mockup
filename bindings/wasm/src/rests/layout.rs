@@ -5,8 +5,8 @@
 //! their children (derived.rs:102-128) up the ancestors of what changed. [`settle`] holds what that
 //! reads; each command adds what its handler reads before it.
 
-use kition_design_doc::{HConstraint, Node, NodeId, NodeKind, VConstraint};
 use kition_kit::Within;
+use kition_mockup_doc::{HConstraint, Node, NodeId, NodeKind, VConstraint};
 use serde_json::{Value, json};
 
 use super::Rest;

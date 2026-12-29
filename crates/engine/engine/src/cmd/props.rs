@@ -1,8 +1,8 @@
 //! Property editing: `node.set` and the shorthand keys every surface uses.
 
-use kition_design_color::{Color, Paint};
-use kition_design_doc::*;
-use kition_design_geom::{Affine, Point};
+use kition_mockup_color::{Color, Paint};
+use kition_mockup_doc::*;
+use kition_mockup_geom::{Affine, Point};
 use serde_json::{Map, Value, json};
 
 use crate::params::*;
@@ -200,7 +200,7 @@ pub fn brush_of(v: &Value) -> Option<Option<Brush>> {
         Value::Object(_) => serde_json::from_value::<Brush>(v.clone()).ok()?,
         _ => return None,
     };
-    kition_design_pathops::brush::preset(&b.preset).map(|_| Some(b.sanitized()))
+    kition_mockup_pathops::brush::preset(&b.preset).map(|_| Some(b.sanitized()))
 }
 
 /// A width profile from a preset name, points (`[[t, scale] | [t, left, right], ...]` or
@@ -379,7 +379,7 @@ fn set_paints(n: &mut Node, fills: bool, paints: Vec<Paint>) {
 
 /// The colour of `fill` / `stroke`; a refusal also names `"none"` and null, the other values they take.
 fn paint_color(cmd: &str, key: &str, v: &Value) -> Result<Color> {
-    kition_design_color::kdm::from_json(v).map_err(|e| bad(cmd, format!("`{key}`: {e}; or \"none\" or null for no {key}")))
+    kition_mockup_color::kdm::from_json(v).map_err(|e| bad(cmd, format!("`{key}`: {e}; or \"none\" or null for no {key}")))
 }
 
 /// `"none"` (either case) and null ask for no paint, as an empty `fills`/`strokes` list does.
@@ -472,7 +472,7 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
             "rotation" => {
                 let deg = f64_of(v).ok_or_else(|| bad(cmd, "`rotation` must be degrees"))?;
                 let n = doc.get_mut(id)?;
-                n.transform = kition_design_geom::set_rotation_about_center(n.transform, n.width, n.height, deg);
+                n.transform = kition_mockup_geom::set_rotation_about_center(n.transform, n.width, n.height, deg);
             }
             "name" => doc.get_mut(id)?.name = string_val(v).ok_or_else(|| bad(cmd, "`name` must be a string"))?,
             "hidden" => doc.get_mut(id)?.visible = !v.as_bool().ok_or_else(|| bad(cmd, "`hidden` must be a boolean"))?,
@@ -483,7 +483,7 @@ pub fn apply(cmd: &str, doc: &mut Document, id: NodeId, props: &Map<String, Valu
                 doc.get_mut(id)?.opacity = o.clamp(0.0, 1.0) as f32;
             }
             "blend" | "blendMode" => {
-                let b = v.as_str().and_then(kition_design_color::BlendMode::from_name).ok_or_else(|| bad(cmd, "unknown blend mode"))?;
+                let b = v.as_str().and_then(kition_mockup_color::BlendMode::from_name).ok_or_else(|| bad(cmd, "unknown blend mode"))?;
                 doc.get_mut(id)?.blend = b;
             }
             "fills" => set_paints(doc.get_mut(id)?, true, crate::params::paints_at(cmd, "fills", "paints or colours", v)?),
@@ -1052,7 +1052,7 @@ pub fn apply_text_style(cmd: &str, t: &mut TextData, start: usize, end: usize, k
         "fontFamily" => {
             let fam = string_val(v).ok_or_else(|| bad(cmd, "`fontFamily` must be a string"))?;
             // Keep the style if the new family has it, else the nearest.
-            let styles = kition_design_text::family_styles(&fam);
+            let styles = kition_mockup_text::family_styles(&fam);
             t.restyle(start, end, |s| {
                 s.font_family = fam.clone();
                 if !styles.is_empty() && !styles.contains(&s.font_style) {
@@ -1214,7 +1214,7 @@ fn set_sizing(cmd: &str, doc: &mut Document, id: NodeId, s: Sizing, horizontal: 
     }
     // A child can't fill an axis its parent hugs: the parent becomes fixed at its current size.
     // (The other way round, a parent that starts to hug fixes the children that filled it: see
-    // `kition_design_layout::coherent_sizing`, applied after every edit.)
+    // `kition_mockup_layout::coherent_sizing`, applied after every edit.)
     if s == Sizing::Fill
         && let Some(p) = parent
     {
@@ -1226,7 +1226,7 @@ fn set_sizing(cmd: &str, doc: &mut Document, id: NodeId, s: Sizing, horizontal: 
     }
     // Start from the sizing the layer has in effect (an auto-width text hugs both axes), so the
     // other axis keeps its meaning: an auto-width text set to fill its width wraps (auto height).
-    kition_design_layout::coherent_sizing(doc, id);
+    kition_mockup_layout::coherent_sizing(doc, id);
     let n = doc.get_mut(id)?;
     if horizontal {
         n.child_layout.sizing_h = s;
@@ -1264,16 +1264,16 @@ pub fn resize_node(doc: &mut Document, id: NodeId, w: f64, h: f64) -> Result<()>
     let (ow, oh) = (n.width, n.height);
     let group = n.kind.bounds_follow_children();
     let section = matches!(n.kind, NodeKind::Section { .. });
-    kition_design_layout::set_size(doc, id, w, h);
+    kition_mockup_layout::set_size(doc, id, w, h);
     if section {
         // Sections have no constraints: what's in them stays as it is.
     } else if group {
         let kx = if ow > 1e-9 { w / ow } else { 1.0 };
         let ky = if oh > 1e-9 { h / oh } else { 1.0 };
-        kition_design_layout::scale_group_children(doc, id, kx, ky);
+        kition_mockup_layout::scale_group_children(doc, id, kx, ky);
     } else {
         // In an auto layout frame this moves only the children that ignore auto layout.
-        kition_design_layout::apply_constraints(doc, id, ow, oh);
+        kition_mockup_layout::apply_constraints(doc, id, ow, oh);
     }
     Ok(())
 }
@@ -1288,7 +1288,7 @@ pub fn describe(doc: &Document, id: NodeId) -> Value {
         "kind": n.kind.word(),
         "x": c[4], "y": c[5],
         "width": n.width, "height": n.height,
-        "rotation": kition_design_geom::round_to(kition_design_geom::rotation_degrees(n.transform), 3),
+        "rotation": kition_mockup_geom::round_to(kition_mockup_geom::rotation_degrees(n.transform), 3),
         "hidden": !n.visible, "locked": n.locked,
         "opacity": n.opacity, "blend": n.blend,
     });

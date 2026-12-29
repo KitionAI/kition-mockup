@@ -61,34 +61,34 @@ export async function openHand(script, which, { init = null, search = 'locale=en
   await page.waitForFunction(() => document.getElementById('status')?.textContent?.includes(' open in '), null, { timeout: 60000 })
   const kit = page.frameLocator('#kit')
   const frame = () => page.frames().find((f) => f !== page.mainFrame())
-  const designKit = (body, arg) => frame().evaluate(body, arg)
-  await until(async () => (await designKit(() => Boolean(window.designKit?.canvas.current?.view()))) === true, 300)
-  await until(async () => (await designKit(() => window.designKit.tools.tools.length)) > 0, 100)
+  const mockupKit = (body, arg) => frame().evaluate(body, arg)
+  await until(async () => (await mockupKit(() => Boolean(window.mockupKit?.canvas.current?.view()))) === true, 300)
+  await until(async () => (await mockupKit(() => window.mockupKit.tools.tools.length)) > 0, 100)
   await page.waitForTimeout(800)
   const mod = (await page.evaluate(() => /Mac|iPhone|iPad/i.test(navigator.platform))) ? 'Meta' : 'Control'
   const surface = await kit.getByTestId('kit-canvas-surface').boundingBox()
-  const inspect = () => designKit(() => window.designKit.inspect)
-  const run = (command, params = {}) => designKit(([command, params]) => window.designKit.run(command, params), [command, params])
-  const query = (name, params = {}) => designKit(([name, params]) => window.designKit.query(name, params), [name, params])
+  const inspect = () => mockupKit(() => window.mockupKit.inspect)
+  const run = (command, params = {}) => mockupKit(([command, params]) => window.mockupKit.run(command, params), [command, params])
+  const query = (name, params = {}) => mockupKit(([name, params]) => window.mockupKit.query(name, params), [name, params])
   const node = (id) => query('node', { id })
-  const view = () => designKit(() => window.designKit.canvas.current.view())
+  const view = () => mockupKit(() => window.mockupKit.canvas.current.view())
   /** The undo stack's labels, newest first. */
-  const undoStack = () => designKit(() => window.designKit.invoke('query', 'history', '{}').then((text) => JSON.parse(text).undo ?? []))
+  const undoStack = () => mockupKit(() => window.mockupKit.invoke('query', 'history', '{}').then((text) => JSON.parse(text).undo ?? []))
   /** A document point (page coordinates) on the browser page. */
   const toPage = async (x, y) => {
-    const [v, area] = await designKit(() => [window.designKit.canvas.current.view(), window.designKit.inspect.area])
+    const [v, area] = await mockupKit(() => [window.mockupKit.canvas.current.view(), window.mockupKit.inspect.area])
     return { x: surface.x + (x - area.x - v.x) * v.zoom, y: surface.y + (y - area.y - v.y) * v.zoom }
   }
   /** A browser page point as a document point. */
   const toDoc = async (px, py) => {
-    const [v, area] = await designKit(() => [window.designKit.canvas.current.view(), window.designKit.inspect.area])
+    const [v, area] = await mockupKit(() => [window.mockupKit.canvas.current.view(), window.mockupKit.inspect.area])
     return { x: (px - surface.x) / v.zoom + v.x + area.x, y: (py - surface.y) / v.zoom + v.y + area.y }
   }
   /** Setup, not a gesture: the view at `zoom` with document point (`x`, `y`) at the canvas's centre. */
   const viewAt = async (zoom, x, y) => {
-    await designKit(([zoom, x, y]) => {
-      const handle = window.designKit.canvas.current
-      const area = window.designKit.inspect.area
+    await mockupKit(([zoom, x, y]) => {
+      const handle = window.mockupKit.canvas.current
+      const area = window.mockupKit.inspect.area
       handle.zoomTo(zoom)
       const v = handle.view()
       handle.panTo(x - area.x - v.width / zoom / 2, y - area.y - v.height / zoom / 2)
@@ -100,8 +100,8 @@ export async function openHand(script, which, { init = null, search = 'locale=en
     await page.waitForTimeout(min)
     let last = ''
     for (let i = 0; i < 30; i += 1) {
-      const now = await designKit(() => {
-        const i = window.designKit.inspect
+      const now = await mockupKit(() => {
+        const i = window.mockupKit.inspect
         return JSON.stringify([i.selection, i.tool, i.undo, i.layers, i.editing, i.textEdit, i.page, i.area])
       }).catch(() => '')
       if (now === last) return
@@ -109,5 +109,5 @@ export async function openHand(script, which, { init = null, search = 'locale=en
       await page.waitForTimeout(150)
     }
   }
-  return { page, kit, frame, designKit, step, until, part, finish, mod, surface, inspect, run, query, node, view, undoStack, toPage, toDoc, viewAt, settle }
+  return { page, kit, frame, mockupKit, step, until, part, finish, mod, surface, inspect, run, query, node, view, undoStack, toPage, toDoc, viewAt, settle }
 }

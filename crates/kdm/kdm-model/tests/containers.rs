@@ -6,10 +6,10 @@
 
 use std::sync::Arc;
 
-use kition_design_doc::color::{Color, Paint};
-use kition_design_doc::{Comment, Document, ListStyle, Message, NodeId, NodeKind, TextData};
-use kition_design_kdm::{DesignSession, read_document, same_content};
 use kition_kit::kdm::{ObjectId, Origin, UndoScope, Version};
+use kition_mockup_doc::color::{Color, Paint};
+use kition_mockup_doc::{Comment, Document, ListStyle, Message, NodeId, NodeKind, TextData};
+use kition_mockup_kdm::{MockupSession, read_document, same_content};
 use serde_json::json;
 
 fn root_id() -> ObjectId {
@@ -31,13 +31,13 @@ fn doc() -> (Document, NodeId, NodeId) {
     (doc, title, rect)
 }
 
-fn pair(doc: Document) -> (DesignSession, DesignSession) {
-    let a = DesignSession::create(&Arc::new(doc), &Origin::system("create")).unwrap();
-    let b = DesignSession::open(&a.snapshot().unwrap(), &[], a.blobs().clone()).unwrap();
+fn pair(doc: Document) -> (MockupSession, MockupSession) {
+    let a = MockupSession::create(&Arc::new(doc), &Origin::system("create")).unwrap();
+    let b = MockupSession::open(&a.snapshot().unwrap(), &[], a.blobs().clone()).unwrap();
     (a, b)
 }
 
-fn edit(s: &mut DesignSession, f: impl FnOnce(&mut Document)) {
+fn edit(s: &mut MockupSession, f: impl FnOnce(&mut Document)) {
     let mut d = (**s.document()).clone();
     f(&mut d);
     s.record(&person(), &Arc::new(d)).unwrap();
@@ -52,7 +52,7 @@ fn text_of(d: &mut Document, id: NodeId) -> &mut TextData {
 
 /// `from`'s changes taken into `to` (which has every change before them), then the KDM states hold
 /// one state and one view, which is what they read.
-fn relayed(from: &mut DesignSession, to: &mut DesignSession) {
+fn relayed(from: &mut MockupSession, to: &mut MockupSession) {
     let since = to.version();
     to.import_changes(&from.export_changes(&since).unwrap()).unwrap();
     let (a, b) = (from, to);
@@ -101,7 +101,7 @@ fn recolouring_a_paint_and_adding_one_keep_both() {
 }
 
 /// The fills of `rect` as the KDM state holds them: each Paint object's colour binding.
-fn fill_bindings(s: &DesignSession, rect: NodeId) -> Vec<Option<String>> {
+fn fill_bindings(s: &MockupSession, rect: NodeId) -> Vec<Option<String>> {
     let object = s.ids().node_object(rect).unwrap().clone();
     let paints = s.kdm_state().list(&object, "fills").unwrap();
     paints
@@ -115,7 +115,7 @@ fn fill_bindings(s: &DesignSession, rect: NodeId) -> Vec<Option<String>> {
 }
 
 /// The node's own bindings register holds no paint's binding: that is the Paint object's.
-fn no_paint_binding_on_the_node(s: &DesignSession, rect: NodeId) {
+fn no_paint_binding_on_the_node(s: &MockupSession, rect: NodeId) {
     let object = s.ids().node_object(rect).unwrap().clone();
     let bindings = s.kdm_state().get(&object, "bindings").unwrap_or(serde_json::Value::Null);
     assert!(bindings.get("bound").is_none(), "a paint's binding is the paint object's: {bindings}");

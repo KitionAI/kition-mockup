@@ -193,7 +193,7 @@ export type Values = Record<string, string | number>
  * The editor's text function: `t(key)` for this editor's and kit-editor's own keys, and
  * `t(english)` for the editor's labels, with `{name}` placeholders filled from `values`.
  */
-export type DesignStrings = {
+export type MockupStrings = {
   locale: string
   t: (key: string, values?: Values) => string
   /** An engine command's label by id (the `[commands]` catalog), else `english`. */
@@ -226,7 +226,7 @@ function phrasesFor(locale: string): Record<string, string> | null {
 }
 
 /** Builds the strings for `locale` from the catalogs already parsed (English when `local` is null). */
-export function makeStrings(locale: string, english: TomlCatalog | null, local: TomlCatalog | null): DesignStrings {
+export function makeStrings(locale: string, english: TomlCatalog | null, local: TomlCatalog | null): MockupStrings {
   const own = ownChain(locale)
   const isEnglish = locale.toLowerCase().startsWith('en')
   const ui = isEnglish ? null : (local?.get('ui') ?? null)
@@ -274,7 +274,7 @@ export function makeStrings(locale: string, english: TomlCatalog | null, local: 
 }
 
 /** Loads the catalogs for `locale` (English always, for command ids and plurals). */
-export async function loadStrings(locale: string): Promise<DesignStrings> {
+export async function loadStrings(locale: string): Promise<MockupStrings> {
   const english = await loadCatalog('en')
   const name = catalogNames(locale).find((candidate) => Object.keys(CATALOG_FILES).some((path) => path.toLowerCase().endsWith(`/${candidate}.toml`)))
   const local = name && name !== 'en' ? await loadCatalog(name) : null

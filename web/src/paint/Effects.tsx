@@ -6,7 +6,7 @@
  * texture and glass. Every edit sends the whole effect (`effect.set`); scrubs are one undo step.
  */
 import { useRef } from 'react'
-import { useDesignKit, useInspect, useInteraction, type Interaction } from '../kit/hooks'
+import { useMockupKit, useInspect, useInteraction, type Interaction } from '../kit/hooks'
 import { Checkbox, IconButton, NumberField, SwatchButton, TextInput, MenuSelect } from '@kition/tessera/ui'
 import { fieldActions, fieldProps, Row, SectionHeader, Separator, type FieldDrag, DROPDOWN, dropdownTip } from '../ui'
 import { type Color, fromHexOrName, readColor, toHex, withAlpha } from './color'
@@ -36,7 +36,7 @@ const MAX_BLUR = 10000
 
 /** Writes whole effects: typed edits run, scrubs go through one interaction ("Effect"). */
 function useEffectWriter(ids: number[], index: number) {
-  const { run, t } = useDesignKit()
+  const { run, t } = useMockupKit()
   const interaction = useInteraction()
   const active = useRef<Interaction | null>(null)
   const set = (effect: EffectJson) => void run('effect.set', { ids, index, effect })
@@ -55,13 +55,13 @@ function useEffectWriter(ids: number[], index: number) {
 }
 
 export function EffectsSection({ data }: { data: SelectionData }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const state = usePaintState()
   const ids = data.ids
   const value = common<EffectJson[]>(data, 'effects')
   const list = value === MIXED || !Array.isArray(value) ? null : value
   const empty = !list || list.length === 0
-  const header = useContextMenu(() => (clipboardState().effect ? [{ label: t('Paste effect'), onSelect: () => void run('effect.paste', { ids }) }] : []), 'design-effect-header-menu')
+  const header = useContextMenu(() => (clipboardState().effect ? [{ label: t('Paste effect'), onSelect: () => void run('effect.paste', { ids }) }] : []), 'mockup-effect-header-menu')
   const drag = useListDrag(list?.length ?? 0, (from, to) => {
     void run('effect.move', { ids, from, to })
     // Open settings and an open picker stay with their effects.
@@ -86,20 +86,20 @@ export function EffectsSection({ data }: { data: SelectionData }) {
     }
   }
   return (
-    <div data-testid="design-effect-section">
+    <div data-testid="mockup-effect-section">
       <SectionHeader
         title={t('Effects')}
         dim={empty}
         dimAction={1}
         onContextMenu={header.open}
-        testId="design-effect-header"
+        testId="mockup-effect-header"
         actions={[
-          { icon: StylesIcon, label: t('Styles'), onClick: () => openStyles(ids, 'effect', 'design-effect-styles'), testId: 'design-effect-styles' },
-          { icon: PlusIcon, label: t('Add effect'), onClick: () => void run('effect.add', { ids, kind: 'dropShadow' }), testId: 'design-effect-add' },
+          { icon: StylesIcon, label: t('Styles'), onClick: () => openStyles(ids, 'effect', 'mockup-effect-styles'), testId: 'mockup-effect-styles' },
+          { icon: PlusIcon, label: t('Add effect'), onClick: () => void run('effect.add', { ids, kind: 'dropShadow' }), testId: 'mockup-effect-add' },
         ]}
       />
       {header.menu}
-      <StyleChip ids={ids} slot="effect" nodes={data.nodes} testId="design-effect-style" />
+      <StyleChip ids={ids} slot="effect" nodes={data.nodes} testId="mockup-effect-style" />
       {list
         ?.map((effect, index) => ({ effect, index }))
         .reverse()
@@ -112,9 +112,9 @@ export function EffectsSection({ data }: { data: SelectionData }) {
 }
 
 function EffectRow({ data, index, effect, open, drag, onRemoved }: { data: SelectionData; index: number; effect: EffectJson; open: boolean; drag: ReturnType<typeof useListDrag>; onRemoved: (i: number) => void }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const ids = data.ids
-  const testId = `design-effect-${index}`
+  const testId = `mockup-effect-${index}`
   const label = EFFECT_TYPES.find(([id]) => id === effect.kind)?.[1] ?? effect.kind
   const menu = useContextMenu(() => [
     {
@@ -125,7 +125,7 @@ function EffectRow({ data, index, effect, open, drag, onRemoved }: { data: Selec
   ], `${testId}-menu`)
   const visible = effect.hidden !== true
   return (
-    <div className="design-paint-row" {...drag.row(index)} data-testid={testId}>
+    <div className="mockup-paint-row" {...drag.row(index)} data-testid={testId}>
       <div onContextMenu={menu.open}>
         {drag.grip(index, t(label))}
         <Row>
@@ -164,7 +164,7 @@ function EffectRow({ data, index, effect, open, drag, onRemoved }: { data: Selec
 const half = 'calc((100% - 8px) / 2)'
 
 function EffectSettings({ data, index, effect }: { data: SelectionData; index: number; effect: EffectJson }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const inspect = useInspect()
   const ids = data.ids
   const { set, scrub } = useEffectWriter(ids, index)
@@ -181,7 +181,7 @@ function EffectSettings({ data, index, effect }: { data: SelectionData; index: n
       step={opts.step}
       width={opts.width ?? half}
       {...fieldActions((edit) => set(make(edit.kind === 'set' ? edit.value : edit.apply(value))), scrub(make))}
-      testId={`design-effect-${index}-${key}`}
+      testId={`mockup-effect-${index}-${key}`}
     />
   )
   const with_ = (patch: Record<string, unknown>): EffectJson => ({ ...effect, ...patch })
@@ -192,7 +192,7 @@ function EffectSettings({ data, index, effect }: { data: SelectionData; index: n
     case 'innerShadow': {
       const offset = (effect.offset && typeof effect.offset === 'object' ? effect.offset : { x: 0, y: 4 }) as { x?: number; y?: number }
       return (
-        <div className="design-effect-settings" data-testid={`design-effect-${index}-panel`}>
+        <div className="mockup-effect-settings" data-testid={`mockup-effect-${index}-panel`}>
           <Row>
             {field('offsetX', 'X', offset.x ?? 0, (v) => with_({ offset: { x: v, y: offset.y ?? 0 } }))}
             {field('offsetY', 'Y', offset.y ?? 0, (v) => with_({ offset: { x: offset.x ?? 0, y: v } }))}
@@ -204,7 +204,7 @@ function EffectSettings({ data, index, effect }: { data: SelectionData; index: n
           <EffectColor ids={ids} index={index} effect={effect} secondary={false} />
           {effect.kind === 'dropShadow' ? (
             <Row>
-              <Checkbox size="2xs" checked={effect.showBehind === true} label={t('Show behind transparent areas')} onChange={(on) => set(with_({ showBehind: on }))} testId={`design-effect-${index}-behind`} />
+              <Checkbox size="2xs" checked={effect.showBehind === true} label={t('Show behind transparent areas')} onChange={(on) => set(with_({ showBehind: on }))} testId={`mockup-effect-${index}-behind`} />
             </Row>
           ) : null}
         </div>
@@ -215,7 +215,7 @@ function EffectSettings({ data, index, effect }: { data: SelectionData; index: n
       const progressive = effect.blurType === 'progressive'
       const single = ids.length === 1 && effect.hidden !== true && progressive
       return (
-        <div className="design-effect-settings" data-testid={`design-effect-${index}-panel`}>
+        <div className="mockup-effect-settings" data-testid={`mockup-effect-${index}-panel`}>
           <Row>
             <MenuSelect
               {...DROPDOWN}
@@ -227,7 +227,7 @@ function EffectSettings({ data, index, effect }: { data: SelectionData; index: n
               ]}
               width="100%"
               onChange={(blurType) => set(with_({ blurType }))}
-              testId={`design-effect-${index}-blur-type`}
+              testId={`mockup-effect-${index}-blur-type`}
               label={t('Blur')}
             />
           </Row>
@@ -248,7 +248,7 @@ function EffectSettings({ data, index, effect }: { data: SelectionData; index: n
     case 'noise': {
       const mode = String(effect.mode ?? 'mono')
       return (
-        <div className="design-effect-settings" data-testid={`design-effect-${index}-panel`}>
+        <div className="mockup-effect-settings" data-testid={`mockup-effect-${index}-panel`}>
           <Row>
             <MenuSelect
               {...DROPDOWN}
@@ -261,7 +261,7 @@ function EffectSettings({ data, index, effect }: { data: SelectionData; index: n
               ]}
               width="100%"
               onChange={(m) => set(with_({ mode: m }))}
-              testId={`design-effect-${index}-noise-mode`}
+              testId={`mockup-effect-${index}-noise-mode`}
               label={t('Noise')}
             />
           </Row>
@@ -282,19 +282,19 @@ function EffectSettings({ data, index, effect }: { data: SelectionData; index: n
     }
     case 'texture':
       return (
-        <div className="design-effect-settings" data-testid={`design-effect-${index}-panel`}>
+        <div className="mockup-effect-settings" data-testid={`mockup-effect-${index}-panel`}>
           <Row>
             {field('size', t('Size'), n('size', 0.5), (v) => with_({ size: Math.min(1000, Math.max(0.01, v)), sizeY: null }), { step: 0.1 })}
             {field('radius', t('Radius'), n('radius', 4), (v) => with_({ radius: Math.max(0, v) }))}
           </Row>
           <Row>
-            <Checkbox size="2xs" checked={effect.clipToShape === true} label={t('Clip to shape')} onChange={(on) => set(with_({ clipToShape: on }))} testId={`design-effect-${index}-clip`} />
+            <Checkbox size="2xs" checked={effect.clipToShape === true} label={t('Clip to shape')} onChange={(on) => set(with_({ clipToShape: on }))} testId={`mockup-effect-${index}-clip`} />
           </Row>
         </div>
       )
     case 'glass':
       return (
-        <div className="design-effect-settings" data-testid={`design-effect-${index}-panel`}>
+        <div className="mockup-effect-settings" data-testid={`mockup-effect-${index}-panel`}>
           <Row>
             {field('lightAngle', t('Light|glass').split('|')[0], Math.round(n('lightAngle', -45)), (v) => with_({ lightAngle: Math.min(180, Math.max(-180, v)) }), { suffix: '°' })}
             {field('lightIntensity', t('Intensity'), pct(n('lightIntensity', 0.8)), (v) => with_({ lightIntensity: unit(v) }), { suffix: '%' })}
@@ -317,7 +317,7 @@ function EffectSettings({ data, index, effect }: { data: SelectionData; index: n
 
 /** The progressive blur's canvas handles (one layer, settings open, Design tab). */
 function ProgressiveHandles({ id, index, effect }: { id: number; index: number; effect: EffectJson }) {
-  const { ui } = useDesignKit()
+  const { ui } = useMockupKit()
   const write = usePaintWriter('Edit progressive blur')
   if (ui.rightTab !== 'design') return null
   return <BlurHandles id={id} index={index} effect={effect} onChange={(next, phase) => write('effect.set', { ids: [id], index, effect: next }, phase, null)} />
@@ -325,7 +325,7 @@ function ProgressiveHandles({ id, index, effect }: { id: number; index: number; 
 
 /** An effect's colour row (`fx_color`): swatch (opens the picker), hex, alpha. */
 function EffectColor({ ids, index, effect, secondary }: { ids: number[]; index: number; effect: EffectJson; secondary: boolean }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const { set, scrub } = useEffectWriter(ids, index)
   const state = usePaintState()
   const key = secondary ? 'secondary' : 'color'
@@ -333,10 +333,10 @@ function EffectColor({ ids, index, effect, secondary }: { ids: number[]; index: 
   if (!c) return null
   const write = (next: Color) => ({ ...effect, [key]: { r: next.r, g: next.g, b: next.b, a: next.a } })
   const open = state.picker?.kind === 'effect' && state.picker.index === index && state.picker.secondary === secondary
-  const testId = `design-effect-${index}-${secondary ? 'secondary' : 'color'}`
+  const testId = `mockup-effect-${index}-${secondary ? 'secondary' : 'color'}`
   return (
     <Row testId={testId}>
-      <SwatchButton size="2xs" className="design-paint-swatch" {...swatchLook(solid(withAlpha(c, 1), c.a))} aria-label={t('Color')} aria-expanded={open} data-testid={`${testId}-swatch`} onClick={() => (open ? closePicker() : openPicker({ kind: 'effect', ids, index, secondary }))} />
+      <SwatchButton size="2xs" className="mockup-paint-swatch" {...swatchLook(solid(withAlpha(c, 1), c.a))} aria-label={t('Color')} aria-expanded={open} data-testid={`${testId}-swatch`} onClick={() => (open ? closePicker() : openPicker({ kind: 'effect', ids, index, secondary }))} />
       <TextInput
         size="2xs"
         value={toHex(c)}

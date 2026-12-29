@@ -2,21 +2,21 @@
 //! KDM state.
 //!
 //! The engine keeps its own `Session` (the command bridge to each document's KDM state,
-//! `kition_design_engine::kdm`), not a `kition_kit::session::KitSession`, so
+//! `kition_mockup_engine::kdm`), not a `kition_kit::session::KitSession`, so
 //! `kition_kit::export_kit_session!` does not apply; these members are added by hand with the JS
-//! names and shapes of kition-sdk's `session::web`, as Kition Vector and Design do, so Kition's
+//! names and shapes of kition-sdk's `session::web`, as Kition Vector and Mockup do, so Kition's
 //! host code is the same for every kit. The wasm bindings are in [`web`].
 //!
-//! A `.kdesign` file carries its KDM state's content (`meta.json` and `content.json`: the state alone,
+//! A `.kmockup` file carries its KDM state's content (`meta.json` and `content.json`: the state alone,
 //! no history); the history is the KDM state the host stores (`snapshot`), never the file. The members below still answer `kdm_state/*` so a host can relay changes
 //! between people editing the same design. A change carries no image bytes: an image is a reference
 //! to the host's asset (`kition-asset:<sha256>`, the kit asset standard). The editor keeps the
-//! design's images in the host's asset store ([`DesignDocument::assets`],
-//! [`DesignDocument::asset_bytes`]) and hands the engine the bytes it lacks
-//! ([`DesignDocument::wanted_assets`], [`DesignDocument::add_asset`]), so the blob bundles of the
+//! design's images in the host's asset store ([`MockupDocument::assets`],
+//! [`MockupDocument::asset_bytes`]) and hands the engine the bytes it lacks
+//! ([`MockupDocument::wanted_assets`], [`MockupDocument::add_asset`]), so the blob bundles of the
 //! SDK's contract (`blobs`, `blobsSince`, `addBlobs`, encoded `(64-char ASCII-hex sha256, u64 LE
 //! length, bytes) * N`) are empty there. No host keeps attachments for the headless kit
-//! (`kition_design_format::package_every_file`): its bundles hold the images the design names, so
+//! (`kition_mockup_format::package_every_file`): its bundles hold the images the design names, so
 //! an agent's draft keeps its pictures. Every engine takes a bundle, and refuses one whose bytes do
 //! not hash to their name.
 //!
@@ -26,30 +26,30 @@
 
 use std::sync::Arc;
 
-use kition_design_engine::Session;
-use kition_design_kdm::kition_kit::kdm::{Origin, UndoScope, Version};
-use kition_design_kdm::kition_kit::session::{Damage, MemoryBlobs};
 use kition_kit::KitDocument;
+use kition_mockup_engine::Session;
+use kition_mockup_kdm::kition_kit::kdm::{Origin, UndoScope, Version};
+use kition_mockup_kdm::kition_kit::session::{Damage, MemoryBlobs};
 use serde_json::{Value, json};
 
-use crate::{DesignDocument, engine_error};
+use crate::{MockupDocument, engine_error};
 
 fn decode_version(bytes: &[u8]) -> Result<Version, String> {
     if bytes.is_empty() { Ok(Version::empty()) } else { Version::decode(bytes).map_err(engine_error) }
 }
 
-impl DesignDocument {
+impl MockupDocument {
     /// Opens a file with the KDM state a host stored for it (the Kit UI protocol's `kdm_state`
-    /// capability: the document's history). A `.kdesign` of the same document is taken into the
+    /// capability: the document's history). A `.kmockup` of the same document is taken into the
     /// stored KDM state (`kition_kit::session::take_file`): nothing when the KDM state holds the file's
     /// state; otherwise its state, as one change keyed by object id, so the stored line of changes
-    /// continues. A `.kdesign` of another document opens with its
+    /// continues. A `.kmockup` of another document opens with its
     /// own content. Any other file opens on the stored KDM state, with the file recorded on top as
     /// one `import` transaction when the KDM state does not hold it; a stored KDM state that does not
     /// open is ignored and the file opens as [`KitDocument::open`] opens it; a damaged file gives
-    /// way to the stored KDM state, one a newer Kition Design wrote is refused. Empty `bytes` mean
+    /// way to the stored KDM state, one a newer Kition Mockup wrote is refused. Empty `bytes` mean
     /// there is no file yet, only the KDM state (a sync room's snapshot): the design is the KDM
-    /// state's alone, and a KDM state that does not open is an error. The `.kdesign` file wins in
+    /// state's alone, and a KDM state that does not open is an error. The `.kmockup` file wins in
     /// the comments too: [`Self::open_with_kdm_state_keeping`] keeps the stored ones when the file
     /// is unchanged since.
     pub fn open_with_kdm_state(name: &str, bytes: &[u8], snapshot: &[u8], blobs: &[u8]) -> Result<Self, String> {
@@ -91,22 +91,22 @@ impl DesignDocument {
                 };
             }
         };
-        if session.ds().is_ok_and(kition_design_engine::DocState::has_file_kdm_state) {
+        if session.ds().is_ok_and(kition_mockup_engine::DocState::has_file_kdm_state) {
             let doc = Self::from_session(session)?;
-            if doc.session.ds().is_ok_and(kition_design_engine::DocState::on_file_kdm_state) {
-                let stored = kition_design_kdm::schema().ok().and_then(|schema| {
-                    kition_design_kdm::kition_kit::kdm::KdmState::load(schema, snapshot, kition_design_kdm::kition_kit::kdm::ActorId::random()).ok()
+            if doc.session.ds().is_ok_and(kition_mockup_engine::DocState::on_file_kdm_state) {
+                let stored = kition_mockup_kdm::schema().ok().and_then(|schema| {
+                    kition_mockup_kdm::kition_kit::kdm::KdmState::load(schema, snapshot, kition_mockup_kdm::kition_kit::kdm::ActorId::random()).ok()
                 });
-                let file = doc.session.kdm().map(kition_design_kdm::DesignSession::kdm_state);
+                let file = doc.session.kdm().map(kition_mockup_kdm::MockupSession::kdm_state);
                 let (Some(mut stored), Some(file)) = (stored, file) else { return Ok(doc) };
                 if stored.doc_id() != file.doc_id() {
                     // Another document's file: its own content.
                     return Ok(doc);
                 }
                 if keeps_comments {
-                    kition_design_kdm::kition_kit::session::take_file_keeping_comments(&mut stored, file)
+                    kition_mockup_kdm::kition_kit::session::take_file_keeping_comments(&mut stored, file)
                 } else {
-                    kition_design_kdm::kition_kit::session::take_file(&mut stored, file)
+                    kition_mockup_kdm::kition_kit::session::take_file(&mut stored, file)
                 }
                 .map_err(|error| format!("damaged: {error}"))?;
                 let merged = stored.snapshot().map_err(engine_error)?;
@@ -130,7 +130,7 @@ impl DesignDocument {
     }
 
     /// Whether the design has its KDM state (it always does once open, unless the KDM state refused
-    /// it: [`DesignDocument::kdm_resets`]).
+    /// it: [`MockupDocument::kdm_resets`]).
     pub fn has_kdm_state(&self) -> bool {
         self.session.kdm().is_some()
     }
@@ -152,10 +152,10 @@ impl DesignDocument {
     }
 
     /// Imports a peer's (or stored) changes; add their blobs first with
-    /// [`DesignDocument::add_blobs`]. Only the KDM state's repair follows: no auto layout, text fit or
+    /// [`MockupDocument::add_blobs`]. Only the KDM state's repair follows: no auto layout, text fit or
     /// instance propagation runs because of someone else's edit (`docs/features/kdm.md` section 4.1).
     /// An interaction the editor holds open stays open across it, one step of the person's
-    /// ([`DesignDocument::aside`]).
+    /// ([`MockupDocument::aside`]).
     pub fn import_changes(&mut self, bytes: &[u8]) -> Result<Damage, String> {
         use kition_kit::kdm::live_port::LiveRequest;
         if let Some(request) = LiveRequest::from_import(bytes) {
@@ -218,7 +218,7 @@ impl DesignDocument {
     ///
     /// Someone else's command (any origin but the local person) while the editor holds an
     /// interaction open, or the person types in a text, runs beside it as its own step
-    /// ([`DesignDocument::aside`], [`DesignDocument::apart`]): it never ends what the person does nor
+    /// ([`MockupDocument::aside`], [`MockupDocument::apart`]): it never ends what the person does nor
     /// joins it.
     pub fn execute_as(&mut self, command: &str, params: Value, origin: &Origin) -> Result<Value, String> {
         let run = |doc: &mut Self| {
@@ -227,7 +227,7 @@ impl DesignDocument {
             doc.session.set_origin(previous);
             result
         };
-        if *origin == kition_design_engine::kdm::local_person() {
+        if *origin == kition_mockup_engine::kdm::local_person() {
             run(self)
         } else if self.writes(command) {
             self.apart(run)
@@ -243,7 +243,7 @@ impl DesignDocument {
             return false;
         }
         crate::face::kept::kept(command).map_or_else(
-            || kition_design_engine::find_command(command).is_some_and(|spec| crate::commands::mutates(&self.session, spec)),
+            || kition_mockup_engine::find_command(command).is_some_and(|spec| crate::commands::mutates(&self.session, spec)),
             |kept| kept.mutates,
         )
     }
@@ -286,9 +286,9 @@ impl DesignDocument {
     }
 
     /// What merging a draft's changes would change in the design now, as `StateDiff` JSON, read
-    /// only at the objects the merge and its repair would write (`DesignSession::compare_changes`,
+    /// only at the objects the merge and its repair would write (`MockupSession::compare_changes`,
     /// `KdmState::compare_changes_repaired`), so the preview is what accepting the draft gives;
-    /// nothing changes. Refuses what [`DesignDocument::merge_changes`] refuses.
+    /// nothing changes. Refuses what [`MockupDocument::merge_changes`] refuses.
     pub fn compare_changes(&self, bytes: &[u8]) -> Result<Value, String> {
         let kdm = self.session.kdm().ok_or("the design has no KDM state, so no draft of it")?;
         Ok(kdm.compare_changes(bytes).map_err(engine_error)?.to_json())
@@ -319,7 +319,7 @@ impl DesignDocument {
         Ok(kition_kit::kdm::tool_ids::ToolIds::show_reply(kdm.kdm_state(), &value).to_string())
     }
 
-    /// `model/describe` (`KitObjectModel 1.0`) as JSON, through the change exchange `kition-design`
+    /// `model/describe` (`KitObjectModel 1.0`) as JSON, through the change exchange `kition-mockup`
     /// serves it with headless. A failure's message is the error's JSON (`{"code", "index",
     /// "message"}`).
     pub fn model_describe(&mut self) -> Result<Value, String> {
@@ -336,10 +336,10 @@ impl DesignDocument {
 
     /// The blobs another KDM state of this design needs: the images the design names in the
     /// headless kit; an empty bundle where a host keeps them, and every KDM state reads the bytes
-    /// by hash from it ([`DesignDocument::add_asset`]).
+    /// by hash from it ([`MockupDocument::add_asset`]).
     pub fn blobs(&mut self) -> Result<Vec<u8>, String> {
         let mut out = Vec::new();
-        if kition_design_format::packages_every_file() {
+        if kition_mockup_format::packages_every_file() {
             for asset in self.session.assets().map_err(engine_error)? {
                 let Some(hash) = asset.hash() else { continue };
                 let Some(bytes) = self.session.asset_bytes(hash).map_err(engine_error)? else { continue };
@@ -357,7 +357,7 @@ impl DesignDocument {
         self.session.add_blobs(&blobs_from(bytes)?).map(|_| ()).map_err(engine_error)
     }
 
-    /// The blobs for the changes since `since`: [`DesignDocument::blobs`], whatever `since` holds
+    /// The blobs for the changes since `since`: [`MockupDocument::blobs`], whatever `since` holds
     /// of them.
     pub fn blobs_since(&mut self, since: &[u8]) -> Result<Vec<u8>, String> {
         decode_version(since)?;
@@ -366,7 +366,7 @@ impl DesignDocument {
 
     /// Every image the design names as its asset reference, `[{"asset", "mime"}]` (M30), sorted by reference
     /// (`kition-asset:<sha256>`). The editor keeps each in the host's asset store (`asset.put`, with
-    /// [`DesignDocument::asset_bytes`]), so other KDM states and later sessions read it from there.
+    /// [`MockupDocument::asset_bytes`]), so other KDM states and later sessions read it from there.
     pub fn assets(&mut self) -> Result<Value, String> {
         let assets = self.session.assets().map_err(engine_error)?;
         Ok(Value::Array(assets.into_iter().map(|asset| json!(asset)).collect()))
@@ -374,25 +374,25 @@ impl DesignDocument {
 
     /// The bytes of the image `reference` names, when the engine holds them (empty otherwise).
     pub fn asset_bytes(&mut self, reference: &str) -> Vec<u8> {
-        let Some(hash) = kition_design_kdm::asset::asset_hash_of(reference) else { return Vec::new() };
+        let Some(hash) = kition_mockup_kdm::asset::asset_hash_of(reference) else { return Vec::new() };
         self.session.asset_bytes(hash).ok().flatten().map(|bytes| bytes.to_vec()).unwrap_or_default()
     }
 
     /// The references of the images the design names whose bytes the engine was not given (a
     /// collaborator's image, a design opened from its file): the editor reads them from the host's
-    /// asset store and hands them over ([`DesignDocument::add_asset`]).
+    /// asset store and hands them over ([`MockupDocument::add_asset`]).
     pub fn wanted_assets(&mut self) -> Vec<String> {
-        self.session.missing_assets().unwrap_or_default().iter().map(|hash| kition_design_kdm::asset::asset_ref(hash)).collect()
+        self.session.missing_assets().unwrap_or_default().iter().map(|hash| kition_mockup_kdm::asset::asset_ref(hash)).collect()
     }
 
     /// Gives the engine the bytes of the image `reference` names, read from the host's asset
     /// store; not an edit. Answers whether the design now shows them. Bytes that do not hash to
     /// the reference are refused.
     pub fn add_asset(&mut self, reference: &str, bytes: &[u8]) -> Result<bool, String> {
-        let hash = kition_design_kdm::asset::asset_hash_of(reference)
+        let hash = kition_mockup_kdm::asset::asset_hash_of(reference)
             .ok_or_else(|| format!("invalid-params: {reference:?} is not a kition-asset:<sha256> reference"))?
             .to_owned();
-        if kition_design_format::image_hash(bytes) != hash {
+        if kition_mockup_format::image_hash(bytes) != hash {
             return Err(format!("invalid-params: the bytes do not hash to {hash}"));
         }
         let mut blobs = MemoryBlobs::default();
@@ -422,7 +422,7 @@ impl DesignDocument {
     }
 }
 
-/// The images of a blob bundle ([`DesignDocument::blobs`]); a truncated or malformed one, or one
+/// The images of a blob bundle ([`MockupDocument::blobs`]); a truncated or malformed one, or one
 /// whose bytes do not hash to their name, is refused.
 fn blobs_from(bundle: &[u8]) -> Result<MemoryBlobs, String> {
     let truncated = || "invalid-params: a truncated blob bundle".to_owned();
@@ -433,7 +433,7 @@ fn blobs_from(bundle: &[u8]) -> Result<MemoryBlobs, String> {
         let (length, after) = after.split_first_chunk::<8>().ok_or_else(truncated)?;
         let length = usize::try_from(u64::from_le_bytes(*length)).map_err(|_| truncated())?;
         let (bytes, after) = after.split_at_checked(length).ok_or_else(truncated)?;
-        let named = kition_design_format::image_hash(bytes);
+        let named = kition_mockup_format::image_hash(bytes);
         if named.as_bytes() != hash {
             return Err("invalid-params: a blob bundle whose bytes do not hash to their name".into());
         }
@@ -443,10 +443,10 @@ fn blobs_from(bundle: &[u8]) -> Result<MemoryBlobs, String> {
     Ok(blobs)
 }
 
-/// The object model (`KitObjectModel 1.0`, namespace `Design`) over the document's change exchange:
-/// `kition-design` serves `model.describe` and `model.batch` headless through
+/// The object model (`KitObjectModel 1.0`, namespace `Mockup`) over the document's change exchange:
+/// `kition-mockup` serves `model.describe` and `model.batch` headless through
 /// `kition_kit::session::model::Exchange`.
-impl kition_kit::session::model::KdmStatePort for DesignDocument {
+impl kition_kit::session::model::KdmStatePort for MockupDocument {
     fn model_schema(&self) -> Arc<kition_kit::kdm::Schema> {
         self.schema.clone()
     }
@@ -482,15 +482,15 @@ impl kition_kit::session::model::KdmStatePort for DesignDocument {
     }
 }
 
-/// The wasm-bindgen members of the JavaScript class (`DesignDocument`).
+/// The wasm-bindgen members of the JavaScript class (`MockupDocument`).
 /// The comments with ids of their own, as `comment.list {}` gives them, and what a `mirror`
-/// comments part gives back to them (`kition_kit::comments::reconcile_own`): a Design message's id
+/// comments part gives back to them (`kition_kit::comments::reconcile_own`): a Mockup message's id
 /// is its own number, a token the part keeps as it is.
-impl kition_kit::comments::OwnComments for DesignDocument {
+impl kition_kit::comments::OwnComments for MockupDocument {
     fn comment_list(&self) -> kition_kit::session::Result<Value> {
         self.session
             .doc()
-            .map(kition_design_engine::cmd::comment::own_comments)
+            .map(kition_mockup_engine::cmd::comment::own_comments)
             .map_err(|error| kition_kit::session::KitError::new(error.to_string()))
     }
 
@@ -501,7 +501,7 @@ impl kition_kit::comments::OwnComments for DesignDocument {
 
 /// The comment members (`reconcileComments`, `setCommentRole`, `setCommentName`), exported by
 /// `kition_kit::export_comment_members!` beside `export_kit_document!`.
-impl kition_kit::comments::CommentMembers for DesignDocument {
+impl kition_kit::comments::CommentMembers for MockupDocument {
     /// Gives the comments the user ids the comments part the host stored holds (Kit UI protocol
     /// UI-R8): a design file holds its comments, so its part is a mirror. Answers the damage.
     fn reconcile_comments(&mut self, part: &kition_kit::kdm::comments_part::KitionComments) -> Result<Value, String> {
@@ -537,7 +537,7 @@ pub mod web {
         kition_kit::kdm::Origin::decode(origin).ok_or_else(|| error(format!("origin is not [kind, principal, label]: {origin}")))
     }
 
-    #[wasm_bindgen(js_class = "DesignDocument", wasm_bindgen = kition_kit::wasm_bindgen)]
+    #[wasm_bindgen(js_class = "MockupDocument", wasm_bindgen = kition_kit::wasm_bindgen)]
     impl WebDocument {
         #[wasm_bindgen(js_name = collaborationScopes)]
         pub fn collaboration_scopes(&self, request: &str) -> Result<String, JsError> {
@@ -722,7 +722,7 @@ pub mod web {
             blobs: &[u8],
             file_unchanged: Option<bool>,
         ) -> Result<WebDocument, JsError> {
-            crate::DesignDocument::open_stored(name, bytes, snapshot, blobs, file_unchanged).map(Self).map_err(error)
+            crate::MockupDocument::open_stored(name, bytes, snapshot, blobs, file_unchanged).map(Self).map_err(error)
         }
 
         #[wasm_bindgen(getter, js_name = hasKdmState)]

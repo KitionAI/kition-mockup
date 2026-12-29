@@ -1,8 +1,8 @@
 //! Each colleague opens and rewrites the actual file independently.
 use super::*;
 
-fn rewrite(f: &Fixture, edit: impl FnOnce(&mut DesignDocument) -> Value) -> Value {
-    let mut writer = DesignDocument::open(FILE, &f.bytes()).unwrap();
+fn rewrite(f: &Fixture, edit: impl FnOnce(&mut MockupDocument) -> Value) -> Value {
+    let mut writer = MockupDocument::open(FILE, &f.bytes()).unwrap();
     let out = edit(&mut writer);
     std::fs::write(f.workspace.path().join(FILE), writer.save_file(None).unwrap()).unwrap();
     out
@@ -45,15 +45,15 @@ async fn placing_an_instance_at_a_drop_point_is_refused_to_an_agent_after_any_ch
 }
 
 fn library(f: &Fixture) -> Value {
-    let mut lib = DesignDocument::create("Library.kdesign", 100, 100).unwrap();
+    let mut lib = MockupDocument::create("Library.kmockup", 100, 100).unwrap();
     let component = lib.inspect().unwrap()["tree"][0]["id"].clone();
     lib.execute("component.add", json!({"ids":[component]})).unwrap();
     lib.execute("library.publish", json!({})).unwrap();
     let bytes = lib.save_file(None).unwrap();
-    std::fs::write(f.workspace.path().join("Library.kdesign"), &bytes).unwrap();
+    std::fs::write(f.workspace.path().join("Library.kmockup"), &bytes).unwrap();
     rewrite(f, |d| {
-        d.lend_library("Library.kdesign", Some(&bytes)).unwrap();
-        d.execute("library.add", json!({"path":"Library.kdesign"})).unwrap()
+        d.lend_library("Library.kmockup", Some(&bytes)).unwrap();
+        d.execute("library.add", json!({"path":"Library.kmockup"})).unwrap()
     })
 }
 
@@ -113,17 +113,17 @@ async fn library_point_writes_over_a_local_main_are_refused_to_an_agent() {
             let f = Fixture::new(Guard::Premise);
             let link = library(&f);
             let local = rewrite(&f, |d| {
-                let bytes = std::fs::read(f.workspace.path().join("Library.kdesign")).unwrap();
-                d.lend_library("Library.kdesign", Some(&bytes)).unwrap();
+                let bytes = std::fs::read(f.workspace.path().join("Library.kmockup")).unwrap();
+                d.lend_library("Library.kmockup", Some(&bytes)).unwrap();
                 d.execute("library.import", json!({"library":link["id"],"component":"Frame 1"})).unwrap()["component"].clone()
             })
             .as_u64()
             .unwrap();
             let basis = f.basis().await;
             if necessary {
-                let mut file = kition_design_format::load_with_kdm_state(&f.bytes()).unwrap();
-                file.doc.get_mut(kition_design_doc::NodeId(local)).unwrap().width += 50.0;
-                let bytes = kition_design_format::save_edited(&file).unwrap();
+                let mut file = kition_mockup_format::load_with_kdm_state(&f.bytes()).unwrap();
+                file.doc.get_mut(kition_mockup_doc::NodeId(local)).unwrap().width += 50.0;
+                let bytes = kition_mockup_format::save_edited(&file).unwrap();
                 std::fs::write(f.workspace.path().join(FILE), bytes).unwrap();
             } else {
                 f.colleague(&[("node.set", json!({"id":f.b,"props":{"opacity":0.5}}))]);
@@ -261,7 +261,7 @@ async fn traversing_writes_hold_the_descendants_they_consume_and_closed_ones_are
         for necessary in [true, false] {
             let f = Fixture::new(Guard::Premise);
             let text = rewrite(&f, |d| d.execute("text.add", json!({"parent":f.frame,"text":"Original","x":0,"y":100})).unwrap())["id"].clone();
-            let page = DesignDocument::open(FILE, &f.bytes()).unwrap().inspect().unwrap()["page"].clone();
+            let page = MockupDocument::open(FILE, &f.bytes()).unwrap().inspect().unwrap()["page"].clone();
             let basis = f.basis().await;
             if necessary {
                 if family == "publish" {
@@ -499,15 +499,15 @@ async fn legacy_numeric_thread_and_node_ids_do_not_share_a_guard_identity() {
         let f = Fixture::new(Guard::Premise);
         // The agent's own comment: only its author changes its words.
         rewrite(&f, |d| d.execute("comment.add", json!({"body":"Original","anchor":{"ids":[],"point":{"x":10,"y":10}},"author":AGENT})).unwrap());
-        let opened = DesignDocument::open(FILE, &f.bytes()).unwrap();
+        let opened = MockupDocument::open(FILE, &f.bytes()).unwrap();
         let mut legacy = opened.session().doc().unwrap().clone();
         legacy.comments[0].id = f.a;
-        let bytes = kition_design_format::save_bytes(&legacy).unwrap();
+        let bytes = kition_mockup_format::save_bytes(&legacy).unwrap();
         std::fs::write(f.workspace.path().join(FILE), bytes).unwrap();
-        let thread = DesignDocument::open(FILE, &f.bytes()).unwrap().session().doc().unwrap().comments[0].id;
+        let thread = MockupDocument::open(FILE, &f.bytes()).unwrap().session().doc().unwrap().comments[0].id;
         // The thread's first comment as comment.list names it.
         let first = {
-            let doc = DesignDocument::open(FILE, &f.bytes()).unwrap();
+            let doc = MockupDocument::open(FILE, &f.bytes()).unwrap();
             let thread = &doc.session().doc().unwrap().comments[0];
             let own = thread.messages().next().map_or(0, |m| m.id);
             format!("comment:{}", if own == 0 { thread.id } else { own })
@@ -596,8 +596,8 @@ async fn pinned_sdk_root_position_hold_also_conflicts_with_parent_size() {
 /// The saved version a checkpoint of the file would carry: the file's content (a KDM content
 /// opens as a snapshot), base64.
 fn file_version(f: &Fixture) -> String {
-    let file = kition_design_format::load_with_kdm_state(&f.bytes()).unwrap();
-    let content = &file.kdm_state.iter().find(|(name, _)| name == kition_design_kdm::file::CONTENT).unwrap().1;
+    let file = kition_mockup_format::load_with_kdm_state(&f.bytes()).unwrap();
+    let content = &file.kdm_state.iter().find(|(name, _)| name == kition_mockup_kdm::file::CONTENT).unwrap().1;
     base64::Engine::encode(&base64::engine::general_purpose::STANDARD, content)
 }
 
@@ -653,11 +653,11 @@ async fn publishing_over_a_previous_snapshot_is_refused_to_an_agent() {
         });
         let basis = f.basis().await;
         if necessary {
-            let mut file = kition_design_format::load_with_kdm_state(&f.bytes()).unwrap();
+            let mut file = kition_mockup_format::load_with_kdm_state(&f.bytes()).unwrap();
             let publication = std::sync::Arc::make_mut(file.doc.published.as_mut().unwrap());
             let snapshot = std::sync::Arc::make_mut(&mut publication.doc);
             snapshot.styles.iter_mut().find(|s| json!(s.id) == f.style).unwrap().name = "Replaced snapshot".into();
-            let bytes = kition_design_format::save_edited(&file).unwrap();
+            let bytes = kition_mockup_format::save_edited(&file).unwrap();
             std::fs::write(f.workspace.path().join(FILE), bytes).unwrap();
         } else {
             f.colleague(&[("node.set", json!({"id":f.b,"props":{"opacity":0.5}}))]);

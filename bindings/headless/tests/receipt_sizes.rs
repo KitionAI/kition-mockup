@@ -1,15 +1,15 @@
 //! Compact change sets for properties, offsets and parents carrying many children.
 #![allow(clippy::unwrap_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
 use kition_kits::{KitDefinition, KitManager, tools};
+use kition_mockup_kit::MockupDocument;
 use serde_json::{Value, json};
 use std::path::PathBuf;
 
 async fn measure(children: usize, form: &str) {
     let workspace = tempfile::tempdir().unwrap();
-    let mut doc = DesignDocument::create("Size.kdesign", 800, 600).unwrap();
+    let mut doc = MockupDocument::create("Size.kmockup", 800, 600).unwrap();
     let frame = doc.inspect().unwrap()["tree"][0]["id"].clone();
     let mut ids = Vec::new();
     for i in 0..children {
@@ -18,16 +18,16 @@ async fn measure(children: usize, form: &str) {
                 .clone(),
         );
     }
-    std::fs::write(workspace.path().join("Size.kdesign"), doc.save_file(None).unwrap()).unwrap();
+    std::fs::write(workspace.path().join("Size.kmockup"), doc.save_file(None).unwrap()).unwrap();
     let kit = KitDefinition::from_manifest_text(include_str!("../../../kit.json")).unwrap();
-    let kits = KitManager::new(Some(workspace.path().to_path_buf()), vec![(kit, Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-design"))))]);
+    let kits = KitManager::new(Some(workspace.path().to_path_buf()), vec![(kit, Some(PathBuf::from(env!("CARGO_BIN_EXE_kition-mockup"))))]);
     let (command, params) = match form {
         "property" => ("node.set", json!({"ids":[shape(&ids[0])],"props":{"name":"Changed"}})),
         "one" => ("node.transform", json!({"ids":[shape(&ids[0])],"dx":5,"dy":3})),
         "parent" => ("node.transform", json!({"ids":[shape(&frame)],"dx":5,"dy":3})),
         _ => ("node.transform", json!({"ids":ids.iter().map(shape).collect::<Vec<_>>(),"dx":5,"dy":3})),
     };
-    let answer = tools::call(&kits, "design_run", &json!({"path":"Size.kdesign","steps":[{"command":command,"params":params}]}))
+    let answer = tools::call(&kits, "mockup_run", &json!({"path":"Size.kmockup","steps":[{"command":command,"params":params}]}))
         .await
         .unwrap()
         .unwrap()

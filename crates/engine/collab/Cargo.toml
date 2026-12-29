@@ -1,16 +1,16 @@
 [package]
-name = "kition-design-collab"
+name = "kition-mockup-collab"
 version.workspace = true
 publish = false
 edition.workspace = true
 license.workspace = true
-description = "Kition Design real-time collaboration core: the synced object/property model, change sets, fractional positions, server ordering and validation, client reconciliation, per-user undo, offline queueing and reconnect, and the wire messages (no networking)"
+description = "Kition Mockup real-time collaboration core: the synced object/property model, change sets, fractional positions, server ordering and validation, client reconciliation, per-user undo, offline queueing and reconnect, and the wire messages (no networking)"
 
 [lints]
 workspace = true
 
 [dependencies]
-kition-design-doc = { workspace = true }
+kition-mockup-doc = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -19,5 +19,5 @@ base64 = { workspace = true }
 postcard = { workspace = true }
 
 [dev-dependencies]
-kition-design-color = { workspace = true }
-kition-design-geom = { workspace = true }
+kition-mockup-color = { workspace = true }
+kition-mockup-geom = { workspace = true }

@@ -7,7 +7,7 @@
  * are the document's; the frame's export dialog (File ▸ Export…) is the one export dialog.
  */
 import { useEffect, useRef, useState } from 'react'
-import { useDesignKit, useQuery } from '../kit/hooks'
+import { useMockupKit, useQuery } from '../kit/hooks'
 import { ChevronDownIcon, EllipsisIcon, MinusIcon, PlusIcon } from '@kition/tessera/icons/react'
 import { Button, Checkbox, Disclosure, IconButton, MenuSelect, RadioGroup, TextInput, ContextMenu, AnchoredPanel } from '@kition/tessera/ui'
 import { DROPDOWN, menuRows, Note, SectionHeader, type MenuEntry } from '../ui'
@@ -45,8 +45,8 @@ function parseSize(text: string): ExportSize | null {
 type Job = { id: number; setting: ExportSetting; file: string }
 
 export function ExportSection() {
-  const designKit = useDesignKit()
-  const { t, run } = designKit
+  const mockupKit = useMockupKit()
+  const { t, run } = mockupKit
   const { nodes, ids, setProps } = useDesign()
   const shared = common(nodes, (n) => n.exports ?? [])
   const mixed = shared === null && nodes.length > 1
@@ -56,13 +56,13 @@ export function ExportSection() {
   const layers = [...new Set(jobs.map((j) => j.id))]
   const name = layers.length === 1 ? (nodes.find((n) => n.id === layers[0])?.name ?? '') : ''
   // The layers by their own export settings, as the engine has them when the export runs.
-  const run_ = () => exportBeside(designKit.editor, { ids, perObject: true, exportSettings: true })
+  const run_ = () => exportBeside(mockupKit.editor, { ids, perObject: true, exportSettings: true })
   return (
-    <div data-testid="design-design-export">
+    <div data-testid="mockup-design-export">
       <SectionHeader
         title={t('Export')}
         dim={list.length === 0}
-        actions={[{ icon: PlusIcon, label: mixed ? t('Replace mixed export settings') : t('Add export setting'), onClick: () => (mixed ? setProps({ exports: [DEFAULT_SETTING] }) : void run('export.add', { ids })), testId: 'design-design-export-add' }]}
+        actions={[{ icon: PlusIcon, label: mixed ? t('Replace mixed export settings') : t('Add export setting'), onClick: () => (mixed ? setProps({ exports: [DEFAULT_SETTING] }) : void run('export.add', { ids })), testId: 'mockup-design-export-add' }]}
       />
       {mixed ? <Note>{t('Click + to replace mixed content')}</Note> : null}
       {list.map((setting, i) => (
@@ -71,7 +71,7 @@ export function ExportSection() {
       {jobs.length ? (
         <>
           <Preview id={jobs[0].id} />
-          <WideButton label={layers.length === 1 ? t('Export {name}', { name }) : t('Export {n} layers', { n: layers.length })} onClick={() => void run_()} testId="design-design-export-run" />
+          <WideButton label={layers.length === 1 ? t('Export {name}', { name }) : t('Export {n} layers', { n: layers.length })} onClick={() => void run_()} testId="mockup-design-export-run" />
         </>
       ) : null}
     </div>
@@ -79,20 +79,20 @@ export function ExportSection() {
 }
 
 function SettingRow({ index, setting, text }: { index: number; setting: ExportSetting; text: boolean }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const { ids } = useDesign()
   const more = useRef<HTMLSpanElement>(null)
   const [open, setOpen] = useState(false)
   const update = (change: Record<string, unknown>) => void run('export.set', { ids, index, ...change })
   const raster = RASTER.has(setting.format)
-  const option = (key: keyof ExportSetting, on: boolean, label: string) => <Checkbox size="2xs" checked={on} label={label} onChange={() => update({ [key]: !on })} testId={`design-design-export-${index}-${key}`} />
+  const option = (key: keyof ExportSetting, on: boolean, label: string) => <Checkbox size="2xs" checked={on} label={label} onChange={() => update({ [key]: !on })} testId={`mockup-design-export-${index}-${key}`} />
   return (
     <>
-      <Line style={{ gap: 4 }} testId={`design-design-export-${index}`}>
-        {raster ? <SizeCombo value={sizeLabel(setting.size)} onCommit={(s) => update({ size: s })} testId={`design-design-export-${index}-size`} /> : null}
+      <Line style={{ gap: 4 }} testId={`mockup-design-export-${index}`}>
+        {raster ? <SizeCombo value={sizeLabel(setting.size)} onCommit={(s) => update({ size: s })} testId={`mockup-design-export-${index}-size`} /> : null}
         {/* Measured upstream: the suffix field ends 12 px before the format dropdown (4 elsewhere). */}
-        <span className="design-d-grow" style={{ minWidth: 32, marginRight: 8 }}>
-          <TextInput size="2xs" value={setting.suffix} placeholder={t('Suffix')} width="100%" onCommit={(suffix) => update({ suffix })} data-testid={`design-design-export-${index}-suffix`} aria-label={t('Suffix')} mode="property" onDone={fieldDone} />
+        <span className="mockup-d-grow" style={{ minWidth: 32, marginRight: 8 }}>
+          <TextInput size="2xs" value={setting.suffix} placeholder={t('Suffix')} width="100%" onCommit={(suffix) => update({ suffix })} data-testid={`mockup-design-export-${index}-suffix`} aria-label={t('Suffix')} mode="property" onDone={fieldDone} />
         </span>
         <MenuSelect
           {...DROPDOWN}
@@ -104,17 +104,17 @@ function SettingRow({ index, setting, text }: { index: number; setting: ExportSe
           label={t('Format')}
           data={{ tip: setting.format === 'vectorDrawable' ? t('Android Vector Drawable') : undefined }}
           onChange={(id) => update({ format: EXT[id] })}
-          testId={`design-design-export-${index}-format`}
+          testId={`mockup-design-export-${index}-format`}
         />
-        <span ref={more} className="design-d-anchor">
-          <IconButton size="2xs" icon={EllipsisIcon} label={t('Export settings')} data-tip={t('Export settings')} onClick={() => setOpen(!open)} data-testid={`design-design-export-${index}-more`} tooltip="none" />
+        <span ref={more} className="mockup-d-anchor">
+          <IconButton size="2xs" icon={EllipsisIcon} label={t('Export settings')} data-tip={t('Export settings')} onClick={() => setOpen(!open)} data-testid={`mockup-design-export-${index}-more`} tooltip="none" />
         </span>
-        <IconButton size="2xs" icon={MinusIcon} label={t('Remove export setting')} data-tip={t('Remove export setting')} onClick={() => void run('export.remove', { ids, index })} data-testid={`design-design-export-${index}-remove`} tooltip="none" />
+        <IconButton size="2xs" icon={MinusIcon} label={t('Remove export setting')} data-tip={t('Remove export setting')} onClick={() => void run('export.remove', { ids, index })} data-testid={`mockup-design-export-${index}-remove`} tooltip="none" />
       </Line>
       {open ? (
-        <AnchoredPanel open anchor={more.current} align="end" offset={0} onClose={() => setOpen(false)} width={216} ownKeys className="design-popover" testId={`design-design-export-${index}-options`}>
+        <AnchoredPanel open anchor={more.current} align="end" offset={0} onClose={() => setOpen(false)} width={216} ownKeys className="mockup-popover" testId={`mockup-design-export-${index}-options`}>
           <KeyboardReturn />
-          <div className="design-d-options">
+          <div className="mockup-d-options">
             {option('contentsOnly', setting.contentsOnly !== false, t('Ignore overlapping layers'))}
             {text || setting.includeBoundingBox ? option('includeBoundingBox', setting.includeBoundingBox === true, t('Include bounding box')) : null}
             {setting.format === 'svg' ? (
@@ -127,7 +127,7 @@ function SettingRow({ index, setting, text }: { index: number; setting: ExportSe
             {setting.format === 'vectorDrawable' ? (
               <>
                 {option('svgIdAttribute', setting.svgIdAttribute === true, t('Include id attribute'))}
-                <div className="design-secondary design-d-options-label">{t('Compatibility')}</div>
+                <div className="mockup-secondary mockup-d-options-label">{t('Compatibility')}</div>
                 <RadioGroup
                   label={t('Compatibility')}
                   size="2xs"
@@ -153,7 +153,7 @@ function SettingRow({ index, setting, text }: { index: number; setting: ExportSe
 
 /** The size field: typed ("2x", "300w") or picked from the presets (`combo_field`). */
 function SizeCombo({ value, onCommit, testId }: { value: string; onCommit: (size: string) => void; testId?: string }) {
-  const { t } = useDesignKit()
+  const { t } = useMockupKit()
   const chevron = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const commit = (text: string) => {
@@ -162,9 +162,9 @@ function SizeCombo({ value, onCommit, testId }: { value: string; onCommit: (size
   }
   const items: MenuEntry[] = SIZE_PRESETS.map((preset) => ({ label: preset, onSelect: () => commit(preset), testId: testId ? `${testId}-${preset}` : undefined }))
   return (
-    <span className="design-d-combo" style={{ width: 52 }}>
+    <span className="mockup-d-combo" style={{ width: 52 }}>
       <TextInput size="2xs" value={value} width="100%" aria-label={t('Size')} onCommit={commit} data-testid={testId} mode="property" onDone={fieldDone} />
-      <IconButton ref={chevron} icon={ChevronDownIcon} iconSize={12} label={t('Presets')} tooltip="none" className="design-d-combo-chevron" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} data-testid={testId ? `${testId}-presets` : undefined} />
+      <IconButton ref={chevron} icon={ChevronDownIcon} iconSize={12} label={t('Presets')} tooltip="none" className="mockup-d-combo-chevron" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} data-testid={testId ? `${testId}-presets` : undefined} />
       {open ? <ContextMenu anchor={chevron.current} offset={0} minWidth={52} portal returnFocus={menuReturn} onClose={() => setOpen(false)}>{menuRows(items)}</ContextMenu> : null}
     </span>
   )
@@ -193,7 +193,7 @@ function parseLength(text: string): number | null {
 }
 
 function PrintRow({ index, setting }: { index: number; setting: ExportSetting }) {
-  const { t, run } = useDesignKit()
+  const { t, run } = useMockupKit()
   const { ids } = useDesign()
   const button = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
@@ -201,16 +201,16 @@ function PrintRow({ index, setting }: { index: number; setting: ExportSetting })
   const update = (change: Partial<typeof p>) => void run('export.set', { ids, index, ...p, ...change })
   return (
     <Line h={26}>
-      <Button ref={button} size="2xs" variant="ghost" className="design-d-print" aria-haspopup="dialog" aria-expanded={open} data-tip={t('PDF print settings')} onClick={() => setOpen(!open)} data-testid={`design-design-export-${index}-print`}>
+      <Button ref={button} size="2xs" variant="ghost" className="mockup-d-print" aria-haspopup="dialog" aria-expanded={open} data-tip={t('PDF print settings')} onClick={() => setOpen(!open)} data-testid={`mockup-design-export-${index}-print`}>
         <span>{printSummary(p, t)}</span>
         <EllipsisIcon size={14} />
       </Button>
       {open ? (
-        <AnchoredPanel open anchor={button.current} align="end" onClose={() => setOpen(false)} width={216} ownKeys className="design-popover" label={t('PDF print settings')} testId={`design-design-export-${index}-print-options`}>
+        <AnchoredPanel open anchor={button.current} align="end" onClose={() => setOpen(false)} width={216} ownKeys className="mockup-popover" label={t('PDF print settings')} testId={`mockup-design-export-${index}-print-options`}>
           <KeyboardReturn />
-          <div className="design-d-options">
-            <div className="design-d-options-row">
-              <span className="design-secondary">{t('Bleed')}</span>
+          <div className="mockup-d-options">
+            <div className="mockup-d-options-row">
+              <span className="mockup-secondary">{t('Bleed')}</span>
               <TextInput
                 size="2xs"
                 value={p.bleed > 0 ? `${fmt(p.bleed * 0.352778)} mm` : ''}
@@ -228,7 +228,7 @@ function PrintRow({ index, setting }: { index: number; setting: ExportSetting })
             <Checkbox size="2xs" checked={p.cropMarks} label={t('Crop marks')} onChange={() => update({ cropMarks: !p.cropMarks })} />
             <Checkbox size="2xs" checked={p.bleedMarks} label={t('Bleed marks')} onChange={() => update({ bleedMarks: !p.bleedMarks })} />
             <Checkbox size="2xs" checked={p.cmyk} label={t('CMYK colour')} onChange={() => update({ cmyk: !p.cmyk })} />
-            {p.bleedMarks && p.bleed <= 0 ? <div className="design-secondary">{t('Bleed marks need a bleed')}</div> : null}
+            {p.bleedMarks && p.bleed <= 0 ? <div className="mockup-secondary">{t('Bleed marks need a bleed')}</div> : null}
           </div>
         </AnchoredPanel>
       ) : null}
@@ -240,7 +240,7 @@ function PrintRow({ index, setting }: { index: number; setting: ExportSetting })
 let previewOpen = false
 
 function Preview({ id }: { id: number }) {
-  const designKit = useDesignKit()
+  const mockupKit = useMockupKit()
   const [open, setOpen] = useState(previewOpen)
   const [url, setUrl] = useState<string | null>(null)
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
@@ -252,7 +252,7 @@ function Preview({ id }: { id: number }) {
     // Re-rendered at most every 0.3 s while the document changes.
     const timer = window.setTimeout(() => {
       const px = Math.round(((box.current?.clientWidth ?? 208) - 16) * (window.devicePixelRatio || 1))
-      designKit
+      mockupKit
         .invoke<Uint8Array | ArrayBuffer>('nodeThumbnail', String(id), Math.max(16, px))
         .then((answer) => {
           if (!alive) return
@@ -270,7 +270,7 @@ function Preview({ id }: { id: number }) {
       window.clearTimeout(timer)
       if (made) URL.revokeObjectURL(made)
     }
-  }, [designKit, designKit.revision, id, open])
+  }, [mockupKit, mockupKit.revision, id, open])
   const dpr = window.devicePixelRatio || 1
   const fit = (w: number, h: number) => {
     const bw = (box.current?.clientWidth ?? 208) - 16
@@ -280,18 +280,18 @@ function Preview({ id }: { id: number }) {
   return (
     <>
       <Disclosure
-        title={designKit.t('Preview')}
-        className="design-d-export-preview"
+        title={mockupKit.t('Preview')}
+        className="mockup-d-export-preview"
         open={open}
         onOpenChange={(next) => {
           previewOpen = next
           setOpen(next)
         }}
         chevronSize={12}
-        triggerProps={{ className: 'design-d-disclosure', 'data-testid': 'design-design-export-preview' }}
+        triggerProps={{ className: 'mockup-d-disclosure', 'data-testid': 'mockup-design-export-preview' }}
       >
-        <div className="design-d-preview-wrap">
-          <div ref={box} className="design-d-preview" data-testid="design-design-export-preview-box">
+        <div className="mockup-d-preview-wrap">
+          <div ref={box} className="mockup-d-preview" data-testid="mockup-design-export-preview-box">
             {url && size ? <img src={url} alt="" style={fit(size.w, size.h)} /> : null}
           </div>
         </div>
@@ -302,14 +302,14 @@ function Preview({ id }: { id: number }) {
 
 /** The page's Export section (nothing selected): the page's layers as one PNG. */
 export function PageExport({ page, name }: { page: number; name: string }) {
-  const designKit = useDesignKit()
+  const mockupKit = useMockupKit()
   return (
     <>
-      <SectionHeader title={designKit.t('Export')} />
+      <SectionHeader title={mockupKit.t('Export')} />
       <WideButton
-        label={designKit.t('Export page as PNG')}
-        testId="design-design-export-page"
-        onClick={() => void exportBeside(designKit.editor, { format: 'png', ids: [page] }, name)}
+        label={mockupKit.t('Export page as PNG')}
+        testId="mockup-design-export-page"
+        onClick={() => void exportBeside(mockupKit.editor, { format: 'png', ids: [page] }, name)}
       />
     </>
   )

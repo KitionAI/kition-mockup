@@ -2,14 +2,14 @@
 //! answers (kition-sdk `testing::check_commands`, KHP A1, A5).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use kition_design_kit::DesignDocument;
 use kition_kit::KitDocument;
+use kition_mockup_kit::MockupDocument;
 
 /// Read commands an agent is offered that answer nothing worth a schema, with why.
 const NO_OUTPUT: &[(&str, &str)] = &[];
 
-fn doc() -> DesignDocument {
-    DesignDocument::create("Design.kdesign", 800, 600).unwrap()
+fn doc() -> MockupDocument {
+    MockupDocument::create("Design.kmockup", 800, 600).unwrap()
 }
 
 #[test]
@@ -29,9 +29,9 @@ fn every_command_says_what_it_does() {
 #[test]
 fn observe_read_commands() {
     let Ok(path) = std::env::var("KITION_COMMANDS_OBSERVE") else { return };
-    let bytes = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../conformance/basic.kdesign")).unwrap();
+    let bytes = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../conformance/basic.kmockup")).unwrap();
     let mut seen = serde_json::Map::new();
-    let reads: Vec<String> = DesignDocument::open("basic.kdesign", &bytes)
+    let reads: Vec<String> = MockupDocument::open("basic.kmockup", &bytes)
         .unwrap()
         .commands()
         .into_iter()
@@ -39,7 +39,7 @@ fn observe_read_commands() {
         .map(|c| c.id)
         .collect();
     for id in reads {
-        let mut doc = DesignDocument::open("basic.kdesign", &bytes).unwrap();
+        let mut doc = MockupDocument::open("basic.kmockup", &bytes).unwrap();
         let _ = doc.execute("edit.selectAll", serde_json::json!({}));
         let answer = match doc.execute(&id, serde_json::json!({})) {
             Ok(value) => value,
@@ -54,7 +54,7 @@ fn observe_read_commands() {
 /// notation has, and gives output schemas the SDK accepts.
 #[test]
 fn agent_text_names_real_commands_and_parameters() {
-    let table: serde_json::Map<String, serde_json::Value> = serde_json::from_str(kition_design_kit::agent_text::SOURCE).unwrap();
+    let table: serde_json::Map<String, serde_json::Value> = serde_json::from_str(kition_mockup_kit::agent_text::SOURCE).unwrap();
     let notation: std::collections::HashMap<String, Option<serde_json::Value>> = doc()
         .commands()
         .into_iter()
@@ -90,11 +90,11 @@ fn agent_text_names_real_commands_and_parameters() {
 /// What a read command answers on the conformance drawing fits the output schema it declares.
 #[test]
 fn read_commands_answer_what_their_output_schemas_say() {
-    let bytes = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../conformance/basic.kdesign")).unwrap();
+    let bytes = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../conformance/basic.kmockup")).unwrap();
     let mut problems = Vec::new();
-    for command in DesignDocument::open("basic.kdesign", &bytes).unwrap().commands() {
+    for command in MockupDocument::open("basic.kmockup", &bytes).unwrap().commands() {
         let (Some(output), true) = (command.output_schema.as_ref(), command.schema.is_some() && !command.mutates) else { continue };
-        let mut doc = DesignDocument::open("basic.kdesign", &bytes).unwrap();
+        let mut doc = MockupDocument::open("basic.kmockup", &bytes).unwrap();
         let _ = doc.execute("edit.selectAll", serde_json::json!({}));
         if let Ok(answer) = doc.execute(&command.id, serde_json::json!({}))
             && let Err(error) = fits(&answer, output, &command.id)

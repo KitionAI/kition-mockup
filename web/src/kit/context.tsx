@@ -7,8 +7,8 @@ import type { Camera } from './viewState'
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
 import type { KitCanvasHandle, KitCanvasView, KitEditor, KitEngine, KitTools } from '@kition/base/editor'
 import { toast } from '@kition/tessera/ui'
-import type { DesignStrings, Values } from '../strings'
-import type { DesignInspect, LeftTab, RightTab } from './types'
+import type { MockupStrings, Values } from '../strings'
+import type { MockupInspect, LeftTab, RightTab } from './types'
 
 /** The engine extras that make a run of commands one undo step (when the binding has them). */
 export const INTERACTION_EXTRAS = { begin: 'beginInteraction', commit: 'commitInteraction', cancel: 'cancelInteraction' } as const
@@ -42,7 +42,7 @@ export type ShellUi = {
   setActions: (open: boolean) => void
 }
 
-export type DesignKit = {
+export type MockupKit = {
   /** kit-editor's editor (read when used: it is a new object after every engine answer). */
   editor: KitEditor
   doc: KitEngine | null
@@ -51,14 +51,14 @@ export type DesignKit = {
    * renewed only when the selection or the page changes, so the panels do not render again for
    * every drag sample; the engine's latest is `editor.session.state`.
    */
-  inspect: DesignInspect
+  inspect: MockupInspect
   /**
    * Moves with every change of the document, the selection, or an interaction's end: queries
    * re-run on it. A pointer gesture holds it until it ends (or the selection changes), so the
    * panels ask once after a drag instead of once per sample.
    */
   revision: string
-  strings: DesignStrings
+  strings: MockupStrings
   t: (key: string, values?: Values) => string
   readOnly: boolean
   /** Runs an engine command; answers its JSON result, or null when it failed (a toast says why). */
@@ -90,7 +90,7 @@ export type DesignKit = {
   ui: ShellUi
 }
 
-const DesignKitContext = createContext<DesignKit | null>(null)
+const MockupKitContext = createContext<MockupKit | null>(null)
 const ViewContext = createContext<KitCanvasView | null>(null)
 
 /**
@@ -106,7 +106,7 @@ const ToolsContext = createContext<ToolsStore | null>(null)
  */
 export function useTools<R>(select: (tools: KitTools) => R): R {
   const store = useContext(ToolsContext)
-  if (!store) throw new Error('useTools outside DesignKitProvider')
+  if (!store) throw new Error('useTools outside MockupKitProvider')
   const subscribe = useCallback(
     (listener: () => void) => {
       store.listeners.add(listener)
@@ -121,10 +121,10 @@ export function useTools<R>(select: (tools: KitTools) => R): R {
 
 const sameIds = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((id, index) => id === b[index])
 
-export function useDesignKit(): DesignKit {
-  const designKit = useContext(DesignKitContext)
-  if (!designKit) throw new Error('useDesignKit outside DesignKitProvider')
-  return designKit
+export function useMockupKit(): MockupKit {
+  const mockupKit = useContext(MockupKitContext)
+  if (!mockupKit) throw new Error('useMockupKit outside MockupKitProvider')
+  return mockupKit
 }
 
 /** The canvas view (zoom, the document point at its top-left, its size); changes on every pan and zoom. */
@@ -137,8 +137,8 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 type Props = {
   scrub: { begin: () => Promise<boolean>; confirm: () => Promise<boolean>; end: () => Promise<unknown> } | null
   editor: KitEditor
-  inspect: DesignInspect
-  strings: DesignStrings
+  inspect: MockupInspect
+  strings: MockupStrings
   canvas: RefObject<KitCanvasHandle | null>
   view: KitCanvasView | null
   tools: KitTools
@@ -147,7 +147,7 @@ type Props = {
   children: ReactNode
 }
 
-export function DesignKitProvider({ scrub, editor, inspect, strings, canvas, view, tools, ui, keptView, children }: Props) {
+export function MockupKitProvider({ scrub, editor, inspect, strings, canvas, view, tools, ui, keptView, children }: Props) {
   // kit-editor's editor and session are new objects after every engine answer: what is kept here
   // reads them when it runs, so the editor's own context stays the same object between changes.
   const latestEditor = useRef(editor)
@@ -158,7 +158,7 @@ export function DesignKitProvider({ scrub, editor, inspect, strings, canvas, vie
   const live = `${session.change.revision}.${local}`
   // A pointer gesture holds what the panels see (the inspect and the revision from before it) until
   // it ends, or until it changes the selection or the page (a marquee, a press on another layer).
-  const held = useRef<{ revision: string; inspect: DesignInspect } | null>(null)
+  const held = useRef<{ revision: string; inspect: MockupInspect } | null>(null)
   const kept = held.current
   if (!kept || inspect.gesture !== true || !sameIds(kept.inspect.selection, inspect.selection) || kept.inspect.page !== inspect.page) held.current = { revision: live, inspect }
   const shown = held.current ?? { revision: live, inspect }
@@ -330,7 +330,7 @@ export function DesignKitProvider({ scrub, editor, inspect, strings, canvas, vie
 
   const readOnly = editor.host.readOnly === true
   const shownInspect = shown.inspect
-  const value = useMemo<DesignKit>(
+  const value = useMemo<MockupKit>(
     () => ({
       get editor() {
         return latestEditor.current
@@ -355,24 +355,24 @@ export function DesignKitProvider({ scrub, editor, inspect, strings, canvas, vie
     }),
     [canvas, doc, shownInspect, interaction, interactions, invoke, keptView, query, readOnly, refresh, revision, run, strings, stableTools, ui, viewTo],
   )
-  // Development and the flow tests reach the editor's state from the page (`window.designKit`):
+  // Development and the flow tests reach the editor's state from the page (`window.mockupKit`):
   // there `inspect` is always the engine's latest, also during a gesture.
   if (import.meta.env.DEV) {
-    const handle = Object.create(value, { inspect: { value: inspect, enumerable: true } }) as DesignKit
-    ;(window as unknown as { designKit?: DesignKit }).designKit = handle
+    const handle = Object.create(value, { inspect: { value: inspect, enumerable: true } }) as MockupKit
+    ;(window as unknown as { mockupKit?: MockupKit }).mockupKit = handle
   }
   return (
-    <DesignKitContext.Provider value={value}>
+    <MockupKitContext.Provider value={value}>
       <ToolsContext.Provider value={store}>
         <ViewContext.Provider value={view}>{children}</ViewContext.Provider>
       </ToolsContext.Provider>
-    </DesignKitContext.Provider>
+    </MockupKitContext.Provider>
   )
 }
 
 /** The answer to `query(name, params)`, asked again whenever the document or the selection changes; null until the first answer. */
 export function useQuery<R>(name: string, params: Record<string, unknown> = {}, options: { skip?: boolean } = {}): R | null {
-  const { query, revision, doc } = useDesignKit()
+  const { query, revision, doc } = useMockupKit()
   const key = JSON.stringify(params)
   const [answer, setAnswer] = useState<{ id: string; value: R } | null>(null)
   const id = `${name}\u0000${key}`

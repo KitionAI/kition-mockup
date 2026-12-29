@@ -8,8 +8,8 @@
 
 use std::collections::BTreeSet;
 
-use kition_design_doc::{BoardItem, Document, NodeId, NodeKind, VoteScope};
 use kition_kit::{Covers, Within};
+use kition_mockup_doc::{BoardItem, Document, NodeId, NodeKind, VoteScope};
 use serde_json::{Value, json};
 
 use super::{Rest, node_id};
@@ -235,12 +235,12 @@ fn history(rest: &mut Rest<'_>, undo: bool) {
     let stack = if undo { &ds.history.undo } else { &ds.history.redo };
     let Some(entry) = stack.iter().rev().find(|e| e.scope == scope).or_else(|| stack.last()) else { return };
     let (now, then) = (&*ds.doc, &*entry.doc);
-    let mut layers: BTreeSet<NodeId> = kition_design_engine::changed_nodes(now, then).into_iter().collect();
+    let mut layers: BTreeSet<NodeId> = kition_mockup_engine::changed_nodes(now, then).into_iter().collect();
     layers.extend(then.ids().filter(|id| !now.contains(*id)));
     for layer in layers {
         match (now.node(layer), then.node(layer)) {
             (Some(a), Some(b)) => {
-                let Ok(differ) = kition_design_kdm::fields::changed_fields(a, b) else {
+                let Ok(differ) = kition_mockup_kdm::fields::changed_fields(a, b) else {
                     rest.whole(layer.0, true);
                     continue;
                 };
@@ -362,7 +362,7 @@ fn paste(rest: &mut Rest<'_>) {
             // frame, for Paste here only when its point is inside it.
             let none = BTreeSet::new();
             let mains = if copy_local { &clip.copied_components } else { &none };
-            let target = rest.node("parent").or_else(|| kition_design_engine::cmd::edit::paste_target(doc, &selection, mains, rest.params));
+            let target = rest.node("parent").or_else(|| kition_mockup_engine::cmd::edit::paste_target(doc, &selection, mains, rest.params));
             for selected in selection.iter().filter(|s| Some(**s) != target && !keep.contains(*s)) {
                 rest.only(selected.0, &[], false);
             }
@@ -495,7 +495,7 @@ fn styled(rest: &mut Rest<'_>, node: NodeId, kinds: &[&str]) {
 /// A tool switch ends a vector edit for tools other than Move, Scale and Hand: it reads each
 /// edited layer's network to remove an emptied one (`canvas/vectoredit.rs:550`).
 fn tool_switch(rest: &mut Rest<'_>) {
-    use kition_design_engine::ToolId;
+    use kition_mockup_engine::ToolId;
     let tool = match rest.command {
         "tool.set" | "tool.place" => rest.params.get("tool").and_then(Value::as_str).and_then(ToolId::from_id),
         "edit.pickColor" => Some(ToolId::Eyedropper),
@@ -511,7 +511,7 @@ fn tool_switch(rest: &mut Rest<'_>) {
 /// space and an auto layout parent re-flows; a frame or section takes the parent's children it
 /// encloses (`canvas/tools/pen.rs:38`). The pick itself stays covered.
 fn tool_place(rest: &mut Rest<'_>) {
-    use kition_design_engine::ToolId;
+    use kition_mockup_engine::ToolId;
     let design = rest.design;
     let Ok(ds) = design.ds() else { return };
     let doc = rest.doc;
@@ -521,13 +521,13 @@ fn tool_place(rest: &mut Rest<'_>) {
     }
     let (w, h) = tool.click_size();
     let (x, y) = rest.params.get("x").and_then(Value::as_f64).zip(rest.params.get("y").and_then(Value::as_f64)).unwrap_or((ds.view.cx, ds.view.cy));
-    let start = kition_design_geom::Point::new(x - w / 2.0, y - h / 2.0);
+    let start = kition_mockup_geom::Point::new(x - w / 2.0, y - h / 2.0);
     let (mut x0, mut y0, mut x1, mut y1) = (start.x, start.y, start.x + w, start.y + h);
     if ds.view.snap_pixel {
         (x0, y0, x1, y1) = (x0.round(), y0.round(), x1.round(), y1.round());
     }
-    let area = kition_design_geom::Rect::new(x0, y0, x1, y1);
-    let picked = kition_design_engine::cmd::create::frame_at(doc, ds.page, start, &[]);
+    let area = kition_mockup_geom::Rect::new(x0, y0, x1, y1);
+    let picked = kition_mockup_engine::cmd::create::frame_at(doc, ds.page, start, &[]);
     let parent =
         picked.filter(|id| tool != ToolId::Section || doc.node(*id).is_some_and(|n| matches!(n.kind, NodeKind::Section { .. }))).unwrap_or(ds.page);
     let pen = design.session().tool.pen.as_ref().and_then(|pen| pen.id);
@@ -551,7 +551,7 @@ fn tool_place(rest: &mut Rest<'_>) {
         }
     }
     if matches!(tool, ToolId::Frame | ToolId::Section) {
-        let enclosed = kition_design_engine::tools::enclosed_layers(doc, parent, area, tool == ToolId::Section, &[]);
+        let enclosed = kition_mockup_engine::tools::enclosed_layers(doc, parent, area, tool == ToolId::Section, &[]);
         if !is_page(doc, parent) {
             for child in doc.node(parent).map(|p| p.children.clone()).unwrap_or_default() {
                 rest.need(child.0, &["hidden", "locked", "kind", "frame"], false);
@@ -854,7 +854,7 @@ fn page(rest: &mut Rest<'_>) {
 /// The innermost visible frame or section under `(x, y)` on `page`, topmost first
 /// (`cmd/comment.rs:602` frame_at).
 fn frame_at(doc: &Document, page: NodeId, x: f64, y: f64) -> Option<NodeId> {
-    let point = kition_design_geom::Point::new(x, y);
+    let point = kition_mockup_geom::Point::new(x, y);
     let mut found = None;
     let mut stack = vec![page];
     while let Some(parent) = stack.pop() {
@@ -936,7 +936,7 @@ fn comment(rest: &mut Rest<'_>) {
             Some(Value::Number(n)) => Some(n.to_string()),
             _ => None,
         };
-        let held = |named: String| c.messages().enumerate().any(|(i, m)| kition_design_engine::cmd::comment::comment_id(m, i) == named);
+        let held = |named: String| c.messages().enumerate().any(|(i, m)| kition_mockup_engine::cmd::comment::comment_id(m, i) == named);
         !c.replies.is_empty() && named.is_some_and(held)
     });
     let (id, page) = (thread.map(|c| c.id), thread.map(|c| c.page));
@@ -981,7 +981,7 @@ fn file(rest: &mut Rest<'_>) {
         "file.import" | "file.placeImage" => {
             let name = rest.params.get("name").and_then(Value::as_str).unwrap_or("import.png").to_ascii_lowercase();
             let extension = name.rsplit_once('.').map(|(_, e)| e.to_owned()).unwrap_or_default();
-            let design = rest.command == "file.import" && matches!(extension.as_str(), "kdesign" | "json" | "fig" | "sketch");
+            let design = rest.command == "file.import" && matches!(extension.as_str(), "kmockup" | "json" | "fig" | "sketch");
             if design {
                 return;
             }
@@ -994,7 +994,7 @@ fn file(rest: &mut Rest<'_>) {
                 let data = rest.params.get("data").and_then(Value::as_str).unwrap_or_default();
                 let data = data.split_once(',').map_or(data, |(_, d)| d);
                 if let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(data.trim()) {
-                    let hash = kition_design_format::image_hash(&bytes);
+                    let hash = kition_mockup_format::image_hash(&bytes);
                     if doc.images.contains_key(&hash) {
                         rest.need(json!(hash), &[], false);
                     }

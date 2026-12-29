@@ -5,7 +5,7 @@
  * a `proto.*` command or `node.set`.
  */
 import { useEffect, useRef } from 'react'
-import { useDesignKit, useQuery, useSelection } from '../kit/hooks'
+import { useMockupKit, useQuery, useSelection } from '../kit/hooks'
 import { Button, Checkbox, IconButton, NumberField, TextInput, toast, MenuSelect } from '@kition/tessera/ui'
 import { committed, fieldProps, Note, Row, SectionHeader, Separator, SubLabels, columnWidth, type NumberEdit, DROPDOWN } from '../ui'
 import { nameIn, topLevelFrame, useTree, usePrototype, useVariables, isFrameLike, type ProtoAnswer, type Tree } from './data'
@@ -36,7 +36,7 @@ export function PrototypePanel() {
   }, [editor, first])
 
   return (
-    <div className="design-proto" data-testid="design-prototype-panel">
+    <div className="mockup-proto" data-testid="mockup-prototype-panel">
       {first == null ? (
         <>
           <FlowsOverview proto={proto} />
@@ -72,13 +72,13 @@ function Selected({ first, ids, proto, tree, variables }: { first: number; ids: 
 
 /** One flow row: play, the editable name, preview, remove (`flow_row`). */
 function FlowRow({ flow }: { flow: Flow }) {
-  const { run, t } = useDesignKit()
+  const { run, t } = useMockupKit()
   return (
-    <div className="design-proto-flow" data-testid={`design-proto-flow-${flow.start}`}>
-      <IconButton size="2xs" icon={PlayIcon} label={t('Present this flow')} data-tip={t('Present this flow')} onClick={() => void run('proto.present', { start: flow.start })} data-testid="design-proto-flow-play" tooltip="none" />
+    <div className="mockup-proto-flow" data-testid={`mockup-proto-flow-${flow.start}`}>
+      <IconButton size="2xs" icon={PlayIcon} label={t('Present this flow')} data-tip={t('Present this flow')} onClick={() => void run('proto.present', { start: flow.start })} data-testid="mockup-proto-flow-play" tooltip="none" />
       <InlineName value={flow.name} onCommit={(name) => void run('proto.flow.rename', { start: flow.start, name })} label={t('Flow name')} />
-      <IconButton size="2xs" icon={MonitorPlayIcon} label={t('Preview this flow')} data-tip={t('Preview this flow')} onClick={() => void run('proto.preview', { start: flow.start })} data-testid="design-proto-flow-preview" tooltip="none" />
-      <IconButton size="2xs" icon={MinusIcon} label={t('Remove starting point')} data-tip={t('Remove starting point')} onClick={() => void run('proto.flow.remove', { start: flow.start })} data-testid="design-proto-flow-remove" tooltip="none" />
+      <IconButton size="2xs" icon={MonitorPlayIcon} label={t('Preview this flow')} data-tip={t('Preview this flow')} onClick={() => void run('proto.preview', { start: flow.start })} data-testid="mockup-proto-flow-preview" tooltip="none" />
+      <IconButton size="2xs" icon={MinusIcon} label={t('Remove starting point')} data-tip={t('Remove starting point')} onClick={() => void run('proto.flow.remove', { start: flow.start })} data-testid="mockup-proto-flow-remove" tooltip="none" />
     </div>
   )
 }
@@ -89,7 +89,7 @@ function InlineName({ value, onCommit, label }: { value: string; onCommit: (valu
     <TextInput
       size="2xs"
       mode="property"
-      className="design-proto-inline"
+      className="mockup-proto-inline"
       value={value}
       aria-label={label}
       onCommit={(text) => {
@@ -98,13 +98,13 @@ function InlineName({ value, onCommit, label }: { value: string; onCommit: (valu
       }}
       onDone={fieldDone}
       onKeyDown={(event) => event.stopPropagation()}
-      data-testid="design-proto-flow-name"
+      data-testid="mockup-proto-flow-name"
     />
   )
 }
 
 function FlowsOverview({ proto }: { proto: ProtoAnswer | null }) {
-  const { run, t } = useDesignKit()
+  const { run, t } = useMockupKit()
   const flows = proto?.flows ?? []
   const add = () => {
     const free = proto?.frames.find((frame) => !flows.some((flow) => flow.start === frame.id))
@@ -112,14 +112,14 @@ function FlowsOverview({ proto }: { proto: ProtoAnswer | null }) {
     else toast.info(t('Every top-level frame already starts a flow'))
   }
   return (
-    <section data-testid="design-proto-flows">
-      <SectionHeader title={t('Flow starting points')} dim={flows.length === 0} actions={[{ icon: PlusIcon, label: t('Add starting point'), onClick: add, testId: 'design-proto-flow-add' }]} />
+    <section data-testid="mockup-proto-flows">
+      <SectionHeader title={t('Flow starting points')} dim={flows.length === 0} actions={[{ icon: PlusIcon, label: t('Add starting point'), onClick: add, testId: 'mockup-proto-flow-add' }]} />
       {flows.length === 0 ? <Note>{t('Select a frame and add a starting point to present it as a flow.')}</Note> : null}
       {flows.map((flow) => (
         <div key={flow.start}>
           <FlowRow flow={flow} />
           {flow.description?.trim() ? (
-            <div className="design-proto-flow-description" data-tip={flow.description.trim().length > 40 ? flow.description.trim() : undefined}>
+            <div className="mockup-proto-flow-description" data-tip={flow.description.trim().length > 40 ? flow.description.trim() : undefined}>
               {flow.description.trim()}
             </div>
           ) : null}
@@ -131,7 +131,7 @@ function FlowsOverview({ proto }: { proto: ProtoAnswer | null }) {
 
 /** Prototype settings: device and rotation, finish, custom size, responsive, background (`settings`). */
 function Settings({ settings }: { settings: PrototypeSettings | null }) {
-  const { run, t } = useDesignKit()
+  const { run, t } = useMockupKit()
   const set = (params: Record<string, unknown>) => void run('proto.settings', params)
   const model = deviceModel(settings)
   const rotates = model?.rotates === true
@@ -142,8 +142,8 @@ function Settings({ settings }: { settings: PrototypeSettings | null }) {
   const col = columnWidth(240)
   const custom = settings?.customSize ?? CUSTOM_DEFAULT
   return (
-    <section data-testid="design-proto-settings">
-      <SectionHeader title={t('Prototype settings')} actions={[{ icon: MonitorPlayIcon, label: t('Open prototype preview'), onClick: () => void run('proto.preview', {}), testId: 'design-proto-open-preview' }]} />
+    <section data-testid="mockup-proto-settings">
+      <SectionHeader title={t('Prototype settings')} actions={[{ icon: MonitorPlayIcon, label: t('Open prototype preview'), onClick: () => void run('proto.preview', {}), testId: 'mockup-proto-open-preview' }]} />
       <SubLabels labels={[t('Device')]} />
       <Row>
         <MenuSelect
@@ -151,7 +151,7 @@ function Settings({ settings }: { settings: PrototypeSettings | null }) {
           value={device}
           width="100%"
           label={t('Device')}
-          testId="design-proto-device"
+          testId="mockup-proto-device"
           onChange={(value) => set({ device: value })}
           options={[
             { value: 'None', label: t('None') },
@@ -161,13 +161,13 @@ function Settings({ settings }: { settings: PrototypeSettings | null }) {
             { value: CUSTOM_DEVICE, label: t(CUSTOM_DEVICE) },
           ]}
         />
-        {rotates ? <IconButton size="2xs" icon={RotateCwIcon} label={landscape ? t('Rotate to portrait') : t('Rotate to landscape')} data-tip={landscape ? t('Rotate to portrait') : t('Rotate to landscape')} pressed={landscape} onClick={() => set({ rotation: landscape ? 'portrait' : 'landscape' })} data-testid="design-proto-rotate" tooltip="none" /> : null}
+        {rotates ? <IconButton size="2xs" icon={RotateCwIcon} label={landscape ? t('Rotate to portrait') : t('Rotate to landscape')} data-tip={landscape ? t('Rotate to portrait') : t('Rotate to landscape')} pressed={landscape} onClick={() => set({ rotation: landscape ? 'portrait' : 'landscape' })} data-testid="mockup-proto-rotate" tooltip="none" /> : null}
       </Row>
       {model && model.finishes.length > 0 ? (
         <>
           <SubLabels labels={[t('Color')]} />
           <Row>
-            <MenuSelect {...DROPDOWN} offset={4} value={finish?.name ?? null} options={model.finishes.map((c) => ({ value: c.name, label: c.name, color: c.hex }))} width="100%" label={t('Color')} testId="design-proto-device-color" onChange={(name) => set({ finish: name })} />
+            <MenuSelect {...DROPDOWN} offset={4} value={finish?.name ?? null} options={model.finishes.map((c) => ({ value: c.name, label: c.name, color: c.hex }))} width="100%" label={t('Color')} testId="mockup-proto-device-color" onChange={(name) => set({ finish: name })} />
           </Row>
         </>
       ) : null}
@@ -175,26 +175,26 @@ function Settings({ settings }: { settings: PrototypeSettings | null }) {
         <>
           <SubLabels labels={[t('Size')]} />
           <Row>
-            <NumberField {...fieldProps(custom.width, { precision: 0 })} label="W" width={col} min={1} max={10000} onChange={committed((width) => set({ width }))} testId="design-proto-custom-w" />
-            <NumberField {...fieldProps(custom.height, { precision: 0 })} label="H" width={col} min={1} max={10000} onChange={committed((height) => set({ height }))} testId="design-proto-custom-h" />
-            <IconButton size="2xs" icon={RotateCwIcon} label={t('Swap width and height')} data-tip={t('Swap width and height')} onClick={() => (custom.width !== custom.height ? set({ width: custom.height, height: custom.width }) : undefined)} data-testid="design-proto-custom-swap" tooltip="none" />
+            <NumberField {...fieldProps(custom.width, { precision: 0 })} label="W" width={col} min={1} max={10000} onChange={committed((width) => set({ width }))} testId="mockup-proto-custom-w" />
+            <NumberField {...fieldProps(custom.height, { precision: 0 })} label="H" width={col} min={1} max={10000} onChange={committed((height) => set({ height }))} testId="mockup-proto-custom-h" />
+            <IconButton size="2xs" icon={RotateCwIcon} label={t('Swap width and height')} data-tip={t('Swap width and height')} onClick={() => (custom.width !== custom.height ? set({ width: custom.height, height: custom.width }) : undefined)} data-testid="mockup-proto-custom-swap" tooltip="none" />
           </Row>
         </>
       ) : null}
       <Row>
         <span data-tip={t(RESPONSIVE_TIP)} style={{ display: 'contents' }}>
-          <Checkbox size="2xs" checked={settings?.responsive === true} label={t('Responsive')} onChange={() => set({ responsive: !(settings?.responsive === true) })} testId="design-proto-responsive" />
+          <Checkbox size="2xs" checked={settings?.responsive === true} label={t('Responsive')} onChange={() => set({ responsive: !(settings?.responsive === true) })} testId="mockup-proto-responsive" />
         </span>
       </Row>
       <SubLabels labels={[t('Background')]} />
       <Row>
-        <span className="design-proto-swatch" style={{ background: `#${colorHex(bg)}` }} />
+        <span className="mockup-proto-swatch" style={{ background: `#${colorHex(bg)}` }} />
         <TextInput
           size="2xs"
           value={colorHex(bg)}
           width={96}
           aria-label={t('Background')}
-          data-testid="design-proto-background"
+          data-testid="mockup-proto-background"
           onCommit={(text) => {
             const c = typedColor(text)
             if (c) set({ background: c })
@@ -231,10 +231,10 @@ export function cssColor(text: string): string | null {
 
 /** The selected top-level frame's flow, or the buttons to start one (`flow_section`). */
 function FlowSection({ frame, flows }: { frame: number; flows: Flow[] }) {
-  const { run, t } = useDesignKit()
+  const { run, t } = useMockupKit()
   const mine = flows.find((flow) => flow.start === frame)
   return (
-    <section data-testid="design-proto-flow-section">
+    <section data-testid="mockup-proto-flow-section">
       <SectionHeader
         title={t('Flow starting point')}
         dim={!mine}
@@ -242,8 +242,8 @@ function FlowSection({ frame, flows }: { frame: number; flows: Flow[] }) {
           mine
             ? []
             : [
-                { icon: MonitorPlayIcon, label: t('Preview this frame'), onClick: () => void run('proto.preview', { start: frame }), testId: 'design-proto-preview-frame' },
-                { icon: PlusIcon, label: t('Add starting point'), onClick: () => void run('proto.flow.add', { start: frame }), testId: 'design-proto-flow-start' },
+                { icon: MonitorPlayIcon, label: t('Preview this frame'), onClick: () => void run('proto.preview', { start: frame }), testId: 'mockup-proto-preview-frame' },
+                { icon: PlusIcon, label: t('Add starting point'), onClick: () => void run('proto.flow.add', { start: frame }), testId: 'mockup-proto-flow-start' },
               ]
         }
       />
@@ -251,7 +251,7 @@ function FlowSection({ frame, flows }: { frame: number; flows: Flow[] }) {
         <>
           <FlowRow flow={mine} />
           <Row>
-            <TextInput size="2xs" value={mine.description ?? ''} placeholder={t('Add a description')} width="100%" onCommit={(description) => void run('proto.flow.rename', { start: frame, description })} data-testid="design-proto-flow-description" aria-label={t('Add a description')} mode="property" onDone={fieldDone} />
+            <TextInput size="2xs" value={mine.description ?? ''} placeholder={t('Add a description')} width="100%" onCommit={(description) => void run('proto.flow.rename', { start: frame, description })} data-testid="mockup-proto-flow-description" aria-label={t('Add a description')} mode="property" onDone={fieldDone} />
           </Row>
         </>
       ) : null}
@@ -261,7 +261,7 @@ function FlowSection({ frame, flows }: { frame: number; flows: Flow[] }) {
 
 /** The layer's interactions (`interactions`): add, open the editor, remove. */
 function Interactions({ node, list, proto, tree, variables }: { node: number; list: Interaction[]; proto: ProtoAnswer | null; tree: Tree | null; variables: Variables | null }) {
-  const { run, t } = useDesignKit()
+  const { run, t } = useMockupKit()
   const editor = useProtoState((s) => s.editor)
   const rows = useRef<Map<number, HTMLDivElement>>(new Map())
   const nameOf = nameIn(tree, proto?.frames)
@@ -273,26 +273,26 @@ function Interactions({ node, list, proto, tree, variables }: { node: number; li
   }
   const open = editor && editor.node === node && list[editor.index] ? editor : null
   return (
-    <section data-testid="design-proto-interactions">
-      <SectionHeader title={t('Interactions')} dim={list.length === 0} actions={[{ icon: PlusIcon, label: t('Add interaction'), onClick: () => void add(), testId: 'design-proto-interaction-add' }]} />
+    <section data-testid="mockup-proto-interactions">
+      <SectionHeader title={t('Interactions')} dim={list.length === 0} actions={[{ icon: PlusIcon, label: t('Add interaction'), onClick: () => void add(), testId: 'mockup-proto-interaction-add' }]} />
       {list.map((interaction, index) => {
         const active = open?.index === index
         const summary = interaction.actions.map((a) => actionSummary(a, nameOf, variables, t)).join(', ')
         return (
           <div
             key={index}
-            className="design-proto-interaction"
+            className="mockup-proto-interaction"
             ref={(el) => {
               if (el) rows.current.set(index, el)
               else rows.current.delete(index)
             }}
-            data-testid={`design-proto-interaction-${index}`}
+            data-testid={`mockup-proto-interaction-${index}`}
           >
-            <Button variant="ghost" className="design-proto-interaction-body" aria-pressed={active} onClick={() => openEditor(active ? null : { node, index })} data-testid={`design-proto-interaction-open-${index}`}>
-              <span className="design-proto-glyph" aria-hidden="true" />
-              <span className="design-proto-interaction-text">
-                <span className="design-proto-interaction-trigger">{triggerSummary(interaction.trigger, t)}</span>
-                <span className="design-proto-interaction-actions">{summary}</span>
+            <Button variant="ghost" className="mockup-proto-interaction-body" aria-pressed={active} onClick={() => openEditor(active ? null : { node, index })} data-testid={`mockup-proto-interaction-open-${index}`}>
+              <span className="mockup-proto-glyph" aria-hidden="true" />
+              <span className="mockup-proto-interaction-text">
+                <span className="mockup-proto-interaction-trigger">{triggerSummary(interaction.trigger, t)}</span>
+                <span className="mockup-proto-interaction-actions">{summary}</span>
               </span>
             </Button>
             <IconButton
@@ -304,7 +304,7 @@ function Interactions({ node, list, proto, tree, variables }: { node: number; li
                 openEditor(null)
                 void run('proto.interaction.remove', { ids, index })
               }}
-              data-testid={`design-proto-interaction-remove-${index}`}
+              data-testid={`mockup-proto-interaction-remove-${index}`}
               tooltip="none"
             />
           </div>
@@ -317,7 +317,7 @@ function Interactions({ node, list, proto, tree, variables }: { node: number; li
 
 /** Several layers with different interactions (`mixed_interactions`). */
 function MixedInteractions({ ids, first, proto, tree }: { ids: number[]; first: number; proto: ProtoAnswer | null; tree: Tree | null }) {
-  const { run, t } = useDesignKit()
+  const { run, t } = useMockupKit()
   const replace = async () => {
     const action = defaultAction('Navigate to', proto, tree, first, null, null) ?? { kind: 'back' }
     const steps = [
@@ -327,13 +327,13 @@ function MixedInteractions({ ids, first, proto, tree }: { ids: number[]; first: 
     if (await run('command.batch', { label: 'Replace interactions', commands: steps })) openEditor({ node: first, index: 0 })
   }
   return (
-    <section data-testid="design-proto-interactions-mixed">
-      <SectionHeader title={t('Interactions')} actions={[{ icon: PlusIcon, label: t('Replace with a new interaction'), onClick: () => void replace(), testId: 'design-proto-interaction-replace' }]} />
+    <section data-testid="mockup-proto-interactions-mixed">
+      <SectionHeader title={t('Interactions')} actions={[{ icon: PlusIcon, label: t('Replace with a new interaction'), onClick: () => void replace(), testId: 'mockup-proto-interaction-replace' }]} />
       <Row>
-        <span className="design-secondary design-r11">{t('Mixed interactions: click + to replace them')}</span>
+        <span className="mockup-secondary mockup-r11">{t('Mixed interactions: click + to replace them')}</span>
       </Row>
       <Row height={28}>
-        <Button size="3xs" onClick={() => void run('proto.interaction.clear', { ids })} data-testid="design-proto-interaction-clear">
+        <Button size="3xs" onClick={() => void run('proto.interaction.clear', { ids })} data-testid="mockup-proto-interaction-clear">
           {t('Remove all')}
         </Button>
       </Row>
@@ -347,7 +347,7 @@ function MixedInteractions({ ids, first, proto, tree }: { ids: number[]; first: 
  * show no value.
  */
 function ScrollSection({ ids, first, tree }: { ids: number[]; first: number; tree: Tree | null }) {
-  const { run, t } = useDesignKit()
+  const { run, t } = useMockupKit()
   const selection = useQuery<{ nodes: Array<{ id: number; overflow?: string; scrollPosition?: string }> }>('selection')
   const node = tree?.nodes.get(first)
   const parent = node?.parent != null ? tree?.nodes.get(node.parent) : undefined
@@ -360,18 +360,18 @@ function ScrollSection({ ids, first, tree }: { ids: number[]; first: number; tre
   }
   const set = (prop: 'overflow' | 'scrollPosition', value: string) => void run('node.set', { ids, props: { [prop]: value } })
   return (
-    <section data-testid="design-proto-scroll">
+    <section data-testid="mockup-proto-scroll">
       <SectionHeader title={t('Scroll behavior')} />
       {inFrame ? (
         <Row>
-          <span className="design-proto-row-label">{t('Position')}</span>
+          <span className="mockup-proto-row-label">{t('Position')}</span>
           <MenuSelect
             {...DROPDOWN}
             value={shown('scrollPosition', 'scrolls')}
             mixed={shown('scrollPosition', 'scrolls') === null}
             width="100%"
             label={t('Position')}
-            testId="design-proto-scroll-position"
+            testId="mockup-proto-scroll-position"
             onChange={(value) => set('scrollPosition', value)}
             options={[
               { value: 'scrolls', label: t('Scroll with parent') },
@@ -383,14 +383,14 @@ function ScrollSection({ ids, first, tree }: { ids: number[]; first: number; tre
       ) : null}
       {isFrame ? (
         <Row>
-          <span className="design-proto-row-label">{t('Overflow')}</span>
+          <span className="mockup-proto-row-label">{t('Overflow')}</span>
           <MenuSelect
             {...DROPDOWN}
             value={shown('overflow', 'none')}
             mixed={shown('overflow', 'none') === null}
             width="100%"
             label={t('Overflow')}
-            testId="design-proto-overflow"
+            testId="mockup-proto-overflow"
             onChange={(value) => set('overflow', value)}
             options={[
               { value: 'none', label: t('No scrolling') },
@@ -407,7 +407,7 @@ function ScrollSection({ ids, first, tree }: { ids: number[]; first: number; tre
 
 /** Delete or Backspace with the editor open removes that interaction (upstream `delete_selected_interaction`); its Escape is the editor's layer's (`close_editor`). */
 export function useEditorKeys(proto: ProtoAnswer | null) {
-  const { run } = useDesignKit()
+  const { run } = useMockupKit()
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       const { editor, capturing } = protoState()

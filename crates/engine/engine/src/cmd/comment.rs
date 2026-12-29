@@ -17,17 +17,17 @@
 //! `kdm.CommentMentions`, CM-C13), checked against the text as the SDK checks them; an edit replaces
 //! them. `comment.list` gives them back.
 
-use kition_design_doc::*;
-use kition_design_kdm::kition_kit::comments::{Caller, Role, THREAD, author_of, is_own, mentions_problem};
-use kition_design_kdm::kition_kit::kdm::comment::CommentMention;
+use kition_mockup_doc::*;
+use kition_mockup_kdm::kition_kit::comments::{Caller, Role, THREAD, author_of, is_own, mentions_problem};
+use kition_mockup_kdm::kition_kit::kdm::comment::CommentMention;
 use serde_json::{Value, json};
 
 use super::{CommandSpec, ok};
 use crate::params::*;
 use crate::{Session, bad, spec};
 
-/// Links to a thread: `kition-design://comment/<id>`.
-const LINK_PREFIX: &str = "kition-design://comment/";
+/// Links to a thread: `kition-mockup://comment/<id>`.
+const LINK_PREFIX: &str = "kition-mockup://comment/";
 
 /// Longest accepted reaction (bytes): one emoji with its modifiers.
 const MAX_EMOJI: usize = 32;
@@ -370,7 +370,7 @@ fn mentions(cmd: &str, p: &Value, text: &str) -> crate::Result<Value> {
 /// a name (a file's), by the display name of the person the session serves ([`Session::comment_name`]);
 /// an agent has none.
 fn mine(s: &Session, m: &Message, who: &str) -> bool {
-    let person = s.origin().kind == kition_design_kdm::kition_kit::kdm::OriginKind::Person;
+    let person = s.origin().kind == kition_mockup_kdm::kition_kit::kdm::OriginKind::Person;
     is_own(&m.author, Some(&m.name), who, s.comment_name.as_deref().filter(|_| person))
 }
 
@@ -947,8 +947,8 @@ mod tests {
 
     #[test]
     fn a_step_the_editor_runs_for_the_person_carries_their_name() {
-        use kition_design_kdm::kition_kit::comments::RUN_LABEL;
-        use kition_design_kdm::kition_kit::kdm::Origin;
+        use kition_mockup_kdm::kition_kit::comments::RUN_LABEL;
+        use kition_mockup_kdm::kition_kit::kdm::Origin;
         let mut s = Session::new();
         s.comment_name = Some("Robin".into());
         let add = |s: &mut Session, origin: Origin| {
