@@ -260,7 +260,7 @@ features:
     paths: [web/src/menus/saveAsMockup.ts, web/src/menus/saveAsMockup.test.mjs, web/tests/hand/save-as-mockup.mjs, crates/engine/engine/src/cmd/file.rs, bindings/wasm/src/commands.rs, tools/xtask/src/main.rs, crates/engine/engine/src/cmd/edit.rs]
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
-    cases: [mockup.file.import-export/save-as-mockup, regressions/issue-export-size-label]
+    cases: [mockup.file.import-export/save-as-mockup, regressions/issue-export-size-label, regressions/issue-translated-extensions]
     since: "2026-11-17"
   - id: mockup.edit.history
     title: "Undo, redo, cut, copy, paste and other Edit menu commands"
@@ -390,6 +390,7 @@ features:
     paths: [crates/engine/engine/src/cmd/view.rs, bindings/wasm/src/query.rs]
     target: "Figma"
     gap: "The engine has these commands; no case yet shows the area working end to end in the editor and surviving save and reopen."
+    cases: [regressions/issue-kit-storage]
     since: "2026-11-17"
   - id: mockup.tool.canvas
     title: "Canvas tools: move, scale, hand, frame, section, pen and the others"

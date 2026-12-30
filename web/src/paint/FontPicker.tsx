@@ -11,31 +11,13 @@ import { useMockupKit, useQuery } from '../kit/hooks'
 import { CheckIcon, SearchIcon } from '@kition/tessera/icons/react'
 import { Button, ListBox, MenuSeparator, AnchoredPanel, TextInput } from '@kition/tessera/ui'
 import { useKeyboardReturn } from '../kit/focus'
+import { recentFamilies } from '../kit/stored'
 
-const RECENT_KEY = 'kition-mockup.recentFonts'
 const ROW = 26
 /** Rows sit 6 apart (the menu's item spacing): `rowPitch`. */
 const PITCH = 32
 const LIST_HEIGHT = 380
 const previewScale = () => Math.min(3, Math.max(1, Math.round(window.devicePixelRatio || 1)))
-
-export function recentFamilies(): string[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]') as unknown
-    return Array.isArray(raw) ? raw.filter((f): f is string => typeof f === 'string') : []
-  } catch {
-    return []
-  }
-}
-
-export function rememberFamily(family: string) {
-  const next = [family, ...recentFamilies().filter((f) => f.toLowerCase() !== family.toLowerCase())].slice(0, 8)
-  try {
-    localStorage.setItem(RECENT_KEY, JSON.stringify(next))
-  } catch {
-    // Storage off: the list lives for the page only.
-  }
-}
 
 /** Family previews (`textPreview` PNGs), by family and colour, as object URLs. */
 const previews = new Map<string, Promise<string | null>>()

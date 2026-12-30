@@ -10,6 +10,7 @@ import { MockupCanvas } from '../canvas/MockupCanvas'
 import { useMockupKit } from '../kit/hooks'
 import { regionKeyDown, regionProps } from '../kit/regions'
 import { useUiRequest } from '../kit/requests'
+import { keepPanelWidths, panelWidths } from '../kit/stored'
 import { LeftPanel } from '../left/LeftPanel'
 import { LeftHost } from '../left/LeftHost'
 import { DesignPanel } from '../design/DesignPanel'
@@ -29,25 +30,13 @@ import { Toolbar, ViewerTools } from './Toolbar'
 import { panArrow } from './keys'
 import { PANEL_DEFAULT, fitPanels } from './layout'
 
-const WIDTHS_KEY = 'kit.mockup.panelWidths'
-
-function storedWidths() {
-  try {
-    const value = JSON.parse(localStorage.getItem(WIDTHS_KEY) ?? 'null') as { left?: unknown; right?: unknown } | null
-    const pick = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : PANEL_DEFAULT)
-    return { left: pick(value?.left), right: pick(value?.right) }
-  } catch {
-    return { left: PANEL_DEFAULT, right: PANEL_DEFAULT }
-  }
-}
-
 export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
   const mockupKit = useMockupKit()
   const panelScroll = useRef<HTMLDivElement>(null)
   const { ui, t, readOnly } = mockupKit
   const root = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(1440)
-  const [asked, setAsked] = useState(storedWidths)
+  const [asked, setAsked] = useState(() => panelWidths(PANEL_DEFAULT))
   const versions = useVersionHistoryOpen()
 
   useLayoutEffect(() => {
@@ -64,13 +53,7 @@ export function Shell({ onView }: { onView: (view: KitCanvasView) => void }) {
     const fitted = fitPanels(width, next, ui.leftOpen)
     const kept = { left: ui.leftOpen ? fitted.left : next.left, right: fitted.right }
     setAsked(kept)
-    if (done) {
-      try {
-        localStorage.setItem(WIDTHS_KEY, JSON.stringify(kept))
-      } catch {
-        // No storage in this frame: the widths last for the session.
-      }
-    }
+    if (done) keepPanelWidths(kept)
   }
   const resize = (side: 'left' | 'right') => (value: number, done: boolean) => ask({ ...asked, [side]: value }, done)
   // View ▸ Panels ▸ Reset panel widths (`view.panelWidths`): the widths it names, else both back to the default.

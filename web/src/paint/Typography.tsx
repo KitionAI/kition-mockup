@@ -12,11 +12,12 @@ import { Button, IconButton, NumberField, Segmented, ContextMenu } from '@kition
 import { committed, fieldActions, fieldProps, iconLead, menuRows, Row, SectionHeader, Separator, type FieldDrag, type MenuEntry, tipped } from '../ui'
 import { dispatchUiRequests } from '../kit/requests'
 import { type SelectionData, textRange } from './data'
-import { FontPicker, rememberFamily } from './FontPicker'
+import { FontPicker } from './FontPicker'
 import { StyleChip, openStyles } from './shared'
 import { parseLetterSpacing, parseLineHeight, spacingLabel, trimNum } from './spacing'
 import { TypeSettings } from './TypeSettings'
 import { menuReturn } from '../kit/focus'
+import { rememberFamily } from '../kit/stored'
 import { ChevronDownIcon, EllipsisIcon, FlipVerticalIcon, FoldHorizontalIcon, LayoutArrowDownIcon, LetterSpacingIcon, LineHeightIcon, ParagraphSpacingIcon, PenToolIcon, SizeFixedIcon, StylesIcon, TextAlignBottomIcon, TextAlignCenterIcon, TextAlignEndIcon, TextAlignJustifyIcon, TextAlignMiddleIcon, TextAlignStartIcon, TextAlignTopIcon, UnlinkIcon, VariableIcon, type IconComponent } from '@kition/tessera/icons/react'
 
 const SIZES = [10, 11, 12, 13, 14, 16, 20, 24, 32, 36, 40, 48, 64, 96, 128]

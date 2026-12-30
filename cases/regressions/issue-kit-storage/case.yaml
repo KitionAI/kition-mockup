@@ -1,0 +1,20 @@
+format: 1
+id: regressions/issue-kit-storage
+feature: mockup.app.preferences
+intent: >-
+  What the editor keeps between designs (the panels' widths, the pages list's height, the actions and
+  the font families used last) is kept in Kition Base's kit storage, under this kit's id, and nothing
+  is kept in the browser by another way.
+layer: gate
+dimension: function
+source:
+  kind: issue
+  from: a review of where the editor keeps what it remembers (2026-12-28)
+  license: owned
+input: []
+steps:
+  - exec:
+      cmd: [pnpm, --dir, web, exec, node, --test, src/kit/stored.test.mjs]
+expected:
+  - { actual: "out:exec", compare: exit, value: 0 }
+since: "2026-12-28"

@@ -42,7 +42,7 @@ const zhCN: Record<string, string> = {
   'asset.notKept': '设计未保存：其中有图片，而此应用不保存附件',
   'asset.missing': '设计未保存：有一张图片尚未加载，请等它显示后再试',
   'file.changedMeanwhile': '设计未保存：保存的同时它又有了改动，请重试',
-  'file.saveAsMockup': '另存为 Kition 设计',
+  'file.saveAsMockup': '另存为 Kition Mockup 文件',
   'file.savedAsMockup': '已另存为 {name}',
 }
 
