@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.2.2026123007
+
+- Changes since 0.2.2026122914.
+
 ## 0.2.2026122914
 
 - A design's root object in a `.kmockup` file is `Mockup`, with the id `mockup` (it was `Design`, `design`,
